@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 let
   # The nsh command of Native Shell, from the archives of its release. Each archive holds the CLI and the runtime of its
   # own platform. nixpkgs has another program with this name. The nsh crates that ext/ will hold keep the same version.
@@ -33,6 +33,7 @@ in
   packages = [ nsh ];
 
   # The application links against the SDK of macOS 26 or later, so that macOS draws its window in the current style
-  # (D-0109). The minimum macOS stays the 14.0 of nixpkgs, which is also the oldest that NSH runs on.
-  apple.sdk = pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isDarwin pkgs.apple-sdk_27;
+  # (D-0109). The minimum macOS stays the 14.0 of nixpkgs, which is also the oldest that NSH runs on. It is a default
+  # because the Jade workspace imports this file beside Host's, which sets the same SDK.
+  apple.sdk = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (lib.mkDefault pkgs.apple-sdk_27);
 }
