@@ -4,7 +4,7 @@ import type { ReadingPlace, Session } from "./sessions/session";
 import type { SessionView } from "./views/registry";
 import type { InputRef } from "nsh";
 
-import { Toast } from "@jade/components/toast";
+import { Banner } from "@jade/components/banner";
 import { panelLeftIcon, panelRightIcon, plusIcon, settingsIcon } from "@jade/icons";
 import { cleanup, computed, effect, inputModality, windowSize } from "nsh";
 import { t } from "nsh/i18n";
@@ -196,51 +196,67 @@ export function Application(properties: ApplicationProperties) {
 					</If>
 				}
 				panel={
-					<If
-						when={newSession()}
-						else={
-							<If when={session()} else={<NoSession />}>
-								{(open) => (
-									// Each session has its own composer, so that neither the focus nor a key on its way reaches the next one.
-									<Each of={[open()]} key={(shown) => shown.identifier}>
-										{(shown) => (
-											<Conversation
-												session={shown()}
-												covered={navigation.settingsOpen()}
-												place={places.get(shown().identifier)}
-												onPlaceChange={(place) => places.set(shown().identifier, place)}
-												draft={drafts.read(shown().identifier)}
-												autoFocus={navigation.focusesComposer()}
-												inputRef={(input) => (composerInput = input)}
-												onDraftChange={(text) => drafts.write(shown().identifier, text)}
-												onSend={(text) => {
-													sessions.send(shown().identifier, text);
-													drafts.write(shown().identifier, "");
-												}}
-											/>
-										)}
-									</Each>
-								)}
-							</If>
-						}
-					>
-						{(draft) => (
-							<NewSession
-								draft={draft()}
-								autoFocus={navigation.focusesComposer()}
-								inputRef={(input) => (composerInput = input)}
-								onPromptChange={(prompt) => drafts.newSession.set({ ...draft(), prompt })}
-								onSend={(text) => {
-									navigation.openSession(sessions.start(draft().settings, text), true);
-									drafts.newSession.set(undefined);
-								}}
-								onDiscard={() => {
-									navigation.closeNewSession();
-									drafts.newSession.set(undefined);
-								}}
-							/>
-						)}
-					</If>
+					<>
+						<If when={links.message()}>
+							{(message) => (
+								<Banner
+									text={t(`links.messages.${message()}`, { limit: formatCount(PROMPT_LIMIT) })}
+									closeLabel={t("links.close")}
+									onClose={() => {
+										links.closeMessage();
+
+										// The button goes with the message, and the caret would be nowhere.
+										composerInput?.focus();
+									}}
+								/>
+							)}
+						</If>
+						<If
+							when={newSession()}
+							else={
+								<If when={session()} else={<NoSession />}>
+									{(open) => (
+										// Each session has its own composer, so that neither the focus nor a key on its way reaches the next one.
+										<Each of={[open()]} key={(shown) => shown.identifier}>
+											{(shown) => (
+												<Conversation
+													session={shown()}
+													covered={navigation.settingsOpen()}
+													place={places.get(shown().identifier)}
+													onPlaceChange={(place) => places.set(shown().identifier, place)}
+													draft={drafts.read(shown().identifier)}
+													autoFocus={navigation.focusesComposer()}
+													inputRef={(input) => (composerInput = input)}
+													onDraftChange={(text) => drafts.write(shown().identifier, text)}
+													onSend={(text) => {
+														sessions.send(shown().identifier, text);
+														drafts.write(shown().identifier, "");
+													}}
+												/>
+											)}
+										</Each>
+									)}
+								</If>
+							}
+						>
+							{(draft) => (
+								<NewSession
+									draft={draft()}
+									autoFocus={navigation.focusesComposer()}
+									inputRef={(input) => (composerInput = input)}
+									onPromptChange={(prompt) => drafts.newSession.set({ ...draft(), prompt })}
+									onSend={(text) => {
+										navigation.openSession(sessions.start(draft().settings, text), true);
+										drafts.newSession.set(undefined);
+									}}
+									onDiscard={() => {
+										navigation.closeNewSession();
+										drafts.newSession.set(undefined);
+									}}
+								/>
+							)}
+						</If>
+					</>
 				}
 				hasViewPanel={hasViewPanel()}
 				viewPanelOpen={navigation.panelOpen()}
@@ -288,15 +304,6 @@ export function Application(properties: ApplicationProperties) {
 					settingsTookCaret = false;
 				}}
 			/>
-			<If when={links.message()}>
-				{(message) => (
-					<Toast
-						text={t(`links.messages.${message()}`, { limit: formatCount(PROMPT_LIMIT) })}
-						closeLabel={t("links.close")}
-						onClose={links.closeMessage}
-					/>
-				)}
-			</If>
 		</>
 	);
 }
