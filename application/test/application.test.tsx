@@ -66,6 +66,16 @@ for (const colorScheme of ["light", "dark"] as const) {
 	});
 }
 
+test("draws the search field as high as the button beside it, on the same line", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const fields = (nodes: LayoutTreeNode[]): LayoutTreeNode[] =>
+		nodes.flatMap((node) => (node.children.some((child) => child.type === "input") ? [node] : fields(node.children)));
+	const [search] = fields(application.layoutTree());
+
+	expect(application.layout("label:New session")).toMatchObject({ y: search.frame.y, height: 28 });
+	expect(search.frame.height).toBe(28);
+});
+
 test("restyles a view whose variant changes after it is drawn", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 
