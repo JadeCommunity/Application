@@ -2,6 +2,7 @@ import type { InputRef } from "nsh";
 
 import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
+import { Tooltip } from "@jade/components/tooltip";
 import { arrowUpIcon } from "@jade/icons";
 import { Text, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -54,7 +55,9 @@ export function Composer(properties: ComposerProperties) {
 			placeholder={t("composer.prompt.placeholder")}
 			end={
 				<View class={classes().controls()}>
-					<Text class={classes().model()}>{properties.model}</Text>
+					<Text tooltip={<Tooltip label={properties.model} />} class={classes().model()}>
+						{properties.model}
+					</Text>
 					<Text class={classes().effort()}>{properties.effort}</Text>
 					<IconButton
 						icon={arrowUpIcon}

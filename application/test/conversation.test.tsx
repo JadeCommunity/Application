@@ -174,3 +174,20 @@ test("keeps the headings of an answer close to the size of its text", async () =
 		[14, 500],
 	]);
 });
+
+test("shortens a long name of a model inside the composer, and shows it whole in a tooltip", async () => {
+	const application = await openWindow({ width: 720, height: 480 });
+	const model = "text:Claude Opus 5.5 with a million tokens of context";
+
+	await application.press("text:Long names >> nth=0");
+	await application.drag("label:Resize the sidebar", { x: 200 });
+
+	const composer = application.layout("id:composer");
+	const name = application.layout(model);
+	expect(name?.x).toBeGreaterThan(composer?.x ?? 0);
+	expect(name).toMatchObject({ clipped: false });
+	expect(application.layout("label:Send")).toMatchObject({ clipped: false });
+
+	await application.hover(model);
+	await application.waitUntil(() => application.count(model) === 2);
+});
