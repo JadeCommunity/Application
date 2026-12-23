@@ -7,6 +7,7 @@
 			"packages/*"
 		],
 		"catalog": {
+			"@jade/plugins": "github:JadeCommunity/Plugins#f66f7f658050008799c4d05a5f7d96761eb226ad",
 			"@oxlint/plugins": "^1.99.0",
 			"@total-typescript/tsconfig": "^1.0.4",
 			"@types/bun": "^1.5.0",
@@ -21,7 +22,7 @@
 	},
 	"type": "module",
 	"scripts": {
-		"build": "bun run --filter './packages/*' build",
+		"build": "bun run --filter './packages/*' --filter './application' build",
 		"check": "bun run --filter './packages/*' check",
 		"format": "oxfmt",
 		"lint": "oxlint --deny-warnings",

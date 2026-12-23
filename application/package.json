@@ -2,12 +2,17 @@
 	"name": "@jade/application",
 	"private": true,
 	"type": "module",
+	"scripts": {
+		"build": "bun scripts/theme.ts"
+	},
 	"dependencies": {
 		"@jade/components": "workspace:*",
 		"@jade/icons": "workspace:*",
+		"@jade/plugins": "catalog:",
 		"tailwind-variants": "catalog:"
 	},
 	"devDependencies": {
-		"@total-typescript/tsconfig": "catalog:"
+		"@total-typescript/tsconfig": "catalog:",
+		"@types/bun": "catalog:"
 	}
 }
