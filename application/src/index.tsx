@@ -7,12 +7,11 @@ import { t } from "nsh/i18n";
 
 import { Application } from "./application";
 import { listenToLinks } from "./links/system";
+import { openPreferences } from "./preferences/state";
 import { profile, sessions } from "./sessions/fixtures";
-import { applyTheme } from "./themes/apply";
-import { defaultThemes } from "./themes/theme";
 
-// application/theme.json can be older than the default themes until the next build, so the window takes its look here.
-for (const theme of Object.values(defaultThemes)) applyTheme(theme);
+// The window has to open in the look and the language that the person chose, so it waits for them.
+await openPreferences(profile);
 
 mount(() => (
 	<Window
