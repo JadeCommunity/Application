@@ -11,6 +11,7 @@ How a person reaches each feature of the application, and what proves that it wo
 ## Features
 
 - [Sidebar](sidebar.md): hide and show, resize from the edge, less motion.
+- [View panel](view-panel.md): the views beside a session, their tabs, and the room for both sides.
 - [Sessions](sessions.md): the groups, opening one and the search.
 - [Command center](command-center.md): Command+K, the search over sessions and commands, and the keys of the commands.
 - [Composer](composer.md): writing and sending a message.
