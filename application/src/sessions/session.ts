@@ -9,6 +9,19 @@ export const AGENT_NAMES: Readonly<Record<AgentName, string>> = { claudeCode: "C
  */
 export type SessionState = "waiting" | "active" | "working" | "settled";
 
+/** What the person can do with a session that runs no turn: put it out of the way, or make it active again. */
+export type Settling = "settle" | "bringBack";
+
+/**
+ * What the person can do with a session now. A host settles one that runs a turn only when that ends (D-0041) and does
+ * not say that it will, so nothing offers it before.
+ */
+export function settlingOf(session: { state?: SessionState } | undefined): Settling | undefined {
+	if (session?.state === "active") return "settle";
+
+	return session?.state === "settled" ? "bringBack" : undefined;
+}
+
 export type Message = {
 	identifier: string;
 	role: "person" | "agent";

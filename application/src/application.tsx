@@ -21,6 +21,7 @@ import { SessionList } from "./components/organisms/session-list";
 import { Settings } from "./components/organisms/settings";
 import { ViewPanel } from "./components/organisms/view-panel";
 import { ViewTabs } from "./components/organisms/view-tabs";
+import { SETTLING_ICONS } from "./components/settling-icons";
 import { Shell } from "./components/templates/shell";
 import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
 import { confirmLoss } from "./links/question";
@@ -30,6 +31,7 @@ import { createNavigation } from "./navigation/state";
 import { createDrafts } from "./sessions/drafts";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
+import { settlingOf } from "./sessions/session";
 import { createSessions } from "./sessions/state";
 import { viewRegistry } from "./views/registry";
 
@@ -140,6 +142,24 @@ export function Application(properties: ApplicationProperties) {
 
 	cleanup(
 		commandRegistry.register({
+			identifier: "session.settle",
+			get icon() {
+				return SETTLING_ICONS[settlingOf(session()) ?? "settle"];
+			},
+			label: () => t(`session.${settlingOf(session()) ?? "settle"}`),
+			words: () => t("session.words"),
+			available: () => settlingOf(session()) !== undefined,
+			run: () => {
+				const open = session();
+				const settling = settlingOf(open);
+
+				if (open && settling) sessions[settling](open.identifier);
+			},
+		}),
+	);
+
+	cleanup(
+		commandRegistry.register({
 			identifier: "sidebar.toggle",
 			icon: panelLeftIcon,
 			label: () => t(navigation.sidebarOpen() ? "sidebar.hide" : "sidebar.show"),
@@ -240,6 +260,11 @@ export function Application(properties: ApplicationProperties) {
 						settledOpen={navigation.settledOpen()}
 						onSettledOpenChange={(open) => {
 							navigation.setSettledOpen(open);
+
+							if (pointerPressed()) composerInput?.focus();
+						}}
+						onSettling={(identifier, settling) => {
+							sessions[settling](identifier);
 
 							if (pointerPressed()) composerInput?.focus();
 						}}

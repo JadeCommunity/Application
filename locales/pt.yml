@@ -12,6 +12,7 @@
 #   tab       aba            close     fechar
 #   command   comando        command center  central de comandos
 #   theme     tema           mode      modo
+#   settle    encerrar       bring back  reabrir
 #
 # The states of a session: waiting is "aguardando você", active is "ativa", working is "em andamento" and settled is
 # "encerrada". A button says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models,
@@ -45,6 +46,11 @@ sessionList:
     settled: Encerradas
   # What a screen reader says of a folded group with the open session in it.
   holdsOpen: "%{group} %{count}, com a sessão aberta"
+session:
+  settle: Encerrar a sessão
+  bringBack: Reabrir a sessão
+  # Other names for both commands, in both languages.
+  words: arquivar concluir terminar finalizar desfazer restaurar settle archive done restore reopen bring back
 sessionRow:
   waiting: Aguardando você
   active: Ativa
