@@ -5,6 +5,7 @@ import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 import { expect, open, test } from "nsh/test";
 
 import { defaultThemes } from "../../src/themes/theme";
+import { contrast } from "../colors";
 import { declaredSettings } from "./declared";
 
 const { dark, light } = defaultThemes;
@@ -14,7 +15,7 @@ const DESKTOP: OpenOptions = { platform: "macos", width: 1200, height: 780 };
 /** A dark theme of a plugin, and the identifier that a choice of it keeps. */
 const night = {
 	identifier: "night-themes/themes/night.json",
-	theme: { ...dark, name: "Night", colors: { ...dark.colors, tertiary: "#c0a080" } },
+	theme: { ...dark, name: "Night", colors: { ...dark.colors, background: "#241a10", tertiary: "#c0a080" } },
 };
 
 const { muted: _, ...withoutMuted } = dark.colors;
@@ -63,6 +64,14 @@ function controls(application: App): string[] {
 	return nodes(application).map(({ role, label, name, value, checked, selected }) =>
 		[role, label ?? name, value, checked === "true" || selected ? "on" : undefined].filter(Boolean).join(" "),
 	);
+}
+
+function place(application: App, selector: string) {
+	const layout = application.layout(selector);
+
+	if (!layout) throw new Error(`${selector} is not on screen.`);
+
+	return layout;
 }
 
 const isOpen = (application: App) => application.count("label:Close the settings") === 1;
@@ -335,18 +344,10 @@ for (const [width, height] of [
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
 		await application.press("label:Settings");
 
-		const place = (selector: string) => {
-			const layout = application.layout(selector);
-
-			if (!layout) throw new Error(`${selector} is not on screen.`);
-
-			return layout;
-		};
-
-		const heading = place("text:Colors");
-		const title = place("text:Light theme");
-		const description = place("text:Used while Jade is light.");
-		const control = place("label:Light theme");
+		const heading = place(application, "text:Colors");
+		const title = place(application, "text:Light theme");
+		const description = place(application, "text:Used while Jade is light.");
+		const control = place(application, "label:Light theme");
 		expect([title.x, description.x]).toEqual([heading.x, heading.x]);
 
 		const middleOfTexts = (title.y + description.y + description.height) / 2;
@@ -369,15 +370,137 @@ for (const colorScheme of ["light", "dark"] as const)
 		expect(application.viewStyle("role:tab[Language]")?.backgroundColor).not.toBe(mint);
 	});
 
-test("keeps the picked mode readable under the pointer", async () => {
-	const application = await open("./window.tsx", DESKTOP);
-	await application.press("label:Settings");
-	await application.press("text:Dark");
-	await application.hover("text:Dark");
+const MODES = ["System", "Light", "Dark"];
 
-	const { color } = application.spanStyle("text:Dark >> nth=0");
-	expect(color).not.toBe(application.viewStyle("role:radio[Dark]")?.backgroundColor);
+/** Opens the settings with the keyboard on the picked mode. */
+async function openAtModes(application: App) {
+	await application.keyboard.press("mod+,");
+	await application.keyboard.press("tab");
+	await application.keyboard.press("tab");
+}
+
+/** The look of the card of a mode: its edge and its fill, and the color of its name. */
+function card(application: App, mode: string) {
+	const style = application.viewStyle(`role:radio[${mode}]`);
+
+	return {
+		edge: style?.borderWidths?.[0],
+		edgeColor: style?.borderColors?.[0],
+		fill: style?.backgroundColor,
+		name: application.spanStyle(`role:radio[${mode}] >> text:${mode}`).color,
+	};
+}
+
+for (const { kind, colors } of [light, dark])
+	test(`marks the picked mode by its edge and its name in the ${kind} theme, and moves nothing`, async () => {
+		const application = await withPreferences("{}", kind);
+		await openAtModes(application);
+
+		const picked = { edge: 2, edgeColor: `${colors.primary}ff`, fill: undefined, name: `${colors.foreground}ff` };
+		const other = {
+			edge: 1,
+			edgeColor: `${colors.border}ff`,
+			fill: undefined,
+			name: `${colors["muted-foreground"]}ff`,
+		};
+		const looks = () => MODES.map((mode) => card(application, mode));
+		const places = () =>
+			MODES.flatMap((mode) =>
+				["", " >> id:windowPicture >> nth=0", ` >> text:${mode}`].map((part) =>
+					application.layout(`role:radio[${mode}]${part}`),
+				),
+			);
+
+		expect(looks()).toEqual([picked, other, other]);
+		const before = places();
+
+		// The mode of the appearance that already shows, so that the colors stay.
+		await application.keyboard.press(kind === "light" ? "right" : "left");
+		expect(looks()).toEqual(kind === "light" ? [other, picked, other] : [other, other, picked]);
+		expect(places()).toEqual(before);
+
+		// Without its color the edge still stands out from the card and from the edges beside it.
+		for (const color of [colors.card, colors.border]) expect(contrast(colors.primary, color)).toBeGreaterThan(3);
+	});
+
+for (const { kind, colors } of [light, dark])
+	test(`answers the pointer with a fill in the ${kind} theme, and keeps the edge for the picked mode`, async () => {
+		const application = await withPreferences("{}", kind);
+		await application.press("label:Settings");
+
+		for (const mode of MODES) {
+			const before = card(application, mode);
+			await application.hover(`text:${mode}`);
+			const { fill, ...rest } = card(application, mode);
+
+			expect(fill).toBe(`${colors.muted}ff`);
+			expect({ ...rest, fill: undefined }).toEqual(before);
+		}
+
+		expect(contrast(colors["muted-foreground"], colors.muted)).toBeGreaterThan(4.5);
+	});
+
+test("is one stop of the keyboard, where the arrows change the mode", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await openAtModes(application);
+
+	for (const mode of ["light", "dark", "system"]) {
+		await application.keyboard.press("right");
+		expect(saved(application).mode).toBe(mode);
+	}
+
+	await application.keyboard.press("tab");
+	await application.keyboard.press("space");
+	expect(application.count("text:Jade Light")).toBe(2);
 });
+
+test("draws each mode in the themes that the person picked", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.host.send("theme", night);
+	await application.press("label:Settings");
+
+	const pictures = () =>
+		MODES.map((mode) =>
+			Array.from(
+				{ length: application.count(`role:radio[${mode}] >> id:windowPicture`) },
+				(_, index) => application.viewStyle(`role:radio[${mode}] >> id:windowPicture >> nth=${index}`)?.backgroundColor,
+			),
+		);
+
+	const [day, dusk, midnight] = [light, dark, night.theme].map(({ colors }) => `${colors.background}ff`);
+	expect(pictures()).toEqual([[day, dusk], [day], [dusk]]);
+
+	await application.press("label:Dark theme");
+	await application.press("text:Night");
+	expect(pictures()).toEqual([[day, midnight], [day], [midnight]]);
+
+	await application.host.send("remove");
+	expect(pictures()).toEqual([[day, dusk], [day], [dusk]]);
+});
+
+for (const [width, height] of [
+	[1200, 780],
+	[720, 480],
+])
+	test(`shares the width of the setting among the modes at ${width} points, under its texts`, async () => {
+		const application = await open("./window.tsx", { ...DESKTOP, width, height });
+		await application.press("label:Settings");
+
+		const title = place(application, "text:Mode");
+		const description = place(application, "text:With System, Jade turns light or dark with your device.");
+		const select = place(application, "label:Light theme");
+		const cards = MODES.map((mode) => place(application, `role:radio[${mode}]`));
+		const [first, , last] = cards;
+
+		expect(first.x).toBe(title.x);
+		expect(Math.abs(last.x + last.width - select.x - select.width)).toBeLessThan(1);
+		expect(first.y).toBeGreaterThan(description.y + description.height);
+
+		for (const { y, width: cardWidth } of cards) {
+			expect(y).toBe(first.y);
+			expect(Math.abs(cardWidth - first.width)).toBeLessThanOrEqual(1);
+		}
+	});
 
 for (const [locale, close, search, page, language, controlsOfPages] of [
 	[
@@ -402,8 +525,12 @@ for (const [locale, close, search, page, language, controlsOfPages] of [
 
 		await application.keyboard.press("mod+,");
 
-		for (const control of [close, search, ...controlsOfPages])
+		for (const control of [close, search, ...controlsOfPages]) {
+			// The page is longer than the modal, so the last control is a scroll away.
+			if (control === controlsOfPages.at(-1)) await application.scroll(`label:${control}`, 200);
+
 			expect(application.layout(`label:${control}`)).toMatchObject({ clipped: false });
+		}
 
 		await application.press(`text:${page}`);
 		expect(application.layout(`label:${language}`)).toMatchObject({ clipped: false });

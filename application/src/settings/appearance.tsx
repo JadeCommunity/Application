@@ -1,34 +1,30 @@
-import type { AppearanceMode } from "../preferences/preferences";
 import type { PreferencesState } from "../preferences/state";
 import type { ThemeKind } from "../themes/theme";
 import type { Setting, SettingsPage } from "./pages";
 
-import { SegmentedControl } from "@jade/components/segmented-control";
 import { Select } from "@jade/components/select";
-import { monitorIcon, moonIcon, sunIcon, sunMoonIcon } from "@jade/icons";
+import { sunMoonIcon } from "@jade/icons";
 import { t } from "nsh/i18n";
 
+import { AppearanceModePicker } from "../components/molecules/appearance-mode-picker";
 import { appearanceModes } from "../preferences/preferences";
 import { findTheme, installedThemes } from "../themes/installed";
 
-const MODE_ICONS = { system: monitorIcon, light: sunIcon, dark: moonIcon } satisfies Record<AppearanceMode, string>;
-
 /** The page where a person picks the appearance and the theme of each kind (D-0108). */
 export function appearancePage({ preferences, change }: PreferencesState): SettingsPage {
+	const picked = (kind: ThemeKind) => findTheme(kind, preferences().themes[kind]);
+
 	const mode: Setting = {
+		wide: true,
 		title: () => t("settings.appearance.mode.label"),
 		description: () => t("settings.appearance.mode.description"),
 		options: () => appearanceModes.map((value) => t(`settings.appearance.mode.${value}`)),
 		control: (properties) => (
-			<SegmentedControl
+			<AppearanceModePicker
 				label={properties.label}
 				describedBy={properties.describedBy}
-				segments={appearanceModes.map((value) => ({
-					value,
-					label: t(`settings.appearance.mode.${value}`),
-					icon: MODE_ICONS[value],
-				}))}
 				value={preferences().mode}
+				themes={{ dark: picked("dark").theme, light: picked("light").theme }}
 				onChange={(value) => change({ mode: value })}
 			/>
 		),
@@ -46,7 +42,7 @@ export function appearancePage({ preferences, change }: PreferencesState): Setti
 					value: installed.identifier,
 					title: installed.theme.name,
 				}))}
-				value={findTheme(kind, preferences().themes[kind]).identifier}
+				value={picked(kind).identifier}
 				onChange={(identifier) => change({ themes: { ...preferences().themes, [kind]: identifier } })}
 			/>
 		),
