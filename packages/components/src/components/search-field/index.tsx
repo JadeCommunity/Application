@@ -1,7 +1,6 @@
 import { searchIcon } from "@jade/icons";
-import { View } from "nsh";
-import { Input } from "nsh/base";
 
+import { Field } from "../field";
 import { Icon } from "../icon";
 import { searchFieldClasses } from "./classes";
 
@@ -20,15 +19,15 @@ export function SearchField(properties: SearchFieldProperties) {
 	const classes = () => searchFieldClasses();
 
 	return (
-		<View class={classes().base({ class: properties.class })}>
-			<Icon glyph={searchIcon} size={14} class={classes().icon()} />
-			<Input
-				value={properties.value}
-				onChange={({ value }) => properties.onChange(value)}
-				placeholder={properties.placeholder}
-				accessibilityLabel={properties.label}
-				class={classes().input()}
-			/>
-		</View>
+		<Field
+			value={properties.value}
+			label={properties.label}
+			placeholder={properties.placeholder}
+			start={<Icon glyph={searchIcon} size={14} class={classes().icon()} />}
+			testID="searchField"
+			class={classes().base({ class: properties.class })}
+			inputClass={classes().input()}
+			onChange={properties.onChange}
+		/>
 	);
 }

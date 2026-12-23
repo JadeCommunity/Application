@@ -1,0 +1,15 @@
+import { tv } from "tailwind-variants/lite";
+
+export const fieldClasses = tv({
+	slots: {
+		base: "cursor-text border transition duration-150 ease-out",
+		input: "text-foreground placeholder:text-tertiary",
+	},
+	variants: {
+		// Both states color a border that is always there and a ring that takes no room, so nothing moves.
+		focused: {
+			true: { base: "border-primary ring-primary/25 ring-2" },
+			false: { base: "border-border hover:border-tertiary/50" },
+		},
+	},
+});
