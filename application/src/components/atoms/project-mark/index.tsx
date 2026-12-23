@@ -2,7 +2,8 @@ import { Text, View } from "nsh";
 
 import { projectMarkClasses } from "./classes";
 
-const HUES = [165, 205, 255, 300, 25, 60];
+// None is the mint of the default themes, which marks what is alive (D-0092).
+const HUES = [340, 205, 255, 300, 25, 60];
 
 type ProjectMarkProperties = {
 	project: string;
@@ -19,7 +20,7 @@ export function ProjectMark(properties: ProjectMarkProperties) {
 	};
 
 	return (
-		<View class={classes().base()} style={{ backgroundColor: `oklch(0.45 0.09 ${hue()})` }}>
+		<View testID="projectMark" class={classes().base()} style={{ backgroundColor: `oklch(0.45 0.09 ${hue()})` }}>
 			<Text class={classes().letter()}>{properties.project.slice(0, 1)}</Text>
 		</View>
 	);

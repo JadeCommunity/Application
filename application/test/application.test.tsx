@@ -3,6 +3,9 @@ import type { AccessibilityNode, App, LayoutTreeNode } from "nsh/test";
 import { searchIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
+import { defaultThemes } from "../src/themes/theme";
+import { hueDistance } from "./colors";
+
 /** The views that screen readers find, in the order they read them. */
 function readable(node: AccessibilityNode | null): AccessibilityNode[] {
 	return node === null ? [] : [node, ...node.children.flatMap(readable)];
@@ -153,6 +156,19 @@ test("draws the search field as high as the button beside it, on the same line",
 
 	expect(application.layout("label:New session")).toMatchObject({ y: search.frame.y, height: 28 });
 	expect(search.frame.height).toBe(28);
+});
+
+test("keeps the color of what is alive for that, and gives no project its hue", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const count = application.count("id:projectMark");
+	const colors = Array.from(
+		{ length: count },
+		(_, index) => application.viewStyle(`id:projectMark >> nth=${index}`)?.backgroundColor ?? "",
+	);
+
+	// The four sessions, and the open one again in the title of the panel.
+	expect(colors).toHaveLength(5);
+	for (const color of colors) expect(hueDistance(color, defaultThemes.light.colors.primary)).toBeGreaterThan(20);
 });
 
 for (const colorScheme of ["light", "dark"] as const)
