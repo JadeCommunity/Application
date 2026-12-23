@@ -1,0 +1,10 @@
+import { tv } from "tailwind-variants/lite";
+
+export const pathClasses = tv({
+	slots: {
+		base: "min-w-0 flex-row items-center gap-2",
+		parent: "text-muted-foreground text-[13px]",
+		separator: "text-tertiary text-[13px]",
+		title: "text-foreground min-w-0 shrink truncate text-[13px] font-medium",
+	},
+});
