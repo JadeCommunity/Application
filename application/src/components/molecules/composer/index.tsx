@@ -1,4 +1,4 @@
-import type { InputRef } from "nsh";
+import type { InputRef, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
@@ -37,6 +37,12 @@ type ComposerProperties = {
 	 * the button sends. Without it, the composer grows up to a limit and Return sends.
 	 */
 	wholeDraft?: boolean;
+
+	/** What screen readers read about the draft, such as where it came from. */
+	describedBy?: ViewRef;
+
+	/** The person pressed Escape in the input. Without it, Escape takes the focus from the input. */
+	onEscape?: () => void;
 
 	/** The owner of the draft clears it. */
 	onSend: (text: string) => void;
@@ -88,6 +94,7 @@ export function Composer(properties: ComposerProperties) {
 		<Field
 			value={properties.draft}
 			label={t("composer.prompt.label")}
+			describedBy={properties.describedBy}
 			placeholder={t("composer.prompt.placeholder")}
 			end={
 				<View class={classes().controls()}>
@@ -116,6 +123,7 @@ export function Composer(properties: ComposerProperties) {
 			returnStartsLine={properties.wholeDraft}
 			onChange={change}
 			onComposingChange={(isComposing) => (composing = isComposing)}
+			onEscape={properties.onEscape}
 			onSubmit={submit}
 		/>
 	);

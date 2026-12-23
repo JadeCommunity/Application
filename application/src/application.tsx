@@ -250,6 +250,7 @@ export function Application(properties: ApplicationProperties) {
 										drafts.newSession.set(undefined);
 									}}
 									onDiscard={() => void links.discard()}
+									onLeave={() => navigation.closeNewSession(true)}
 								/>
 							)}
 						</If>
