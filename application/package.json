@@ -1,0 +1,13 @@
+{
+	"name": "@jade/application",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"@jade/components": "workspace:*",
+		"@jade/icons": "workspace:*",
+		"tailwind-variants": "catalog:"
+	},
+	"devDependencies": {
+		"@total-typescript/tsconfig": "catalog:"
+	}
+}

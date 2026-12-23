@@ -1,0 +1,36 @@
+{
+	"name": "@jade/root",
+	"private": true,
+	"workspaces": {
+		"packages": [
+			"application",
+			"packages/*"
+		],
+		"catalog": {
+			"@oxlint/plugins": "^1.99.0",
+			"@total-typescript/tsconfig": "^1.0.4",
+			"@types/bun": "^1.5.0",
+			"lucide-static": "^1.95.0",
+			"oxfmt": "^0.84.0",
+			"oxlint": "^1.99.0",
+			"oxlint-tsgolint": "^7.1.2000",
+			"tailwind-variants": "^4.1.0",
+			"tsdown": "^0.23.11",
+			"typescript": "^7.1.2"
+		}
+	},
+	"type": "module",
+	"scripts": {
+		"build": "bun run --filter './packages/*' build",
+		"check": "bun run --filter './packages/*' check",
+		"format": "oxfmt",
+		"lint": "oxlint --deny-warnings",
+		"test": "bun run --filter './packages/*' test"
+	},
+	"devDependencies": {
+		"@jade/lint": "workspace:*",
+		"oxfmt": "catalog:",
+		"oxlint": "catalog:",
+		"oxlint-tsgolint": "catalog:"
+	}
+}

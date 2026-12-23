@@ -4,4 +4,6 @@ inputs:
     flake: false
 imports:
   - jade/profiles/rust
+  - jade/profiles/typescript
   - jade/modules/interfaces/default.nix
+  - jade/modules/nsh/default.nix

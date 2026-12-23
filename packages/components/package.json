@@ -1,0 +1,13 @@
+{
+	"name": "@jade/components",
+	"private": true,
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		"./*": "./src/components/*/index.tsx"
+	},
+	"dependencies": {
+		"@jade/icons": "workspace:*",
+		"tailwind-variants": "catalog:"
+	}
+}
