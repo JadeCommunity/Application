@@ -9,6 +9,7 @@ The window follows the language and the appearance of the system. Its own conten
 - `window-appearance` changes every color with the appearance of the system.
 - `window-language` shows every text in English or Brazilian Portuguese.
 - `window-size` keeps the layout whole down to 720 by 480 points, the smallest window.
+- `window-place` opens the window with the size and in the place that the person left it.
 
 ## How to get to it (user POV)
 
@@ -16,6 +17,7 @@ The window follows the language and the appearance of the system. Its own conten
 - Rest the pointer on an icon button.
 - Change the appearance or the language in System Settings.
 - Drag a corner of the window.
+- Close the application and open it again.
 
 ## Driving it with verify.ts
 
@@ -63,6 +65,8 @@ Preconditions: none. The buttons and the tooltips need the real window.
   }
   STEPS
   ```
+
+- `window-place`. NSH keeps it in the storage of the application, which `drive` starts empty. A test gives it instead: `opens the window where the person left it` in `application/test/application.test.tsx`.
 
 ## Gotchas
 

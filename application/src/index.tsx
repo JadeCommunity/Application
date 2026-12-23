@@ -23,6 +23,7 @@ mount(() => (
 		defaultSize={{ width: 1200, height: 780 }}
 		// As in the application on Rune. With the sidebar at its widest, the panel keeps 311 points.
 		minSize={{ width: 720, height: 480 }}
+		restoreBounds
 	>
 		<Application profile={profile} sessions={sessions} preferences={preferences} listenToLinks={listenToLinks} />
 	</Window>
