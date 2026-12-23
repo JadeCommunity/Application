@@ -13,8 +13,9 @@ export const sessionRowClasses = tv({
 		heading: "h-4 flex-row items-baseline gap-2",
 		project: "text-muted-foreground flex-1 text-xs",
 		waiting: "bg-attention h-2 w-2 shrink-0 self-center rounded-full",
+		// With less motion a closed ring stands still, since an arc that stands still looks stuck.
 		working:
-			"border-muted-foreground/30 border-t-primary h-3 w-3 shrink-0 animate-spin self-center rounded-full border-2",
+			"border-muted-foreground/30 border-t-primary motion-reduce:border-primary h-3 w-3 shrink-0 animate-spin self-center rounded-full border-2 motion-reduce:animate-none",
 		age: "text-tertiary shrink-0 text-xs tabular-nums",
 		title: "text-foreground text-[13px]",
 		details: "flex-row items-baseline gap-2",

@@ -83,6 +83,19 @@ test("shows the title of a tab in full only where it is cut", async () => {
 	}
 });
 
+test("keeps the window still while a session works, when the person asks for less motion", async () => {
+	for (const reducedMotion of [false, true]) {
+		const application = await open("../src/index.tsx", { width: 1200, height: 780, reducedMotion });
+
+		await application.waitFor("id:workingMark");
+		await application.wait(300);
+		const first = await application.screenshot();
+		await application.wait(230);
+		const second = await application.screenshot();
+		expect(first.toString() === second.toString()).toBe(reducedMotion);
+	}
+});
+
 // Run it with `--target macos --headless` to look at the window in both languages and appearances.
 for (const { locale, ...texts } of LANGUAGES)
 	for (const colorScheme of ["light", "dark"] as const) {
