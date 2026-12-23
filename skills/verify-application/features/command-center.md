@@ -6,9 +6,10 @@ Command+K opens one list over the window, where the person finds a session or a 
 
 - `center-open` opens the list with its search ready to type in, and closes it with the same keys.
 - `center-suggest` lists up to five sessions before anything is typed, those that wait for the person first and without the open one, then the commands.
-- `center-search` keeps what holds every word that was typed, in any order and without accents. The commands go first, and up to 50 sessions follow.
+- `center-search` keeps what holds every word that was typed, in any order and without accents. A session is also found by its host. The commands go first, and up to 50 sessions follow.
 - `center-session` opens a session, and its composer takes the focus. `center-command` runs a command. Both close the list.
-- `center-new-session` goes back to the new session that a [link](links.md) started, and is there only while one waits behind another session.
+- `center-new-session` starts a session, or goes back to one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions.
+- `center-highlight` fills the row that Return chooses in gray, with the corners of a session row. A mint edge joins the fill after the arrows or the page keys moved it, and goes away when the pointer moves over a row or the person types.
 - `center-escape` clears the search, then closes. The field that had the focus has it again.
 - `center-empty` says that nothing has that name.
 - `center-shortcut` runs a command by its keys, from a field and over the open list too.
@@ -18,6 +19,7 @@ Command+K opens one list over the window, where the person finds a session or a 
 
 - Press Command+K anywhere in the window. No button opens it.
 - Type, move with the arrows and press Return, or press a row.
+- Press Command+N for a new session.
 - Press Command+B for the command that hides and shows the sidebar.
 - Press Escape, Command+K or anywhere beside the list to close it.
 
@@ -32,7 +34,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   const type = async (text) => { for (const key of text) await application.keyboard.press(key); };
   await application.type(label("composer.prompt.label"), "a");
   await application.keyboard.press("mod+k");
-  expect(application.count("role:option")).toBe(4);
+  expect(application.count("role:option")).toBe(6);
   await shot("open");
   await type("s");
   expect(application.layout(`role:header[${t("commandCenter.groups.commands")}]`).y).toBeLessThan(application.layout(`role:header[${t("commandCenter.groups.sessions")}]`).y);
@@ -41,7 +43,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   await application.waitFor(`text:${t("commandCenter.empty")}`);
   await shot("empty");
   await application.keyboard.press("escape");
-  expect(application.count("role:option")).toBe(4);
+  expect(application.count("role:option")).toBe(6);
   await application.keyboard.press("escape");
   expect(application.count(label("commandCenter.label"))).toBe(0);
   await type("b");
@@ -85,8 +87,29 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   await shot("waits");
   await application.press(row);
   await application.waitFor(`text:${t("newSession.fromLink.title")}`);
+  expect(application.value(label("composer.prompt.label"))).toBe("Fix it");
+  STEPS
+  ```
+
+- `center-highlight`. `edge` is the color of the border of the row that has the fill, and it is transparent without a mint edge.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/center-highlight" --everywhere <<'STEPS'
+  const edge = () => {
+    for (let row = 0; row < application.count("role:option"); row += 1) {
+      const style = application.viewStyle(`role:option >> nth=${row}`);
+      if (style.backgroundColor) return style.borderColors[0];
+    }
+  };
   await application.keyboard.press("mod+k");
-  expect(application.count(row)).toBe(0);
+  expect(edge()).toBe("#00000000");
+  await shot("open");
+  await application.keyboard.press("down");
+  expect(edge()).not.toBe("#00000000");
+  await shot("arrow");
+  await application.hover(`text:${t("sidebar.hide")}`);
+  expect(edge()).toBe("#00000000");
+  await shot("pointer");
   STEPS
   ```
 
@@ -95,7 +118,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/center-many" --everywhere --size 720x480 --entry application/test/commands/many-sessions.tsx <<'STEPS'
   await application.keyboard.press("mod+k");
-  expect(application.count("role:option")).toBe(6);
+  expect(application.count("role:option")).toBe(8);
   await shot("open");
   await application.keyboard.press("m");
   await application.keyboard.press("up");
@@ -119,6 +142,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
 
 ## Gotchas
 
+- Home and End move the caret in the search, not the highlight.
 - The list opens and closes without a motion, so `motion` has nothing to show and less motion changes nothing.
 - `accessibility()` gives the rows in the order in which NSH made their views, which is not the one on the screen after a search. Compare `layout` for the order.
 - With 2,000 sessions each step takes up to 2 s, because the sidebar draws a row for every session.

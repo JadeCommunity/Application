@@ -33,7 +33,7 @@ await shot("closed");
 STEPS
 ```
 
-It writes `open-en-light.png`, `open-en-dark.png`, `open-pt-BR-light.png` and so on. Without `--everywhere` it runs once, in English and light, unless `--dark` or `--language pt-BR` says otherwise. `--size 900x600` and `--less-motion` set the window and the preference of the person. `--entry` opens another entry than `application/src/index.tsx`, such as one of `application/test/` with other data.
+It writes `open-en-light.png`, `open-en-dark.png`, `open-pt-BR-light.png` and so on. Without `--everywhere` it runs once, in English and light, unless `--dark` or `--language pt-BR` says otherwise. `--language pt-PT` takes the texts of `pt.yml`, as NSH does. `--size 900x600` and `--less-motion` set the window and the preference of the person. `--entry` opens another entry than `application/src/index.tsx`, such as one of `application/test/` with other data.
 
 The steps are the body of a test, so they can go into `application/test/` later:
 
