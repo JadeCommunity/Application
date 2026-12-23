@@ -252,6 +252,16 @@ test("leaves room for the conversation in the smallest window with the widest si
 	expect(application.shows("Go on")).toBe(true);
 });
 
+test("opens the window where the person left it", async () => {
+	const bounds = { origin: { x: 100, y: 80 }, size: { width: 900, height: 600 } };
+	const application = await open("../src/index.tsx", {
+		platform: "macos",
+		storage: { "nsh.window:main": JSON.stringify({ mode: "normal", bounds }) },
+	});
+
+	expect(application.window("main").state()?.bounds).toEqual(bounds);
+});
+
 test("follows the language of the system while the window is open", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 	const english = ["Hide the sidebar", "Search sessions", "New session", "Settings", "Send", "Resize the sidebar"];
