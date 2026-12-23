@@ -196,10 +196,11 @@ for (const [place, leaveField] of [
 test("closes an open list of options with Escape and keeps the words", async () => {
 	const application = await openSettings();
 
-	await search(application, "theme");
-	await application.press("label:Dark theme");
+	await search(application, "language");
+	await application.keyboard.press("enter");
+	await application.press("label:Application language");
 	await application.keyboard.press("escape");
-	expect([application.value(FIELD), isOpen(application)]).toEqual(["theme", true]);
+	expect([application.value(FIELD), isOpen(application)]).toEqual(["language", true]);
 });
 
 test("says what was searched when nothing is found", async () => {

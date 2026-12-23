@@ -6,6 +6,7 @@ import { Select } from "@jade/components/select";
 import { sunMoonIcon } from "@jade/icons";
 import { t } from "nsh/i18n";
 
+import { SettingValue } from "../components/atoms/setting-value";
 import { AppearanceModePicker } from "../components/molecules/appearance-mode-picker";
 import { appearanceModes } from "../preferences/preferences";
 import { findTheme, installedThemes } from "../themes/installed";
@@ -35,16 +36,18 @@ export function appearancePage({ preferences, change }: PreferencesState): Setti
 		description: () => t(`settings.appearance.themes.${kind}.description`),
 		options: () => installedThemes(kind).map((installed) => installed.theme.name),
 		control: (properties) => (
-			<Select
-				label={properties.label}
-				describedBy={properties.describedBy}
-				options={installedThemes(kind).map((installed) => ({
-					value: installed.identifier,
-					title: installed.theme.name,
-				}))}
-				value={picked(kind).identifier}
-				onChange={(identifier) => change({ themes: { ...preferences().themes, [kind]: identifier } })}
-			/>
+			<If when={installedThemes(kind).length > 1} else={<SettingValue text={picked(kind).theme.name} />}>
+				<Select
+					label={properties.label}
+					describedBy={properties.describedBy}
+					options={installedThemes(kind).map((installed) => ({
+						value: installed.identifier,
+						title: installed.theme.name,
+					}))}
+					value={picked(kind).identifier}
+					onChange={(identifier) => change({ themes: { ...preferences().themes, [kind]: identifier } })}
+				/>
+			</If>
 		),
 	});
 

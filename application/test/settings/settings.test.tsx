@@ -137,8 +137,6 @@ test("names every control, and leaves the page where it is when the shortcut is 
 		"radio System on",
 		"radio Light",
 		"radio Dark",
-		"combobox Light theme Jade Light",
-		"combobox Dark theme Jade Dark",
 	]);
 
 	await application.keyboard.press("down");
@@ -246,10 +244,6 @@ test("offers the themes of plugins, draws the one that is picked and falls back 
 	await application.host.send("theme", night);
 	await application.host.send("theme", broken);
 	await application.press("label:Settings");
-	await application.press("label:Light theme");
-	expect(application.shows("Night")).toBe(false);
-	await application.keyboard.press("escape");
-
 	await application.press("label:Dark theme");
 	expect(["Night", "Broken"].map((name) => application.shows(name))).toEqual([true, false]);
 	await application.press("text:Night");
@@ -259,7 +253,7 @@ test("offers the themes of plugins, draws the one that is picked and falls back 
 	expect(look(again)).toBe(`${dark.colors.tertiary}ff`);
 
 	await again.press("label:Settings");
-	expect(controls(again)).toContain("combobox Dark theme Jade Dark");
+	expect(again.shows("text:Jade Dark")).toBe(true);
 	await again.press("text:Dark");
 	expect(saved(again)).toMatchObject({ themes: { dark: night.identifier } });
 
@@ -268,6 +262,25 @@ test("offers the themes of plugins, draws the one that is picked and falls back 
 
 	await again.host.send("remove");
 	expect(look(again)).toBe(`${dark.colors.tertiary}ff`);
+});
+
+test("names the only theme of a kind in its row, and offers a list while there is another", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.press("label:Settings");
+	const lists = () => controls(application).filter((control) => control.startsWith("combobox"));
+	const names = () => ["Jade Light", "Jade Dark"].map((name) => application.count(`text:${name}`));
+
+	// A theme that cannot be drawn is no choice.
+	await application.host.send("theme", broken);
+	expect([lists(), names()]).toEqual([[], [1, 1]]);
+
+	await application.host.send("theme", night);
+	expect([lists(), names()]).toEqual([["combobox Dark theme Jade Dark"], [1, 1]]);
+
+	await application.press("label:Dark theme");
+	await application.press("text:Night");
+	await application.host.send("remove");
+	expect([lists(), names()]).toEqual([[], [1, 1]]);
 });
 
 test("opens from the command center", async () => {
@@ -326,12 +339,12 @@ test("draws the settings that a page gives, with a control for each type that a 
 
 test("tells screen readers what a setting does, after its name", async () => {
 	const application = await open("./window.tsx", DESKTOP);
+	await application.host.send("theme", night);
 	await application.press("label:Settings");
 
 	const descriptions = Object.fromEntries(nodes(application).map(({ name, description }) => [name, description]));
 	expect(descriptions).toMatchObject({
 		System: "With System, Jade turns light or dark with your device.",
-		"Light theme": "Used in light mode.",
 		"Dark theme": "Used in dark mode.",
 	});
 
@@ -345,24 +358,31 @@ for (const [width, height, beside] of [
 ] as const)
 	test(`lines the settings up with the heading at ${width} points, with each control ${beside ? "beside" : "under"} its texts`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
+		await application.host.send("theme", night);
 		await application.press("label:Settings");
 
 		const heading = place(application, "text:Colors");
-		const title = place(application, "text:Light theme");
-		const description = place(application, "text:Used in light mode.");
-		const control = place(application, "label:Light theme");
-		expect([title.x, description.x]).toEqual([heading.x, heading.x]);
 
-		if (!beside) {
-			expect(control.x).toBe(heading.x);
-			expect(control.y).toBeGreaterThan(description.y + description.height);
+		// The only light theme is a text, and the two dark ones are a list.
+		for (const [kind, selector] of [
+			["light", "text:Jade Light"],
+			["dark", "label:Dark theme"],
+		]) {
+			const title = place(application, `text:${kind === "light" ? "Light" : "Dark"} theme`);
+			const description = place(application, `text:Used in ${kind} mode.`);
+			const control = place(application, selector);
+			expect([title.x, description.x]).toEqual([heading.x, heading.x]);
 
-			return;
+			if (!beside) {
+				expect(control.x).toBe(heading.x);
+				expect(control.y).toBeGreaterThan(description.y + description.height);
+				continue;
+			}
+
+			const middleOfTexts = (title.y + description.y + description.height) / 2;
+			expect(control.x).toBeGreaterThan(description.x + description.width);
+			expect(Math.abs(control.y + control.height / 2 - middleOfTexts)).toBeLessThan(1);
 		}
-
-		const middleOfTexts = (title.y + description.y + description.height) / 2;
-		expect(control.x).toBeGreaterThan(description.x + description.width);
-		expect(Math.abs(control.y + control.height / 2 - middleOfTexts)).toBeLessThan(1);
 	});
 
 for (const colorScheme of ["light", "dark"] as const)
@@ -453,6 +473,7 @@ for (const { kind, colors } of [light, dark])
 
 test("is one stop of the keyboard, where the arrows change the mode", async () => {
 	const application = await open("./window.tsx", DESKTOP);
+	await application.host.send("theme", night);
 	await openAtModes(application);
 
 	for (const mode of ["light", "dark", "system"]) {
@@ -462,7 +483,7 @@ test("is one stop of the keyboard, where the arrows change the mode", async () =
 
 	await application.keyboard.press("tab");
 	await application.keyboard.press("space");
-	expect(application.count("text:Jade Light")).toBe(2);
+	expect(application.shows("text:Night")).toBe(true);
 });
 
 test("draws each mode in the themes that the person picked", async () => {
@@ -521,7 +542,7 @@ for (const [locale, close, search, page, language, controlsOfPages] of [
 		"Search settings",
 		"Language",
 		"Application language",
-		["Mode", "Light theme", "Dark theme"],
+		["label:Mode", "text:Jade Light", "text:Jade Dark"],
 	],
 	[
 		"pt-BR",
@@ -529,7 +550,7 @@ for (const [locale, close, search, page, language, controlsOfPages] of [
 		"Buscar configurações",
 		"Idioma",
 		"Idioma do aplicativo",
-		["Modo", "Tema claro", "Tema escuro"],
+		["label:Modo", "text:Jade Light", "text:Jade Dark"],
 	],
 ] as const)
 	test(`fits the smallest window in ${locale}`, async () => {
@@ -537,11 +558,11 @@ for (const [locale, close, search, page, language, controlsOfPages] of [
 
 		await application.keyboard.press("mod+,");
 
-		for (const control of [close, search, ...controlsOfPages]) {
+		for (const control of [`label:${close}`, `label:${search}`, ...controlsOfPages]) {
 			// The page is longer than the modal, so the last control is a scroll away.
-			if (control === controlsOfPages.at(-1)) await application.scroll(`label:${control}`, 200);
+			if (control === controlsOfPages.at(-1)) await application.scroll(control, 200);
 
-			expect(application.layout(`label:${control}`)).toMatchObject({ clipped: false });
+			expect(application.layout(control)).toMatchObject({ clipped: false });
 		}
 
 		await application.press(`text:${page}`);
@@ -596,10 +617,6 @@ for (const platform of ["ios", "android"] as const) {
 			"radio System on",
 			"radio Light",
 			"radio Dark",
-			"radiogroup Light theme",
-			"radio Jade Light on",
-			"radiogroup Dark theme",
-			"radio Jade Dark on",
 		]);
 
 		await application.press("text:Dark");
