@@ -304,7 +304,7 @@ test("follows the language of the system while the window is open", async () => 
 
 	await application.setLocaleSettings({ languages: ["pt-BR"] });
 	expect(labels()).toEqual(portuguese);
-	expect([application.shows("Concluídas"), application.shows("Settled")]).toEqual([true, false]);
+	expect([application.shows("Encerradas"), application.shows("Settled")]).toEqual([true, false]);
 
 	await application.setLocaleSettings({ languages: ["en-US"] });
 	expect(labels()).toEqual(english);
@@ -332,7 +332,7 @@ for (const { locale, edge, groups, ages } of [
 	{
 		locale: "pt-BR",
 		edge: "Redimensionar a barra lateral",
-		groups: ["Aguardando você", "Em andamento", "Concluídas"],
+		groups: ["Aguardando você", "Em andamento", "Encerradas"],
 		ages: ["2 h", "1 dia"],
 	},
 ]) {

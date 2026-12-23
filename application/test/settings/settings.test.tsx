@@ -199,7 +199,7 @@ test("changes every text at once with the language, which has its own name, and 
 
 	await application.press("text:Português (Brasil)");
 
-	for (const text of ["Concluídas", "Configurações", "Idioma do aplicativo"])
+	for (const text of ["Encerradas", "Configurações", "Idioma do aplicativo"])
 		expect(application.shows(text)).toBe(true);
 
 	expect(application.shows("Settled")).toBe(false);
