@@ -38,8 +38,8 @@ commandCenter:
   label: Command center
   search: Search sessions and commands
   results: Sessions and commands
-  empty: No session or command has that name.
-  openSession: Open now
+  empty: No session or command matches “%{search}”.
+  openSession: Already open
   # The age is such as "now", "2h" or "Nov 12".
   waiting: "Waiting, %{age}"
   groups:

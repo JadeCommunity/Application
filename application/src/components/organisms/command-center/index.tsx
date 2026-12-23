@@ -65,6 +65,7 @@ export function CommandCenter(properties: CommandCenterProperties) {
 		return new Map((commandsFirst ? found.reverse() : found).flat().map((result) => [result.item.id, result]));
 	});
 
+	const nothingFound = () => t("commandCenter.empty", { search: query().trim() });
 	const items = () => [...results().values()].map((result) => result.item);
 
 	keymap.bind(COMMAND_CENTER_SHORTCUT, toggle);
@@ -85,7 +86,7 @@ export function CommandCenter(properties: CommandCenterProperties) {
 
 		if (first) list?.highlight(first.id);
 
-		if (rows.length === 0) announce(t("commandCenter.empty"));
+		if (rows.length === 0) announce(nothingFound());
 	});
 
 	return (
@@ -118,7 +119,7 @@ export function CommandCenter(properties: CommandCenterProperties) {
 				groupClass={classes().group()}
 				itemClass={classes().row()}
 				searchPrefix={<Icon glyph={searchIcon} class={classes().searchIcon()} />}
-				empty={<Text class={classes().empty()}>{t("commandCenter.empty")}</Text>}
+				empty={<Text class={classes().empty()}>{nothingFound()}</Text>}
 				renderItem={(entry) => results().get(entry.id)?.draw(entry)}
 				onQueryChange={(change) => query.set(change.query)}
 				onCancel={() => open.set(false)}

@@ -92,7 +92,7 @@ test("puts the commands first once the person types the name of one, and starts 
 		"Hide the sidebar",
 		"Open the settings",
 		"# Sessions",
-		"Draw the shell on NSH, Application, Open now",
+		"Draw the shell on NSH, Application, Already open",
 		"Run plugins in JavaScript, Host, Working",
 		"Replay the recordings of Pi, Plugins, 2h",
 	]);
@@ -106,8 +106,8 @@ test("puts the sessions first while only the other words of a command match", as
 	const application = await open("../../src/index.tsx", WINDOW);
 
 	for (const [search, session, command] of [
-		["app", "Draw the shell on NSH, Application, Open now", "Open the settings"],
-		["sh", "Draw the shell on NSH, Application, Open now", "Hide the sidebar"],
+		["app", "Draw the shell on NSH, Application, Already open", "Open the settings"],
+		["sh", "Draw the shell on NSH, Application, Already open", "Hide the sidebar"],
 		["mode", "Update the threat model, Documentation, 1d", "Open the settings"],
 	]) {
 		await application.keyboard.press("mod+k");
@@ -167,7 +167,7 @@ test("clears the search with Escape, then closes, and gives the focus back to th
 		await application.keyboard.press("mod+k");
 		await type(application, "volcano");
 		expect(rows(application)).toEqual([]);
-		expect(application.shows("No session or command has that name.")).toBe(true);
+		expect(application.shows("No session or command matches “volcano”.")).toBe(true);
 
 		await application.keyboard.press("escape");
 		expect(application.value("Search sessions and commands")).toBe("");
@@ -333,10 +333,10 @@ test("finds the words in any order and without accents, and follows the language
 
 	await application.keyboard.press("escape");
 	await type(application, "volcano");
-	expect(application.shows("Nenhuma sessão ou comando tem esse nome.")).toBe(true);
+	expect(application.shows("Nenhuma sessão ou comando corresponde a “volcano”.")).toBe(true);
 
 	await application.setLocaleSettings({ languages: ["en-US"] });
-	expect(application.shows("No session or command has that name.")).toBe(true);
+	expect(application.shows("No session or command matches “volcano”.")).toBe(true);
 });
 
 test("goes back to the new session that a link started", async () => {

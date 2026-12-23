@@ -56,7 +56,7 @@ commandCenter:
   label: Central de comandos
   search: Buscar sessões e comandos
   results: Sessões e comandos
-  empty: Nenhuma sessão ou comando tem esse nome.
+  empty: Nenhuma sessão ou comando corresponde a “%{search}”.
   openSession: Aberta agora
   # The age is such as "agora", "2 h" or "12 de nov.". The whole "aguardando você" would cut the titles.
   waiting: "Aguardando, %{age}"
