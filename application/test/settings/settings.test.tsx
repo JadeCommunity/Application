@@ -331,8 +331,8 @@ test("tells screen readers what a setting does, after its name", async () => {
 	const descriptions = Object.fromEntries(nodes(application).map(({ name, description }) => [name, description]));
 	expect(descriptions).toMatchObject({
 		Dark: "With System, Jade turns light or dark with your device.",
-		"Light theme": "Used while Jade is light.",
-		"Dark theme": "Used while Jade is dark.",
+		"Light theme": "Used in light mode.",
+		"Dark theme": "Used in dark mode.",
 	});
 });
 
@@ -346,7 +346,7 @@ for (const [width, height, beside] of [
 
 		const heading = place(application, "text:Colors");
 		const title = place(application, "text:Light theme");
-		const description = place(application, "text:Used while Jade is light.");
+		const description = place(application, "text:Used in light mode.");
 		const control = place(application, "label:Light theme");
 		expect([title.x, description.x]).toEqual([heading.x, heading.x]);
 
