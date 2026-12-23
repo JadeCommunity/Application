@@ -1,6 +1,6 @@
 import type { Glyph } from "@jade/icons";
 
-import { View } from "nsh";
+import { Button } from "nsh/base";
 
 import { Icon } from "../icon";
 import { iconButtonClasses } from "./classes";
@@ -21,14 +21,13 @@ export function IconButton(properties: IconButtonProperties) {
 	const classes = () => iconButtonClasses({ variant: properties.variant });
 
 	return (
-		<View
-			role="button"
+		<Button
 			accessibilityLabel={properties.label}
 			disabled={properties.disabled}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}
 		>
 			<Icon glyph={properties.icon} class={classes().icon()} />
-		</View>
+		</Button>
 	);
 }

@@ -1,6 +1,7 @@
 import type { Session } from "../../../sessions/session";
 
 import { Text, View } from "nsh";
+import { Button } from "nsh/base";
 
 import { AgentMark } from "../../atoms/agent-mark";
 import { ProjectMark } from "../../atoms/project-mark";
@@ -13,15 +14,10 @@ type SessionRowProperties = {
 };
 
 export function SessionRow(properties: SessionRowProperties) {
-	const classes = () => sessionRowClasses({ selected: properties.selected });
+	const classes = () => sessionRowClasses();
 
 	return (
-		<View
-			role="button"
-			accessibilityState={{ selected: properties.selected }}
-			class={classes().base()}
-			onPress={properties.onPress}
-		>
+		<Button selected={properties.selected} class={classes().base()} onPress={properties.onPress}>
 			<View class={classes().heading()}>
 				<ProjectMark project={properties.session.project} />
 				<Text class={classes().project()}>{properties.session.project}</Text>
@@ -44,6 +40,6 @@ export function SessionRow(properties: SessionRowProperties) {
 				</If>
 				<AgentMark agent={properties.session.agent} />
 			</View>
-		</View>
+		</Button>
 	);
 }
