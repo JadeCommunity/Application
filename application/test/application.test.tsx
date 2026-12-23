@@ -105,6 +105,9 @@ for (const { locale, ...texts } of [
 	{
 		locale: "en-US",
 		empty: "No session is open.",
+		noSessions: "There are no sessions yet.",
+		search: "Search sessions",
+		notFound: "No session has that name.",
 		hide: "Hide the sidebar",
 		show: "Show the sidebar",
 		newSession: "New session",
@@ -112,15 +115,24 @@ for (const { locale, ...texts } of [
 	{
 		locale: "pt-BR",
 		empty: "Nenhuma sessão está aberta.",
+		noSessions: "Ainda não há sessões.",
+		search: "Buscar sessões",
+		notFound: "Nenhuma sessão tem esse nome.",
 		hide: "Ocultar a barra lateral",
 		show: "Mostrar a barra lateral",
 		newSession: "Nova sessão",
 	},
 ])
-	test(`says that no session is open, and keeps the sidebar working, in ${locale}`, async () => {
+	test(`says that there are no sessions and none is open, and keeps the sidebar working, in ${locale}`, async () => {
 		const application = await open("./without-sessions.tsx", { platform: "macos", width: 1200, height: 780, locale });
 
 		expect(application.layout(`text:${texts.empty}`)).toMatchObject({ clipped: false });
+		expect(application.layout(`text:${texts.noSessions}`)).toMatchObject({ clipped: false });
+
+		await application.type(texts.search, "threat");
+		expect([application.shows(texts.noSessions), application.shows(texts.notFound)]).toEqual([false, true]);
+		await application.clear(texts.search);
+
 		expect(names(application.accessibility())).not.toContain("Prompt");
 
 		await application.press(texts.hide);

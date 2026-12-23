@@ -18,6 +18,7 @@ sidebar:
 sessionList:
   newSession: Nova sessão
   settings: Configurações
+  empty: Ainda não há sessões.
   search:
     label: Buscar sessões
     placeholder: Buscar

@@ -32,6 +32,8 @@ export function SessionList(properties: SessionListProperties) {
 			return sessions.length === 0 ? [] : [{ state, sessions }];
 		});
 
+	const emptyText = () => (properties.search.trim() === "" ? t("sessionList.empty") : t("sessionList.search.empty"));
+
 	return (
 		<View class={classes().base()}>
 			<View class={classes().tools()}>
@@ -62,7 +64,7 @@ export function SessionList(properties: SessionListProperties) {
 					)}
 				</Each>
 				<If when={groups().length === 0}>
-					<Text class={classes().empty()}>{t("sessionList.search.empty")}</Text>
+					<Text class={classes().empty()}>{emptyText()}</Text>
 				</If>
 			</Scroll>
 			<View class={classes().footer()}>
