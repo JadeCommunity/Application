@@ -88,7 +88,7 @@ for (const { locale, names, changes } of [
 		locale: "en-US",
 		names: [
 			"# Waiting for you",
-			"Draw the shell on NSH, Waiting for you. Application, Claude Code on MacBook Pro",
+			"Draw the shell on NSH, Waiting for you, now. Application, Claude Code on MacBook Pro",
 			"# Working",
 			"Run plugins in JavaScript, Working. Host, Pi on MacBook Pro",
 			"# Settled",
@@ -101,7 +101,7 @@ for (const { locale, names, changes } of [
 		locale: "pt-BR",
 		names: [
 			"# Aguardando você",
-			"Draw the shell on NSH, Aguardando você. Application, Claude Code em MacBook Pro",
+			"Draw the shell on NSH, Aguardando você, agora. Application, Claude Code em MacBook Pro",
 			"# Em andamento",
 			"Run plugins in JavaScript, Em andamento. Host, Pi em MacBook Pro",
 			"# Concluídas",
@@ -149,16 +149,16 @@ for (const colorScheme of ["light", "dark"] as const)
 		expect(fill(first)).toBe(mint);
 	});
 
-for (const { language, count, now, week } of [
-	{ language: "en-US", count: "+12,480", now: "now", week: "7d" },
-	{ language: "pt-BR", count: "+12.480", now: "agora", week: "7 dias" },
-	{ language: "pt-PT", count: "+12.480", now: "agora", week: "7 dias" },
-	{ language: "fr-FR", count: "+12,480", now: "now", week: "7d" },
+for (const { language, count, minutes, now, week } of [
+	{ language: "en-US", count: "+12,480", minutes: "12m", now: "now", week: "7d" },
+	{ language: "pt-BR", count: "+12.480", minutes: "12 min", now: "agora", week: "7 dias" },
+	{ language: "pt-PT", count: "+12.480", minutes: "12 min", now: "agora", week: "7 dias" },
+	{ language: "fr-FR", count: "+12,480", minutes: "12m", now: "now", week: "7d" },
 ])
 	test(`writes ages and counts in the language of the texts for a person of ${language}`, async () => {
 		const application = await open("./crowded.tsx", { ...WINDOW, height: 2000, locale: language });
 
-		for (const text of [count, now, week]) expect([text, application.shows(text)]).toEqual([text, true]);
+		for (const text of [count, minutes, now, week]) expect([text, application.shows(text)]).toEqual([text, true]);
 
 		expect([application.shows("+0"), application.shows("−0"), application.shows("−3")]).toEqual([false, false, true]);
 	});
