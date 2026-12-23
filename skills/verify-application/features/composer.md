@@ -7,6 +7,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-send` adds the message to the transcript, shows it, empties the field and keeps the focus in it.
 - `composer-lines` grows with the text up to ten lines and scrolls from there. Shift+Return starts a line, and a pasted text keeps its lines.
 - `composer-compose` ends the word of an input method with Return, and sends it with the button.
+- `composer-floats` lets the transcript pass behind it, blurred, and leaves the last message whole above it at the end.
 - `composer-model` shortens a long name of a model, and shows all of it in a tooltip.
 - `composer-empty` keeps Send disabled while the field has only spaces.
 
@@ -80,6 +81,22 @@ Preconditions: a session is open.
   await application.compose(prompt, "ni");
   await application.keyboard.press("enter");
   expect(application.value(prompt)).toBe("ni");
+  STEPS
+  ```
+
+- `composer-floats`. A link in the table stands beside the composer, and a press on it opens it. Look at what passes behind, in each picture.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-floats" --everywhere --entry application/test/conversations.tsx <<'STEPS'
+  await shot("end");
+  await application.scroll("id:transcript", -150);
+  await shot("text");
+  await application.press("text:Rich answer >> nth=0");
+  await application.setViewport(1200, 480);
+  await application.scroll("id:transcript", -300);
+  await shot("table");
+  await application.press("text:application", { position: { x: 4, y: 8 } });
+  expect(application.openedUrls()).toEqual(["https://example.com/file"]);
   STEPS
   ```
 

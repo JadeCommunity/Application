@@ -55,7 +55,7 @@ Preconditions: the sidebar is open.
   const last = "text:Question number 12";
   const isSeen = () => {
     const [frame, edge] = [application.layout(last), application.layout("id:transcript")];
-    return frame !== null && frame.y > edge.y && frame.y + frame.height < edge.y + edge.height;
+    return frame !== null && frame.y > edge.y && frame.y + frame.height < application.layout("id:composer").y;
   };
   expect(isSeen()).toBe(true);
   await shot("end");
