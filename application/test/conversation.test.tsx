@@ -130,3 +130,12 @@ test("turns the pages of the transcript from the composer, a button and a sessio
 	expect(seen(application, "Question number 1")).toBeDefined();
 	expect(application.value("Prompt")).toBe("Half a sentence");
 });
+
+test("opens the web page of a link in an answer, and nothing else that an answer names", async () => {
+	const application = await openWindow();
+
+	await application.press("text:Rich answer >> nth=0");
+	for (const link of ["session", "file", "guide"]) await application.press(`text:${link}`);
+
+	expect(application.openedUrls()).toEqual(["https://example.com/guide"]);
+});
