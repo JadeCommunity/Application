@@ -7,6 +7,9 @@ export const bannerClasses = tv({
 		surface:
 			"border-border bg-card corner-squircle w-full max-w-[560px] flex-row items-start gap-2 rounded-[21px] border p-3 transition-opacity duration-150 ease-out",
 		starting: "opacity-0",
+		// In the middle of the first line, which is as high as a button.
+		mark: "h-7 shrink-0 justify-center pl-1",
+		dot: "bg-attention h-2 w-2 rounded-full",
 		text: "text-foreground min-w-0 flex-1 py-1 text-[13px]",
 	},
 });

@@ -292,12 +292,14 @@ export function Application(properties: ApplicationProperties) {
 							{(message) => (
 								<Banner
 									text={t(`links.messages.${message()}`, { limit: formatCount(PROMPT_LIMIT) })}
-									closeLabel={t("links.close")}
-									onClose={() => {
-										links.closeMessage();
+									close={{
+										label: t("links.close"),
+										onPress: () => {
+											links.closeMessage();
 
-										// The button goes with the message, and the caret would be nowhere.
-										composerInput?.focus();
+											// The button goes with the message, and the caret would be nowhere.
+											composerInput?.focus();
+										},
 									}}
 								/>
 							)}
