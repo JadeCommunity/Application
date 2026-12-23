@@ -1,8 +1,10 @@
 import type { SentCommand } from "./window";
+import type { CommandItem } from "nsh/base";
 import type { AccessibilityNode, App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
+import { listHeight } from "../../src/components/organisms/command-center/height";
 import { defaultThemes } from "../../src/themes/theme";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
@@ -120,6 +122,49 @@ test("clears the search with Escape, then closes, and gives the focus back to th
 		expect(application.value(field)).toBe("ab");
 	}
 });
+
+test("ends the list in the middle of a row when more follow, whatever its rows and the height of the window", () => {
+	// From 522 points on, the list has all the height that it takes.
+	for (let height = 480; height <= 530; height += 1)
+		for (let sessions = 0; sessions <= 12; sessions += 1)
+			for (let commands = 1; commands <= 12; commands += 1) {
+				const items = Array.from({ length: sessions + commands }, (_, index): CommandItem => {
+					return { id: String(index), label: "", group: index < sessions ? "Sessions" : "Commands" };
+				});
+
+				const middles = items.map((_, index) => 8 + 28 * (sessions > 0 && index >= sessions ? 2 : 1) + 36 * index + 18);
+				const whole = middles[items.length - 1] + 18;
+				const shown = listHeight(items, height);
+
+				expect(shown).toBeLessThanOrEqual(Math.min(360, height - 162));
+
+				if (shown !== whole) expect(middles).toContain(shown);
+			}
+});
+
+for (const height of [480, 500, 520, 780])
+	test(`shows half of the next row in a window ${height} points high, after each command that comes`, async () => {
+		const application = await open("./window.tsx", { ...WINDOW, height });
+
+		await application.keyboard.press("mod+k");
+
+		for (let count = 0; count < 5; count += 1) {
+			await register(application, { ...GITHUB, identifier: `github.${count}`, label: `Command ${count}` });
+
+			const list = application.layout("role:listbox");
+			const end = (list?.y ?? 0) + (list?.height ?? 0);
+			const last = application.layout(`role:option[Command ${count}]`);
+			const tops = Array.from(
+				{ length: application.count("role:option") },
+				(_, index) => application.layout(`role:option >> nth=${index}`)?.y,
+			);
+
+			expect(last?.y === end - 36 || tops.includes(end - 18)).toBe(true);
+
+			// The space under the rows, the border of the dialog and the 24 points under it.
+			expect(end).toBeLessThanOrEqual(height - 33);
+		}
+	});
 
 test("closes with the keys that open it and with a press beside it, and opens without the last search", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);

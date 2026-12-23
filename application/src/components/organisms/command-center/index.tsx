@@ -4,12 +4,13 @@ import type { CommandRef } from "nsh/base";
 
 import { Icon } from "@jade/components/icon";
 import { searchIcon } from "@jade/icons";
-import { announce, computed, effect, keymap, signal, Text, untracked } from "nsh";
+import { announce, computed, effect, keymap, signal, Text, untracked, windowSize } from "nsh";
 import { Command as CommandList, Dialog } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { COMMAND_CENTER_SHORTCUT, commandRegistry } from "../../../commands/registry";
 import { commandCenterClasses } from "./classes";
+import { listHeight } from "./height";
 import { commandResults, orderSessions, sessionResults } from "./results";
 
 type CommandCenterProperties = {
@@ -112,6 +113,7 @@ export function CommandCenter(properties: CommandCenterProperties) {
 				searchBarClass={classes().searchBar()}
 				searchClass={classes().search()}
 				listClass={classes().rows()}
+				listStyle={{ maxHeight: listHeight(items(), windowSize().height) }}
 				groupClass={classes().group()}
 				itemClass={classes().row()}
 				searchPrefix={<Icon glyph={searchIcon} class={classes().searchIcon()} />}
