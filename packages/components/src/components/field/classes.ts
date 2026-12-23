@@ -9,7 +9,7 @@ export const fieldClasses = tv({
 	variants: {
 		// Both states color a border that is always there and a ring that takes no room, so nothing moves.
 		focused: {
-			true: { base: "border-muted-foreground ring-muted-foreground/25 ring-2" },
+			true: { base: "border-primary ring-primary/25 ring-2" },
 			false: { base: "border-border hover:border-tertiary/50" },
 		},
 	},
