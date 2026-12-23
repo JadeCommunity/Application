@@ -49,7 +49,7 @@ test("grows the composer with its text up to ten lines, and shrinks it after a m
 	expect(height()).toBe(10 * oneLine);
 	expect(application.layout("label:Send")).toMatchObject({ clipped: false });
 
-	await application.submit("Prompt");
+	await application.keyboard.press("enter");
 	expect([application.value("Prompt"), height()]).toEqual(["", oneLine]);
 	expect(application.shows(lines(30))).toBe(true);
 });
@@ -65,6 +65,21 @@ test("starts a line with Shift+Return and sends all of them with Return", async 
 	await application.keyboard.press("enter");
 	expect([application.value("Prompt"), application.shows("a\nb")]).toEqual(["", true]);
 });
+
+// The input of NSH also reports the Return of a key that is held, which a test cannot hold. `submit` is that report alone.
+for (const [platform, sends] of [
+	["macos", false],
+	["windows", false],
+	["linux", false],
+	["android", true],
+] as const)
+	test(`${sends ? "sends" : "does not send"} with the Return that the input of ${platform} reports`, async () => {
+		const application = await openWindow({ platform });
+
+		await application.type("Prompt", "Go on");
+		await application.submit("Prompt");
+		expect(application.value("Prompt")).toBe(sends ? "" : "Go on");
+	});
 
 /** Where a text of the transcript is drawn, or nothing while it is out of sight or behind the composer. */
 function seen(application: App, text: string): number | undefined {
@@ -85,7 +100,7 @@ test("opens a session at its end, and shows each message that is sent", async ()
 	expect(seen(application, "Question number 12")).toBeUndefined();
 
 	await application.type("Prompt", "Go on");
-	await application.submit("Prompt");
+	await application.keyboard.press("enter");
 	expect(seen(application, "Go on")).toBeDefined();
 });
 
@@ -93,7 +108,7 @@ test("keeps the last message in sight while the composer grows, and a short tran
 	const application = await openWindow();
 
 	await application.type("Prompt", "Go on");
-	await application.submit("Prompt");
+	await application.keyboard.press("enter");
 	await application.paste("Prompt", { text: "1\n2\n3\n4\n5\n6" });
 	expect(seen(application, "Go on")).toBeDefined();
 
