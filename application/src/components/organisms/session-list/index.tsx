@@ -53,7 +53,7 @@ export function SessionList(properties: SessionListProperties) {
 				/>
 				<IconButton icon={plusIcon} label={t("sessionList.newSession")} onPress={properties.onNewSession} />
 			</View>
-			<Scroll class={classes().sessions()} contentClass={classes().sessionsContent()}>
+			<Scroll fadingEdgeLength={12} class={classes().sessions()} contentClass={classes().sessionsContent()}>
 				<Each of={groups()} key={(group) => group.state}>
 					{(group) => (
 						<View class={classes().group()}>
