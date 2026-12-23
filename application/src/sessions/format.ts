@@ -1,4 +1,7 @@
+import type { Session } from "./session";
+
 import { locale } from "nsh";
+import { t } from "nsh/i18n";
 
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
@@ -15,6 +18,11 @@ export function formatAge(minutes: number): string {
 	if (minutes >= MINUTES_PER_HOUR) return formatDuration(minutes / MINUTES_PER_HOUR, "hour");
 
 	return formatDuration(minutes, "minute");
+}
+
+/** The state of a session in words. A settled one says how long ago it last changed, such as `2h`. */
+export function formatState(session: Session): string {
+	return session.state === "settled" ? formatAge(session.ageMinutes) : t(`sessionRow.${session.state}`);
 }
 
 function formatDuration(duration: number, unit: "minute" | "hour" | "day"): string {

@@ -15,6 +15,9 @@ type ComposerProperties = {
 	draft: string;
 	onDraftChange: (text: string) => void;
 
+	/** Takes the focus as it shows. */
+	autoFocus?: boolean;
+
 	/** Shows the whole draft, on as many lines as it needs. Return then starts a line, and only the button sends. */
 	multiline?: boolean;
 
@@ -52,6 +55,7 @@ export function Composer(properties: ComposerProperties) {
 			class={classes().base()}
 			inputClass={classes().prompt()}
 			multiline={properties.multiline}
+			autoFocus={properties.autoFocus}
 			onChange={properties.onDraftChange}
 			onSubmit={send}
 		/>

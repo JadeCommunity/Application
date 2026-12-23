@@ -1,10 +1,14 @@
 import type { Session } from "./sessions/session";
 
 import { Toast } from "@jade/components/toast";
+import { panelLeftIcon, plusIcon } from "@jade/icons";
+import { cleanup, computed, effect } from "nsh";
 import { t } from "nsh/i18n";
 
+import { commandRegistry } from "./commands/registry";
 import { NoSession } from "./components/atoms/no-session";
 import { SessionPath } from "./components/molecules/session-path";
+import { CommandCenter } from "./components/organisms/command-center";
 import { Conversation } from "./components/organisms/conversation";
 import { NewSession } from "./components/organisms/new-session";
 import { SessionList } from "./components/organisms/session-list";
@@ -37,6 +41,7 @@ export function Application(properties: ApplicationProperties) {
 
 	const session = () => sessions.find(navigation.session());
 	const newSession = () => (navigation.newSession() ? drafts.newSession() : undefined);
+	const newSessionWaits = computed(() => !navigation.newSession() && drafts.newSession() !== undefined);
 
 	// A desktop has room for a session beside the list, so it starts with the first one open.
 	const [first] = sessions.found();
@@ -44,6 +49,30 @@ export function Application(properties: ApplicationProperties) {
 	if (first) navigation.openSession(first.identifier);
 
 	properties.listenToLinks((link) => void links.open(link));
+
+	cleanup(
+		commandRegistry.register({
+			identifier: "sidebar.toggle",
+			icon: panelLeftIcon,
+			label: () => t(navigation.sidebarOpen() ? "sidebar.hide" : "sidebar.show"),
+			words: () => t("sidebar.words"),
+			shortcut: "mod+b",
+			run: () => navigation.setSidebarOpen(!navigation.sidebarOpen()),
+		}),
+	);
+
+	// Only a link starts a new session today (R-0055), so the command is there while one waits behind another session.
+	effect(() => {
+		if (newSessionWaits())
+			cleanup(
+				commandRegistry.register({
+					identifier: "session.new",
+					icon: plusIcon,
+					label: () => t("sessionList.newSession"),
+					run: navigation.openNewSession,
+				}),
+			);
+	});
 
 	return (
 		<>
@@ -84,6 +113,7 @@ export function Application(properties: ApplicationProperties) {
 											<Conversation
 												session={shown()}
 												draft={drafts.read(shown().identifier)}
+												autoFocus={navigation.focusesComposer()}
 												onDraftChange={(text) => drafts.write(shown().identifier, text)}
 												onSend={(text) => {
 													sessions.send(shown().identifier, text);
@@ -112,6 +142,11 @@ export function Application(properties: ApplicationProperties) {
 						)}
 					</If>
 				}
+			/>
+			<CommandCenter
+				sessions={sessions.all()}
+				selected={navigation.session()}
+				onSelect={(identifier) => navigation.openSession(identifier, true)}
 			/>
 			<If when={links.message()}>
 				{(message) => (
