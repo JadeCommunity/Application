@@ -1,4 +1,4 @@
-import type { Session } from "./session";
+import type { Session, SessionSettings } from "./session";
 import type { Accessor, Signal } from "nsh";
 
 import { signal } from "nsh";
@@ -13,8 +13,14 @@ export type Sessions = {
 	/** The session with that identifier, if there is one. */
 	find: (identifier: string | undefined) => Session | undefined;
 
+	/** The settings of the last session of a project, or nothing when no session has that project. */
+	settingsOf: (project: string) => SessionSettings | undefined;
+
 	/** Adds the person's message to the transcript of a session. */
 	send: (identifier: string, text: string) => void;
+
+	/** Starts a session with the person's first message, and gives its identifier. */
+	start: (settings: SessionSettings, text: string) => string;
 };
 
 export function createSessions(initial: Session[]): Sessions {
@@ -26,6 +32,12 @@ export function createSessions(initial: Session[]): Sessions {
 		const text = search().trim().toLowerCase();
 
 		return all().filter((candidate) => `${candidate.project} ${candidate.title}`.toLowerCase().includes(text));
+	};
+
+	const settingsOf = (project: string) => {
+		const last = all().find((candidate) => candidate.project === project);
+
+		return last && { project, host: last.host, agent: last.agent, model: last.model, effort: last.effort };
 	};
 
 	const send = (identifier: string, text: string) => {
@@ -48,5 +60,22 @@ export function createSessions(initial: Session[]): Sessions {
 		);
 	};
 
-	return { found, search, find, send };
+	const start = (settings: SessionSettings, text: string) => {
+		const session: Session = {
+			...settings,
+			identifier: crypto.randomUUID(),
+			title: text.split("\n", 1)[0],
+			state: "working",
+			ageMinutes: 0,
+			linesAdded: 0,
+			linesRemoved: 0,
+			transcript: [{ identifier: "1", role: "person", text }],
+		};
+
+		all.update((sessions) => [session, ...sessions]);
+
+		return session.identifier;
+	};
+
+	return { found, search, find, settingsOf, send, start };
 }

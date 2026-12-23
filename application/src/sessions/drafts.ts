@@ -1,4 +1,13 @@
+import type { SessionSettings } from "./session";
+import type { Signal } from "nsh";
+
 import { signal } from "nsh";
+
+/** A session that waits for the person to send its first prompt. */
+export type NewSession = {
+	settings: SessionSettings;
+	prompt: string;
+};
 
 /** What the person wrote and did not send. */
 export type Drafts = {
@@ -6,6 +15,8 @@ export type Drafts = {
 	read: (session: string) => string;
 
 	write: (session: string, text: string) => void;
+
+	newSession: Signal<NewSession | undefined>;
 };
 
 export function createDrafts(): Drafts {
@@ -14,5 +25,6 @@ export function createDrafts(): Drafts {
 	return {
 		read: (session) => drafts().get(session) ?? "",
 		write: (session, text) => drafts.update((current) => new Map(current).set(session, text)),
+		newSession: signal<NewSession>(),
 	};
 }

@@ -6,5 +6,9 @@
 	"nsh": ">=0.10.1, <0.11",
 	"entry": "application/src/index.tsx",
 	"theme": "application/theme.json",
-	"appearance": "system"
+	"appearance": "system",
+	"schemes": ["jade"],
+	"application": {
+		"quitMode": "lastWindowClosed"
+	}
 }
