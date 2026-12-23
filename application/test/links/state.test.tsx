@@ -203,6 +203,50 @@ test("ends with its window, so that the next link starts it again", async () => 
 	expect(application.quit()).toBe(true);
 });
 
+test("shows the message above what is open, and covers nothing", async () => {
+	const application = await openApplication({ urlScheme: newSession(TEXT) });
+	const message = "The session of this link is not in Jade. It may have been deleted.";
+	const notice = application.layout(`text:${NOTICE}`)?.y ?? 0;
+
+	await application.openWithUrl("jade://session/gone");
+	const shown = application.layout(`text:${message}`);
+	const moved = application.layout(`text:${NOTICE}`)?.y ?? 0;
+
+	expect(shown).toMatchObject({ clipped: false });
+	expect(moved).toBeGreaterThan(notice);
+	expect(moved).toBeGreaterThan((shown?.y ?? 0) + (shown?.height ?? 0));
+
+	await application.press("Close");
+	expect(application.layout(`text:${NOTICE}`)?.y).toBe(notice);
+});
+
+test("gives the caret back to the composer when a press of the pointer closes the message", async () => {
+	const application = await openApplication({ urlScheme: "jade://session/gone" });
+
+	await application.press("Close");
+	await application.keyboard.press("k");
+	expect(application.value("Prompt")).toBe("k");
+});
+
+for (const { screen, link, stops } of [
+	{ screen: "a session", link: "jade://session/shell", stops: 1 },
+	// The bin of the notice comes between them.
+	{ screen: "the text of a link", link: newSession(TEXT), stops: 2 },
+])
+	test(`gives the keyboard to the composer of ${screen} when it closes the message`, async () => {
+		const application = await openApplication({ urlScheme: link });
+		await application.openWithUrl("jade://session/gone");
+		await application.press("Prompt");
+
+		for (let stop = 0; stop < stops; stop += 1) await application.keyboard.press("shift+tab");
+
+		await application.keyboard.press("space");
+		expect(application.count("label:Close")).toBe(0);
+
+		await application.keyboard.press("k");
+		expect(application.value("Prompt")).toMatch("k");
+	});
+
 test("takes the message away when the next link opens something", async () => {
 	const application = await openApplication({ urlScheme: "jade://session/gone" });
 	const message = "The session of this link is not in Jade. It may have been deleted.";
