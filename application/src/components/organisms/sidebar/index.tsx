@@ -7,7 +7,7 @@ import { Scroll, Text, View } from "nsh";
 import { TitleBar } from "nsh/base";
 
 import { SessionRow } from "../../molecules/session-row";
-import { classes } from "./classes";
+import { sidebarClasses } from "./classes";
 
 type SidebarProperties = {
 	sessions: Session[];
@@ -24,9 +24,8 @@ const GROUPS: { state: SessionState; label: string }[] = [
 	{ state: "settled", label: "Settled" },
 ];
 
-const styles = classes();
-
 export function Sidebar(properties: SidebarProperties) {
+	const classes = () => sidebarClasses();
 	const groups = () =>
 		GROUPS.flatMap((group) => {
 			const sessions = properties.sessions.filter((session) => session.state === group.state);
@@ -35,28 +34,31 @@ export function Sidebar(properties: SidebarProperties) {
 		});
 
 	return (
-		<View class={styles.sidebar()}>
-			<TitleBar class={styles.titleBar()}>
-				<Text class={styles.workspace()}>Default</Text>
-				<View class={styles.hide()}>
-					<IconButton icon={panelLeftIcon} label="Hide the sidebar" onPress={properties.onHide} />
-				</View>
+		<View class={classes().base()}>
+			<TitleBar class={classes().titleBar()}>
+				<Text class={classes().workspace()}>Default</Text>
+				<IconButton
+					icon={panelLeftIcon}
+					label="Hide the sidebar"
+					class={classes().hide()}
+					onPress={properties.onHide}
+				/>
 			</TitleBar>
-			<View class={styles.tools()}>
+			<View class={classes().tools()}>
 				<SearchField
 					value={properties.search}
 					label="Search sessions"
 					placeholder="Search"
-					class={styles.search()}
+					class={classes().search()}
 					onChange={properties.onSearch}
 				/>
 				<IconButton icon={squarePenIcon} label="New session" onPress={() => {}} />
 			</View>
-			<Scroll class={styles.sessions()} contentClass={styles.sessionsContent()}>
+			<Scroll class={classes().sessions()} contentClass={classes().sessionsContent()}>
 				<Each of={groups()} key={(group) => group.state}>
 					{(group) => (
-						<View class={styles.group()}>
-							<Text class={styles.groupLabel()}>{group().label}</Text>
+						<View class={classes().group()}>
+							<Text class={classes().groupLabel()}>{group().label}</Text>
 							<Each of={group().sessions} key={(session) => session.identifier}>
 								{(session) => (
 									<SessionRow
@@ -70,10 +72,10 @@ export function Sidebar(properties: SidebarProperties) {
 					)}
 				</Each>
 				<If when={groups().length === 0}>
-					<Text class={styles.empty()}>No session has that name.</Text>
+					<Text class={classes().empty()}>No session has that name.</Text>
 				</If>
 			</Scroll>
-			<View class={styles.footer()}>
+			<View class={classes().footer()}>
 				<IconButton icon={settings2Icon} label="Settings" onPress={() => {}} />
 			</View>
 		</View>

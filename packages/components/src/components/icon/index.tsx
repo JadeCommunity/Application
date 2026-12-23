@@ -2,7 +2,7 @@ import type { Glyph } from "@jade/icons";
 
 import { Text } from "nsh";
 
-import { classes } from "./classes";
+import { iconClasses } from "./classes";
 
 type IconProperties = {
 	glyph: Glyph;
@@ -10,18 +10,19 @@ type IconProperties = {
 	/** The size of the square that the icon fills. */
 	size?: number;
 
-	/** The colour, as a class of text. */
+	/** Its colour and its place in the parent, as classes. */
 	class?: string;
 };
 
 export function Icon(properties: IconProperties) {
+	const classes = () => iconClasses();
 	const size = () => properties.size ?? 16;
 
 	return (
 		<Text
 			accessibilityElementsHidden
 			allowFontScaling={false}
-			class={classes({ class: properties.class })}
+			class={classes().base({ class: properties.class })}
 			style={{ fontSize: size(), lineHeight: size(), width: size(), height: size() }}
 		>
 			{properties.glyph}

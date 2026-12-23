@@ -4,7 +4,7 @@ import { Image } from "nsh";
 
 import claudeCode from "../../../../assets/agents/claude-code.svg";
 import pi from "../../../../assets/agents/pi.svg";
-import { classes } from "./classes";
+import { agentMarkClasses } from "./classes";
 
 const MARKS = { claudeCode, pi };
 
@@ -13,5 +13,7 @@ type AgentMarkProperties = {
 };
 
 export function AgentMark(properties: AgentMarkProperties) {
-	return <Image src={MARKS[properties.agent]} class={classes()} />;
+	const classes = () => agentMarkClasses();
+
+	return <Image src={MARKS[properties.agent]} class={classes().base()} />;
 }

@@ -3,15 +3,14 @@ import { arrowUpIcon } from "@jade/icons";
 import { signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
 
-import { classes } from "./classes";
+import { composerClasses } from "./classes";
 
 type ComposerProperties = {
 	onSend: (text: string) => void;
 };
 
-const styles = classes();
-
 export function Composer(properties: ComposerProperties) {
+	const classes = () => composerClasses();
 	const draft = signal("");
 	const isEmpty = () => draft().trim() === "";
 
@@ -23,18 +22,18 @@ export function Composer(properties: ComposerProperties) {
 	};
 
 	return (
-		<View class={styles.composer()}>
+		<View class={classes().base()}>
 			<Input
 				value={draft()}
 				onChange={({ value }) => draft.set(value)}
 				onSubmit={send}
 				placeholder="Ask the agent"
 				accessibilityLabel="Prompt"
-				class={styles.prompt()}
+				class={classes().prompt()}
 			/>
-			<View class={styles.controls()}>
-				<Text class={styles.model()}>Opus 5.5</Text>
-				<Text class={styles.effort()}>High</Text>
+			<View class={classes().controls()}>
+				<Text class={classes().model()}>Opus 5.5</Text>
+				<Text class={classes().effort()}>High</Text>
 				<IconButton icon={arrowUpIcon} label="Send" variant="primary" disabled={isEmpty()} onPress={send} />
 			</View>
 		</View>

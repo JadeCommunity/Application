@@ -1,15 +1,15 @@
 import { tv } from "tailwind-variants/lite";
 
-export const classes = tv({
+export const iconButtonClasses = tv({
 	slots: {
-		button: "h-7 w-7 shrink-0 items-center justify-center",
+		base: "h-7 w-7 shrink-0 items-center justify-center",
 		icon: "",
 	},
 	variants: {
 		variant: {
-			ghost: { button: "hover:bg-muted active:bg-muted/70 rounded-md" },
+			ghost: { base: "hover:bg-muted active:bg-muted/70 rounded-md" },
 			primary: {
-				button: "group bg-primary active:bg-primary/85 disabled:bg-muted rounded-lg",
+				base: "group bg-primary active:bg-primary/85 disabled:bg-muted rounded-lg",
 				icon: "text-primary-foreground group-disabled:text-tertiary",
 			},
 		},

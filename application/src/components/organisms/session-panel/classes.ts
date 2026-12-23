@@ -1,8 +1,8 @@
 import { tv } from "tailwind-variants/lite";
 
-export const classes = tv({
+export const sessionPanelClasses = tv({
 	slots: {
-		panel: "border-border bg-background min-w-0 flex-1 overflow-hidden rounded-xl border",
+		base: "border-border bg-background min-w-0 flex-1 overflow-hidden rounded-xl border",
 		// The panel's top row, 36 points from the panel's edge with its border and the line under it, so that its middle is
 		// on the line of the window's buttons (D-0109). The line runs across the whole panel, because the title bar inside
 		// pads only its content where it overlaps the buttons.
