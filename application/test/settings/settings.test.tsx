@@ -330,10 +330,13 @@ test("tells screen readers what a setting does, after its name", async () => {
 
 	const descriptions = Object.fromEntries(nodes(application).map(({ name, description }) => [name, description]));
 	expect(descriptions).toMatchObject({
-		Dark: "With System, Jade turns light or dark with your device.",
+		System: "With System, Jade turns light or dark with your device.",
 		"Light theme": "Used in light mode.",
 		"Dark theme": "Used in dark mode.",
 	});
+
+	// The sentence is about System, so the other modes do without it.
+	expect([descriptions.Light, descriptions.Dark]).toEqual([undefined, undefined]);
 });
 
 for (const [width, height, beside] of [

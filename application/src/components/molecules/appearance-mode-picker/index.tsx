@@ -19,7 +19,7 @@ type AppearanceModePickerProperties = {
 	/** What the choice is about, for screen readers. */
 	label: string;
 
-	/** The element whose text screen readers read after the label. */
+	/** The element whose text says what System does. Screen readers read it with that mode alone. */
 	describedBy?: ViewRef | null;
 
 	onChange: (value: AppearanceMode) => void;
@@ -34,16 +34,12 @@ export function AppearanceModePicker(properties: AppearanceModePickerProperties)
 	const classes = () => appearanceModePickerClasses();
 
 	return (
-		<RadioGroup
-			axis="horizontal"
-			accessibilityLabel={properties.label}
-			accessibilityDescribedBy={properties.describedBy}
-			class={classes().base()}
-		>
+		<RadioGroup axis="horizontal" accessibilityLabel={properties.label} class={classes().base()}>
 			<Each of={appearanceModes}>
 				{(mode) => (
 					<Radio
 						checked={mode() === properties.value}
+						accessibilityDescribedBy={mode() === "system" ? properties.describedBy : undefined}
 						onChange={() => properties.onChange(mode())}
 						class={classes().card()}
 					>
