@@ -7,6 +7,7 @@ import { effect, Scroll, Text } from "nsh";
 import { Button, createNavStack, NavPage, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { SettingsSections } from "../settings-sections";
 import { settingsStackClasses } from "./classes";
 
 type SettingsStackProperties = {
@@ -45,7 +46,10 @@ export function SettingsStack(properties: SettingsStackProperties) {
 					class={classes().screen()}
 				>
 					<Scroll class={classes().content()} contentClass={classes().contentInside()}>
-						<If when={route === LIST} else={<If when={find(route)}>{(page) => page().content()}</If>}>
+						<If
+							when={route === LIST}
+							else={<If when={find(route)}>{(page) => <SettingsSections sections={page().sections} />}</If>}
+						>
 							<Each of={properties.pages} key={(page) => page.identifier}>
 								{(page) => (
 									<Button class={classes().page()} onPress={() => properties.onPageChange(page().identifier)}>

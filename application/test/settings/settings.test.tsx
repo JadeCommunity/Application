@@ -5,6 +5,7 @@ import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 import { expect, open, test } from "nsh/test";
 
 import { defaultThemes } from "../../src/themes/theme";
+import { declaredSettings } from "./declared";
 
 const { dark, light } = defaultThemes;
 
@@ -48,17 +49,20 @@ function look(application: App) {
 	return application.spanStyle("text:Settled").color;
 }
 
-/** What screen readers find in the settings, with the state of each control. */
-function controls(application: App): string[] {
+/** What screen readers find in the settings. */
+function nodes(application: App): AccessibilityNode[] {
 	const list = (node: AccessibilityNode): AccessibilityNode[] => [node, ...node.children.flatMap(list)];
 	const root = application.accessibility();
 	const dialog = root && list(root).find((node) => node.role === "dialog");
 
-	return (dialog?.children ?? [])
-		.flatMap(list)
-		.map(({ role, label, name, value, checked, selected }) =>
-			[role, label ?? name, value, checked === "true" || selected ? "on" : undefined].filter(Boolean).join(" "),
-		);
+	return (dialog?.children ?? []).flatMap(list);
+}
+
+/** The same as a line for each control, with its state. */
+function controls(application: App): string[] {
+	return nodes(application).map(({ role, label, name, value, checked, selected }) =>
+		[role, label ?? name, value, checked === "true" || selected ? "on" : undefined].filter(Boolean).join(" "),
+	);
 }
 
 const isOpen = (application: App) => application.count("label:Close the settings") === 1;
@@ -118,6 +122,7 @@ test("names every control, and leaves the page where it is when the shortcut is 
 		"tabpanel Appearance",
 		"header Appearance",
 		"button Close the settings",
+		"header Colors",
 		"radiogroup Mode",
 		"radio System on",
 		"radio Light",
@@ -134,6 +139,7 @@ test("names every control, and leaves the page where it is when the shortcut is 
 		"tabpanel Language",
 		"header Language",
 		"button Close the settings",
+		"header Interface",
 		"combobox Application language System",
 	]);
 });
@@ -267,11 +273,80 @@ test("shows a registered page after its own, and the first one when it goes", as
 	await application.host.send("page");
 	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tab Plugins"]);
 	await application.keyboard.press("up");
-	expect(application.shows("Two plugins are on.")).toBe(true);
+	expect(application.shows("Claude Code")).toBe(true);
 
 	await application.host.send("remove");
-	expect(application.shows("Two plugins are on.")).toBe(false);
+	expect(application.shows("Claude Code")).toBe(false);
 	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tabpanel Appearance"]);
+});
+
+test("draws the settings that a page gives, with a control for each type that a plugin can declare", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.press("label:Settings");
+	await application.host.send("page");
+	await application.keyboard.press("up");
+
+	expect(controls(application).slice(8)).toEqual([
+		"header Claude Code",
+		"Program",
+		"combobox Permissions Ask first",
+		"spinbutton Temperature 0.5",
+		"spinbutton Turns 20",
+		"switch Telemetry on",
+	]);
+
+	for (const { title, description } of declaredSettings) {
+		expect(application.shows(title)).toBe(true);
+		expect(application.shows(description)).toBe(true);
+	}
+});
+
+test("tells screen readers what a setting does, after its name", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.press("label:Settings");
+
+	const descriptions = Object.fromEntries(nodes(application).map(({ name, description }) => [name, description]));
+	expect(descriptions).toMatchObject({
+		Dark: "With System, Jade turns light or dark with your device.",
+		"Light theme": "Used while Jade is light.",
+		"Dark theme": "Used while Jade is dark.",
+	});
+});
+
+for (const [width, height] of [
+	[1200, 780],
+	[720, 480],
+])
+	test(`lines the heading up with the settings and centers each control in its row at ${width} points`, async () => {
+		const application = await open("./window.tsx", { ...DESKTOP, width, height });
+		await application.press("label:Settings");
+
+		const place = (selector: string) => {
+			const layout = application.layout(selector);
+
+			if (!layout) throw new Error(`${selector} is not on screen.`);
+
+			return layout;
+		};
+
+		const heading = place("text:Colors");
+		const title = place("text:Light theme");
+		const description = place("text:Used while Jade is light.");
+		const control = place("label:Light theme");
+		expect([title.x, description.x]).toEqual([heading.x, heading.x]);
+
+		const middleOfTexts = (title.y + description.y + description.height) / 2;
+		expect(Math.abs(control.y + control.height / 2 - middleOfTexts)).toBeLessThan(1);
+	});
+
+test("keeps the picked mode readable under the pointer", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.press("label:Settings");
+	await application.press("text:Dark");
+	await application.hover("text:Dark");
+
+	const { color } = application.spanStyle("text:Dark >> nth=0");
+	expect(color).not.toBe(application.viewStyle("role:radio[Dark]")?.backgroundColor);
 });
 
 for (const [locale, close, page, language, controlsOfPages] of [
@@ -305,6 +380,7 @@ for (const platform of ["ios", "android"] as const) {
 		await application.press("text:Appearance");
 		expect(controls(application)).toEqual([
 			"button Close the settings",
+			"header Colors",
 			"radiogroup Mode",
 			"radio System on",
 			"radio Light",

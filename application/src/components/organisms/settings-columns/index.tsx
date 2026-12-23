@@ -2,11 +2,13 @@ import type { SettingsPage } from "../../../settings/pages";
 
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
+import { Path } from "@jade/components/path";
 import { xIcon } from "@jade/icons";
 import { Scroll, Text, View } from "nsh";
 import { Tab, Tabs } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { SettingsSections } from "../settings-sections";
 import { settingsColumnsClasses } from "./classes";
 
 type SettingsColumnsProperties = {
@@ -50,9 +52,9 @@ export function SettingsColumns(properties: SettingsColumnsProperties) {
 			<View class={classes().panelRegion()}>
 				<View role="tabpanel" accessibilityLabel={open().title()} class={classes().panel()}>
 					<View class={classes().header()}>
-						<Text role="header" class={classes().heading()}>
-							{open().title()}
-						</Text>
+						<View accessible role="header" accessibilityLabel={open().title()} class={classes().path()}>
+							<Path parent={t("settings.title")} title={open().title()} />
+						</View>
 						<IconButton
 							icon={xIcon}
 							label={t("settings.close")}
@@ -63,7 +65,7 @@ export function SettingsColumns(properties: SettingsColumnsProperties) {
 					<Each of={[open()]} key={(page) => page.identifier}>
 						{(page) => (
 							<Scroll class={classes().content()} contentClass={classes().contentInside()}>
-								{page().content()}
+								<SettingsSections sections={page().sections} />
 							</Scroll>
 						)}
 					</Each>

@@ -1,25 +1,29 @@
-import type { JSX } from "nsh";
+import type { Setting as SettingOfPage } from "../../../settings/pages";
+import type { ViewRef } from "nsh";
 
-import { platform, Text, View } from "nsh";
+import { platform, signal, Text, View } from "nsh";
 
 import { settingClasses } from "./classes";
 
 type SettingProperties = {
-	/** What the setting is about. Its control says the same to screen readers. */
-	label: string;
-
-	/** The control that changes it. */
-	children: JSX.Element;
+	setting: SettingOfPage;
 };
 
-/** One setting: its name and its control, side by side on a desktop and one above the other on a phone. */
+/** The row of a setting: what it is and what it does, with its control beside them on a desktop and below on a phone. */
 export function Setting(properties: SettingProperties) {
+	const description = signal<ViewRef | null>(null);
 	const classes = () => settingClasses({ touch: !platform.desktop });
+	const Control = properties.setting.control;
 
 	return (
 		<View class={classes().base()}>
-			<Text class={classes().label()}>{properties.label}</Text>
-			{properties.children}
+			<View class={classes().texts()}>
+				<Text class={classes().title()}>{properties.setting.title()}</Text>
+				<Text ref={(text) => description.set(text)} class={classes().description()}>
+					{properties.setting.description()}
+				</Text>
+			</View>
+			<Control label={properties.setting.title()} describedBy={description()} />
 		</View>
 	);
 }

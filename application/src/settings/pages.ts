@@ -1,5 +1,5 @@
 import type { Glyph } from "@jade/icons";
-import type { JSX } from "nsh";
+import type { Component, ViewRef } from "nsh";
 
 import { createRegistry } from "../registry";
 
@@ -13,7 +13,35 @@ export type SettingsPage = {
 	/** The title in the language that shows. It is called where it shows, so that it follows the language. */
 	readonly title: () => string;
 
-	readonly content: () => JSX.Element;
+	readonly sections: readonly SettingsSection[];
+};
+
+/** The settings that a person looks for together. */
+export type SettingsSection = {
+	readonly title: () => string;
+	readonly settings: readonly Setting[];
+};
+
+/**
+ * One setting. Jade draws its row, and the page gives only the control. A setting that a plugin declares as data (D-0085)
+ * has a title and a description too, and its type says which control it takes.
+ */
+export type Setting = {
+	readonly title: () => string;
+
+	/** What changes with it, in a sentence. */
+	readonly description: () => string;
+
+	readonly control: Component<SettingControlProperties>;
+};
+
+/** What the row gives its control, which passes both on to the component that it draws. */
+export type SettingControlProperties = {
+	/** The title of the setting, for screen readers. */
+	label: string;
+
+	/** The text of the description, which screen readers read after the label. */
+	describedBy?: ViewRef | null;
 };
 
 /**

@@ -20,10 +20,10 @@ export const settingsColumnsClasses = tv({
 		panelRegion: "min-w-0 flex-1 py-2 pr-2",
 		panel: "border-border bg-background corner-squircle min-w-0 flex-1 overflow-hidden rounded-xl border",
 		header: "border-border h-[35px] flex-row items-center border-b pr-1 pl-4",
-		heading: "text-foreground min-w-0 flex-1 truncate text-[13px] font-medium",
+		path: "min-w-0 flex-1",
 		// The button almost fills the row, so its ring goes inside.
 		close: "focus-visible:-outline-offset-2",
 		content: "flex-1",
-		contentInside: "px-4 pb-4",
+		contentInside: "p-4",
 	},
 });

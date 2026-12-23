@@ -62,17 +62,25 @@ settings:
   close: Close the settings
   appearance:
     title: Appearance
+    colors: Colors
     mode:
       label: Mode
+      description: With System, Jade turns light or dark with your device.
       system: System
       light: Light
       dark: Dark
     themes:
-      light: Light theme
-      dark: Dark theme
+      light:
+        label: Light theme
+        description: Used while Jade is light.
+      dark:
+        label: Dark theme
+        description: Used while Jade is dark.
   language:
     title: Language
+    interface: Interface
     label: Application language
+    description: Changes the text of Jade. Sessions keep the language they were written in.
     system: System
     name: English
 viewPanel:
