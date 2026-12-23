@@ -2,7 +2,8 @@ import type { Accessor, GestureResponderEvent, ViewRef } from "nsh";
 
 import { batch, effect, LayoutAnimation, reduceMotion, signal, windowSize } from "nsh";
 
-import { CLOSING_SECONDS, fadeMilliseconds, OPENING_SECONDS, spring } from "./motion";
+import { spring } from "../../motion";
+import { CLOSING_SECONDS, fadeMilliseconds, OPENING_SECONDS } from "./motion";
 
 /**
  * How a side stands. A side that one of its buttons closes stays drawn while it goes: the panel moves over it, or with
