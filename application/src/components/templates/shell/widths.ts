@@ -16,6 +16,13 @@ export const HANDLE_WIDTH = 1;
 // lines of both handles.
 export const PANEL_MINIMUM_WIDTH = 318;
 
+/**
+ * The width that the panel keeps while the view panel beside it can still get narrower, unless the person drags the edge
+ * past it. A new window, 1200 points wide, leaves the panel this much between both sides at their first widths, so only a
+ * smaller one narrows the view panel.
+ */
+export const PANEL_KEPT_WIDTH = 1200 - SIDEBAR_WIDTH - HANDLE_WIDTH - HANDLE_WIDTH - VIEW_PANEL_WIDTH;
+
 /** The narrowest window with room for both sides. */
 export const BOTH_SIDES_WIDTH =
 	SIDEBAR_MINIMUM_WIDTH + HANDLE_WIDTH + PANEL_MINIMUM_WIDTH + HANDLE_WIDTH + VIEW_PANEL_MINIMUM_WIDTH;
