@@ -1,0 +1,352 @@
+import type { Preferences } from "../../src/preferences/preferences";
+import type { ThemeKind } from "../../src/themes/theme";
+import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+import { defaultThemes } from "../../src/themes/theme";
+
+const { dark, light } = defaultThemes;
+
+const DESKTOP: OpenOptions = { platform: "macos", width: 1200, height: 780 };
+
+/** A dark theme of a plugin, and the identifier that a choice of it keeps. */
+const night = {
+	identifier: "night-themes/themes/night.json",
+	theme: { ...dark, name: "Night", colors: { ...dark.colors, tertiary: "#c0a080" } },
+};
+
+const { muted: _, ...withoutMuted } = dark.colors;
+
+/** A theme of the same plugin that lacks a token. */
+const broken = {
+	identifier: "night-themes/themes/broken.json",
+	theme: { ...dark, name: "Broken", colors: withoutMuted },
+};
+
+/** The preferences that the application keeps. */
+function saved(application: App) {
+	return JSON.parse(application.storage()["preferences/Default"]) as Preferences;
+}
+
+/** The appearance and the name of a button that the first frame had. */
+function firstFrame(application: App) {
+	return JSON.parse(application.storage().firstFrame) as string[];
+}
+
+/** Opens the application as after it was closed: with what it kept, in a system that is light and speaks English. */
+function reopen(application: App): Promise<App> {
+	return open("./window.tsx", { ...DESKTOP, storage: application.storage() });
+}
+
+function withPreferences(preferences: string, colorScheme: ThemeKind = "light"): Promise<App> {
+	return open("./window.tsx", { ...DESKTOP, colorScheme, storage: { "preferences/Default": preferences } });
+}
+
+/** The color of the token `tertiary`, which tells the themes apart. */
+function look(application: App) {
+	return application.spanStyle("text:Settled").color;
+}
+
+/** What screen readers find in the settings, with the state of each control. */
+function controls(application: App): string[] {
+	const list = (node: AccessibilityNode): AccessibilityNode[] => [node, ...node.children.flatMap(list)];
+	const root = application.accessibility();
+	const dialog = root && list(root).find((node) => node.role === "dialog");
+
+	return (dialog?.children ?? [])
+		.flatMap(list)
+		.map(({ role, label, name, value, checked, selected }) =>
+			[role, label ?? name, value, checked === "true" || selected ? "on" : undefined].filter(Boolean).join(" "),
+		);
+}
+
+const isOpen = (application: App) => application.count("label:Close the settings") === 1;
+
+const EXITS = {
+	Escape: (application: App) => application.keyboard.press("escape"),
+	"the close button": (application: App) => application.press("label:Close the settings"),
+	"the backdrop": (application: App) => application.press("id:settingsBackdrop", { position: { x: 20, y: 20 } }),
+};
+
+for (const [exit, close] of Object.entries(EXITS)) {
+	test(`opens with the shortcut, closes with ${exit} and gives the focus back to the field`, async () => {
+		const application = await open("./window.tsx", DESKTOP);
+		await application.press("label:Prompt");
+
+		await application.keyboard.press("mod+,");
+		expect(isOpen(application)).toBe(true);
+		await application.keyboard.press("a");
+
+		await close(application);
+		await application.waitUntil(() => !isOpen(application));
+		await application.keyboard.press("b");
+		expect(application.value("label:Prompt")).toBe("b");
+	});
+
+	test(`opens with the button, closes with ${exit} and gives the focus back to the button`, async () => {
+		const application = await open("./window.tsx", DESKTOP);
+		await application.press("label:Prompt");
+		await application.keyboard.press("shift+tab");
+
+		await application.keyboard.press("space");
+		expect(isOpen(application)).toBe(true);
+
+		await close(application);
+		await application.waitUntil(() => !isOpen(application));
+		await application.keyboard.press("space");
+		expect(isOpen(application)).toBe(true);
+	});
+}
+
+test("opens with a press on the button", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+
+	await application.press("label:Settings");
+	expect(isOpen(application)).toBe(true);
+});
+
+test("names every control, and leaves the page where it is when the shortcut is pressed again", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+
+	await application.keyboard.press("mod+,");
+	expect(controls(application)).toEqual([
+		"header Settings",
+		"tablist Settings",
+		"tab Appearance on",
+		"tab Language",
+		"tabpanel Appearance",
+		"header Appearance",
+		"button Close the settings",
+		"radiogroup Mode",
+		"radio System on",
+		"radio Light",
+		"radio Dark",
+		"combobox Light theme Jade Light",
+		"combobox Dark theme Jade Dark",
+	]);
+
+	await application.keyboard.press("down");
+	await application.keyboard.press("mod+,");
+	expect(controls(application).slice(2)).toEqual([
+		"tab Appearance",
+		"tab Language on",
+		"tabpanel Language",
+		"header Language",
+		"button Close the settings",
+		"combobox Application language System",
+	]);
+});
+
+test("changes the appearance at once, and opens in it again", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	expect(look(application)).toBe(`${light.colors.tertiary}ff`);
+
+	await application.press("label:Settings");
+	await application.press("text:Dark");
+	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
+
+	const again = await reopen(application);
+	expect(firstFrame(again)).toEqual(["dark", "Hide the sidebar"]);
+	expect(look(again)).toBe(`${dark.colors.tertiary}ff`);
+});
+
+test("follows the appearance of the system until the person picks one", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+
+	await application.setColorScheme("dark");
+	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
+
+	await application.press("label:Settings");
+	await application.press("text:Light");
+	expect(look(application)).toBe(`${light.colors.tertiary}ff`);
+
+	await application.setColorScheme("light");
+	await application.setColorScheme("dark");
+	expect(look(application)).toBe(`${light.colors.tertiary}ff`);
+
+	await application.press("text:System");
+	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
+});
+
+test("changes every text at once with the language, which has its own name, and speaks it again", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+
+	await application.press("label:Settings");
+	await application.press("text:Language");
+	await application.press("label:Application language");
+
+	for (const name of ["System", "English", "Português (Brasil)"]) expect(application.shows(name)).toBe(true);
+
+	await application.press("text:Português (Brasil)");
+
+	for (const text of ["Concluídas", "Configurações", "Idioma do aplicativo"])
+		expect(application.shows(text)).toBe(true);
+
+	expect(application.shows("Settled")).toBe(false);
+
+	const again = await reopen(application);
+	expect(firstFrame(again)).toEqual(["light", "Ocultar a barra lateral"]);
+
+	await again.press("label:Configurações");
+	await again.press("text:Idioma");
+	await again.press("label:Idioma do aplicativo");
+	await again.press("text:Sistema");
+	expect(again.shows("Settled")).toBe(true);
+});
+
+for (const preferences of ["{", "null", "7", '"dark"', '{ "mode": "pink", "themes": null, "language": "tlh" }'])
+	test(`opens with the defaults when the saved preferences are ${preferences}`, async () => {
+		const application = await withPreferences(preferences);
+		expect(firstFrame(application)).toEqual(["light", "Hide the sidebar"]);
+
+		await application.press("label:Settings");
+		await application.press("text:Dark");
+		expect(saved(application)).toMatchObject({ mode: "dark", language: "system" });
+	});
+
+test("keeps what can be used of preferences that are partly unreadable", async () => {
+	const application = await withPreferences('{ "mode": "dark", "themes": 7, "language": ["en"] }');
+
+	expect(firstFrame(application)).toEqual(["dark", "Hide the sidebar"]);
+});
+
+test("offers the themes of plugins, draws the one that is picked and falls back while it is gone", async () => {
+	const application = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark" });
+
+	await application.host.send("theme", night);
+	await application.host.send("theme", broken);
+	await application.press("label:Settings");
+	await application.press("label:Light theme");
+	expect(application.shows("Night")).toBe(false);
+	await application.keyboard.press("escape");
+
+	await application.press("label:Dark theme");
+	expect(["Night", "Broken"].map((name) => application.shows(name))).toEqual([true, false]);
+	await application.press("text:Night");
+	expect(look(application)).toBe("#c0a080ff");
+
+	const again = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark", storage: application.storage() });
+	expect(look(again)).toBe(`${dark.colors.tertiary}ff`);
+
+	await again.press("label:Settings");
+	expect(controls(again)).toContain("combobox Dark theme Jade Dark");
+	await again.press("text:Dark");
+	expect(saved(again)).toMatchObject({ themes: { dark: night.identifier } });
+
+	await again.host.send("theme", night);
+	expect(look(again)).toBe("#c0a080ff");
+
+	await again.host.send("remove");
+	expect(look(again)).toBe(`${dark.colors.tertiary}ff`);
+});
+
+test("opens from the command center", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+
+	await application.keyboard.press("mod+k");
+	await application.type("Search sessions and commands", "theme");
+	await application.keyboard.press("enter");
+	expect(isOpen(application)).toBe(true);
+	expect(application.count("label:Search sessions and commands")).toBe(0);
+});
+
+test("closes for the session that a link opens", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+
+	await application.press("label:Settings");
+	await application.openWithUrl("jade://session/runner");
+	await application.waitUntil(() => !isOpen(application));
+});
+
+test("shows a registered page after its own, and the first one when it goes", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.press("label:Settings");
+	expect(application.count("text:Plugins >> nth=1")).toBe(0);
+
+	await application.host.send("page");
+	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tab Plugins"]);
+	await application.keyboard.press("up");
+	expect(application.shows("Two plugins are on.")).toBe(true);
+
+	await application.host.send("remove");
+	expect(application.shows("Two plugins are on.")).toBe(false);
+	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tabpanel Appearance"]);
+});
+
+for (const [locale, close, page, language, controlsOfPages] of [
+	["en-US", "Close the settings", "Language", "Application language", ["Mode", "Light theme", "Dark theme"]],
+	["pt-BR", "Fechar as configurações", "Idioma", "Idioma do aplicativo", ["Modo", "Tema claro", "Tema escuro"]],
+] as const)
+	test(`fits the smallest window in ${locale}`, async () => {
+		const application = await open("./window.tsx", { ...DESKTOP, width: 720, height: 480, locale });
+
+		await application.keyboard.press("mod+,");
+
+		for (const control of [close, ...controlsOfPages])
+			expect(application.layout(`label:${control}`)).toMatchObject({ clipped: false });
+
+		await application.press(`text:${page}`);
+		expect(application.layout(`label:${language}`)).toMatchObject({ clipped: false });
+	});
+
+for (const platform of ["ios", "android"] as const) {
+	const openPhone = async () => {
+		const application = await open("./window.tsx", { platform, width: 390, height: 844 });
+		await application.press("label:Settings");
+
+		return application;
+	};
+
+	test(`shows one column on ${platform}, with a way back from a page to the list and from the list to the application`, async () => {
+		const application = await openPhone();
+		expect(controls(application)).toEqual(["button Close the settings", "button Appearance", "button Language"]);
+
+		await application.press("text:Appearance");
+		expect(controls(application)).toEqual([
+			"button Close the settings",
+			"radiogroup Mode",
+			"radio System on",
+			"radio Light",
+			"radio Dark",
+			"radiogroup Light theme",
+			"radio Jade Light on",
+			"radiogroup Dark theme",
+			"radio Jade Dark on",
+		]);
+
+		await application.press("text:Dark");
+		expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
+
+		await application.back();
+		expect(controls(application)).toEqual(["button Close the settings", "button Appearance", "button Language"]);
+
+		await application.back();
+		await application.waitUntil(() => controls(application).length === 0);
+	});
+
+	test(`closes from a page on ${platform}, and opens at the list again`, async () => {
+		const application = await openPhone();
+
+		await application.press("text:Language");
+		await application.press("text:Português (Brasil)");
+		await application.press("label:Fechar as configurações");
+		await application.waitUntil(() => controls(application).length === 0);
+
+		await application.press("label:Configurações");
+		expect(controls(application)).toEqual(["button Fechar as configurações", "button Aparência", "button Idioma"]);
+	});
+}
+
+test("leaves an open page before the settings when the dialog of Android takes the way back", async () => {
+	const application = await open("./window.tsx", { platform: "android", width: 390, height: 844 });
+	await application.press("label:Settings");
+	await application.press("text:Language");
+
+	// Escape reaches the dialog the way the back button of Android does.
+	await application.keyboard.press("escape");
+	expect(controls(application)).toEqual(["button Close the settings", "button Appearance", "button Language"]);
+
+	await application.keyboard.press("escape");
+	await application.waitUntil(() => controls(application).length === 0);
+});

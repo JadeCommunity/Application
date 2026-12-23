@@ -19,6 +19,7 @@ type SessionListProperties = {
 	onSearch: (text: string) => void;
 	onSelect: (identifier: string) => void;
 	onNewSession: () => void;
+	onOpenSettings: () => void;
 };
 
 const GROUPS: SessionState[] = ["waiting", "working", "settled"];
@@ -69,7 +70,7 @@ export function SessionList(properties: SessionListProperties) {
 				</If>
 			</Scroll>
 			<View class={classes().footer()}>
-				<IconButton icon={settings2Icon} label={t("sessionList.settings")} onPress={() => {}} />
+				<IconButton icon={settings2Icon} label={t("sessionList.settings")} onPress={properties.onOpenSettings} />
 			</View>
 		</View>
 	);
