@@ -18,19 +18,19 @@ description: How the Jade application and its packages are built on NSH, with th
 - The repository is a Bun workspace: `application/` and the packages in `packages/`. The `catalog` of the root `package.json` holds the version of each shared dependency, and a package names it with `"catalog:"`. Add a dependency with `bun add` in the package that uses it, and keep its version in the catalog.
 - `nsh.json` is at the root of the repository. Its entry is `application/src/index.tsx`, and its theme `application/theme.json`.
 - `application/` (`@jade/application`) is the application.
-- `packages/components` (`@jade/components`) holds the generic components, which know nothing of sessions or hosts. NSH compiles the TSX it exports from `src/`, so it has no build. Import a component as `@jade/components/<name>`.
+- `packages/components` (`@jade/components`) holds the generic components, such as `Icon`, `IconButton`, `SearchField` and `Tooltip`, which know nothing of sessions or hosts. NSH compiles the TSX it exports from `src/`, so it has no build. Import a component as `@jade/components/<name>`.
 - `packages/icons` (`@jade/icons`) exports each Lucide icon as a character of the Lucide font, such as `squarePenIcon`, and the font itself as `@jade/icons/lucide.woff2`. It builds to `dist/`.
 - `packages/lint` (`@jade/lint`) is the oxlint plugin `slopblock`, with the rules of the project that oxlint lacks, such as `no-abbreviations`.
 
 ## Application
 
-- `application/src/index.tsx` mounts the window. The shell of the window, with its layout, the sidebar and its motion, is the organism `shell`. The sessions' data, state and types are in `src/sessions/`.
+- `application/src/index.tsx` mounts the window. The shell of the window, with its layout, the sidebar and its motion, is the organism `shell`. `src/application.tsx` gives it the sidebar and the session panel. The sessions' data, state and types are in `src/sessions/`.
 - Name files and folders in lower case with hyphens, such as `session-row`.
 
 ## Components
 
 - A component is a folder in kebab case with two files. `index.tsx` exports one named component. `classes.ts` exports `<component>Classes`, such as `iconButtonClasses`, made with `tv` from `tailwind-variants/lite`.
-- The component calls its classes inside its body, in a function, with the `class` that its parent may pass: `const classes = () => iconButtonClasses({ variant: properties.variant, class: properties.class });`. Every component of `@jade/components` accepts `class`, and so does a component of the application when a parent has a reason to place it.
+- The component calls its classes inside its body, in a function, so that they follow the signals they read: `const classes = () => iconButtonClasses({ variant: properties.variant });`. A plain call would freeze them. The outermost slot is `base`, and it takes the `class` that a parent may pass: `classes().base({ class: properties.class })`. tailwind-variants drops a `class` given to the function itself when it has slots. Every component of `@jade/components` accepts `class`, and so does a component of the application when a parent has a reason to place it.
 - Every class string goes in `classes.ts`, and a condition is a variant there, not a `classList`. Values computed at run time stay in `style`.
 - The properties of a component have the type `<Name>Properties` and the parameter `properties`.
 - Generic components go in `packages/components/src/components/`. The application's own go in `application/src/components/`, sorted by size as in Atomic Design: `atoms` (the marks of a project and of an agent), `molecules` (a session row, the composer) and `organisms` (the shell, the sidebar, the session panel). An organism uses molecules and atoms, and a molecule uses atoms.
