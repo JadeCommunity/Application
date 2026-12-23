@@ -237,9 +237,12 @@ for (const { locale, close, messages } of [
 		messages: {
 			"jade://settings": "Jade cannot open this link. It is damaged, or it needs another version of Jade.",
 			"jade://session/gone": "The session of this link is not in Jade. It may have been deleted.",
-			[newSession("Go", "/Users/person/.ssh")]: "The project of this link is not in Jade.",
-			[newSession("a".repeat(4001))]: "The text of this link is longer than 4,000 characters, so Jade did not open it.",
-			[newSession("Go\u200B")]: "This link has text that you would not see, so Jade did not open it.",
+			[newSession("Go", "/Users/person/.ssh")]:
+				"Jade has no session in the project of this link. Open the link again when that project has one.",
+			[newSession("a".repeat(4001))]:
+				"The text of this link is longer than 4,000 characters, so Jade did not open it. Ask whoever sent it for a shorter one.",
+			[newSession("Go\u200B")]:
+				"This link has text that you would not see, so Jade did not open it. Ask whoever sent it for plain text.",
 			"jade://install-plugin?source=https://example.com":
 				"This version of Jade cannot install a plugin from a link. Nothing was downloaded.",
 			"jade://pair?secret=once": "This version of Jade cannot pair with a host. Nothing of the link was kept.",
@@ -250,7 +253,12 @@ for (const { locale, close, messages } of [
 		locale: "pt-BR",
 		close: "Fechar",
 		messages: {
-			[newSession("a".repeat(4001))]: "O texto deste link tem mais de 4.000 caracteres, então o Jade não o abriu.",
+			[newSession("Go", "Nowhere")]:
+				"O Jade não tem nenhuma sessão no projeto deste link. Abra o link de novo quando o projeto tiver uma.",
+			[newSession("a".repeat(4001))]:
+				"O texto deste link tem mais de 4.000 caracteres, então o Jade não o abriu. Peça um mais curto a quem enviou.",
+			[newSession("Go\u200B")]:
+				"Este link tem texto que você não veria, então o Jade não o abriu. Peça o texto simples a quem enviou.",
 			"jade://session/gone": "A sessão deste link não está no Jade. Ela pode ter sido excluída.",
 		},
 	},
