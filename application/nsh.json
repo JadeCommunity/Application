@@ -1,0 +1,10 @@
+{
+	"name": "Jade",
+	"id": "community.jade.application",
+	"version": "0.1.0",
+	"build": 1,
+	"nsh": ">=0.10.1, <0.11",
+	"entry": "src/application.tsx",
+	"theme": "theme.json",
+	"appearance": "system"
+}
