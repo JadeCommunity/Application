@@ -12,7 +12,7 @@ export type SideState = "open" | "closing" | "closed";
 
 type SideOptions = {
 	/** Its name in the texts and in the tests. */
-	name: "sidebar";
+	name: "sidebar" | "viewPanel";
 
 	/** The edge of the window that it stands at. */
 	edge: "left" | "right";

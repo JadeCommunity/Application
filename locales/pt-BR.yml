@@ -7,6 +7,8 @@
 #   project   projeto        hide      ocultar
 #   agent     agente         show      mostrar
 #   link      link           discard   descartar
+#   view      visualização   panel     painel
+#   tab       aba            close     fechar
 #   command   comando        command center  central de comandos
 #   theme     tema           mode      modo
 #
@@ -89,6 +91,20 @@ settings:
     label: Idioma do aplicativo
     system: Sistema
     name: Português (Brasil)
+viewPanel:
+  show: Mostrar o painel
+  hide: Ocultar o painel
+  resize: Redimensionar o painel
+  # A central de comandos também encontra o comando por estas palavras. Ninguém as lê.
+  words: alternar ocultar mostrar painel direito visualizações abas toggle hide show right panel views tabs
+  tabs: Visualizações
+  open: Abrir uma visualização
+  choose: Escolha uma visualização para abrir.
+  missing: Esta visualização não está disponível. Ela volta quando o plugin dela estiver em execução.
+viewTab:
+  close: Fechar %{title}
+  closeAction: Fechar
+  description: Pressione Delete para fechar.
 composer:
   prompt:
     label: Prompt

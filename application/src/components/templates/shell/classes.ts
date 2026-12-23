@@ -15,7 +15,8 @@ export const shellClasses = tv({
 		sideTitleBar: "h-[52px] items-center",
 		hideSide: "mr-2 ml-1",
 		sidebarTitle: "text-foreground min-w-0 flex-1 truncate pl-3 text-[13px] font-medium",
-		panelRegion: "py-2 pr-2",
+		viewPanelTitle: "min-w-0 flex-1 pl-2",
+		panelRegion: "py-2",
 		panel: "border-border bg-background corner-squircle min-w-0 flex-1 overflow-hidden rounded-xl border",
 		// The panel's top row, 36 points from the panel's edge with its border and the line under it, so that its middle is
 		// on the line of the window's buttons (D-0109). The line runs across the whole panel, because the title bar inside
@@ -23,7 +24,7 @@ export const shellClasses = tv({
 		panelHeader: "border-border h-[35px] border-b",
 		// A title bar is never lower than the window's, which reaches past the header. The row inside it is not.
 		panelTitleBar: "items-start",
-		panelHeading: "h-[34px] min-w-0 flex-1 flex-row items-center gap-2 pr-4 pl-2",
+		panelHeading: "h-[34px] min-w-0 flex-1 flex-row items-center gap-2 px-2",
 		// The button stays in the row and its width moves with the side, so that the title slides aside instead of jumping
 		// when the button comes or goes. The button keeps to its inner edge, so it slides in from the edge of the panel, and
 		// it fades as the side moves.
@@ -43,5 +44,6 @@ export const shellClasses = tv({
 		// The frame of the panel where no side is open. A group keeps a point for the line of its handle beside a side, even
 		// a closed one, so 7 points make the frame 8.
 		leftFrame: { true: { panelRegion: "pl-[7px]" } },
+		rightFrame: { handle: { panelRegion: "pr-[7px]" }, window: { panelRegion: "pr-2" }, none: {} },
 	},
 });

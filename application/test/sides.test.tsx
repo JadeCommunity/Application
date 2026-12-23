@@ -4,7 +4,7 @@ import { expect, open, test } from "nsh/test";
 
 const WINDOW_WIDTH = 1200;
 
-/** What the tests of a side need: every one runs for each side. */
+/** Both sides of the window do the same, so every test here runs for each of them, on its own edge and widths. */
 const SIDES = [
 	{
 		name: "sidebar",
@@ -25,6 +25,23 @@ const SIDES = [
 		content: "Search sessions",
 		inset: 94,
 	},
+	{
+		name: "panel",
+		entry: "./views/window.tsx",
+		region: "viewPanel",
+		show: "Show the panel",
+		hide: "Hide the panel",
+		resize: "Resize the panel",
+		shortcut: "mod+alt+b",
+		firstWidth: 440,
+		minimumWidth: 320,
+
+		// What the sidebar, the narrowest conversation and the lines of both handles leave.
+		maximumWidth: WINDOW_WIDTH - 260 - 318 - 2,
+		direction: -1,
+		content: "Find a file",
+		inset: 32,
+	},
 ];
 
 type Side = (typeof SIDES)[number];
@@ -32,6 +49,11 @@ type Side = (typeof SIDES)[number];
 /** Opens the window with the side open. */
 async function openWith(side: Side, options?: OpenOptions): Promise<App> {
 	const application = await open(side.entry, { platform: "macos", width: WINDOW_WIDTH, height: 780, ...options });
+
+	if (side.name === "panel") {
+		await application.press(side.show);
+		await application.press("Files");
+	}
 
 	return application;
 }

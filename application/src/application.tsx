@@ -1,9 +1,11 @@
+import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { PreferencesState } from "./preferences/state";
 import type { Session } from "./sessions/session";
+import type { SessionView } from "./views/registry";
 
 import { Toast } from "@jade/components/toast";
-import { panelLeftIcon, plusIcon, settings2Icon } from "@jade/icons";
-import { cleanup, computed, effect } from "nsh";
+import { panelLeftIcon, panelRightIcon, plusIcon, settings2Icon } from "@jade/icons";
+import { cleanup, computed, effect, inputModality, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 
 import { commandRegistry } from "./commands/registry";
@@ -14,7 +16,10 @@ import { Conversation } from "./components/organisms/conversation";
 import { NewSession } from "./components/organisms/new-session";
 import { SessionList } from "./components/organisms/session-list";
 import { Settings } from "./components/organisms/settings";
+import { ViewPanel } from "./components/organisms/view-panel";
+import { ViewTabs } from "./components/organisms/view-tabs";
 import { Shell } from "./components/templates/shell";
+import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
 import { confirmReplacement } from "./links/question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
@@ -22,6 +27,7 @@ import { createNavigation } from "./navigation/state";
 import { createDrafts } from "./sessions/drafts";
 import { formatCount } from "./sessions/format";
 import { createSessions } from "./sessions/state";
+import { viewRegistry } from "./views/registry";
 
 type ApplicationProperties = {
 	/** The name of the profile that the sessions belong to. */
@@ -36,15 +42,20 @@ type ApplicationProperties = {
 	listenToLinks: (open: (link: string) => void) => void;
 };
 
-/** The sessions, listed in the sidebar of the shell, and the open one in its panel. */
+/** The sessions, listed in the sidebar of the shell, and the open one in its panel, with its views beside it. */
 export function Application(properties: ApplicationProperties) {
 	const sessions = createSessions(properties.sessions);
 	const drafts = createDrafts();
-	const navigation = createNavigation();
+	const navigation = createNavigation({
+		views: viewRegistry.entries,
+		narrow: () => windowSize().width < BOTH_SIDES_WIDTH,
+	});
+
 	const links = createLinks(sessions, drafts, navigation, confirmReplacement);
 
 	const session = () => sessions.find(navigation.session());
 	const newSession = () => (navigation.newSession() ? drafts.newSession() : undefined);
+	const hasViewPanel = computed(() => navigation.panel() !== undefined);
 	const newSessionWaits = computed(() => !navigation.newSession() && drafts.newSession() !== undefined);
 
 	// A desktop has room for a session beside the list, so it starts with the first one open.
@@ -78,6 +89,28 @@ export function Application(properties: ApplicationProperties) {
 			},
 		}),
 	);
+
+	effect(() => {
+		if (hasViewPanel())
+			cleanup(
+				commandRegistry.register({
+					identifier: "viewPanel.toggle",
+					icon: panelRightIcon,
+					label: () => t(navigation.panelOpen() ? "viewPanel.hide" : "viewPanel.show"),
+					words: () => t("viewPanel.words"),
+					shortcut: "mod+alt+b",
+					run: () => navigation.setPanelOpen(!navigation.panelOpen()),
+				}),
+			);
+	});
+
+	let viewTabs: ViewTabsRef | undefined;
+	const openView = (view: SessionView) => {
+		navigation.openView(view);
+
+		// What the keyboard pressed can go as the view opens, such as an item of a menu.
+		if (inputModality() === "keyboard") viewTabs?.focus();
+	};
 
 	// Only a link starts a new session today (R-0055), so the command is there while one waits behind another session.
 	effect(() => {
@@ -160,6 +193,37 @@ export function Application(properties: ApplicationProperties) {
 							/>
 						)}
 					</If>
+				}
+				hasViewPanel={hasViewPanel()}
+				viewPanelOpen={navigation.panelOpen()}
+				onViewPanelOpenChange={navigation.setPanelOpen}
+				viewPanelTitle={
+					<ViewTabs
+						ref={(tabs) => (viewTabs = tabs)}
+						tabs={navigation.panel()?.tabs ?? []}
+						selected={navigation.panel()?.selected}
+						views={viewRegistry.entries()}
+						onOpen={openView}
+						onSelect={navigation.selectTab}
+						onClose={navigation.closeTab}
+					/>
+				}
+				viewPanel={
+					<Each of={navigation.panels()} key={(panel) => panel.session}>
+						{(panel) => (
+							<If when={sessions.find(panel().session)}>
+								{(owner) => (
+									<ViewPanel
+										session={owner()}
+										panel={panel()}
+										shown={panel().session === navigation.session()}
+										views={viewRegistry.entries()}
+										onOpen={openView}
+									/>
+								)}
+							</If>
+						)}
+					</Each>
 				}
 			/>
 			<CommandCenter

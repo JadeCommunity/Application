@@ -16,6 +16,9 @@ type IconButtonProperties = {
 	variant?: "ghost" | "primary";
 	disabled?: boolean;
 
+	/** Whether the menu that it opens is open. Its tooltip would cover that. */
+	expanded?: boolean;
+
 	/** Takes the element of the button, such as to focus it. */
 	ref?: (element: ViewRef) => void;
 
@@ -32,7 +35,7 @@ export function IconButton(properties: IconButtonProperties) {
 		<Button
 			ref={properties.ref}
 			accessibilityLabel={properties.label}
-			tooltip={<Tooltip label={properties.label} />}
+			tooltip={<Tooltip label={properties.label} disabled={properties.expanded} />}
 			disabled={properties.disabled}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}

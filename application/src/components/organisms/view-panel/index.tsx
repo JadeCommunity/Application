@@ -1,0 +1,78 @@
+import type { SessionPanel } from "../../../navigation/panels";
+import type { Session } from "../../../sessions/session";
+import type { SessionView } from "../../../views/registry";
+
+import { Icon } from "@jade/components/icon";
+import { Text, View } from "nsh";
+import { Button } from "nsh/base";
+import { t } from "nsh/i18n";
+
+import { tabTitle } from "../../../navigation/panels";
+import { viewPanelClasses } from "./classes";
+
+type ViewPanelProperties = {
+	session: Session;
+	panel: SessionPanel;
+
+	/** Whether the session is the open one. The views of the others stay as they are, out of sight. */
+	shown: boolean;
+
+	/** The views that can be opened. */
+	views: readonly SessionView[];
+
+	onOpen: (view: SessionView) => void;
+};
+
+/** The views that are open for a session, with that of the tab in front in sight. Without tabs it lists the views. */
+export function ViewPanel(properties: ViewPanelProperties) {
+	const classes = () => viewPanelClasses({ shown: properties.shown });
+
+	return (
+		<View class={classes().base()} accessibilityElementsHidden={!properties.shown}>
+			<Each of={properties.panel.tabs} key={(tab) => tab.identifier}>
+				{(tab) => {
+					// One view or none, as a list, so that a view that is registered again is drawn again.
+					const inFront = () => tab().identifier === properties.panel.selected;
+					const views = () => properties.views.filter((view) => view.identifier === tab().view);
+
+					return (
+						<View
+							role="tabpanel"
+							accessibilityLabel={tabTitle(tab(), views()[0])}
+							accessibilityElementsHidden={!inFront()}
+							class={viewPanelClasses({ inFront: inFront() }).view()}
+						>
+							<Each of={views()}>
+								{(view) => {
+									const { content: Content } = view();
+
+									return <Content session={properties.session} />;
+								}}
+							</Each>
+							<If when={views().length === 0}>
+								<View class={classes().message()}>
+									<Text class={classes().messageText()}>{t("viewPanel.missing")}</Text>
+								</View>
+							</If>
+						</View>
+					);
+				}}
+			</Each>
+			<If when={properties.panel.tabs.length === 0}>
+				<View class={classes().message()}>
+					<Text class={classes().messageText()}>{t("viewPanel.choose")}</Text>
+					<View class={classes().choices()}>
+						<Each of={properties.views}>
+							{(view) => (
+								<Button class={classes().choice()} onPress={() => properties.onOpen(view())}>
+									<Icon glyph={view().icon} />
+									<Text class={classes().choiceTitle()}>{view().title()}</Text>
+								</Button>
+							)}
+						</Each>
+					</View>
+				</View>
+			</If>
+		</View>
+	);
+}
