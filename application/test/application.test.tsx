@@ -350,3 +350,17 @@ for (const { locale, edge, groups, ages } of [
 		for (const age of ages) expect(application.layout(`text:${age}`)).toMatchObject({ height: 16, clipped: false });
 	});
 }
+
+test("answers the pointer on every kind of button, with the corners of the field beside them", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.type("Prompt", "Go on");
+
+	for (const button of ["label:New session", "label:Send"]) {
+		const rest = application.viewStyle(button);
+		expect(rest?.cornerRadii).toEqual(application.viewStyle("id:searchField")?.cornerRadii);
+
+		await application.hover(button);
+		expect(application.viewStyle(button)?.backgroundColor).not.toBe(rest?.backgroundColor);
+	}
+});
