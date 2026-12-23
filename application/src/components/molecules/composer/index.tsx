@@ -1,7 +1,7 @@
 import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
 import { arrowUpIcon } from "@jade/icons";
-import { signal, Text, View } from "nsh";
+import { Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { composerClasses } from "./classes";
@@ -11,24 +11,25 @@ type ComposerProperties = {
 	model: string;
 	effort: string;
 
+	/** What the person wrote and did not send. */
+	draft: string;
+	onDraftChange: (text: string) => void;
+
+	/** The owner of the draft clears it. */
 	onSend: (text: string) => void;
 };
 
 export function Composer(properties: ComposerProperties) {
 	const classes = () => composerClasses();
-	const draft = signal("");
-	const isEmpty = () => draft().trim() === "";
+	const isEmpty = () => properties.draft.trim() === "";
 
 	const send = () => {
-		if (isEmpty()) return;
-
-		properties.onSend(draft().trim());
-		draft.set("");
+		if (!isEmpty()) properties.onSend(properties.draft.trim());
 	};
 
 	return (
 		<Field
-			value={draft()}
+			value={properties.draft}
 			label={t("composer.prompt.label")}
 			placeholder={t("composer.prompt.placeholder")}
 			end={
@@ -47,7 +48,7 @@ export function Composer(properties: ComposerProperties) {
 			testID="composer"
 			class={classes().base()}
 			inputClass={classes().prompt()}
-			onChange={(text) => draft.set(text)}
+			onChange={properties.onDraftChange}
 			onSubmit={send}
 		/>
 	);

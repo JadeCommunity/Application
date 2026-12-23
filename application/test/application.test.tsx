@@ -82,6 +82,20 @@ for (const colorScheme of ["light", "dark"] as const) {
 	});
 }
 
+test("keeps what was written in a session while another is open, and takes the focus away from it", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.type("Prompt", "Half a sentence");
+	await application.press("Run plugins in JavaScript");
+
+	for (const key of ["o", "k", "enter"]) await application.keyboard.press(key);
+
+	expect([application.value("Prompt"), application.count("text:ok")]).toEqual(["", 0]);
+
+	await application.press("text:Draw the shell on NSH");
+	expect(application.value("Prompt")).toBe("Half a sentence");
+});
+
 test("starts with the first session open, and keeps each session's messages as others open", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 	const selected = () => readable(application.accessibility()).flatMap((view) => (view.selected ? [view.name] : []));

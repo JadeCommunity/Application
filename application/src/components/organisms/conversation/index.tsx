@@ -8,6 +8,11 @@ import { conversationClasses } from "./classes";
 
 type ConversationProperties = {
 	session: Session;
+
+	/** What the person wrote in the composer and did not send. */
+	draft: string;
+	onDraftChange: (text: string) => void;
+
 	onSend: (text: string) => void;
 };
 
@@ -48,7 +53,13 @@ export function Conversation(properties: ConversationProperties) {
 				</View>
 			</Scroll>
 			<View class={classes().composer()}>
-				<Composer model={properties.session.model} effort={properties.session.effort} onSend={properties.onSend} />
+				<Composer
+					model={properties.session.model}
+					effort={properties.session.effort}
+					draft={properties.draft}
+					onDraftChange={properties.onDraftChange}
+					onSend={properties.onSend}
+				/>
 			</View>
 		</View>
 	);
