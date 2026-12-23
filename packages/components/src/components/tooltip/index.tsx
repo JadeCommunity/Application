@@ -7,6 +7,9 @@ type TooltipProperties = {
 	/** What the trigger does, or the whole of a text that is cut in it. */
 	label: string;
 
+	/** The keys that do the same, as this system writes them. They follow the label in a weaker color. */
+	keys?: string;
+
 	/** Keeps it away, such as while a menu of the trigger is open or nothing is cut. */
 	disabled?: boolean;
 
@@ -23,7 +26,7 @@ type TooltipProperties = {
 
 /**
  * A hint beside its trigger, which takes it as its `tooltip`. It goes below unless its trigger says otherwise. Screen readers
- * skip it, so the trigger has to say the same as its `accessibilityLabel`.
+ * skip it, so the trigger has to say the label as its `accessibilityLabel`.
  */
 export function Tooltip(properties: TooltipProperties) {
 	const classes = () => tooltipClasses();
@@ -39,6 +42,7 @@ export function Tooltip(properties: TooltipProperties) {
 			endingClass={classes().ending()}
 		>
 			<Text class={classes().label()}>{properties.label}</Text>
+			<If when={properties.keys}>{(keys) => <Text class={classes().keys()}>{keys()}</Text>}</If>
 		</BaseTooltip>
 	);
 }

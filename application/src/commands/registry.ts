@@ -73,3 +73,14 @@ export const commandRegistry: CommandRegistry = {
 		return () => commands.update((others) => others.filter((other) => other !== command));
 	},
 };
+
+/**
+ * The keys of a command as this system writes them, such as `⌘N`, for the tooltip of a button that does the same. This is
+ * what ties a button to its command, so a button names the command and never writes keys. A command without a shortcut, or
+ * one that nobody registered, has none.
+ */
+export function commandKeys(identifier: string): string | undefined {
+	const shortcut = commands().find((command) => command.identifier === identifier)?.shortcut;
+
+	return shortcut === undefined ? undefined : keymap.label(shortcut);
+}

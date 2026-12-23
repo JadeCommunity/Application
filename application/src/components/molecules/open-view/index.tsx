@@ -31,7 +31,15 @@ export function OpenView(properties: OpenViewProperties) {
 			when={properties.views.length === 1}
 			else={
 				<Menu
-					trigger={<IconButton icon={plusIcon} label={t("viewPanel.open")} expanded={listed()} onPress={() => {}} />}
+					trigger={
+						<IconButton
+							icon={plusIcon}
+							label={t("viewPanel.open")}
+							tooltipAlign="end"
+							expanded={listed()}
+							onPress={() => {}}
+						/>
+					}
 					open={listed()}
 					onOpenChange={({ open }) => listed.set(open)}
 					align="end"
@@ -51,7 +59,7 @@ export function OpenView(properties: OpenViewProperties) {
 				</Menu>
 			}
 		>
-			<IconButton icon={plusIcon} label={t("viewPanel.open")} onPress={openFirst} />
+			<IconButton icon={plusIcon} label={t("viewPanel.open")} tooltipAlign="end" onPress={openFirst} />
 		</If>
 	);
 }

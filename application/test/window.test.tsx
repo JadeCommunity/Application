@@ -222,6 +222,30 @@ for (const { locale, ...texts } of LANGUAGES)
 	}
 
 // Without a real window NSH keeps a tooltip inside the viewport. macOS lets it hang outside, where the screen has room.
+for (const { locale, show, hide, open: openView } of [
+	{ locale: "en-US", show: "Show the panel", hide: "Hide the panel", open: "Open a view" },
+	{ locale: "pt-BR", show: "Mostrar o painel", hide: "Ocultar o painel", open: "Abrir uma visualização" },
+])
+	test(`keeps the tooltips of the buttons at the right inside the window in ${locale}`, async () => {
+		const application = await open("./views/window.tsx", { locale, localeSettings: { languages: [locale] } });
+
+		await application.setViewport(1200, 780);
+
+		for (const [button, last] of [
+			[show, "⌥⌘B"],
+			[hide, "⌥⌘B"],
+			[openView, openView],
+		]) {
+			await application.hover(`label:${button}`);
+			await application.waitFor(`text:${button}`);
+
+			const text = application.layout(`text:${last}`);
+			expect((text?.x ?? 0) + (text?.width ?? 0)).toBeLessThan(1200 - 8);
+
+			if (button === show) await application.press(`label:${show}`);
+		}
+	});
+
 test("keeps the tooltip of the settings inside the window, in the corner where their button is", async () => {
 	const application = await open("../src/index.tsx", { width: 1200, height: 780 });
 

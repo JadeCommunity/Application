@@ -250,18 +250,49 @@ test("reaches each control with Tab once, and no field besides its input", async
 	expect([application.value("Search sessions"), application.value("Prompt")]).toEqual(["", "a"]);
 });
 
-test("shows the label of an icon button while the pointer rests on it, and names it once", async () => {
+test("shows the label of an icon button and the keys of its command while the pointer rests on it, and names it once", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const keys = () => application.texts().filter((text) => text.includes("⌘"));
 
-	for (const label of ["Hide the sidebar", "New session", "Settings", "Send"]) {
+	for (const [label, shortcut] of [
+		["Hide the sidebar", "⌘B"],
+		["New session", "⌘N"],
+		["Settings", "⌘,"],
+		["Send", undefined],
+	]) {
 		await application.hover(`label:${label}`);
 		await application.waitFor(`text:${label}`);
 		expect(application.layout(`text:${label}`)).toMatchObject({ clipped: false });
-		expect(names(application.accessibility()).filter((name) => name === label)).toHaveLength(1);
+		expect(keys()).toEqual(shortcut === undefined ? [] : [shortcut]);
+
+		// Screen readers hear the label from the button alone, and the keys from nothing.
+		const heard = names(application.accessibility());
+		expect(heard.filter((name) => name === label)).toHaveLength(1);
+		expect(heard.filter((name) => name.includes("⌘"))).toEqual([]);
 
 		await application.hover("label:Prompt");
 		await application.waitUntil(() => application.count(`text:${label}`) === 0);
 	}
+});
+
+for (const colorScheme of ["light", "dark"] as const)
+	test(`tells the keys in a tooltip from its label by their color, which can be read, in ${colorScheme}`, async () => {
+		const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780, colorScheme });
+		const { foreground, tertiary, card } = defaultThemes[colorScheme].colors;
+
+		await application.hover("label:New session");
+		await application.waitFor("text:New session");
+
+		const colors = ["text:New session", "text:⌘N"].map((selector) => application.spanStyle(selector).color);
+		expect(colors).toEqual([`${foreground}ff`, `${tertiary}ff`]);
+		expect(contrast(tertiary, card)).toBeGreaterThan(4.5);
+	});
+
+test("writes the keys of a tooltip as the system does", async () => {
+	const application = await open("../src/index.tsx", { platform: "windows", width: 1200, height: 780 });
+
+	await application.hover("label:New session");
+	await application.waitFor("text:Ctrl+N");
 });
 
 test("restyles a view whose variant changes after it is drawn", async () => {
