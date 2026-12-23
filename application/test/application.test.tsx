@@ -4,7 +4,7 @@ import { searchIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
 import { defaultThemes } from "../src/themes/theme";
-import { hueDistance } from "./colors";
+import { contrast, hueDistance } from "./colors";
 
 /** The views that screen readers find, in the order they read them. */
 function readable(node: AccessibilityNode | null): AccessibilityNode[] {
@@ -195,6 +195,13 @@ for (const colorScheme of ["light", "dark"] as const)
 			expect(focused?.borderColors).not.toEqual(rest?.borderColors);
 			expect(focused?.borderColors).not.toEqual(hovered?.borderColors);
 			expect(focused?.borderWidths).toEqual(rest?.borderWidths);
+
+			// The mint is for what is alive and for the control that the keyboard reached, so the edge is a gray.
+			const edge = focused?.borderColors?.[0] ?? "";
+			const { background, card, muted, primary, sidebar } = defaultThemes[colorScheme].colors;
+			expect(edge).not.toBe(`${primary}ff`);
+			for (const surface of [background, card, muted, sidebar]) expect(contrast(edge, surface)).toBeGreaterThan(3);
+
 			expect(frames()).toEqual(restFrames);
 
 			await application.hover("text:/");
