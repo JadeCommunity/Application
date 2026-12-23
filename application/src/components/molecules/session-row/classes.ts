@@ -10,14 +10,16 @@ export const sessionRowClasses = tv({
 			rowCorners,
 			// The rows touch, so the ring goes inside.
 			"focus-visible:-outline-offset-2",
-			// At 10 percent, the red of removed lines has too little contrast on it in the light appearance.
-			"hover:bg-muted/50 selected:bg-primary/8 selected:hover:bg-primary/8 gap-1 px-2 py-2",
+			// At 10 percent, the red of removed lines has too little contrast on it in the light appearance, so a press on the
+			// open row takes the gray of the others.
+			"hover:bg-muted/50 active:bg-muted selected:bg-primary/8 selected:hover:bg-primary/8 selected:active:bg-muted gap-1 px-2 py-2",
 		],
 		heading: "h-4 flex-row items-baseline gap-2",
 		project: "text-muted-foreground flex-1 text-xs",
 		// Gray, because the mint is what is alive and the amber is what waits for the person.
 		draft: "text-tertiary shrink-0 self-center",
-		waiting: "bg-attention h-2 w-2 shrink-0 self-center rounded-full",
+		waiting: "bg-attention h-2 w-2 rounded-full",
+		waitingRing: "-m-0.5 shrink-0 self-center rounded-full p-0.5",
 		// With less motion a closed ring stands still, since an arc that stands still looks stuck.
 		working:
 			"border-muted-foreground/30 border-t-primary motion-reduce:border-primary h-3 w-3 shrink-0 animate-spin self-center rounded-full border-2 motion-reduce:animate-none",
@@ -28,5 +30,10 @@ export const sessionRowClasses = tv({
 		added: "text-positive shrink-0 text-xs tabular-nums",
 		removed: "text-negative shrink-0 text-xs tabular-nums",
 		whole: "max-w-[320px]",
+	},
+	variants: {
+		// The mint of the open row leaves the mark less than 3 to 1 in the light appearance (WCAG 1.4.11), so the mark has the
+		// color of the sidebar around it there.
+		selected: { true: { waitingRing: "bg-sidebar" } },
 	},
 });

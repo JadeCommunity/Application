@@ -35,7 +35,7 @@ export function SessionRow(properties: SessionRowProperties) {
 	const cutProject = signal(false);
 	const cutTitle = signal(false);
 	const cutHost = signal(false);
-	const classes = () => sessionRowClasses();
+	const classes = () => sessionRowClasses({ selected: properties.selected });
 
 	const showsDraft = computed(() => properties.hasDraft && !properties.selected);
 
@@ -123,7 +123,9 @@ export function SessionRow(properties: SessionRowProperties) {
 				</If>
 				<If when={aged()}>{(session) => <Text class={classes().age()}>{formatAge(session().ageMinutes)}</Text>}</If>
 				<If when={properties.session.state === "waiting"}>
-					<View class={classes().waiting()} />
+					<View testID="waitingRing" class={classes().waitingRing()}>
+						<View testID="waitingMark" class={classes().waiting()} />
+					</View>
 				</If>
 				<If when={properties.session.state === "working"}>
 					<View testID="workingMark" class={classes().working()} />

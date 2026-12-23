@@ -41,6 +41,11 @@ export function formatState(session: Session): string {
 	return t(`commandCenter.states.${session.state}`, { age: formatAge(session.ageMinutes) });
 }
 
+/** The first letter of a name, as a capital of the language that shows. */
+export function formatInitial(name: string): string {
+	return name.slice(0, 1).toLocaleUpperCase(shownLocale());
+}
+
 /**
  * The language to write numbers and dates in, which is the one of the texts. The person's own region decides where the
  * texts have none, so British English keeps its dates.

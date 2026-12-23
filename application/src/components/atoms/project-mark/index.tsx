@@ -1,5 +1,6 @@
 import { Text, View } from "nsh";
 
+import { formatInitial } from "../../../sessions/format";
 import { projectMarkClasses } from "./classes";
 
 // None is the mint of the default themes, which marks what is alive (D-0092).
@@ -9,7 +10,7 @@ type ProjectMarkProperties = {
 	project: string;
 };
 
-/** The first letter of a project, in a colour that its name decides. */
+/** The first letter of a project as a capital, in a colour that its name decides. */
 export function ProjectMark(properties: ProjectMarkProperties) {
 	const classes = () => projectMarkClasses();
 	const hue = () => {
@@ -21,7 +22,7 @@ export function ProjectMark(properties: ProjectMarkProperties) {
 
 	return (
 		<View testID="projectMark" class={classes().base()} style={{ backgroundColor: `oklch(0.45 0.09 ${hue()})` }}>
-			<Text class={classes().letter()}>{properties.project.slice(0, 1)}</Text>
+			<Text class={classes().letter()}>{formatInitial(properties.project)}</Text>
 		</View>
 	);
 }

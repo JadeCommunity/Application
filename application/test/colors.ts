@@ -18,6 +18,23 @@ export function contrast(first: string, second: string): number {
 	return (lighter + 0.05) / (darker + 0.05);
 }
 
+/** The opaque color that a translucent one gives over an opaque one. Without a color, the one under it. */
+export function over(color: string | undefined, background: string): string {
+	if (color === undefined) return background;
+
+	const opacity = Number.parseInt(color.slice(7, 9) || "ff", 16) / 255;
+	const under = channels(background);
+	const mixed = channels(color).map((channel, index) => channel * opacity + under[index] * (1 - opacity));
+
+	return `#${mixed
+		.map((channel) =>
+			Math.round(channel * 255)
+				.toString(16)
+				.padStart(2, "0"),
+		)
+		.join("")}`;
+}
+
 /** The hue of a color that is not gray, in degrees. */
 function hue(color: string): number {
 	const [red, green, blue] = channels(color);
