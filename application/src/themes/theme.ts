@@ -31,9 +31,17 @@ export function refusedTokens(theme: Theme): Token[] {
 	return tokens.filter((token) => !color.test(theme.colors[token]));
 }
 
-/** `themes` as `setTheme` and the `theme` of nsh.json take them, with the tokens of the contract only. */
+/**
+ * `themes` as `setTheme` and the `theme` of nsh.json take them: the tokens of the contract, and those of NSH that a
+ * component of nsh/base draws with and whose own color would not fit.
+ */
 export function nshTheme(themes: Themes) {
-	const colors = (theme: Theme) => Object.fromEntries(tokens.map((token) => [token, theme.colors[token]]));
+	const colors = (theme: Theme) => ({
+		...Object.fromEntries(tokens.map((token) => [token, theme.colors[token]])),
+		destructive: theme.colors.negative,
+		// NSH gives comments less than 4.5 to 1. The other colors of code reach it on `card`.
+		"syntax-comment": theme.colors.tertiary,
+	});
 
 	// A theme gives colors only, so the radius is the application's.
 	return { cssVars: { theme: { radius: "8px" }, light: colors(themes.light), dark: colors(themes.dark) } };

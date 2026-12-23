@@ -2,6 +2,8 @@ import type { AccessibilityNode, App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
+import { defaultThemes } from "../src/themes/theme";
+
 type WindowOptions = {
 	width?: number;
 	height?: number;
@@ -211,3 +213,38 @@ test("keeps the lines of text as wide as the composer, and gives code and tables
 	await application.setViewport(720, 480);
 	expect(sides("text:/^A paragraph after them/")).toEqual(sides("id:composer"));
 });
+
+/** The contrast of WCAG 2.2 between two opaque colors, as `spanStyle` and `viewStyle` give them. */
+function contrast(first: string, second: string): number {
+	const [darker, lighter] = [first, second]
+		.map((color) => {
+			const [red, green, blue] = [1, 3, 5].map((start) => {
+				const channel = Number.parseInt(color.slice(start, start + 2), 16) / 255;
+
+				return channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+			});
+
+			return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+		})
+		.sort((one, other) => one - other);
+
+	return (lighter + 0.05) / (darker + 0.05);
+}
+
+for (const colorScheme of ["light", "dark"] as const)
+	test(`draws code at 4.5 to 1 or more, and an alert in the red of the theme, in ${colorScheme}`, async () => {
+		const application = await openWindow({ colorScheme });
+		const { card, negative, tertiary } = defaultThemes[colorScheme].colors;
+
+		await application.press("text:Rich answer >> nth=0");
+
+		const code = "text:/The comment of a person/ >> text:";
+		const colorOf = (part: string) => application.spanStyle(`${code}${part}`).color;
+
+		expect(colorOf("/^.. The comment/")).toBe(`${tertiary}ff`);
+
+		for (const part of ["const >> nth=0", '"forty two"', "filter"])
+			expect(contrast(colorOf(part), card)).toBeGreaterThan(4.5);
+
+		expect(application.spanStyle("text:!").color).toBe(`${negative}ff`);
+	});

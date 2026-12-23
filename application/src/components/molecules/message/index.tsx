@@ -51,7 +51,8 @@ export function Message(properties: MessageProperties) {
 						heading4: classes().headingBelow(),
 						heading5: classes().headingBelow(),
 						heading6: classes().headingBelow(),
-						codeBlock: classes().box(),
+						codeBlock: classes().codeBlock(),
+						taskMarker: classes().box(),
 						alert: classes().box(),
 						mathBlock: classes().box(),
 					}}
