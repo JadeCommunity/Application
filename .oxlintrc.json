@@ -207,6 +207,12 @@
 	},
 	"overrides": [
 		{
+			"files": ["application/src/**", "packages/components/src/**"],
+			"rules": {
+				"slopblock/require-squircle-corners": "error"
+			}
+		},
+		{
 			"files": ["**/*.config.ts", "**/*.config.mts", "**/*.config.cts", "**/*.config.tsx", "**/*.d.ts"],
 			"rules": {
 				"import/no-default-export": "off"

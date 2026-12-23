@@ -32,7 +32,16 @@ export function Conversation(properties: ConversationProperties) {
 									</View>
 								}
 							>
-								<TextView markdown={message().text} selectable class={classes().messageText()} />
+								<TextView
+									markdown={message().text}
+									selectable
+									class={classes().messageText()}
+									classes={{
+										codeBlock: classes().messageBox(),
+										alert: classes().messageBox(),
+										mathBlock: classes().messageBox(),
+									}}
+								/>
 							</If>
 						)}
 					</Each>
