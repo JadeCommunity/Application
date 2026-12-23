@@ -4,6 +4,7 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 
 ## Sub-features
 
+- `settings-sections` shows the settings of a page under headings, each one in a row that says what it does, and the path of the page above them.
 - `settings-open` opens the settings, and `settings-close` closes them and gives the focus back.
 - `settings-appearance` shows the window dark, light or as the system is.
 - `settings-theme` picks the theme of each appearance. A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
@@ -21,7 +22,7 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 
 Preconditions: none. `drive` starts from the default preferences and keeps nothing.
 
-- `settings-open`, `settings-appearance` and `settings-language`, also in the smallest window. Look for text that is cut.
+- `settings-open`, `settings-appearance` and `settings-language`, also in the smallest window. Look for text that is cut, a heading that is not on the line of the texts under it, and a card that is hard to tell from the page.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings" --everywhere <<'STEPS'
@@ -42,7 +43,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   STEPS
   ```
 
-- The same by keyboard alone, with `settings-close`. Look for one ring in each picture. The last key goes to the composer, which had the focus before.
+- The same by keyboard alone, with `settings-close`. Look for one ring in each picture. Only the ring is mint: the picked mode has a fill. The last key goes to the composer, which had the focus before.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-keyboard" <<'STEPS'
@@ -114,7 +115,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   colors["primary-foreground"] = "#241a10";
   await application.host.send("theme", { identifier: "night-themes/themes/night.json", theme: { name: "Night", kind: "dark", colors } });
   await application.press(label("sessionList.settings"));
-  await application.press(label("settings.appearance.themes.dark"));
+  await application.press(label("settings.appearance.themes.dark.label"));
   await application.press("text:Night");
   await shot("picked");
   expect(application.viewStyle("id:composer").backgroundColor).toBe("#241a10ff");
@@ -124,10 +125,24 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   STEPS
   ```
 
+- `settings-sections` with the pointer over the picked mode, whose text has to stay readable, and with a page that has a setting of each type that a plugin can declare. Its fields have no look of ours yet.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-sections" --everywhere --entry application/test/settings/window.tsx <<'STEPS'
+  await application.press(label("sessionList.settings"));
+  await application.hover(`text:${t("settings.appearance.mode.system")}`);
+  await shot("hover");
+  await application.host.send("page");
+  await application.press("role:tab[Plugins]");
+  await shot("declared");
+  STEPS
+  ```
+
 - `settings-kept` and `settings-phone`: `nsh test application/test/settings/settings.test.tsx`. It opens the application again with what the first one kept, and runs the phone forms without drawing them.
 
 ## Gotchas
 
+- `text:` also finds a part of a text, and a sentence of a setting can hold the name of an option. A press takes the whole text first, but `spanStyle` fails when two match, so give it `>> nth=`.
 - The application that `nsh run` or `verify.ts start` opens reads and changes the real preferences, in `~/Library/Application Support/community.jade.application`, which the owner's window uses too. Use `drive` without `--attach` to change a setting.
 - With an appearance picked, `setColorScheme` and `--dark` change only the system, and the window keeps the look that was picked.
 - A press of the mouse on any button takes the focus out of a field before the settings open. The focus comes back to the field only with the shortcut.
