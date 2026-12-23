@@ -4,15 +4,17 @@ import { host, mount, signal } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { SessionList } from "../../src/components/organisms/session-list";
-import { sessions as samples } from "../../src/sessions/fixtures";
+import { sessions as data } from "../../src/sessions/fixtures";
+import { createSamples } from "../../src/sessions/samples";
 import { createSessions } from "../../src/sessions/state";
 
+const samples = createSamples(data);
 const sessions = createSessions(samples);
 const selected = signal("runner");
 const settledOpen = signal(false);
 
 // The test ends a turn in the running window, in the place of a host.
-host.on<string>("endTurn", sessions.endTurn);
+host.on<string>("endTurn", samples.endTurn);
 
 mount(() => (
 	<Window id="main" title="Jade">

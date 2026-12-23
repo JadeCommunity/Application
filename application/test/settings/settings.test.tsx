@@ -144,7 +144,7 @@ test("gives the keyboard back to the main window when it closes, and opens at it
 });
 
 test("closes with the main window, which ends the application", async () => {
-	const application = await open("../../src/index.tsx", DESKTOP);
+	const application = await open("../../src/samples.tsx", DESKTOP);
 
 	await application.keyboard.press("mod+,");
 	await application.window("main").pressClose();

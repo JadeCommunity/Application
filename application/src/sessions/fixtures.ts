@@ -1,8 +1,6 @@
 import type { Session } from "./session";
 
-/** Stand-ins until `jade-client` gives the profile and the sessions of a host. */
-export const profile = "Default";
-
+/** The sessions of the tests and of `verify-application`. */
 export const sessions: Session[] = [
 	{
 		identifier: "shell",

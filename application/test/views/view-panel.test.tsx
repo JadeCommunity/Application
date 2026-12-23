@@ -51,7 +51,7 @@ async function pressKeys(application: App, ...keys: string[]) {
 }
 
 test("has no panel, no button and no command for it while no view is registered", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	expect([application.count("id:viewPanel"), application.count("label:Show the panel")]).toEqual([0, 0]);
 

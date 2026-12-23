@@ -7,6 +7,7 @@ import { createLinks } from "../../src/links/state";
 import { createNavigation } from "../../src/navigation/state";
 import { createDrafts } from "../../src/sessions/drafts";
 import { sessions } from "../../src/sessions/fixtures";
+import { createSamples } from "../../src/sessions/samples";
 import { createSessions } from "../../src/sessions/state";
 import { defaultThemes } from "../../src/themes/theme";
 import { contrast } from "../colors";
@@ -19,7 +20,7 @@ function newSession(prompt: string, project = "Host"): string {
 }
 
 function openApplication(options?: OpenOptions): Promise<App> {
-	return open("../../src/index.tsx", { platform: "macos", width: 1200, height: 780, ...options });
+	return open("../../src/samples.tsx", { platform: "macos", width: 1200, height: 780, ...options });
 }
 
 /** The views that screen readers find. */
@@ -154,7 +155,7 @@ test("drops the links that come while a question waits", async () => {
 	const answers: ((replaces: boolean) => void)[] = [];
 
 	const links = createLinks(
-		createSessions(sessions),
+		createSessions(createSamples(sessions)),
 		drafts,
 		navigation,
 		() => new Promise((resolve) => answers.push(resolve)),
@@ -182,7 +183,7 @@ test("drops a link that comes while the person decides about the text that they 
 	const answers: ((loses: boolean) => void)[] = [];
 
 	const links = createLinks(
-		createSessions(sessions),
+		createSessions(createSamples(sessions)),
 		drafts,
 		navigation,
 		() => new Promise((resolve) => answers.push(resolve)),

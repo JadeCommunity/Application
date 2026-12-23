@@ -2,8 +2,9 @@ import type { AccessibilityNode, App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
-import { sessions as samples } from "../../src/sessions/fixtures";
+import { sessions as data } from "../../src/sessions/fixtures";
 import { groupSessions } from "../../src/sessions/groups";
+import { createSamples } from "../../src/sessions/samples";
 import { settlingOf } from "../../src/sessions/session";
 import { createSessions } from "../../src/sessions/state";
 import { defaultThemes } from "../../src/themes/theme";
@@ -45,13 +46,14 @@ async function runCommand(application: App, name: string) {
 }
 
 test("moves a session between the states only as the person and its turns do", () => {
+	const samples = createSamples(data);
 	const sessions = createSessions(samples);
 	const stateOf = (identifier: string) => sessions.find(identifier)?.state;
 
 	// The turn ends.
 	sessions.settle("runner");
 	expect(stateOf("runner")).toBe("working");
-	sessions.endTurn("runner");
+	samples.endTurn("runner");
 	expect(stateOf("runner")).toBe("active");
 	expect(groupSessions(sessions.all()).map(({ state, count }) => [state, count])).toEqual([
 		["waiting", 1],
@@ -109,7 +111,7 @@ test("shows a session whose turn ended among the active ones, and the keyboard g
 });
 
 test("settles a session with a press, and takes it back with another in the same place", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 	const row = () => application.layout(THREAT_MODEL)?.y;
 	const before = list(application);
 	const place = row();
@@ -149,7 +151,7 @@ test("settles a session with a press, and takes it back with another in the same
 });
 
 test("brings a session back from its group, and offers nothing for one that waits or works", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.press("text:Settled");
 	await application.hover("text:Replay the recordings of Pi");
@@ -189,7 +191,7 @@ test("settles several sessions in a row without moving the next one under the po
 
 for (const colorScheme of ["light", "dark"] as const)
 	test(`keeps the open session open and marked when it is settled, in ${colorScheme}`, async () => {
-		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
+		const application = await open("../../src/samples.tsx", { ...WINDOW, colorScheme });
 		const active = "Update the threat model, Active, yesterday. Documentation, Claude Code on MacBook Pro";
 		const settled = active.replace("Active", "Settled");
 		const isOpen = () => application.shows("Name the new repositories in the threat model.");
@@ -213,7 +215,7 @@ for (const colorScheme of ["light", "dark"] as const)
 	});
 
 test("names the command by what it does to the open session, and dims it where there is nothing to do", async () => {
-	const application = await open("../../src/index.tsx", { ...WINDOW, locale: "pt-BR" });
+	const application = await open("../../src/samples.tsx", { ...WINDOW, locale: "pt-BR" });
 	const command = async (search: string, name: string) => {
 		await application.keyboard.press("mod+k");
 		await application.type("Buscar sessões e comandos", search);
@@ -236,7 +238,7 @@ test("names the command by what it does to the open session, and dims it where t
 });
 
 test("makes a settled session work again with a prompt", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.openWithUrl("jade://session/recordings");
 	expect(list(application)).toContain("Replay the recordings of Pi: Settled");
@@ -287,7 +289,7 @@ test("folds the settled sessions under their count, and keeps the group as the p
 });
 
 test("shows what a search finds in the folded group, and folds it again after the search", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.type("Search sessions", "recordings");
 	expect(list(application)).toEqual(["# Settled 1", "Replay the recordings of Pi: Settled"]);

@@ -8,7 +8,7 @@ const WINDOW_WIDTH = 1200;
 const SIDES = [
 	{
 		name: "sidebar",
-		entry: "../src/index.tsx",
+		entry: "../src/samples.tsx",
 		region: "sidebar",
 		show: "Show the sidebar",
 		hide: "Hide the sidebar",
