@@ -43,10 +43,11 @@ in
   tasks."application:packages-test".cwd = toString ./.;
   tasks."application:packages-test".after = [ "application:build" ];
 
-  # A new worktree has no dist/ yet, so its first shell builds the packages. Later shells keep what the checks built.
+  # A new worktree has no dist/ yet, and a pull can leave an old one, so a shell builds the packages when dist/ is
+  # missing or older than their sources.
   tasks."application:prepare" = lib.mkIf isRepository {
     exec = "bun run build";
-    status = "test -d packages/icons/dist";
+    status = ''test -z "$(find packages/icons/src packages/icons/scripts packages/icons/package.json packages/icons/tsdown.config.ts bun.lock -newer packages/icons/dist/index.js 2>&1 | head -n 1)"'';
     after = [ "javascript:install" ];
     before = [ "devenv:enterShell" ];
   };
