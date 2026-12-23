@@ -31,6 +31,9 @@ type FieldProperties = {
 	/** Grows with a text of several lines, where Return starts the next one. */
 	multiline?: boolean;
 
+	/** Takes the focus as it shows. */
+	autoFocus?: boolean;
+
 	onChange: (text: string) => void;
 
 	/** The person pressed Return. */
@@ -61,6 +64,7 @@ export function Field(properties: FieldProperties) {
 				ref={(element) => (input = element)}
 				value={properties.value}
 				multiline={properties.multiline}
+				autoFocus={properties.autoFocus}
 				onChange={({ value }) => properties.onChange(value)}
 				onSubmit={() => properties.onSubmit?.()}
 				onFocus={() => focused.set(true)}

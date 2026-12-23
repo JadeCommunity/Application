@@ -7,6 +7,7 @@
 #   project   projeto        hide      ocultar
 #   agent     agente         show      mostrar
 #   link      link           discard   descartar
+#   command   comando        command center  central de comandos
 #
 # The states of a session: waiting is "aguardando você", working is "em andamento" and settled is "concluída". A button
 # says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models, stay as they are.
@@ -16,6 +17,8 @@ sidebar:
   hide: Ocultar a barra lateral
   show: Mostrar a barra lateral
   resize: Redimensionar a barra lateral
+  # Other names for the command, in both languages.
+  words: alternar ocultar mostrar esconder painel esquerda sidebar
 sessionList:
   newSession: Nova sessão
   settings: Configurações
@@ -31,6 +34,16 @@ sessionList:
 sessionRow:
   waiting: Aguardando você
   working: Em andamento
+commandCenter:
+  label: Central de comandos
+  search: Buscar sessões e comandos
+  results: Sessões e comandos
+  empty: Nenhuma sessão ou comando tem esse nome.
+  openSession: Aberta agora
+  groups:
+    commands: Comandos
+    sessions: Sessões
+    someSessions: Sessões, %{shown} de %{count}
 noSession:
   text: Nenhuma sessão está aberta.
 newSession:

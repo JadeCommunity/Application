@@ -7,8 +7,14 @@ export type Navigation = {
 	/** The identifier of the open session. There may be none: a phone starts at the list. */
 	session: Accessor<string | undefined>;
 
-	/** Opens a session. A row, a notification and a link all open one through this. */
-	openSession: (identifier: string) => void;
+	/**
+	 * Opens a session. A row, a notification and a link all open one through this. With `focusComposer`, the next key is
+	 * for its composer. A link never asks for it, because it can come while the person types elsewhere.
+	 */
+	openSession: (identifier: string, focusComposer?: boolean) => void;
+
+	/** Whether the composer of the open session takes the focus as it shows. */
+	focusesComposer: Accessor<boolean>;
 
 	/** Whether the session that the person has not started yet is open, in front of the other. */
 	newSession: Accessor<boolean>;
@@ -30,17 +36,20 @@ export type Navigation = {
 /** A navigation with no open session, and with the sidebar open. */
 export function createNavigation(): Navigation {
 	const session = signal<string>();
+	const focusesComposer = signal(false);
 	const newSession = signal(false);
 	const sidebarOpen = signal(true);
 
 	return {
 		session: () => (newSession() ? undefined : session()),
-		openSession: (identifier) => {
+		openSession: (identifier, focusComposer = false) => {
 			batch(() => {
+				focusesComposer.set(focusComposer);
 				session.set(identifier);
 				newSession.set(false);
 			});
 		},
+		focusesComposer,
 		newSession,
 		openNewSession: () => newSession.set(true),
 		closeNewSession: () => newSession.set(false),

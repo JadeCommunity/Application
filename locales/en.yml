@@ -4,6 +4,8 @@ sidebar:
   hide: Hide the sidebar
   show: Show the sidebar
   resize: Resize the sidebar
+  # The command center also finds the command by these. Nobody reads them.
+  words: toggle hide show left panel
 sessionList:
   newSession: New session
   settings: Settings
@@ -19,6 +21,16 @@ sessionList:
 sessionRow:
   waiting: Waiting for you
   working: Working
+commandCenter:
+  label: Command center
+  search: Search sessions and commands
+  results: Sessions and commands
+  empty: No session or command has that name.
+  openSession: Open now
+  groups:
+    commands: Commands
+    sessions: Sessions
+    someSessions: Sessions, %{shown} of %{count}
 noSession:
   text: No session is open.
 newSession:

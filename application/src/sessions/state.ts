@@ -5,6 +5,9 @@ import { signal } from "nsh";
 
 /** The sessions of the profile, and the search over them. */
 export type Sessions = {
+	/** Every session, whatever the search. */
+	all: Accessor<Session[]>;
+
 	/** The sessions whose project or title holds the search. */
 	found: Accessor<Session[]>;
 
@@ -77,5 +80,5 @@ export function createSessions(initial: Session[]): Sessions {
 		return session.identifier;
 	};
 
-	return { found, search, find, settingsOf, send, start };
+	return { all, found, search, find, settingsOf, send, start };
 }

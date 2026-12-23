@@ -13,6 +13,9 @@ type ConversationProperties = {
 	draft: string;
 	onDraftChange: (text: string) => void;
 
+	/** The composer takes the focus as the conversation shows. */
+	autoFocus?: boolean;
+
 	onSend: (text: string) => void;
 };
 
@@ -57,6 +60,7 @@ export function Conversation(properties: ConversationProperties) {
 					model={properties.session.model}
 					effort={properties.session.effort}
 					draft={properties.draft}
+					autoFocus={properties.autoFocus}
 					onDraftChange={properties.onDraftChange}
 					onSend={properties.onSend}
 				/>
