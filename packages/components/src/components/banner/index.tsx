@@ -2,24 +2,29 @@ import { xIcon } from "@jade/icons";
 import { Text, View } from "nsh";
 import { Toast } from "nsh/base";
 
+import { Button } from "../button";
 import { IconButton } from "../icon-button";
 import { bannerClasses } from "./classes";
 
 type BannerProperties = {
+	/** Marks it with an amber dot, for something that needs the attention of the person. */
+	attention?: boolean;
+
 	/** The message, which screen readers read as it shows. */
 	text: string;
 
-	/** What the button that closes it does. */
-	closeLabel: string;
+	/** What the person can do about it. */
+	action?: { label: string; onPress: () => void };
 
-	onClose: () => void;
+	/** The button that closes it. Without one, it stays until what it tells of is over. */
+	close?: { label: string; onPress: () => void };
 
 	class?: string;
 };
 
 /**
  * A message above the content that it is put before, which moves down for it, so that it covers nothing. It leaves the
- * keyboard where it is, and stays until the person closes it, so that nobody misses it.
+ * keyboard where it is, and does not go by itself after a time, so that nobody misses it.
  */
 export function Banner(properties: BannerProperties) {
 	const classes = () => bannerClasses();
@@ -31,10 +36,21 @@ export function Banner(properties: BannerProperties) {
 				accessibilityLabel={properties.text}
 				class={classes().surface()}
 				startingClass={classes().starting()}
-				onDismissRequest={properties.onClose}
+				swipeDirection={properties.close ? "right" : null}
+				onDismissRequest={properties.close?.onPress}
 			>
+				<If when={properties.attention}>
+					<View class={classes().mark()}>
+						<View class={classes().dot()} />
+					</View>
+				</If>
 				<Text class={classes().text()}>{properties.text}</Text>
-				<IconButton icon={xIcon} label={properties.closeLabel} onPress={properties.onClose} />
+				<If when={properties.action}>
+					{(action) => <Button label={action().label} onPress={() => action().onPress()} />}
+				</If>
+				<If when={properties.close}>
+					{(close) => <IconButton icon={xIcon} label={close().label} onPress={() => close().onPress()} />}
+				</If>
 			</Toast>
 		</View>
 	);
