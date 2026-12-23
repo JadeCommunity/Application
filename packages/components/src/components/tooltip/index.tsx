@@ -13,6 +13,12 @@ type TooltipProperties = {
 	/** Keeps it away, such as while a menu of the trigger is open or nothing is cut. */
 	disabled?: boolean;
 
+	/** Whether it shows, for a trigger that decides it. Without it, it follows the pointer and the focus by itself. */
+	open?: boolean;
+
+	/** The pointer or the focus came to rest on the trigger, or left it. */
+	onOpenChange?: (open: boolean) => void;
+
 	/**
 	 * The side of the trigger it goes on, and which of its edges lines up with that of the trigger. A trigger at an edge of
 	 * the window says where the room is: macOS draws the hint in a window of its own and would let it hang outside.
@@ -36,6 +42,8 @@ export function Tooltip(properties: TooltipProperties) {
 			placement={properties.placement ?? "bottom"}
 			align={properties.align}
 			disabled={properties.disabled}
+			open={properties.open}
+			onOpenChange={({ open }) => properties.onOpenChange?.(open)}
 			accessibilityElementsHidden
 			class={classes().base({ class: properties.class })}
 			startingClass={classes().starting()}

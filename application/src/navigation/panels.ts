@@ -17,11 +17,16 @@ export type PanelTab = {
 	number: number;
 };
 
-/** The title of a tab: that of its view, with a number from the second tab of that view on. */
-export function tabTitle(tab: PanelTab, view: SessionView | undefined): string {
-	const title = view?.title() ?? tab.title;
+/** What a tab shows: the title of its view, and a number from the second tab of that view on. */
+export function tabParts(tab: PanelTab, view: SessionView | undefined): { name: string; number?: number } {
+	return { name: view?.title() ?? tab.title, number: tab.number === 1 ? undefined : tab.number };
+}
 
-	return tab.number === 1 ? title : `${title} ${tab.number}`;
+/** The whole title of a tab, in one text. */
+export function tabTitle(tab: PanelTab, view: SessionView | undefined): string {
+	const { name, number } = tabParts(tab, view);
+
+	return number === undefined ? name : `${name} ${number}`;
 }
 
 /** The panel beside the conversation of a session. */

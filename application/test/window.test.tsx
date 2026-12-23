@@ -159,6 +159,42 @@ test("leaves the keyboard on the button of the settings that opened them", async
 	expect(application.value("label:Prompt")).toBe("");
 });
 
+test("tells the tabs of one view apart where their titles are cut, and names the tab that a cross closes", async () => {
+	const application = await open("./views/window.tsx", { localeSettings: { languages: ["en-US"] } });
+	const name = "Simulators and connected devices";
+
+	await application.press("label:Show the panel");
+	await application.press(`text:${name}`);
+
+	for (const number of [2, 3]) {
+		await application.press("label:Open a view");
+		await application.press(`role:menuitem[${name}]`);
+		await application.waitFor(`role:tab[${name} ${number}]`);
+	}
+
+	for (const number of [2, 3]) {
+		const tab = application.layout(`role:tab[${name} ${number}]`);
+		const text = application.layout(`text:${number}`);
+
+		expect(text).toMatchObject({ clipped: false });
+		expect((text?.x ?? 0) + (text?.width ?? 0)).toBeLessThan((tab?.x ?? 0) + (tab?.width ?? 0) - 26);
+	}
+
+	const [ofTab, ofCross] = [`text:${name} 3`, `text:Close ${name} 3`];
+
+	// From the title to the cross and back, one tooltip at a time.
+	for (const [place, shown, hidden] of [
+		[`role:tab[${name} 3]`, ofTab, ofCross],
+		[`label:Close ${name} 3`, ofCross, ofTab],
+		[`role:tab[${name} 3]`, ofTab, ofCross],
+	]) {
+		await application.hover(place);
+		await application.waitFor(shown);
+		await application.wait(700);
+		expect([application.count(shown), application.count(hidden)]).toEqual([1, 0]);
+	}
+});
+
 test("keeps the window still while a session works, when the person asks for less motion", async () => {
 	for (const reducedMotion of [false, true]) {
 		const application = await open("../src/index.tsx", { width: 1200, height: 780, reducedMotion });

@@ -6,7 +6,7 @@ import { cleanup, effect, keymap, reduceMotion, Scroll, signal, untracked, View 
 import { Tabs } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { tabTitle } from "../../../navigation/panels";
+import { tabParts, tabTitle } from "../../../navigation/panels";
 import { OpenView } from "../../molecules/open-view";
 import { ViewTab } from "../../molecules/view-tab";
 import { viewTabsClasses } from "./classes";
@@ -138,6 +138,8 @@ export function ViewTabs(properties: ViewTabsProperties) {
 							return (
 								<ViewTab
 									ref={(element) => elements.set(identifier, element)}
+									name={tabParts(tab(), view()).name}
+									number={tabParts(tab(), view()).number}
 									title={tabTitle(tab(), view())}
 									icon={view()?.icon}
 									selected={identifier === properties.selected}
