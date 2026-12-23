@@ -56,6 +56,8 @@ newSession:
     text: Someone else may have written it. Read all of it before you send it.
 links:
   close: Close
+  # The answer to both questions that leaves the text of the new session as it is.
+  keep: Keep my text
   messages:
     invalid: Jade cannot open this link. It is damaged, or it needs another version of Jade.
     promptTooLong: "The text of this link is longer than %{limit} characters, so Jade did not open it."
@@ -68,8 +70,11 @@ links:
   replace:
     title: Replace the text of the new session?
     text: You opened a link that brings another text. The one you have now will be lost.
-    keep: Keep my text
-    replace: Replace
+    confirm: Replace
+  discard:
+    title: Discard the text of the new session?
+    text: You changed the text of the link. Your changes will be lost.
+    confirm: Discard
 settings:
   title: Settings
   open: Open the settings

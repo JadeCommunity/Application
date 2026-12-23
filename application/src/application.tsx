@@ -21,7 +21,7 @@ import { ViewPanel } from "./components/organisms/view-panel";
 import { ViewTabs } from "./components/organisms/view-tabs";
 import { Shell } from "./components/templates/shell";
 import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
-import { confirmReplacement } from "./links/question";
+import { confirmLoss } from "./links/question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
 import { createNavigation } from "./navigation/state";
@@ -53,7 +53,7 @@ export function Application(properties: ApplicationProperties) {
 		narrow: () => windowSize().width < BOTH_SIDES_WIDTH,
 	});
 
-	const links = createLinks(sessions, drafts, navigation, confirmReplacement);
+	const links = createLinks(sessions, drafts, navigation, confirmLoss);
 
 	const session = () => sessions.find(navigation.session());
 	const newSession = () => (navigation.newSession() ? drafts.newSession() : undefined);
@@ -249,10 +249,7 @@ export function Application(properties: ApplicationProperties) {
 										navigation.openSession(sessions.start(draft().settings, text), true);
 										drafts.newSession.set(undefined);
 									}}
-									onDiscard={() => {
-										navigation.closeNewSession();
-										drafts.newSession.set(undefined);
-									}}
+									onDiscard={() => void links.discard()}
 								/>
 							)}
 						</If>

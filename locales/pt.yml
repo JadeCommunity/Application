@@ -74,6 +74,8 @@ newSession:
     text: Outra pessoa pode ter escrito. Leia tudo antes de enviar.
 links:
   close: Fechar
+  # The answer to both questions that leaves the text of the new session as it is.
+  keep: Manter meu texto
   messages:
     invalid: O Jade não consegue abrir este link. Ele está danificado ou precisa de outra versão do Jade.
     promptTooLong: "O texto deste link tem mais de %{limit} caracteres, então o Jade não o abriu."
@@ -86,8 +88,11 @@ links:
   replace:
     title: Substituir o texto da nova sessão?
     text: Você abriu um link que traz outro texto. O que está aí agora será perdido.
-    keep: Manter meu texto
-    replace: Substituir
+    confirm: Substituir
+  discard:
+    title: Descartar o texto da nova sessão?
+    text: Você mudou o texto do link. Suas mudanças serão perdidas.
+    confirm: Descartar
 settings:
   title: Configurações
   open: Abrir as configurações

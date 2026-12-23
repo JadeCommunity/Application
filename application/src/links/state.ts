@@ -1,11 +1,13 @@
 import type { Navigation } from "../navigation/state";
 import type { Drafts } from "../sessions/drafts";
 import type { Sessions } from "../sessions/state";
+import type { Loss } from "./question";
 import type { LinkRefusal, RefusedLink, Route } from "./route";
 import type { Accessor } from "nsh";
 
 import { signal } from "nsh";
 
+import { isWritten } from "../sessions/drafts";
 import { readLink } from "./route";
 
 /** Why a link opened nothing. */
@@ -25,17 +27,28 @@ export type Links = {
 	message: Accessor<LinkMessage | undefined>;
 
 	closeMessage: () => void;
+
+	/** Throws the new session away. It asks first when the person changed what the link brought. */
+	discard: () => Promise<void>;
 };
 
-/** The one place that acts on a link. `confirmReplacement` asks before a link's text replaces one that was not sent. */
+/** The one place that acts on a link. `confirmLoss` asks before a text that was not sent is lost. */
 export function createLinks(
 	sessions: Sessions,
 	drafts: Drafts,
 	navigation: Navigation,
-	confirmReplacement: () => Promise<boolean>,
+	confirmLoss: (loss: Loss) => Promise<boolean>,
 ): Links {
 	const message = signal<LinkMessage>();
 	let asks = false;
+
+	const confirm = async (loss: Loss) => {
+		asks = true;
+
+		return confirmLoss(loss).finally(() => {
+			asks = false;
+		});
+	};
 
 	const openSession = (session: string): LinkMessage | undefined => {
 		if (!sessions.find(session)) return "sessionMissing";
@@ -55,15 +68,7 @@ export function createLinks(
 
 		navigation.openNewSession();
 
-		if (current && current.prompt.trim() !== "" && !isSame) {
-			asks = true;
-
-			const replaces = await confirmReplacement().finally(() => {
-				asks = false;
-			});
-
-			if (!replaces) return undefined;
-		}
+		if (current && isWritten(current.prompt) && !isSame && !(await confirm("replace"))) return undefined;
 
 		drafts.newSession.set({ settings, prompt, linkPrompt: prompt });
 
@@ -93,5 +98,15 @@ export function createLinks(
 		},
 		message,
 		closeMessage: () => message.set(undefined),
+		discard: async () => {
+			const current = drafts.newSession();
+			const isChanged = current !== undefined && current.prompt !== current.linkPrompt;
+
+			// What the link brought comes back with the link.
+			if (isChanged && isWritten(current.prompt) && !(await confirm("discard"))) return;
+
+			navigation.closeNewSession(true);
+			drafts.newSession.set(undefined);
+		},
 	};
 }

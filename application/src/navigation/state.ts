@@ -27,8 +27,8 @@ export type Navigation = {
 	/** With `focusComposer`, the next key is for its composer, as in `openSession`. */
 	openNewSession: (focusComposer?: boolean) => void;
 
-	/** Goes back to the session that was open before the new one. */
-	closeNewSession: () => void;
+	/** Goes back to the session that was open before the new one. `focusComposer` is as in `openSession`. */
+	closeNewSession: (focusComposer?: boolean) => void;
 
 	/**
 	 * Whether the window of a desktop shows its sidebar. The column in front on a phone is another fact, and gets its own
@@ -133,7 +133,12 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 				settingsOpen.set(false);
 			});
 		},
-		closeNewSession: () => newSession.set(false),
+		closeNewSession: (focusComposer = false) => {
+			batch(() => {
+				focusesComposer.set(focusComposer);
+				newSession.set(false);
+			});
+		},
 		settingsOpen,
 		settingsPage,
 		openSettings: (page) => {
