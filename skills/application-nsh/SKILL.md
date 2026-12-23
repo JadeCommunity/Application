@@ -18,9 +18,9 @@ description: How the Jade application and its packages are built on NSH, with th
 - The repository is a Bun workspace: `application/` and the packages in `packages/`. The `catalog` of the root `package.json` holds the version of each shared dependency, and a package names it with `"catalog:"`. Add a dependency with `bun add` in the package that uses it, and keep its version in the catalog.
 - `nsh.json` is at the root of the repository. Its entry is `application/src/index.tsx`, and its theme `application/theme.json`, which the build writes.
 - `application/` (`@jade/application`) is the application.
-- `packages/components` (`@jade/components`) holds the generic components, such as `Icon`, `IconButton`, `SearchField` and `Tooltip`, which know nothing of sessions or hosts. NSH compiles the TSX it exports from `src/`, so it has no build. Import a component as `@jade/components/<name>`.
+- `packages/components` (`@jade/components`) holds the generic components, such as `Icon`, `IconButton`, `Field`, `SearchField` and `Tooltip`, which know nothing of sessions or hosts. NSH compiles the TSX it exports from `src/`, so it has no build. Import a component as `@jade/components/<name>`.
 - `packages/icons` (`@jade/icons`) exports each Lucide icon as a character of the Lucide font, such as `squarePenIcon`, and the font itself as `@jade/icons/lucide.woff2`. It builds to `dist/`.
-- `packages/lint` (`@jade/lint`) is the oxlint plugin `slopblock`, with the rules of the project that oxlint lacks, such as `no-abbreviations`.
+- `packages/lint` (`@jade/lint`) is the oxlint plugin `slopblock`, with the rules of the project that oxlint lacks, such as `no-abbreviations` and `require-squircle-corners`.
 
 ## Application
 
@@ -34,6 +34,10 @@ description: How the Jade application and its packages are built on NSH, with th
 - A component is a folder in kebab case with two files. `index.tsx` exports one named component. `classes.ts` exports `<component>Classes`, such as `iconButtonClasses`, made with `tv` from `tailwind-variants/lite`.
 - The component calls its classes inside its body, in a function, so that they follow the signals they read: `const classes = () => iconButtonClasses({ variant: properties.variant });`. A plain call would freeze them. The outermost slot is `base`, and it takes the `class` that a parent may pass: `classes().base({ class: properties.class })`. tailwind-variants drops a `class` given to the function itself when it has slots. Every component of `@jade/components` accepts `class`, and so does a component of the application when a parent has a reason to place it.
 - Every class string goes in `classes.ts`, and a condition is a variant there, not a `classList`. Values computed at run time stay in `style`.
+- Every place to type is a `Field` of `@jade/components`, as the search field and the composer are. It focuses its input on a press anywhere in it and shows hover and focus (D-0125). A field gives it a surface and what stands before and after the text, and a button in it keeps its own press.
+- Every other control puts `focusRing` of `@jade/components/focus-ring` in its `base`, so that it shows the focus of the keyboard. A control that touches its neighbors adds `focus-visible:-outline-offset-2`, which draws the ring inside.
+- Every rounded corner is a squircle: `corner-squircle` stands in the same string as `rounded-*`, and the lint rule `require-squircle-corners` fails without it. A circle or a pill is `rounded-full`. The rule does not see a `borderRadius` in `style`, nor the boxes that a component of NSH draws, such as the code of a `TextView`, so give those the class too.
+- Where a surface has an even space of up to 24 points around another, its radius is the inner one plus the padding and the border.
 - The properties of a component have the type `<Name>Properties` and the parameter `properties`.
 - Generic components go in `packages/components/src/components/`. The application's own go in `application/src/components/`, sorted by size as in Atomic Design: `atoms` (the marks of a project and of an agent), `molecules` (a session row, the composer), `organisms` (the session list, the conversation) and `templates` (the shell). An organism uses molecules and atoms, and a molecule uses atoms. A template is a layout that receives its content, and a page fills a template with real data. `src/application.tsx` is the only page today, and the folder `pages` comes with the second screen.
 
