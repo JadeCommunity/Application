@@ -2,10 +2,10 @@ import type { LayoutAnimationAnimation } from "nsh";
 
 import { reduceMotion } from "nsh";
 
-// better-motion: a drawer moves on a spring of 0.45 s with no bounce, and an exit runs shorter than its enter, here at
-// the short end of a panel's 350 to 450 ms.
-export const SIDEBAR_OPENING_SECONDS = 0.45;
-export const SIDEBAR_CLOSING_SECONDS = 0.35;
+// better-motion: a panel enters in 350 to 450 ms, here at the short end because the person moves it often, and an exit
+// runs shorter than its enter.
+export const SIDEBAR_OPENING_SECONDS = 0.35;
+export const SIDEBAR_CLOSING_SECONDS = 0.25;
 
 // better-motion: with less motion, an opacity fade takes the place of the movement, over the 150 ms of its recipe.
 export const REDUCED_FADE_MILLISECONDS = 150;
