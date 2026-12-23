@@ -6,8 +6,8 @@ export const composerClasses = tv({
 		base: "bg-card corner-squircle w-full max-w-[680px] gap-3 rounded-[21px] p-3",
 		prompt: "px-1 text-sm/5",
 		controls: "flex-row items-center justify-end gap-3",
-		model: "text-muted-foreground text-[13px]",
-		effort: "text-tertiary text-[13px]",
+		model: "text-muted-foreground min-w-0 shrink truncate text-[13px]",
+		effort: "text-tertiary shrink-0 text-[13px]",
 	},
 	variants: {
 		wholeDraft: {
