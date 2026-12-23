@@ -6,7 +6,8 @@ import { signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { formatAge, formatCount } from "../../../sessions/format";
+import { describeAge, formatAge, formatCount } from "../../../sessions/format";
+import { AGENT_NAMES } from "../../../sessions/session";
 import { AgentMark } from "../../atoms/agent-mark";
 import { ProjectMark } from "../../atoms/project-mark";
 import { sessionRowClasses } from "./classes";
@@ -24,9 +25,33 @@ export function SessionRow(properties: SessionRowProperties) {
 	const cutHost = signal(false);
 	const classes = () => sessionRowClasses();
 
+	const state = () => {
+		const name = t(`sessionRow.${properties.session.state}`);
+
+		return properties.session.state === "settled"
+			? t("sessionRow.since", { state: name, age: describeAge(properties.session.ageMinutes) })
+			: name;
+	};
+
+	const label = () => {
+		const { title, project, agent, host } = properties.session;
+
+		return t("sessionRow.label", { title, state: state(), project, agent: AGENT_NAMES[agent], host });
+	};
+
+	const changes = () => {
+		const { linesAdded, linesRemoved } = properties.session;
+
+		if (linesAdded + linesRemoved === 0) return undefined;
+
+		return t("sessionRow.changes", { added: formatCount(linesAdded), removed: formatCount(linesRemoved) });
+	};
+
 	return (
 		<Button
 			selected={properties.selected}
+			accessibilityLabel={label()}
+			accessibilityDescription={changes()}
 			tooltip={
 				<Tooltip
 					// Under the row it would cover the next one.
@@ -50,10 +75,10 @@ export function SessionRow(properties: SessionRowProperties) {
 					<Text class={classes().age()}>{formatAge(properties.session.ageMinutes)}</Text>
 				</If>
 				<If when={properties.session.state === "waiting"}>
-					<View class={classes().waiting()} accessibilityLabel={t("sessionRow.waiting")} />
+					<View class={classes().waiting()} />
 				</If>
 				<If when={properties.session.state === "working"}>
-					<View testID="workingMark" accessibilityLabel={t("sessionRow.working")} class={classes().working()} />
+					<View testID="workingMark" class={classes().working()} />
 				</If>
 			</View>
 			<SingleLine

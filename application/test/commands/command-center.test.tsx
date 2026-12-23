@@ -15,8 +15,10 @@ function readable(node: AccessibilityNode | null): AccessibilityNode[] {
 function rows(application: App): string[] {
 	const top = ({ role, name }: AccessibilityNode) => application.layout(`role:${role}[${name}]`)?.y ?? 0;
 
+	const dialog = readable(application.accessibility()).find((view) => view.role === "dialog") ?? null;
+
 	// NSH reuses the views of the rows, so its tree does not keep their order.
-	return readable(application.accessibility())
+	return readable(dialog)
 		.filter((view) => view.role === "header" || view.role === "option")
 		.sort((first, second) => top(first) - top(second))
 		.map((view) => (view.role === "header" ? `# ${view.name}` : view.name));

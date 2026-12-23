@@ -1,9 +1,23 @@
-import type { App } from "nsh/test";
+import type { AccessibilityNode, App } from "nsh/test";
 
 import { xIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+
+function readable(node: AccessibilityNode | null): AccessibilityNode[] {
+	return node === null ? [] : [node, ...node.children.flatMap(readable)];
+}
+
+/** The headings of the groups and the rows, as screen readers read them. */
+function rows(application: App): string[] {
+	return readable(application.accessibility()).flatMap((view) => {
+		if (view.role === "header") return [`# ${view.name}`];
+
+		// Only a row says whether it is the open one and is a sentence.
+		return view.role === "button" && view.name.includes(". ") ? [view.name] : [];
+	});
+}
 
 test("finds a session by words of its project, its title and its host, in any order and without accents", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);
@@ -14,13 +28,14 @@ test("finds a session by words of its project, its title and its host, in any or
 		["  MODEL   docum ", "Update the threat model"],
 	]) {
 		await application.type("Search sessions", search);
+		expect(rows(application).filter((name) => !name.startsWith("#"))).toHaveLength(1);
 		expect(application.shows(title)).toBe(true);
 		await application.clear("Search sessions");
 	}
 
 	const crowded = await open("./crowded.tsx", WINDOW);
 	await crowded.type("Search sessions", "pessoa sessao");
-	expect([crowded.shows("Waiting for you"), crowded.shows("Settled")]).toEqual([true, false]);
+	expect(rows(crowded)).toHaveLength(2);
 });
 
 for (const [way, clear] of [
@@ -58,6 +73,45 @@ test("says what was searched when nothing is found", async () => {
 	await application.type("Search sessions", " volcano ");
 	expect(application.shows("No session matches “volcano”.")).toBe(true);
 });
+
+for (const { locale, names, changes } of [
+	{
+		locale: "en-US",
+		names: [
+			"# Waiting for you",
+			"Draw the shell on NSH, Waiting for you. Application, Claude Code on MacBook Pro",
+			"# Working",
+			"Run plugins in JavaScript, Working. Host, Pi on MacBook Pro",
+			"# Settled",
+			"Replay the recordings of Pi, Settled, 2 hours ago. Plugins, Pi on build-server",
+			"Update the threat model, Settled, yesterday. Documentation, Claude Code on MacBook Pro",
+		],
+		changes: ["Lines added: 312, removed: 18", "Lines added: 86, removed: 40", "Lines added: 24, removed: 9"],
+	},
+	{
+		locale: "pt-BR",
+		names: [
+			"# Aguardando você",
+			"Draw the shell on NSH, Aguardando você. Application, Claude Code em MacBook Pro",
+			"# Em andamento",
+			"Run plugins in JavaScript, Em andamento. Host, Pi em MacBook Pro",
+			"# Concluídas",
+			"Replay the recordings of Pi, Concluída, há 2 horas. Plugins, Pi em build-server",
+			"Update the threat model, Concluída, ontem. Documentation, Claude Code em MacBook Pro",
+		],
+		changes: [
+			"Linhas adicionadas: 312, removidas: 18",
+			"Linhas adicionadas: 86, removidas: 40",
+			"Linhas adicionadas: 24, removidas: 9",
+		],
+	},
+])
+	test(`reads each group as a heading and each row once, with its state and its agent, in ${locale}`, async () => {
+		const application = await open("../../src/index.tsx", { ...WINDOW, locale });
+
+		expect(rows(application)).toEqual(names);
+		expect(readable(application.accessibility()).flatMap((view) => view.description ?? [])).toEqual(changes);
+	});
 
 test("closes the ring of a working session when the person asks for less motion", async () => {
 	for (const reducedMotion of [false, true]) {

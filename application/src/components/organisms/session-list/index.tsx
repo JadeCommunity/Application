@@ -57,7 +57,9 @@ export function SessionList(properties: SessionListProperties) {
 				<Each of={groups()} key={(group) => group.state}>
 					{(group) => (
 						<View class={classes().group()}>
-							<Text class={classes().groupLabel()}>{t(`sessionList.groups.${group().state}`)}</Text>
+							<Text role="header" accessibilityLevel={2} class={classes().groupLabel()}>
+								{t(`sessionList.groups.${group().state}`)}
+							</Text>
 							<Each of={group().sessions} key={(session) => session.identifier}>
 								{(session) => (
 									<SessionRow

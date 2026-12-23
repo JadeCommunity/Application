@@ -24,6 +24,11 @@ sessionList:
 sessionRow:
   waiting: Waiting for you
   working: Working
+  settled: Settled
+  # What a screen reader says of a row. The age is such as "now" or "2 hours ago".
+  since: "%{state}, %{age}"
+  label: "%{title}, %{state}. %{project}, %{agent} on %{host}"
+  changes: "Lines added: %{added}, removed: %{removed}"
 commandCenter:
   label: Command center
   search: Search sessions and commands
