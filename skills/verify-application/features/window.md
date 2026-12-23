@@ -24,7 +24,7 @@ The window follows the language and the appearance of the system. Its own conten
 
 Preconditions: none. The buttons and the tooltips need the real window.
 
-- `window-buttons`, `window-appearance` and `window-language`. The middle of the row is 26 points from the top, with the sidebar open and closed.
+- `window-buttons`, `window-appearance` and `window-language`. The middle of the row is 30 points from the top, with the sidebar open and closed.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/window" --everywhere <<'STEPS'
@@ -32,10 +32,10 @@ Preconditions: none. The buttons and the tooltips need the real window.
     const frame = application.layout(selector);
     return frame.y + frame.height / 2;
   };
-  expect([middle(label("sidebar.hide")), middle("text:/")]).toEqual([26, 26]);
+  expect([middle(label("sidebar.hide")), middle("text:/")]).toEqual([30, 30]);
   await shot("open");
   await application.press(label("sidebar.hide"));
-  expect([middle(label("sidebar.show")), middle("text:/")]).toEqual([26, 26]);
+  expect([middle(label("sidebar.show")), middle("text:/")]).toEqual([30, 30]);
   await shot("closed");
   STEPS
   ```
@@ -57,7 +57,7 @@ Preconditions: none. The buttons and the tooltips need the real window.
 - `window-press`. Run it again with `--less-motion`, where the size stays.
 
   ```sh
-  skills/verify-application/scripts/verify.ts motion "$evidence/window-press" --region 216,44,44,44 --slower 1 <<'STEPS'
+  skills/verify-application/scripts/verify.ts motion "$evidence/window-press" --region 216,52,44,44 --slower 1 <<'STEPS'
   const button = label("sessionList.newSession");
   await application.hover(button);
   await application.wait(900);

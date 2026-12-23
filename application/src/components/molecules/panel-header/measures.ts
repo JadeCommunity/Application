@@ -2,7 +2,7 @@
  * From the outer edge of a panel to the bottom of the line under its header. The rest of the row follows it: the buttons
  * of the window, the title bars beside the panel and the header itself.
  */
-export const PANEL_HEADER_HEIGHT = 36;
+export const PANEL_HEADER_HEIGHT = 44;
 
 /** The border of a panel, and the line under its header. */
 export const PANEL_BORDER = 1;
