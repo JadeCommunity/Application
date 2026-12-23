@@ -14,17 +14,9 @@ export const commandCenterClasses = tv({
 		searchIcon: "text-tertiary",
 		rows: "mb-2 max-h-[360px] shrink px-2 pt-2",
 		group: "text-tertiary px-2 pt-2 pb-1 text-xs",
-		// The fill says what Return chooses. That of a hovered session row is half as strong, and hard to see on the card.
-		// The border is always there and only takes a color, so nothing moves.
-		row: [
-			rowCorners,
-			"focus:bg-muted h-9 cursor-default flex-row items-center border border-transparent disabled:opacity-50",
-		],
-		// As large as the row, so that the pointer is never on the row alone.
-		rowContent: "h-full flex-1 flex-row items-center px-[7px]",
+		// The fill alone says what Return chooses, for the pointer and for the keys. That of a hovered session row is half as
+		// strong, and hard to see on the card.
+		row: [rowCorners, "focus:bg-muted h-9 cursor-default flex-row items-center px-2 disabled:opacity-50"],
 		empty: "text-muted-foreground px-4 pt-6 pb-10 text-center text-[13px]",
-	},
-	variants: {
-		movedByKeys: { true: { row: "focus:border-primary" } },
 	},
 });
