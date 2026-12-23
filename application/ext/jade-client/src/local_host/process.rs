@@ -34,6 +34,11 @@ impl HostProcess {
 	async fn run(&self) -> Result<String, LaunchError> {
 		let program = self.program.as_deref().ok_or(LaunchError::NoProgram)?;
 
+		// Told apart from a program that fails, because then there is a command that helps, and no log.
+		if !program.exists() {
+			return Err(LaunchError::Missing { program: program.to_path_buf() });
+		}
+
 		let log = HostLog::open(&self.state_directory)
 			.map_err(|source| LaunchError::Log { path: log_path(&self.state_directory), source })?;
 
@@ -70,7 +75,8 @@ impl HostLauncher for HostProcess {
 
 	async fn start(&self) -> HostFailure {
 		let outcome = self.run().await;
-		let log_file = (!matches!(outcome, Err(LaunchError::NoProgram))).then(|| log_path(&self.state_directory));
+		let has_run = !matches!(outcome, Err(LaunchError::NoProgram | LaunchError::Missing { .. }));
+		let log_file = has_run.then(|| log_path(&self.state_directory));
 
 		return HostFailure { reason: outcome.unwrap_or_else(|error| error.to_string()), log_file };
 	}
@@ -79,8 +85,13 @@ impl HostLauncher for HostProcess {
 /// Why the application could not run the host program, or lost track of it.
 #[derive(Debug, Error)]
 enum LaunchError {
-	#[error("no program runs the host: set {PROGRAM_VARIABLE} to the path of jade")]
+	#[error(
+		"{PROGRAM_VARIABLE} names no program to run the host. Open the window from the devenv shell, which sets it."
+	)]
 	NoProgram,
+
+	#[error("There is no program at {}. To build it, run: devenv tasks run application:host", program.display())]
+	Missing { program: PathBuf },
 
 	#[error("cannot open the log file {}: {source}", path.display())]
 	Log { path: PathBuf, source: io::Error },

@@ -4,6 +4,9 @@ let
   # Nix repository. What needs them, and what the workspace must not run, applies only in this repository.
   isRepository = config.devenv.root == toString ./.;
 
+  # Git keeps a file in the place of the folder .git in a worktree.
+  isWorktree = builtins.pathExists ./.git && builtins.readFileType ./.git == "regular";
+
   # nsh check succeeds with warnings, such as a text that one language of locales/ lacks. Here a warning fails the check:
   # the first run shows what it found, and the second counts the warnings.
   checkApplication = pkgs.writeShellScript "check-application" ''
@@ -70,12 +73,20 @@ in
   tasks."application:rust-test".cwd = toString ./.;
   tasks."application:rust-test".after = [ "application:scripted-host" ];
 
-  # The jade program that the application starts when no host runs. The setting names it, and devenv.local.nix or the
-  # environment can name another, such as one from a checkout of Host.
   # The condition is around the whole set, because a variable without a value fails every shell, as in the Jade workspace.
-  env = lib.mkIf isRepository {
-    JADE_HOST_PROGRAM = lib.mkDefault "${toString ./.}/target/host/debug/jade";
-  };
+  env = lib.mkIf isRepository (lib.mkMerge [
+    {
+      # The jade program that the application starts when no host runs, which application:host builds in this checkout.
+      # devenv.local.nix or the environment can name another, such as one from a checkout of Host.
+      JADE_HOST_PROGRAM = lib.mkDefault "${toString ./.}/target/host/debug/jade";
+    }
+    (lib.mkIf isWorktree {
+      # The application connects to the host that runs on the state directory, whoever started it. A worktree gets a
+      # directory of its own, so that the window of the main checkout never meets a host of a worktree, and a worktree
+      # never the sessions of the person. The main checkout keeps the default one, which the jade command uses too.
+      JADE_STATE_DIRECTORY = lib.mkDefault "${config.devenv.runtime}/jade";
+    })
+  ]);
 
   # Builds that program. Its build embeds the components of the default plugins, so they come first, as in host:plugins.
   tasks."application:host".exec = ''
@@ -103,9 +114,10 @@ in
     printf '#!/bin/sh\necho "the host is broken" >&2\nsleep 1\nexit 1\n' > "$folder/broken-host"
     chmod +x "$folder/broken-host"
 
-    XDG_STATE_HOME="$folder/scripted" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/connection.test.tsx
-    XDG_STATE_HOME="$folder/application" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/main.test.tsx
-    XDG_STATE_HOME="$folder/broken" JADE_HOST_PROGRAM="$folder/broken-host" nsh test application/test/host/no-host.test.tsx
+    JADE_STATE_DIRECTORY="$folder/scripted" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/connection.test.tsx
+    JADE_STATE_DIRECTORY="$folder/application" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/main.test.tsx
+    JADE_STATE_DIRECTORY="$folder/broken" JADE_HOST_PROGRAM="$folder/broken-host" nsh test application/test/host/no-host.test.tsx
+    JADE_STATE_DIRECTORY="$folder/none" JADE_HOST_PROGRAM="$folder/no-program" nsh test application/test/host/no-program.test.tsx
   '';
   tasks."application:host-test".cwd = toString ./.;
   tasks."application:host-test".after = [ "application:scripted-host" "application:build" ];

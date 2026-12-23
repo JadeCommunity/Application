@@ -69,7 +69,7 @@ test("says that the host is away, and shows the sessions again when it is back",
 	await application.press("label:Settle database");
 	await application.waitFor("text:reconnecting", STARTED);
 	expect(sessions(application)).toHaveLength(SESSIONS.length);
-	expect(application.shows("text:/jade\\/logs\\/host\\.log$/")).toBe(true);
+	expect(application.shows("text:/logs\\/host\\.log$/")).toBe(true);
 
 	await application.waitFor("text:connected", STARTED);
 

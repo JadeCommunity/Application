@@ -15,7 +15,7 @@ The application lists the sessions of the host of the computer, and starts one w
 
 - Start the application. Without a host it starts the one that `JADE_HOST_PROGRAM` names.
 - `jade stop` in a terminal takes the host away, and `jade serve` brings one back.
-- Without `devenv tasks run application:host` there is no program to start, and the application says so.
+- Until `devenv tasks run application:host` has built the program of the checkout, the application says that there is none and names that command. "Try again" finds it afterwards.
 
 ## Driving it with verify.ts
 
@@ -24,7 +24,7 @@ Preconditions: `devenv tasks run application:scripted-host` built the host of th
 - `host-sessions`, `host-messages` and `host-settle`, with a real host. `application/test/host/main.tsx` is the application of a person, and refuses to open without a state directory under `/tmp`. Settling the last active session restarts the scripted host, which is then away for some 6 seconds.
 
   ```sh
-  export XDG_STATE_HOME=$(mktemp -d /tmp/jaXXXXXX) JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host"
+  export JADE_STATE_DIRECTORY=$(mktemp -d /tmp/jaXXXXXX) JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host"
   skills/verify-application/scripts/verify.ts drive "$evidence/host" --entry application/test/host/main.tsx <<'STEPS'
   await application.waitFor(`text:${t("sessionList.groups.settled")}`, { timeout: 30000 });
   await shot("sessions");
@@ -39,7 +39,7 @@ Preconditions: `devenv tasks run application:scripted-host` built the host of th
   await application.waitFor(`text:${t("host.reconnecting")}`, { timeout: 30000, state: "gone" });
   await shot("back");
   STEPS
-  rm -rf "$XDG_STATE_HOME"; unset XDG_STATE_HOME JADE_HOST_PROGRAM
+  rm -rf "$JADE_STATE_DIRECTORY"; unset JADE_STATE_DIRECTORY JADE_HOST_PROGRAM
   ```
 
 - `host-away`, `host-not-started` and `host-version`. The steps play the host of `application/test/host/application.tsx` with `application.host.send`. The line at the top left is of that window, and says what the host was asked.
@@ -52,7 +52,7 @@ Preconditions: `devenv tasks run application:scripted-host` built the host of th
   expect(application.texts()).toContain(logFile);
   await shot("not-started");
   await application.press(`role:button[${t("host.tryAgain")}]`);
-  expect(application.enabled(`role:button[${t("host.trying")}]`)).toBe(false);
+  expect(application.shows(`role:button[${t("host.trying")}]`)).toBe(true);
   await say({ kind: "versionNotSupported", application: { minimum: 2, maximum: 2 }, host: { minimum: 1, maximum: 1 } });
   await application.waitFor(`text:${t("host.older.title")}`);
   await shot("older");
@@ -67,7 +67,7 @@ Preconditions: `devenv tasks run application:scripted-host` built the host of th
 
 ## Gotchas
 
-- With `JADE_HOST_PROGRAM` set and no `XDG_STATE_HOME`, `main.tsx` uses the real sessions of whoever runs it.
+- Without `JADE_STATE_DIRECTORY`, `main.tsx` uses the real sessions of whoever runs it. The shell of a worktree sets it, and that of the main checkout does not.
 - The path of a socket has at most 104 bytes on macOS, so a state directory in the folder that `mktemp -d` picks by itself is too long.
 - The scripted agent gives no titles, so its sessions are told apart by their projects.
 - "Open the log" opens the application that the Mac has for such a file, on the screen. Do not press it with a real host.

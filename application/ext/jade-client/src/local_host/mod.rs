@@ -11,8 +11,10 @@ pub use self::failure::HostFailure;
 pub use self::launcher::HostLauncher;
 pub use self::log::log_path;
 pub use self::process::HostProcess;
-pub use self::program::PROGRAM_VARIABLE;
-pub use self::program::program_from_environment;
+pub use self::settings::PROGRAM_VARIABLE;
+pub use self::settings::STATE_DIRECTORY_VARIABLE;
+pub use self::settings::program_from_environment;
+pub use self::settings::state_directory_from_environment;
 pub use self::state::LocalHostState;
 
 mod connection;
@@ -20,8 +22,8 @@ mod failure;
 mod launcher;
 mod log;
 mod process;
-mod program;
 mod progress;
+mod settings;
 mod state;
 
 #[cfg(test)]
