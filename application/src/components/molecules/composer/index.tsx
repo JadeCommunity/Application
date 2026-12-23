@@ -4,10 +4,15 @@ import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
 import { Tooltip } from "@jade/components/tooltip";
 import { arrowUpIcon } from "@jade/icons";
-import { Text, View } from "nsh";
+import { platform, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { composerClasses } from "./classes";
+
+type Surface = "card" | "glass" | "frosted";
+
+/** What the composer is made of over a transcript. Linux draws no blur, so nothing may show through there. */
+const FLOATING_SURFACE = platform.select<Surface>({ ios: "glass", macos: "glass", linux: "card" }) ?? "frosted";
 
 type ComposerProperties = {
 	/** The names of the model and of the effort that answer. */
@@ -18,7 +23,7 @@ type ComposerProperties = {
 	draft: string;
 	onDraftChange: (text: string) => void;
 
-	/** Lies over a transcript that scrolls behind it, blurred. */
+	/** Lies over a transcript that scrolls behind it, and shows it through glass or a blur where the system has them. */
 	floating?: boolean;
 
 	/** Takes the focus as it shows. */
@@ -39,7 +44,12 @@ export function Composer(properties: ComposerProperties) {
 	let composing = false;
 	let sendsComposed = false;
 
-	const classes = () => composerClasses({ floating: properties.floating, wholeDraft: properties.wholeDraft });
+	const classes = () =>
+		composerClasses({
+			surface: properties.floating ? FLOATING_SURFACE : "card",
+			wholeDraft: properties.wholeDraft,
+		});
+
 	const isEmpty = () => properties.draft.trim() === "";
 
 	const send = () => {

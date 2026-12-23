@@ -7,7 +7,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-send` adds the message to the transcript, shows it, empties the field and keeps the focus in it.
 - `composer-lines` grows with the text up to ten lines and scrolls from there. Shift+Return starts a line, and a pasted text keeps its lines.
 - `composer-compose` ends the word of an input method with Return, and sends it with the button.
-- `composer-floats` lets the transcript pass behind it, blurred, and leaves the last message whole above it at the end.
+- `composer-floats` lets the transcript pass behind its glass, blurred, and leaves the last message whole above it at the end.
 - `composer-model` shortens a long name of a model, and shows all of it in a tooltip.
 - `composer-empty` keeps Send disabled while the field has only spaces.
 
