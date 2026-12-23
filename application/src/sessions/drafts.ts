@@ -5,6 +5,9 @@ import { computed, signal } from "nsh";
 
 /** A session that waits for the person to send its first prompt. */
 export type NewSession = {
+	/** Its identifier once it starts. */
+	identifier: string;
+
 	settings: SessionSettings;
 	prompt: string;
 

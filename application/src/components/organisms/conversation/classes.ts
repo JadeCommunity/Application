@@ -2,7 +2,8 @@ import { tv } from "tailwind-variants/lite";
 
 export const conversationClasses = tv({
 	slots: {
-		base: "flex-1",
+		// The composer can come from a place that reaches out of the panel, with the long text of a link.
+		base: "flex-1 overflow-hidden",
 		transcript: "flex-1",
 		transcriptContent: "gap-6 px-6 pt-8",
 		// Under the composer and beside its lower corners the transcript is gone, so that no line looks cut there. The sides are

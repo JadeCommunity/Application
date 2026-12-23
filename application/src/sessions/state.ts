@@ -24,8 +24,8 @@ export type Sessions = {
 	/** Adds the person's message to the transcript of a session. */
 	send: (identifier: string, text: string) => void;
 
-	/** Starts a session with the person's first message, and gives its identifier. */
-	start: (settings: SessionSettings, text: string) => string;
+	/** Starts a session with the person's first message. */
+	start: (identifier: string, settings: SessionSettings, text: string) => void;
 };
 
 /** What a search finds a session by: its project, its title and its host. */
@@ -66,10 +66,10 @@ export function createSessions(initial: Session[]): Sessions {
 		);
 	};
 
-	const start = (settings: SessionSettings, text: string) => {
+	const start = (identifier: string, settings: SessionSettings, text: string) => {
 		const session: Session = {
 			...settings,
-			identifier: crypto.randomUUID(),
+			identifier,
 			title: text.split("\n", 1)[0],
 			state: "working",
 			ageMinutes: 0,
@@ -79,8 +79,6 @@ export function createSessions(initial: Session[]): Sessions {
 		};
 
 		all.update((sessions) => [session, ...sessions]);
-
-		return session.identifier;
 	};
 
 	return { all, found, search, find, settingsOf, send, start };

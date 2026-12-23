@@ -1,4 +1,4 @@
-import type { InputRef, JSX, ViewRef } from "nsh";
+import type { InputRef, JSX, LayoutAnimationAnimation, ViewRef, ViewStyle } from "nsh";
 
 import { cleanup, effect, keymap, signal, View } from "nsh";
 import { Input } from "nsh/base";
@@ -26,8 +26,15 @@ type FieldProperties = {
 	/** The name that tests find the field by. */
 	testID?: string;
 
+	/** As on every view of NSH: the field comes from where another one with that name was. */
+	sharedElement?: string;
+	sharedTransition?: LayoutAnimationAnimation;
+
 	/** The surface of the field: its layout, its fill and its corners, as classes. */
 	class?: string;
+
+	/** What of the surface is computed as it runs, such as a motion. */
+	style?: ViewStyle;
 
 	/** The size and the place of the text, as classes. */
 	inputClass?: string;
@@ -72,7 +79,8 @@ type FieldProperties = {
 export function Field(properties: FieldProperties) {
 	let input: InputRef | undefined;
 
-	const focused = signal(false);
+	// A field that takes the focus as it shows has its ring from the start, without the fade of a ring that comes.
+	const focused = signal(properties.autoFocus === true);
 	const composing = signal(false);
 	const classes = () => fieldClasses({ focused: focused() });
 	const caret = properties.multiline ? createCaretFollower({ value: () => properties.value, focused }) : undefined;
@@ -99,7 +107,10 @@ export function Field(properties: FieldProperties) {
 			accessible={false}
 			focusable={false}
 			testID={properties.testID}
+			sharedElement={properties.sharedElement}
+			sharedTransition={properties.sharedTransition}
 			class={classes().base({ class: properties.class })}
+			style={properties.style}
 			onPress={() => input?.focus()}
 		>
 			{caret && <View ref={caret.setMark} class={classes().caret()} style={caret.markStyle()} />}

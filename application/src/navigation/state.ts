@@ -17,6 +17,15 @@ export type Navigation = {
 	 */
 	openSession: (identifier: string, focusComposer?: boolean) => void;
 
+	/**
+	 * Opens the session that the new one in front became with its first message. Its composer comes from where the new
+	 * session had it, which was so high in points.
+	 */
+	startSession: (identifier: string, composerHeight: number) => void;
+
+	/** That height, while what is open came so. Nothing else that opens has a motion, and it has no height. */
+	startedFrom: Accessor<number | undefined>;
+
 	/** Whether the composer of what is open takes the focus as it shows. */
 	focusesComposer: Accessor<boolean>;
 
@@ -85,6 +94,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 	const chosenSession = signal<string | undefined>(undefined, { equals: false });
 	const newSession = signal(false, { equals: false });
 	const focusesComposer = signal(false);
+	const startedFrom = signal<number>();
 	const sidebarOpen = signal(true);
 
 	// It changes with each opening, also of what is open already, so that their window comes to the front again.
@@ -118,26 +128,33 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 		});
 	};
 
+	const show = (identifier: string, focusComposer: boolean, composerHeight?: number) => {
+		batch(() => {
+			focusesComposer.set(focusComposer);
+			startedFrom.set(composerHeight);
+			chosenSession.set(identifier);
+			newSession.set(false);
+		});
+	};
+
 	return {
 		session,
-		openSession: (identifier, focusComposer = false) => {
-			batch(() => {
-				focusesComposer.set(focusComposer);
-				chosenSession.set(identifier);
-				newSession.set(false);
-			});
-		},
+		openSession: (identifier, focusComposer = false) => show(identifier, focusComposer),
+		startSession: (identifier, composerHeight) => show(identifier, true, composerHeight),
+		startedFrom,
 		focusesComposer,
 		newSession,
 		openNewSession: (focusComposer = false) => {
 			batch(() => {
 				focusesComposer.set(focusComposer);
+				startedFrom.set(undefined);
 				newSession.set(true);
 			});
 		},
 		closeNewSession: (focusComposer = false) => {
 			batch(() => {
 				focusesComposer.set(focusComposer);
+				startedFrom.set(undefined);
 				newSession.set(false);
 			});
 		},

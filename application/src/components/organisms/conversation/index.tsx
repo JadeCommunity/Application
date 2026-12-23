@@ -1,9 +1,10 @@
 import type { ReadingPlace, Session } from "../../../sessions/session";
-import type { InputRef, ListRef, ScrollEvent } from "nsh";
+import type { InputRef, ListRef, MotionSpec, ScrollEvent } from "nsh";
 
-import { effect, List, signal, View } from "nsh";
+import { createMotion, effect, List, signal, View } from "nsh";
 
 import { Composer } from "../../molecules/composer";
+import { createComposerArrival } from "../../molecules/composer/arrival";
 import { Message } from "../../molecules/message";
 import { bindPageKeys, PAGE } from "../../page-keys";
 import { conversationClasses } from "./classes";
@@ -11,8 +12,24 @@ import { conversationClasses } from "./classes";
 /** How close to the end of the transcript, in points, still counts as its end. */
 const END_REACH = 24;
 
+// better-motion: 8 points is its distance for a page that comes in. The composer goes much further, and takes longer.
+const ENTRANCE_MILLISECONDS = 250;
+
+/** How the first message comes in, while the composer goes down. */
+const ENTRANCE: MotionSpec = {
+	keyframes: { opacity: [0, 1], translateY: [8, 0] },
+	duration: ENTRANCE_MILLISECONDS,
+	easing: "easeOut",
+};
+
 type ConversationProperties = {
 	session: Session;
+
+	/**
+	 * The height of the composer of the new session, when that has just become this one. The composer then comes from its
+	 * place there, and the message comes in. Any other session shows at once.
+	 */
+	startedFrom?: number;
 
 	/** Where the person left the transcript. Without one it opens at its end. */
 	place?: ReadingPlace;
@@ -39,7 +56,9 @@ export function Conversation(properties: ConversationProperties) {
 	let position: ScrollEvent | undefined;
 
 	const classes = () => conversationClasses();
-	const { place } = properties;
+	const { place, startedFrom } = properties;
+	const entrance = startedFrom === undefined ? undefined : createMotion({ enter: ENTRANCE });
+	const arrival = startedFrom === undefined ? undefined : createComposerArrival(startedFrom);
 
 	// The composer floats over the transcript, and its height changes with the draft.
 	const composerHeight = signal(0);
@@ -91,6 +110,7 @@ export function Conversation(properties: ConversationProperties) {
 				initialScrollIndex={place?.message}
 				maintainVisibleContentPosition={{ autoscrollToBottomThreshold: END_REACH }}
 				testID="transcript"
+				style={entrance?.style}
 				class={classes().transcript()}
 				contentClass={classes().transcriptContent()}
 				// The room of the composer, so that the last message ends above it.
@@ -104,10 +124,15 @@ export function Conversation(properties: ConversationProperties) {
 				class={classes().composer()}
 				// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
 				style={{ pointerEvents: "box-none" }}
-				onLayout={({ bounds }) => composerHeight.set(bounds.size.height)}
+				onLayout={({ bounds }) => {
+					composerHeight.set(bounds.size.height);
+					arrival?.place();
+				}}
 			>
 				<Composer
 					floating
+					sharedElement={properties.session.identifier}
+					arrival={arrival}
 					model={properties.session.model}
 					effort={properties.session.effort}
 					draft={properties.draft}

@@ -1,3 +1,4 @@
+import type { ComposerArrival, Surface } from "./arrival";
 import type { InputRef, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
@@ -7,9 +8,8 @@ import { arrowUpIcon } from "@jade/icons";
 import { platform, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { COMPOSER_MOVE } from "./arrival";
 import { composerClasses } from "./classes";
-
-type Surface = "card" | "glass" | "frosted";
 
 /** What the composer is made of over a transcript. Linux draws no blur, so nothing may show through there. */
 const FLOATING_SURFACE = platform.select<Surface>({ ios: "glass", macos: "glass", linux: "card" }) ?? "frosted";
@@ -25,6 +25,15 @@ type ComposerProperties = {
 
 	/** Lies over a transcript that scrolls behind it, and shows it through glass or a blur where the system has them. */
 	floating?: boolean;
+
+	/**
+	 * What this composer has in common with another. One that takes the place of the other in the same turn moves from
+	 * there to its own, as if both were one.
+	 */
+	sharedElement?: string;
+
+	/** Moves what is in the composer with it, when it comes so. */
+	arrival?: ComposerArrival;
 
 	/** Takes the focus as it shows. */
 	autoFocus?: boolean;
@@ -53,11 +62,8 @@ export function Composer(properties: ComposerProperties) {
 	let composing = false;
 	let sendsComposed = false;
 
-	const classes = () =>
-		composerClasses({
-			surface: properties.floating ? FLOATING_SURFACE : "card",
-			wholeDraft: properties.wholeDraft,
-		});
+	const surface = () => (properties.floating ? FLOATING_SURFACE : "card");
+	const classes = () => composerClasses({ surface: surface(), wholeDraft: properties.wholeDraft });
 
 	const isEmpty = () => properties.draft.trim() === "";
 
@@ -97,7 +103,7 @@ export function Composer(properties: ComposerProperties) {
 			describedBy={properties.describedBy}
 			placeholder={t("composer.prompt.placeholder")}
 			end={
-				<View class={classes().controls()}>
+				<View class={classes().controls()} style={properties.arrival?.controls()}>
 					<Text tooltip={<Tooltip label={properties.model} />} class={classes().model()}>
 						{properties.model}
 					</Text>
@@ -112,7 +118,10 @@ export function Composer(properties: ComposerProperties) {
 				</View>
 			}
 			testID="composer"
+			sharedElement={properties.sharedElement}
+			sharedTransition={COMPOSER_MOVE}
 			class={classes().base()}
+			style={properties.arrival?.fill(surface())}
 			inputClass={classes().prompt()}
 			autoFocus={properties.autoFocus}
 			ref={(element) => {
