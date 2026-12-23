@@ -53,7 +53,7 @@ export function SessionRow(properties: SessionRowProperties) {
 					<View class={classes().waiting()} accessibilityLabel={t("sessionRow.waiting")} />
 				</If>
 				<If when={properties.session.state === "working"}>
-					<View accessibilityLabel={t("sessionRow.working")} class={classes().working()} />
+					<View testID="workingMark" accessibilityLabel={t("sessionRow.working")} class={classes().working()} />
 				</If>
 			</View>
 			<SingleLine

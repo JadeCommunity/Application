@@ -59,6 +59,15 @@ test("says what was searched when nothing is found", async () => {
 	expect(application.shows("No session matches “volcano”.")).toBe(true);
 });
 
+test("closes the ring of a working session when the person asks for less motion", async () => {
+	for (const reducedMotion of [false, true]) {
+		const application = await open("../../src/index.tsx", { ...WINDOW, reducedMotion });
+		const { borderColors } = application.viewStyle("id:workingMark") ?? {};
+
+		expect(new Set(borderColors).size).toBe(reducedMotion ? 1 : 2);
+	}
+});
+
 for (const { language, count, now, week } of [
 	{ language: "en-US", count: "+12,480", now: "now", week: "7d" },
 	{ language: "pt-BR", count: "+12.480", now: "agora", week: "7 dias" },
