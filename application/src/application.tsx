@@ -1,5 +1,5 @@
 // Icon of @jade/components names the family of this font, so the import only registers it.
-import "../assets/fonts/lucide.woff2";
+import "@jade/icons/lucide.woff2";
 
 import { LayoutAnimation, mount, reduceMotion, signal, View } from "nsh";
 import { ResizablePanel, ResizablePanelGroup } from "nsh/base";

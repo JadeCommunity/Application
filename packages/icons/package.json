@@ -2,12 +2,15 @@
 	"name": "@jade/icons",
 	"private": true,
 	"type": "module",
-	"sideEffects": false,
+	"sideEffects": [
+		"*.woff2"
+	],
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
-		}
+		},
+		"./lucide.woff2": "./dist/lucide.woff2"
 	},
 	"scripts": {
 		"build": "bun scripts/generate.ts && tsdown",
