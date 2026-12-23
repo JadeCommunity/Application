@@ -1,7 +1,7 @@
 import { SessionPanel } from "./components/organisms/session-panel";
 import { Shell } from "./components/organisms/shell";
 import { Sidebar } from "./components/organisms/sidebar";
-import { sessions as fixtures } from "./sessions/fixtures";
+import { sessions as fixtures, profile } from "./sessions/fixtures";
 import { createSessions } from "./sessions/state";
 
 /** The sessions, listed in the sidebar of the shell and open in its panel. */
@@ -12,6 +12,7 @@ export function Application() {
 		<Shell
 			sidebar={(sidebar) => (
 				<Sidebar
+					profile={profile}
 					sessions={sessions.found()}
 					selected={sessions.open().identifier}
 					search={sessions.search()}

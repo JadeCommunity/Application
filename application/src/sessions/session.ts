@@ -15,8 +15,15 @@ export type Session = {
 	title: string;
 	host: string;
 	agent: AgentName;
+
+	/** The names that the agent gives its model and its effort. */
+	model: string;
+	effort: string;
+
 	state: SessionState;
-	age: string;
+
+	/** The minutes since the session last changed. */
+	ageMinutes: number;
 	linesAdded: number;
 	linesRemoved: number;
 	transcript: Message[];

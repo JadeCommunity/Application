@@ -67,7 +67,7 @@ export function SessionPanel(properties: SessionPanelProperties) {
 				</View>
 			</Scroll>
 			<View class={classes().composer()}>
-				<Composer onSend={properties.onSend} />
+				<Composer model={properties.session.model} effort={properties.session.effort} onSend={properties.onSend} />
 			</View>
 		</View>
 	);
