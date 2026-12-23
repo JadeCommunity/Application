@@ -131,7 +131,7 @@ for (const { locale, prompt, resize, draft, name } of [
 	});
 
 test("takes the mark away with the message that was sent", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.type("Prompt", "Go on");
 	await application.press("Send");
@@ -141,7 +141,7 @@ test("takes the mark away with the message that was sent", async () => {
 
 for (const key of ["enter", "space"])
 	test(`opens a session with ${key} on its row and types in it, and only moves with the arrows`, async () => {
-		const application = await open("../../src/index.tsx", WINDOW);
+		const application = await open("../../src/samples.tsx", WINDOW);
 
 		await application.press("label:Search sessions");
 		for (const move of ["tab", "down", "down"]) await application.keyboard.press(move);
@@ -286,7 +286,7 @@ test("goes from the search to the first session that it found", async () => {
 });
 
 test("types in the session that is open already after a press on its row", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.press("text:Draw the shell on NSH >> nth=0");
 	await application.keyboard.press("a");
@@ -376,7 +376,7 @@ test("shows the row of a session that opened while the sidebar was hidden", asyn
 });
 
 test("finds a session by words of its project, its title and its host, in any order and without accents", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	for (const [search, title] of [
 		["javascript host", "Run plugins in JavaScript"],
@@ -406,7 +406,7 @@ for (const [way, clear] of [
 	],
 ] as const)
 	test(`clears the search with ${way}, and keeps the focus in it`, async () => {
-		const application = await open("../../src/index.tsx", WINDOW);
+		const application = await open("../../src/samples.tsx", WINDOW);
 
 		await application.press("label:Search sessions");
 		expect(application.count(`text:${xIcon}`)).toBe(0);
@@ -424,7 +424,7 @@ for (const [way, clear] of [
 	});
 
 test("says what was searched when nothing is found", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.type("Search sessions", " volcano ");
 	expect(application.shows("No session matches “volcano”.")).toBe(true);
@@ -465,7 +465,7 @@ for (const { locale, names, changes } of [
 	},
 ])
 	test(`reads each group as a heading and each row once, with its state and its agent, in ${locale}`, async () => {
-		const application = await open("../../src/index.tsx", { ...WINDOW, locale });
+		const application = await open("../../src/samples.tsx", { ...WINDOW, locale });
 
 		await application.press(names[6].replace("# ", "").replace(" 1", ""));
 		expect(rows(application)).toEqual(names);
@@ -474,7 +474,7 @@ for (const { locale, names, changes } of [
 
 test("closes the ring of a working session when the person asks for less motion", async () => {
 	for (const reducedMotion of [false, true]) {
-		const application = await open("../../src/index.tsx", { ...WINDOW, reducedMotion });
+		const application = await open("../../src/samples.tsx", { ...WINDOW, reducedMotion });
 		const { borderColors } = application.viewStyle("id:workingMark") ?? {};
 
 		expect(new Set(borderColors).size).toBe(reducedMotion ? 1 : 2);
@@ -483,7 +483,7 @@ test("closes the ring of a working session when the person asks for less motion"
 
 for (const colorScheme of ["light", "dark"] as const)
 	test(`tells the open session from the one under the pointer in ${colorScheme}`, async () => {
-		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
+		const application = await open("../../src/samples.tsx", { ...WINDOW, colorScheme });
 		const fill = (name: string) => application.viewStyle(`role:button[${name}]`)?.backgroundColor;
 		const [, first, , , , second] = rows(application);
 
@@ -559,7 +559,7 @@ test("leaves half of the header to the title beside a long project, in the small
 
 for (const colorScheme of ["light", "dark"] as const)
 	test(`keeps the mark of what waits at 3 to 1 or more on every row, in ${colorScheme}`, async () => {
-		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
+		const application = await open("../../src/samples.tsx", { ...WINDOW, colorScheme });
 		const { sidebar } = defaultThemes[colorScheme].colors;
 		const row = "role:button[Draw the shell on NSH, Waiting for you, now. Application, Claude Code on MacBook Pro]";
 		const fill = (selector: string) => application.viewStyle(selector)?.backgroundColor ?? undefined;

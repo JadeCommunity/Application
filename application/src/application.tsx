@@ -1,7 +1,8 @@
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { WindowPart } from "./components/templates/shell";
 import type { PreferencesState } from "./preferences/state";
-import type { ReadingPlace, Session } from "./sessions/session";
+import type { ReadingPlace } from "./sessions/session";
+import type { SessionSource } from "./sessions/source";
 import type { SessionView } from "./views/registry";
 import type { InputRef } from "nsh";
 
@@ -39,8 +40,8 @@ type ApplicationProperties = {
 	/** The name of the profile that the sessions belong to. */
 	profile: string;
 
-	/** The sessions at the start. */
-	sessions: Session[];
+	/** Where the sessions come from. */
+	sessions: SessionSource;
 
 	preferences: PreferencesState;
 
@@ -85,17 +86,22 @@ export function Application(properties: ApplicationProperties) {
 	/** The input of the composer that shows. */
 	let composerInput: InputRef | undefined;
 
-	// A desktop has room for a session beside the list, so it starts with the first one of the list open.
-	const [firstGroup] = groupSessions(sessions.all());
+	// A desktop has room for a session beside the list, so it starts with the first one of the list open. The person may
+	// have opened something else by the time that a host gives its sessions.
+	sessions.whenLoaded(() => {
+		const [firstGroup] = groupSessions(sessions.all());
 
-	if (firstGroup) navigation.openSession(firstGroup.sessions[0].identifier);
+		if (firstGroup && !session() && !newSession()) navigation.openSession(firstGroup.sessions[0].identifier);
+	});
 
 	const window = currentWindow();
 
 	properties.listenToLinks((link) => {
 		// What a link opens shows here, and the window of the settings may be in front.
 		window.focus();
-		void links.open(link);
+
+		// It can name a session of a host that has not answered yet.
+		sessions.whenLoaded(() => void links.open(link));
 	});
 
 	// The project comes from another session until the person can choose it (R-0055), so the first one cannot start here.

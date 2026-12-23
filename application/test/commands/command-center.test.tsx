@@ -37,7 +37,7 @@ function register(application: App, command: SentCommand): Promise<void> {
 }
 
 test("opens a session by its title, and gives the next keys to its composer", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	for (const field of ["Prompt", "Search sessions"]) {
 		await application.press("text:Draw the shell on NSH >> nth=0");
@@ -61,7 +61,7 @@ test("opens a session by its title, and gives the next keys to its composer", as
 });
 
 test("lists the sessions where the person is not, then the commands, and starts at the first", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.press("Update the threat model");
 	await application.keyboard.press("mod+k");
@@ -82,7 +82,7 @@ test("lists the sessions where the person is not, then the commands, and starts 
 });
 
 test("puts the commands first once the person types the name of one, and starts at the first again", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.keyboard.press("mod+k");
 	await application.keyboard.press("down");
@@ -114,7 +114,7 @@ test("puts the command whose name holds the words before one with them in its ot
 });
 
 test("puts the sessions first while only the other words of a command match", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	for (const [search, session, command] of [
 		["app", "Draw the shell on NSH, Application, Already open", "Open the settings"],
@@ -138,7 +138,7 @@ test("finds New session by what it does, in both languages", async () => {
 		["en-US", "New session", ["start", "create", "begin"]],
 		["pt-BR", "Nova sessão", ["iniciar", "comecar", "criar", "start", "new session"]],
 	] as const) {
-		const application = await open("../../src/index.tsx", { ...WINDOW, locale });
+		const application = await open("../../src/samples.tsx", { ...WINDOW, locale });
 
 		for (const search of searches) {
 			await application.keyboard.press("mod+k");
@@ -150,7 +150,7 @@ test("finds New session by what it does, in both languages", async () => {
 });
 
 test("clears the search with Escape, then closes, and gives the focus back to the field that had it", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	for (const field of ["Prompt", "Search sessions"]) {
 		await application.type(field, "a");
@@ -215,7 +215,7 @@ for (const height of [480, 500, 520, 780])
 	});
 
 test("closes with the keys that open it and with a press beside it, and opens without the last search", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.keyboard.press("mod+k");
 	await type(application, "threat");
@@ -231,7 +231,7 @@ test("closes with the keys that open it and with a press beside it, and opens wi
 });
 
 test("keeps the keyboard in its search while it is open", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.keyboard.press("mod+k");
 
@@ -241,7 +241,7 @@ test("keeps the keyboard in its search while it is open", async () => {
 });
 
 test("hides and shows the sidebar with its keys, from a field and over the open command center", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.type("Prompt", "a");
 	await application.keyboard.press("mod+b");
@@ -257,7 +257,7 @@ test("hides and shows the sidebar with its keys, from a field and over the open 
 
 for (const colorScheme of ["light", "dark"] as const)
 	test(`fills the highlighted row and draws no edge around it, in ${colorScheme}`, async () => {
-		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
+		const application = await open("../../src/samples.tsx", { ...WINDOW, colorScheme });
 		const style = (row: string) => application.viewStyle(`role:option[${row}]`);
 
 		const expectHighlight = (row: string) => {
@@ -291,7 +291,7 @@ for (const colorScheme of ["light", "dark"] as const)
 	});
 
 test("finds a session by its host, and names the host only when nothing else in the row explains it", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.keyboard.press("mod+k");
 	await type(application, "pi");
@@ -315,7 +315,7 @@ test("finds a session by its host, and names the host only when nothing else in 
 });
 
 test("finds the words in any order and without accents, and follows the language", async () => {
-	const application = await open("../../src/index.tsx", { ...WINDOW, locale: "pt-BR" });
+	const application = await open("../../src/samples.tsx", { ...WINDOW, locale: "pt-BR" });
 
 	await application.keyboard.press("mod+k");
 	await type(application, "model docum");
@@ -334,7 +334,7 @@ test("finds the words in any order and without accents, and follows the language
 });
 
 test("goes back to the new session that a link started", async () => {
-	const application = await open("../../src/index.tsx", {
+	const application = await open("../../src/samples.tsx", {
 		...WINDOW,
 		urlScheme: "jade://new-session?project=Host&prompt=Fix%20it",
 	});

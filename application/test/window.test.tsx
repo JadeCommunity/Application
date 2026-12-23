@@ -131,7 +131,7 @@ test("goes from the search into 23 sessions with one Tab, through them with the 
 
 // The engine of NSH has no Command+W, and does not keep the focus of a window behind another.
 test("closes the settings with Command+W and with their button, and gives the caret back to the composer", async () => {
-	const application = await open("../src/index.tsx", { localeSettings: { languages: ["en-US"] } });
+	const application = await open("../src/samples.tsx", { localeSettings: { languages: ["en-US"] } });
 	const settings = application.window("settings");
 	const shortcut = () => application.keyboard.press("mod+,");
 	const button = () => application.press("label:Settings");
@@ -158,7 +158,7 @@ test("closes the settings with Command+W and with their button, and gives the ca
 });
 
 test("leaves the keyboard on the button of the settings that opened them", async () => {
-	const application = await open("../src/index.tsx", { localeSettings: { languages: ["en-US"] } });
+	const application = await open("../src/samples.tsx", { localeSettings: { languages: ["en-US"] } });
 	const settings = application.window("settings");
 
 	// From the search to the last stop of the sidebar, past the list of the sessions.
@@ -214,7 +214,7 @@ test("tells the tabs of one view apart where their titles are cut, and names the
 
 test("keeps the window still while a session works, when the person asks for less motion", async () => {
 	for (const reducedMotion of [false, true]) {
-		const application = await open("../src/index.tsx", { width: 1200, height: 780, reducedMotion });
+		const application = await open("../src/samples.tsx", { width: 1200, height: 780, reducedMotion });
 
 		await application.waitFor("id:workingMark");
 		await application.wait(300);
@@ -229,7 +229,7 @@ test("keeps the window still while a session works, when the person asks for les
 for (const { locale, ...texts } of LANGUAGES)
 	for (const colorScheme of ["light", "dark"] as const) {
 		test(`draws the window in ${locale} and ${colorScheme}: open, with a tooltip, in use, at its narrowest and closed`, async () => {
-			const application = await open("../src/index.tsx", {
+			const application = await open("../src/samples.tsx", {
 				width: 1200,
 				height: 780,
 				colorScheme,
@@ -300,7 +300,7 @@ for (const { locale, show, hide, open: openView } of [
 	});
 
 test("keeps the tooltip of the settings inside the window, in the corner where their button is", async () => {
-	const application = await open("../src/index.tsx", { width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { width: 1200, height: 780 });
 
 	await application.hover("label:Settings");
 	await application.waitFor("text:Settings");
@@ -344,7 +344,7 @@ test("keeps the caret in sight in the long text of a link, and shows the notice 
 
 // Only a real window takes its time to tell NSH the appearance of the system.
 test("goes back to the appearance of the system at once, and keeps it", async () => {
-	const application = await open("../src/index.tsx", { localeSettings: { languages: ["en-US"] } });
+	const application = await open("../src/samples.tsx", { localeSettings: { languages: ["en-US"] } });
 	const background = () => application.viewStyle("id:composer")?.backgroundColor;
 	const system = background();
 

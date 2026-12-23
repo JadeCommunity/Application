@@ -26,7 +26,7 @@ function sidebar(application: App): LayoutTreeNode {
 
 for (const colorScheme of ["light", "dark"] as const) {
 	test(`shows a session, answers it and hides the sidebar in ${colorScheme}`, async () => {
-		const application = await open("../src/index.tsx", {
+		const application = await open("../src/samples.tsx", {
 			platform: "macos",
 			width: 1200,
 			height: 780,
@@ -72,7 +72,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 test("keeps what was written in a session while another is open, and gives the next keys to that one", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	await application.type("Prompt", "Half a sentence");
 	await application.press("Run plugins in JavaScript");
@@ -86,7 +86,7 @@ test("keeps what was written in a session while another is open, and gives the n
 });
 
 test("keeps the caret in the composer after a press on a button of the sidebar", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	await application.press("Prompt");
 
@@ -104,7 +104,7 @@ test("keeps the caret in the composer after a press on a button of the sidebar",
 });
 
 test("starts with the first session open, and keeps each session's messages as others open", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 	const selected = () => readable(application.accessibility()).flatMap((view) => (view.selected ? [view.name] : []));
 
 	expect(selected()).toHaveLength(1);
@@ -167,7 +167,7 @@ for (const { locale, ...texts } of [
 	});
 
 test("draws the search field as high as the button beside it, on the same line", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 	const fields = (nodes: LayoutTreeNode[]): LayoutTreeNode[] =>
 		nodes.flatMap((node) => (node.children.some((child) => child.type === "input") ? [node] : fields(node.children)));
 	const [search] = fields(application.layoutTree());
@@ -177,7 +177,7 @@ test("draws the search field as high as the button beside it, on the same line",
 });
 
 test("keeps the color of what is alive for that, and gives no project its hue", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 	const count = application.count("id:projectMark");
 	const colors = Array.from(
 		{ length: count },
@@ -191,7 +191,7 @@ test("keeps the color of what is alive for that, and gives no project its hue", 
 
 for (const colorScheme of ["light", "dark"] as const)
 	test(`shows the pointer over a field and the focus of its input, and moves nothing, in ${colorScheme}`, async () => {
-		const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780, colorScheme });
+		const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780, colorScheme });
 
 		for (const [field, input] of [
 			["id:searchField", "label:Search sessions"],
@@ -230,7 +230,7 @@ for (const colorScheme of ["light", "dark"] as const)
 	});
 
 test("types in a field after a press on its icon or its empty part, and sends a message once", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	await application.press(`text:${searchIcon}`);
 	for (const key of "threat") await application.keyboard.press(key);
@@ -246,7 +246,7 @@ test("types in a field after a press on its icon or its empty part, and sends a 
 });
 
 test("reaches each control with Tab once, and no field besides its input", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	// From one input to the other: the list of the sessions and the settings.
 	await application.press("label:Search sessions");
@@ -257,7 +257,7 @@ test("reaches each control with Tab once, and no field besides its input", async
 });
 
 test("shows the label of an icon button and the keys of its command while the pointer rests on it, and names it once", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 	const keys = () => application.texts().filter((text) => text.includes("⌘"));
 
 	for (const [label, shortcut] of [
@@ -283,7 +283,7 @@ test("shows the label of an icon button and the keys of its command while the po
 
 for (const colorScheme of ["light", "dark"] as const)
 	test(`tells the keys in a tooltip from its label by their color, which can be read, in ${colorScheme}`, async () => {
-		const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780, colorScheme });
+		const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780, colorScheme });
 		const { foreground, tertiary, card } = defaultThemes[colorScheme].colors;
 
 		await application.hover("label:New session");
@@ -295,14 +295,14 @@ for (const colorScheme of ["light", "dark"] as const)
 	});
 
 test("writes the keys of a tooltip as the system does", async () => {
-	const application = await open("../src/index.tsx", { platform: "windows", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "windows", width: 1200, height: 780 });
 
 	await application.hover("label:New session");
 	await application.waitFor("text:Ctrl+N");
 });
 
 test("restyles a view whose variant changes after it is drawn", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	await application.press("Hide the sidebar");
 	expect(application.viewStyle("label:Show the sidebar")).toMatchObject({ effectiveOpacity: 1 });
@@ -310,7 +310,7 @@ test("restyles a view whose variant changes after it is drawn", async () => {
 });
 
 test("leaves room for the conversation in the smallest window with the widest sidebar", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 720, height: 480 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 720, height: 480 });
 
 	await application.drag("label:Resize the sidebar", { x: 200 });
 	expect(sidebar(application).frame.width).toBe(400);
@@ -325,7 +325,7 @@ test("leaves room for the conversation in the smallest window with the widest si
 
 test("opens the window where the person left it", async () => {
 	const bounds = { origin: { x: 100, y: 80 }, size: { width: 900, height: 600 } };
-	const application = await open("../src/index.tsx", {
+	const application = await open("../src/samples.tsx", {
 		platform: "macos",
 		storage: { "nsh.window:main": JSON.stringify({ mode: "normal", bounds }) },
 	});
@@ -334,7 +334,7 @@ test("opens the window where the person left it", async () => {
 });
 
 test("follows the language of the system while the window is open", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 	const english = ["Hide the sidebar", "Search sessions", "New session", "Settings", "Send", "Resize the sidebar"];
 	const portuguese = [
 		"Ocultar a barra lateral",
@@ -360,7 +360,7 @@ test("follows the language of the system while the window is open", async () => 
 });
 
 test("speaks English when the application lacks the language of the system", async () => {
-	const application = await open("../src/index.tsx", {
+	const application = await open("../src/samples.tsx", {
 		platform: "macos",
 		width: 1200,
 		height: 780,
@@ -388,7 +388,7 @@ for (const { locale, edge, groups, settled, ages } of [
 	},
 ]) {
 	test(`fits the narrowest sidebar in ${locale}`, async () => {
-		const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780, locale });
+		const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780, locale });
 
 		await application.drag(`label:${edge}`, { x: -40 });
 		expect(sidebar(application).frame.width).toBe(220);
@@ -404,7 +404,7 @@ for (const { locale, edge, groups, settled, ages } of [
 }
 
 test("answers the pointer on every kind of button, with the corners of the field beside them", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	await application.type("Prompt", "Go on");
 

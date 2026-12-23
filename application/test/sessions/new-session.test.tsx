@@ -34,7 +34,7 @@ function middle({ top, bottom }: Edges): number {
 
 /** The application, and the panel under its header, which a transcript fills. */
 async function openWithPanel(options?: OpenOptions): Promise<{ application: App; panel: Edges }> {
-	const application = await open("../../src/index.tsx", { ...WINDOW, ...options });
+	const application = await open("../../src/samples.tsx", { ...WINDOW, ...options });
 	await application.press("Draw the shell on NSH");
 
 	return { application, panel: edges(application, "id:transcript") };
@@ -76,7 +76,7 @@ const WAYS: [string, (application: App) => Promise<void>][] = [
 
 for (const [way, start] of WAYS)
 	test(`starts an empty session in the project of the open one with ${way}, ready to type in`, async () => {
-		const application = await open("../../src/index.tsx", WINDOW);
+		const application = await open("../../src/samples.tsx", WINDOW);
 
 		await application.press("Run plugins in JavaScript");
 		await application.type("Prompt", "A draft of the session");
@@ -104,7 +104,7 @@ for (const [way, start] of WAYS)
 	});
 
 test("keeps the text of a new session while another is open, and moves an empty one to the project of that", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.press("label:New session");
 	expect(newSessionIn(application, "Application")).toBe(true);
@@ -120,7 +120,7 @@ test("keeps the text of a new session while another is open, and moves an empty 
 });
 
 test("gives a new session the first row until its first message, when the session takes its place", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 	const count = rows(application).length;
 
 	await application.press("Run plugins in JavaScript");
@@ -145,7 +145,7 @@ test("gives a new session the first row until its first message, when the sessio
 });
 
 test("takes the row of a new session away with its text, when the person discards that", async () => {
-	const application = await open("../../src/index.tsx", {
+	const application = await open("../../src/samples.tsx", {
 		...WINDOW,
 		urlScheme: "jade://new-session?project=Host&prompt=Fix%20it",
 	});
@@ -156,7 +156,7 @@ test("takes the row of a new session away with its text, when the person discard
 });
 
 test("searches the row of a new session as the others", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.press("label:New session");
 	await application.type("Search sessions", "app new");
@@ -170,7 +170,7 @@ test("searches the row of a new session as the others", async () => {
 });
 
 test("goes back to the text of a link, which still says where it came from", async () => {
-	const application = await open("../../src/index.tsx", {
+	const application = await open("../../src/samples.tsx", {
 		...WINDOW,
 		urlScheme: "jade://new-session?project=Host&prompt=Fix%20it",
 	});
@@ -185,7 +185,7 @@ test("goes back to the text of a link, which still says where it came from", asy
 });
 
 test("goes back to the session behind it with Escape, and keeps the text and the keyboard", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
+	const application = await open("../../src/samples.tsx", WINDOW);
 	const isNew = () => newSessionIn(application, "Host");
 
 	await application.press("Run plugins in JavaScript");
@@ -231,7 +231,7 @@ for (const [way, leave] of LEAVING)
 		{ text: "half", stays: true },
 	])
 		test(`${stays ? "keeps" : "forgets"} a new session with ${JSON.stringify(text)} when the person leaves it with ${way}`, async () => {
-			const application = await open("../../src/index.tsx", WINDOW);
+			const application = await open("../../src/samples.tsx", WINDOW);
 
 			await application.press("label:New session");
 			await application.paste("Prompt", { text });
@@ -247,7 +247,7 @@ for (const [way, leave] of LEAVING)
 		});
 
 test("keeps the row of the text of a link, and forgets it once the person took the text away", async () => {
-	const application = await open("../../src/index.tsx", { ...WINDOW, urlScheme: linkTo("Fix it") });
+	const application = await open("../../src/samples.tsx", { ...WINDOW, urlScheme: linkTo("Fix it") });
 
 	await application.press("Update the threat model");
 	expect(rows(application)[0]).toBe("New session, Text not sent. Host, Pi on MacBook Pro");
@@ -348,7 +348,7 @@ for (const { platform, surface, fontScale } of [
 	{ platform: "linux", surface: "card", fontScale: 1 },
 ] as const)
 	test(`ends the motion at the height and the fill that the composer has on ${platform}, with texts ${fontScale} times as large`, async () => {
-		const application = await open("../../src/index.tsx", { ...WINDOW, platform, fontScale });
+		const application = await open("../../src/samples.tsx", { ...WINDOW, platform, fontScale });
 		const fill = () => application.viewStyle("id:composer")?.backgroundColor?.slice(-2);
 
 		// The numbers of `emptyComposerHeight`, which reads the text size of the application.

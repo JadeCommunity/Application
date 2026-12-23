@@ -36,7 +36,7 @@ const { values: options, positionals } = parseArgs({
 		size: { type: "string", default: "1200x780" },
 		"less-motion": { type: "boolean", default: false },
 		timeout: { type: "string", default: "60" },
-		entry: { type: "string", default: "application/src/index.tsx" },
+		entry: { type: "string", default: "application/src/samples.tsx" },
 		slower: { type: "string", default: "10" },
 		region: { type: "string", default: "window" },
 	},

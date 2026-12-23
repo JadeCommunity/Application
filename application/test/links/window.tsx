@@ -9,6 +9,7 @@ import { Application } from "../../src/application";
 import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
 import { openPreferences } from "../../src/preferences/state";
 import { sessions } from "../../src/sessions/fixtures";
+import { createSamples } from "../../src/sessions/samples";
 
 const preferences = await openPreferences("Default");
 
@@ -20,7 +21,7 @@ mount(() => (
 	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}>
 		<Application
 			profile="Default"
-			sessions={sessions}
+			sessions={createSamples(sessions)}
 			preferences={preferences}
 			listenToLinks={(listener) => (open = listener)}
 		/>

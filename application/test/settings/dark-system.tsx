@@ -6,13 +6,19 @@ import { Window } from "nsh/desktop";
 
 import { Application } from "../../src/application";
 import { openPreferences } from "../../src/preferences/state";
-import { profile, sessions } from "../../src/sessions/fixtures";
+import { sessions } from "../../src/sessions/fixtures";
+import { createSamples } from "../../src/sessions/samples";
 
 // A system that is dark, whatever NSH takes it for. After a reload in the light appearance NSH takes a dark one for light.
-const preferences = await openPreferences(profile, async () => "dark");
+const preferences = await openPreferences("Default", async () => "dark");
 
 mount(() => (
 	<Window id="main" title="Dark system" defaultSize={{ width: 1200, height: 780 }}>
-		<Application profile={profile} sessions={sessions} preferences={preferences} listenToLinks={() => {}} />
+		<Application
+			profile="Default"
+			sessions={createSamples(sessions)}
+			preferences={preferences}
+			listenToLinks={() => {}}
+		/>
 	</Window>
 ));

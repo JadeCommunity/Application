@@ -10,6 +10,7 @@ import { Application } from "../src/application";
 import { WINDOW_BUTTONS_OFFSET } from "../src/components/molecules/panel-header/measures";
 import { listenToLinks } from "../src/links/system";
 import { openPreferences } from "../src/preferences/state";
+import { createSamples } from "../src/sessions/samples";
 
 const preferences = await openPreferences("Default");
 
@@ -87,6 +88,11 @@ mount(() => (
 		defaultSize={{ width: 1200, height: 780 }}
 		minSize={{ width: 720, height: 480 }}
 	>
-		<Application profile="Default" sessions={sessions} preferences={preferences} listenToLinks={listenToLinks} />
+		<Application
+			profile="Default"
+			sessions={createSamples(sessions)}
+			preferences={preferences}
+			listenToLinks={listenToLinks}
+		/>
 	</Window>
 ));
