@@ -39,7 +39,7 @@ export function NewSession(properties: NewSessionProperties) {
 					effort={properties.draft.settings.effort}
 					draft={properties.draft.prompt}
 					onDraftChange={properties.onPromptChange}
-					multiline
+					wholeDraft
 					onSend={properties.onSend}
 				/>
 			</View>
