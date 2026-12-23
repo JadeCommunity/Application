@@ -183,6 +183,18 @@ test("follows the appearance of the system until the person picks one", async ()
 	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
 });
 
+test("keeps the title of a choice in its place as the list opens over it", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.press("label:Settings");
+	await application.press("text:Language");
+
+	const start = application.layout("text:System")?.x ?? 0;
+	expect(start).toBeGreaterThan(0);
+
+	await application.press("label:Application language");
+	expect([0, 1].map((index) => application.layout(`text:System >> nth=${index}`)?.x)).toEqual([start, start]);
+});
+
 test("keeps a language that the person chose, whatever the one of the system", async () => {
 	const chosen = await withPreferences(JSON.stringify({ language: "pt-BR" }));
 	expect(firstFrame(chosen)).toEqual(["light", "Ocultar a barra lateral"]);
