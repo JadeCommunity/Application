@@ -4,6 +4,7 @@ import { IconButton } from "@jade/components/icon-button";
 import { panelLeftIcon } from "@jade/icons";
 import { Scroll, Text, View } from "nsh";
 import { TextView, TitleBar } from "nsh/base";
+import { t } from "nsh/i18n";
 
 import { ProjectMark } from "../../atoms/project-mark";
 import { Composer } from "../../molecules/composer";
@@ -34,7 +35,7 @@ export function SessionPanel(properties: SessionPanelProperties) {
 							class={classes().showSidebar()}
 							style={{ transitionDuration: properties.sidebarFadeMilliseconds }}
 						>
-							<IconButton icon={panelLeftIcon} label="Show the sidebar" onPress={properties.onShowSidebar} />
+							<IconButton icon={panelLeftIcon} label={t("sidebar.show")} onPress={properties.onShowSidebar} />
 						</View>
 						<View class={classes().path()}>
 							<ProjectMark project={properties.session.project} />

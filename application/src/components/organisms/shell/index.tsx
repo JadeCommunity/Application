@@ -2,6 +2,7 @@ import type { GestureResponderEvent, JSX } from "nsh";
 
 import { LayoutAnimation, reduceMotion, signal, View } from "nsh";
 import { ResizablePanel, ResizablePanelGroup } from "nsh/base";
+import { t } from "nsh/i18n";
 
 import { shellClasses } from "./classes";
 import {
@@ -114,7 +115,7 @@ export function Shell(properties: ShellProperties) {
 
 	return (
 		<View class={classes().base()} onTouchStartCapture={press} onTouchMoveCapture={drag}>
-			<ResizablePanelGroup handleClass={classes().handle()} handleAccessibilityLabel="Resize the sidebar">
+			<ResizablePanelGroup handleClass={classes().handle()} handleAccessibilityLabel={t("sidebar.resize")}>
 				<ResizablePanel
 					testID="sidebar"
 					// The size never follows a drag, because a double click returns to it. The group keeps the dragged width itself,

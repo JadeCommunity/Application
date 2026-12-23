@@ -1,0 +1,24 @@
+window:
+  title: Jade
+sidebar:
+  hide: Hide the sidebar
+  show: Show the sidebar
+  resize: Resize the sidebar
+  newSession: New session
+  settings: Settings
+  search:
+    label: Search sessions
+    placeholder: Search
+    empty: No session has that name.
+  groups:
+    waiting: Waiting for you
+    working: Working
+    settled: Settled
+sessionRow:
+  waiting: Waiting for you
+  working: Working
+composer:
+  prompt:
+    label: Prompt
+    placeholder: Ask the agent
+  send: Send
