@@ -1,0 +1,133 @@
+import type { Message, Region, Settings, Variant } from "./protocol";
+// Runs in the test that verify.ts writes: it opens the application and gives the steps what they use.
+import type { App, OpenOptions } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+import { MESSAGE_PREFIX } from "./protocol";
+
+export type Tools = {
+	application: App;
+	expect: typeof expect;
+
+	/** The text of a key of `locales/` in the language of the run. */
+	t: (key: string) => string;
+
+	/** The selector of the view whose accessibility label is that text. */
+	label: (key: string) => string;
+
+	/** Writes a picture of the window, once it is quiet. */
+	shot: (name: string) => Promise<void>;
+
+	/** Runs an action and lets the application go on until `milliseconds`, times `slower`, have passed. */
+	record: (name: string, milliseconds: number, action: () => Promise<void>) => Promise<void>;
+
+	slower: number;
+};
+
+/** The keys of the labels of what moves while nothing happens, which a comparison leaves out. */
+const ALWAYS_MOVING = ["sessionRow.working"];
+
+/** How long a recording takes to begin after the window opens. */
+const RECORDER_MILLISECONDS = 1500;
+
+/** How long a step takes to reach the application. */
+const PRESS_MILLISECONDS = 300;
+
+function tell(message: Message) {
+	// eslint-disable-next-line no-console -- The log is the only way out of the engine that runs a test.
+	console.log(MESSAGE_PREFIX + JSON.stringify(message));
+}
+
+async function openVariant(settings: Settings, variant: Variant): Promise<App> {
+	if (settings.attached) {
+		const application = await open(settings.entry);
+		await application.setColorScheme(variant.appearance);
+
+		return application;
+	}
+
+	const options: OpenOptions = {
+		platform: "macos",
+		width: settings.width,
+		height: settings.height,
+		colorScheme: variant.appearance,
+		reducedMotion: settings.lessMotion,
+		locale: variant.language === "en" ? "en-US" : variant.language,
+
+		// A real window reads the languages of this machine unless the test names them.
+		localeSettings: { languages: [variant.language] },
+	};
+
+	return open(settings.entry, options);
+}
+
+function createTools(application: App, settings: Settings, variant: Variant): Tools {
+	const suffix = `${variant.language}-${variant.appearance}`;
+
+	const t = (key: string) => {
+		const text = variant.texts[key];
+
+		if (text === undefined) throw new Error(`locales/ has no text ${key} in ${variant.language}`);
+
+		return text;
+	};
+
+	const label = (key: string) => `label:${t(key)}`;
+
+	const moving = () => {
+		const scale = application.window("main").state()?.scaleFactor ?? 1;
+
+		const regions: Region[] = [];
+
+		for (const selector of ALWAYS_MOVING.map(label))
+			for (let index = 0; index < application.count(selector); index += 1) {
+				const frame = application.layout(`${selector} >> nth=${index}`);
+
+				if (frame === null) continue;
+
+				regions.push({
+					x: Math.floor((frame.x - 1) * scale),
+					y: Math.floor((frame.y - 1) * scale),
+					width: Math.ceil((frame.width + 2) * scale),
+					height: Math.ceil((frame.height + 2) * scale),
+				});
+			}
+
+		return regions;
+	};
+
+	const shot = async (state: string) => {
+		if (settings.folder === null) return;
+
+		await application.screenshot(`${settings.folder}/${state}-${suffix}.png`);
+		tell({ kind: "shot", name: `${state}-${suffix}`, moving: moving() });
+	};
+
+	const record = async (motion: string, milliseconds: number, action: () => Promise<void>) => {
+		// A picture waits until the last motion has come to rest. A press would wait for it too, and start this one late.
+		await application.screenshot();
+
+		const start = Date.now();
+		await action();
+		await application.wait(Math.max(0, start + milliseconds * settings.slower + PRESS_MILLISECONDS - Date.now()));
+		tell({ kind: "record", name: `${motion}-${suffix}`, start, end: Date.now() });
+	};
+
+	return { application, expect, t, label, shot, record, slower: settings.slower };
+}
+
+export function verify(steps: (tools: Tools) => Promise<void>, settings: Settings) {
+	for (const variant of settings.variants)
+		test(
+			`${variant.language}, ${variant.appearance}`,
+			async () => {
+				const application = await openVariant(settings, variant);
+
+				if (settings.recorded) await application.wait(RECORDER_MILLISECONDS);
+
+				await steps(createTools(application, settings, variant));
+			},
+			settings.timeout,
+		);
+}
