@@ -128,5 +128,5 @@ message:
 composer:
   prompt:
     label: Prompt
-    placeholder: Pergunte ao agente
+    placeholder: Peça algo ao agente
   send: Enviar
