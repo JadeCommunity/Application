@@ -43,7 +43,7 @@ const selected = sessions.filter((session) => session.state === "waiting").map((
 
 | File | Added | Removed | What changed |
 | --- | --- | --- | --- |
-| application/src/components/organisms/conversation/index.tsx | 312 | 18 | Opens at its end |
+| [application](https://example.com/file)/src/components/organisms/conversation/index.tsx | 312 | 18 | Opens at its end |
 
 A paragraph after them that is long enough to wrap, so that the width of a line of text can be read against that of the code and of the table above it, and against the composer below.
 

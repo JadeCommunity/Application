@@ -65,12 +65,13 @@ test("starts a line with Shift+Return and sends all of them with Return", async 
 	expect([application.value("Prompt"), application.shows("a\nb")]).toEqual(["", true]);
 });
 
-/** Where a text of the transcript is drawn, or nothing while it is out of sight. */
+/** Where a text of the transcript is drawn, or nothing while it is out of sight or behind the composer. */
 function seen(application: App, text: string): number | undefined {
-	const edge = application.layout("id:transcript");
+	const top = application.layout("id:transcript")?.y ?? 0;
+	const bottom = application.layout("id:composer")?.y ?? 0;
 	const frame = application.layout(`text:${text}`);
 
-	if (!edge || !frame || frame.y < edge.y || frame.y + frame.height > edge.y + edge.height) return undefined;
+	if (!frame || frame.y < top || frame.y + frame.height > bottom) return undefined;
 
 	return frame.y;
 }
@@ -124,8 +125,10 @@ test("turns the pages of the transcript from the composer, a button and a sessio
 	await application.type("Prompt", "Half a sentence");
 
 	for (const stop of ["composer", "send", "sidebar"]) {
+		// The question that was cut at the top is whole at the bottom, over the composer, so the page skips no line.
 		await application.keyboard.press("pageup");
 		expect([stop, seen(application, "Question number 12")]).toEqual([stop, undefined]);
+		expect(seen(application, "Question number 9")).toBeDefined();
 
 		await application.keyboard.press("pagedown");
 		expect(seen(application, "Question number 12")).toBeDefined();
@@ -260,4 +263,28 @@ test("leaves the transcript where it is while the settings are over it", async (
 	await application.keyboard.press("escape");
 	await application.keyboard.press("pageup");
 	expect(seen(application, "Question number 12")).toBeUndefined();
+});
+
+test("lets the transcript pass behind the composer, and takes the presses beside it", async () => {
+	const application = await openWindow({ height: 480 });
+
+	await application.press("text:Rich answer >> nth=0");
+
+	const composer = application.layout("id:composer");
+	const transcript = application.layout("id:transcript");
+	expect((transcript?.y ?? 0) + (transcript?.height ?? 0)).toBeGreaterThan(
+		(composer?.y ?? 0) + (composer?.height ?? 0),
+	);
+
+	// The table is wider than the composer, so its first column stands beside it.
+	const cell = "text:/^application.src/";
+	await application.scroll("id:transcript", -300);
+	expect(application.layout(cell)?.x).toBeLessThan(composer?.x ?? 0);
+	expect(application.layout(cell)?.y).toBeGreaterThan(composer?.y ?? 0);
+	await application.press("text:application", { position: { x: 4, y: 8 } });
+	expect(application.openedUrls()).toEqual(["https://example.com/file"]);
+
+	await application.press("id:composer", { position: { x: 20, y: 60 } });
+	await application.keyboard.press("a");
+	expect(application.value("Prompt")).toBe("a");
 });

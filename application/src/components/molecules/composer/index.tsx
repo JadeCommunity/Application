@@ -18,6 +18,9 @@ type ComposerProperties = {
 	draft: string;
 	onDraftChange: (text: string) => void;
 
+	/** Lies over a transcript that scrolls behind it, blurred. */
+	floating?: boolean;
+
 	/** Takes the focus as it shows. */
 	autoFocus?: boolean;
 
@@ -36,7 +39,7 @@ export function Composer(properties: ComposerProperties) {
 	let composing = false;
 	let sendsComposed = false;
 
-	const classes = () => composerClasses({ wholeDraft: properties.wholeDraft });
+	const classes = () => composerClasses({ floating: properties.floating, wholeDraft: properties.wholeDraft });
 	const isEmpty = () => properties.draft.trim() === "";
 
 	const send = () => {

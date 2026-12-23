@@ -1,7 +1,7 @@
 import type { ReadingPlace, Session } from "../../../sessions/session";
 import type { ListRef, ScrollEvent } from "nsh";
 
-import { effect, keymap, List, View } from "nsh";
+import { effect, keymap, List, signal, View } from "nsh";
 
 import { Composer } from "../../molecules/composer";
 import { Message } from "../../molecules/message";
@@ -43,6 +43,9 @@ export function Conversation(properties: ConversationProperties) {
 	const classes = () => conversationClasses();
 	const { place } = properties;
 
+	// The composer floats over the transcript, and its height changes with the draft.
+	const composerHeight = signal(0);
+
 	effect(() => {
 		if (place) transcript?.scrollToIndex({ index: place.message, viewOffset: -place.offset, animated: false });
 	});
@@ -66,7 +69,8 @@ export function Conversation(properties: ConversationProperties) {
 		if (!position) return;
 
 		const end = Math.max(0, position.contentSize.height - position.size.height);
-		const top = position.offset.y + direction * PAGE * position.size.height;
+		const page = PAGE * (position.size.height - composerHeight());
+		const top = position.offset.y + direction * page;
 
 		transcript?.scrollTo({ y: Math.min(end, Math.max(0, top)), animated: false });
 	};
@@ -95,12 +99,21 @@ export function Conversation(properties: ConversationProperties) {
 				testID="transcript"
 				class={classes().transcript()}
 				contentClass={classes().transcriptContent()}
+				// The room of the composer, so that the last message ends above it.
+				footer={() => <View style={{ height: composerHeight() }} />}
 				onScroll={(event) => void follow(event)}
 			>
 				{(message) => <Message message={message()} agent={properties.session.agent} />}
 			</List>
-			<View class={classes().composer()}>
+			<View class={classes().fade()} style={{ pointerEvents: "none" }} />
+			<View
+				class={classes().composer()}
+				// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
+				style={{ pointerEvents: "box-none" }}
+				onLayout={({ bounds }) => composerHeight.set(bounds.size.height)}
+			>
 				<Composer
+					floating
 					model={properties.session.model}
 					effort={properties.session.effort}
 					draft={properties.draft}
