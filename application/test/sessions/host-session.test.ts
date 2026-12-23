@@ -1,0 +1,93 @@
+import type { HostSession } from "jade-client";
+
+import { describe, expect, test } from "nsh/test";
+
+import { toSession } from "../../src/sessions/host-session";
+import { settlingOf } from "../../src/sessions/session";
+
+const NOW = 1_781_000_000_000;
+const MINUTE = 60_000;
+
+const CONTEXT = {
+	projects: new Map([["p-1", { identifier: "p-1", name: "Application" }]]),
+	isConnected: true,
+	host: "Local",
+	untitled: "New session",
+	now: NOW,
+};
+
+const SESSION: HostSession = {
+	identifier: "s-1",
+	agent: "claude-code",
+	project: "p-1",
+	title: "Draw the shell",
+	state: "active",
+	waitingForPerson: false,
+	updatedAt: NOW - 90 * MINUTE,
+	linesAdded: 312,
+	linesRemoved: 18,
+};
+
+const map = (changes: Partial<HostSession>, context = CONTEXT) => toSession({ ...SESSION, ...changes }, context);
+
+test("shows a session of a host with the names that a person knows", () => {
+	expect(map({})).toEqual({
+		identifier: "s-1",
+		project: "Application",
+		title: "Draw the shell",
+		host: "Local",
+		agent: "claudeCode",
+		model: "",
+		effort: "",
+		state: "active",
+		keepsState: false,
+		ageMinutes: 90,
+		linesAdded: 312,
+		linesRemoved: 18,
+		transcript: [],
+	});
+});
+
+describe("the state of a session", () => {
+	for (const { state, waitingForPerson, shown } of [
+		{ state: "working", waitingForPerson: false, shown: "working" },
+		{ state: "active", waitingForPerson: false, shown: "active" },
+		{ state: "settled", waitingForPerson: false, shown: "settled" },
+		{ state: "unknown", waitingForPerson: false, shown: "active" },
+		{ state: "working", waitingForPerson: true, shown: "waiting" },
+		{ state: "active", waitingForPerson: true, shown: "waiting" },
+		{ state: "unknown", waitingForPerson: true, shown: "waiting" },
+		{ state: "settled", waitingForPerson: true, shown: "settled" },
+	] as const)
+		test(`is ${shown} for ${state}${waitingForPerson ? " that waits for the person" : ""}`, () => {
+			expect(map({ state, waitingForPerson }).state).toBe(shown);
+		});
+});
+
+test("names a session without a title, and one whose title is gone", () => {
+	expect(map({ title: undefined }).title).toBe("New session");
+	expect(map({ title: null }).title).toBe("New session");
+});
+
+test("keeps the identifier of a project that the host no longer lists", () => {
+	expect(map({ project: "p-2" }).project).toBe("p-2");
+});
+
+test("does not take an agent of another plugin for one that it knows", () => {
+	expect(map({ agent: "pi" }).agent).toBe("pi");
+	expect(map({ agent: "constructor" }).agent).toBe("unknown");
+	expect(map({ agent: "another" }).agent).toBe("unknown");
+});
+
+test("counts whole minutes, and none when the clock of the host is ahead", () => {
+	expect(map({ updatedAt: NOW - 1.9 * MINUTE }).ageMinutes).toBe(1);
+	expect(map({ updatedAt: NOW + MINUTE }).ageMinutes).toBe(0);
+});
+
+test("offers what the host can do with a session now", () => {
+	expect(settlingOf(map({}))).toBe("settle");
+	expect(settlingOf(map({}, { ...CONTEXT, isConnected: false }))).toBeUndefined();
+
+	// The protocol has no method that brings a session back.
+	expect(settlingOf(map({ state: "settled" }))).toBeUndefined();
+});

@@ -20,6 +20,7 @@ mount(() => (
 	<Window id="main" title="Jade">
 		<SessionList
 			sessions={sessions.found()}
+			loaded
 			selected={selected()}
 			hasDraft={() => false}
 			newSessionOpen={false}

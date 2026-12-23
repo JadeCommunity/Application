@@ -31,6 +31,9 @@ function rowOf(group: SessionState, session: string): string {
 type SessionListProperties = {
 	sessions: Session[];
 
+	/** Whether the sessions are there. Before that, the list does not say that there are none. */
+	loaded: boolean;
+
 	/** The identifier of the open session, if one is open. */
 	selected?: string;
 
@@ -326,7 +329,7 @@ export function SessionList(properties: SessionListProperties) {
 				</Each>
 				{/* A screen reader announces what changes in a region that was there before. */}
 				<View accessibilityLiveRegion="polite">
-					<If when={groups().length === 0 && !unstarted()}>
+					<If when={properties.loaded && groups().length === 0 && !unstarted()}>
 						<Text class={classes().empty()}>{emptyText()}</Text>
 					</If>
 				</View>

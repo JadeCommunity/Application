@@ -7,6 +7,7 @@ import { expect, open, test } from "nsh/test";
 
 import { defaultThemes } from "../../src/themes/theme";
 import { contrast } from "../colors";
+import { NO_CLAIM } from "../host/no-claim";
 import { declaredSettings } from "./declared";
 
 const { dark, light } = defaultThemes;
@@ -144,7 +145,7 @@ test("gives the keyboard back to the main window when it closes, and opens at it
 });
 
 test("closes with the main window, which ends the application", async () => {
-	const application = await open("../../src/samples.tsx", DESKTOP);
+	const application = await open("../../src/main.tsx", { ...DESKTOP, modules: NO_CLAIM });
 
 	await application.keyboard.press("mod+,");
 	await application.window("main").pressClose();

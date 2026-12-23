@@ -21,6 +21,9 @@ type NewSessionProperties = {
 	/** Takes the input of the composer, such as to focus it. */
 	inputRef?: (input: InputRef) => void;
 
+	/** No session can start now. The person can write all the same. */
+	sendDisabled?: boolean;
+
 	onPromptChange: (text: string) => void;
 
 	/** Takes the height of the composer with the message, for where the composer goes with it. */
@@ -95,6 +98,7 @@ export function NewSession(properties: NewSessionProperties) {
 						onDraftChange={properties.onPromptChange}
 						autoFocus={properties.autoFocus}
 						inputRef={properties.inputRef}
+						sendDisabled={properties.sendDisabled}
 						wholeDraft={linkPrompt() !== undefined}
 						describedBy={linkPrompt() === undefined ? undefined : notice()}
 						onEscape={properties.onLeave}

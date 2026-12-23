@@ -79,6 +79,26 @@ commandCenter:
     commands: Comandos
     sessions: Sessões
     someSessions: Sessões, %{shown} de %{count}
+host:
+  # The name of the host of this computer in the rows of its sessions.
+  local: Local
+  connecting: Conectando ao host…
+  reconnecting: Reconectando ao host…
+  tryAgain: Tentar de novo
+  trying: Tentando de novo…
+  openLog: Abrir o log
+  notStarted: O host não iniciou
+  # The versions are numbers, such as "1" or "1–2".
+  older:
+    title: O host é mais antigo que o Jade
+    text: "O Jade precisa da versão %{application} do protocolo, e o host tem a %{host}. Atualize e reinicie o host, depois tente de novo."
+  newer:
+    title: O Jade é mais antigo que o host
+    text: "O host precisa da versão %{host} do protocolo, e o Jade tem a %{application}. Atualize o Jade."
+agent:
+  unknown: Agente desconhecido
+conversation:
+  unavailable: Esta versão do Jade lista as sessões de um host. Ela ainda não mostra nem envia as mensagens delas.
 noSession:
   text: Esta versão do Jade só inicia uma sessão a partir de outra.
 newSession:

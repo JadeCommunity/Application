@@ -49,7 +49,9 @@ export function createSamples(initial: Session[]): SampleSessions {
 
 	return {
 		all,
+		isLoaded: () => true,
 		whenLoaded: (listener) => listener(),
+		hasMessages: true,
 		send,
 		start,
 		endTurn: (identifier) => changeState(identifier, "working", "active"),

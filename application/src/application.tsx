@@ -14,6 +14,8 @@ import { t } from "nsh/i18n";
 
 import { commandRegistry } from "./commands/registry";
 import { NoSession } from "./components/atoms/no-session";
+import { HostBanner } from "./components/molecules/host-banner";
+import { HostProblem } from "./components/molecules/host-problem";
 import { SessionPath } from "./components/molecules/session-path";
 import { CommandCenter } from "./components/organisms/command-center";
 import { Conversation } from "./components/organisms/conversation";
@@ -105,7 +107,33 @@ export function Application(properties: ApplicationProperties) {
 	});
 
 	// The project comes from another session until the person can choose it (R-0055), so the first one cannot start here.
-	const canStartSession = () => sessions.all().length > 0;
+	const canStartSession = () => sessions.hasMessages && sessions.all().length > 0;
+
+	const { host } = sessions;
+
+	/** Whether the panel has a conversation, which stays while the host is away. */
+	const showsConversation = () => session() !== undefined || newSession() !== undefined;
+
+	/** The host did not start or cannot be used, and nothing else shows. */
+	const hostProblem = () => {
+		const notice = host?.notice();
+
+		return showsConversation() || notice?.kind === "connecting" || notice?.kind === "reconnecting" ? undefined : notice;
+	};
+
+	/** The host is away, or cannot be used while a conversation shows. Without one, the panel says the rest in its middle. */
+	const hasHostBanner = () => {
+		const notice = host?.notice();
+
+		return notice !== undefined && (showsConversation() || notice.kind === "reconnecting");
+	};
+
+	/** Why there is no conversation. Nothing says so before the sessions are there, or before the wait for them is long. */
+	const emptyPanelText = () => {
+		if (sessions.isLoaded()) return t("noSession.text");
+
+		return host?.notice()?.kind === "connecting" ? t("host.connecting") : "";
+	};
 
 	// The composer takes the caret as it shows, or here when it shows already.
 	const openSession = (identifier: string) => {
@@ -146,13 +174,16 @@ export function Application(properties: ApplicationProperties) {
 		}),
 	);
 
+	// A host cannot bring a session back, and the command then says what cannot be done.
+	const settlingName = () => settlingOf(session()) ?? (session()?.state === "settled" ? "bringBack" : "settle");
+
 	cleanup(
 		commandRegistry.register({
 			identifier: "session.settle",
 			get icon() {
-				return SETTLING_ICONS[settlingOf(session()) ?? "settle"];
+				return SETTLING_ICONS[settlingName()];
 			},
-			label: () => t(`session.${settlingOf(session()) ?? "settle"}`),
+			label: () => t(`session.${settlingName()}`),
 			words: () => t("session.words"),
 			available: () => settlingOf(session()) !== undefined,
 			run: () => {
@@ -255,6 +286,7 @@ export function Application(properties: ApplicationProperties) {
 				sidebar={
 					<SessionList
 						sessions={sessions.found()}
+						loaded={sessions.isLoaded()}
 						selected={navigation.session()}
 						search={sessions.search()}
 						onSearch={(text) => sessions.search.set(text)}
@@ -294,6 +326,16 @@ export function Application(properties: ApplicationProperties) {
 				}
 				panel={
 					<>
+						<If when={hasHostBanner() ? host : undefined}>
+							{(link) => (
+								<HostBanner
+									host={link()}
+									onAct={() => {
+										if (pointerPressed()) composerInput?.focus();
+									}}
+								/>
+							)}
+						</If>
 						<If when={links.message()}>
 							{(message) => (
 								<Banner
@@ -313,13 +355,28 @@ export function Application(properties: ApplicationProperties) {
 						<If
 							when={newSession()}
 							else={
-								<If when={session()} else={<NoSession />}>
+								<If
+									when={session()}
+									else={
+										<If when={hostProblem()} else={<NoSession text={emptyPanelText()} />}>
+											{(problem) => (
+												<HostProblem
+													state={problem()}
+													trying={host?.state().kind === "connecting"}
+													onTryAgain={() => host?.tryAgain()}
+													onOpenLog={() => host?.openLog()}
+												/>
+											)}
+										</If>
+									}
+								>
 									{(open) => (
 										// Each session has its own composer, so that neither the focus nor a key on its way reaches the next one.
 										<Each of={[open()]} key={(shown) => shown.identifier}>
 											{(shown) => (
 												<Conversation
 													session={shown()}
+													unavailable={sessions.hasMessages ? undefined : t("conversation.unavailable")}
 													startedFrom={navigation.startedFrom()}
 													place={places.get(shown().identifier)}
 													onPlaceChange={(place) => places.set(shown().identifier, place)}
@@ -343,6 +400,7 @@ export function Application(properties: ApplicationProperties) {
 									draft={draft()}
 									autoFocus={navigation.focusesComposer()}
 									inputRef={(input) => (composerInput = input)}
+									sendDisabled={!sessions.hasMessages}
 									onPromptChange={(prompt) => drafts.newSession.set({ ...draft(), prompt })}
 									onSend={(text, composerHeight) => {
 										sessions.start(draft().identifier, draft().settings, text);
