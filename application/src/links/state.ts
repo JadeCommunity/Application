@@ -70,7 +70,7 @@ export function createLinks(
 
 		if (current && isWritten(current.prompt) && !isSame && !(await confirm("replace"))) return undefined;
 
-		drafts.newSession.set({ settings, prompt, linkPrompt: prompt });
+		drafts.newSession.set({ identifier: crypto.randomUUID(), settings, prompt, linkPrompt: prompt });
 
 		return undefined;
 	};

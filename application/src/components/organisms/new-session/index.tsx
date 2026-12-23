@@ -1,15 +1,18 @@
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
-import type { InputRef, ScrollRef, ViewRef } from "nsh";
+import type { InputRef, LayoutAnimationAnimation, ScrollRef, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { linkIcon, trash2Icon } from "@jade/icons";
-import { announce, computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
+import { announce, computed, effect, LayoutAnimation, reduceMotion, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { Composer } from "../../molecules/composer";
+import { REDUCED_FADE_MILLISECONDS } from "../../motion";
 import { bindPageKeys, PAGE } from "../../page-keys";
 import { newSessionClasses } from "./classes";
+
+const REDUCED_FADE: LayoutAnimationAnimation = { type: "easeOut", property: "opacity" };
 
 type NewSessionProperties = {
 	draft: NewSessionDraft;
@@ -21,7 +24,10 @@ type NewSessionProperties = {
 	inputRef?: (input: InputRef) => void;
 
 	onPromptChange: (text: string) => void;
-	onSend: (text: string) => void;
+
+	/** Takes the height of the composer with the message, for where the composer goes with it. */
+	onSend: (text: string, composerHeight: number) => void;
+
 	onDiscard: () => void;
 
 	/** The person goes back to what was open before. The draft stays. */
@@ -36,6 +42,7 @@ export function NewSession(properties: NewSessionProperties) {
 	let scroll: ScrollRef | undefined;
 	let height = 0;
 	let top = 0;
+	let composerHeight = 0;
 
 	const classes = () => newSessionClasses();
 	const linkPrompt = computed(() => properties.draft.linkPrompt);
@@ -54,6 +61,18 @@ export function NewSession(properties: NewSessionProperties) {
 	bindPageKeys((direction) => {
 		scroll?.scrollTo({ y: Math.max(0, top + direction * PAGE * height), animated: false });
 	});
+
+	const send = (text: string) => {
+		// Without a motion of the composer, the screen fades into the conversation. What only changes its place does not move.
+		if (reduceMotion())
+			LayoutAnimation.configureNext({
+				duration: REDUCED_FADE_MILLISECONDS,
+				create: REDUCED_FADE,
+				delete: REDUCED_FADE,
+			});
+
+		properties.onSend(text, composerHeight);
+	};
 
 	return (
 		<Scroll
@@ -74,18 +93,21 @@ export function NewSession(properties: NewSessionProperties) {
 						<IconButton icon={trash2Icon} label={t("newSession.discard")} onPress={properties.onDiscard} />
 					</View>
 				</If>
-				<Composer
-					model={properties.draft.settings.model}
-					effort={properties.draft.settings.effort}
-					draft={properties.draft.prompt}
-					onDraftChange={properties.onPromptChange}
-					autoFocus={properties.autoFocus}
-					inputRef={properties.inputRef}
-					wholeDraft={linkPrompt() !== undefined}
-					describedBy={linkPrompt() === undefined ? undefined : notice()}
-					onEscape={properties.onLeave}
-					onSend={properties.onSend}
-				/>
+				<View onLayout={({ bounds }) => (composerHeight = bounds.size.height)}>
+					<Composer
+						sharedElement={properties.draft.identifier}
+						model={properties.draft.settings.model}
+						effort={properties.draft.settings.effort}
+						draft={properties.draft.prompt}
+						onDraftChange={properties.onPromptChange}
+						autoFocus={properties.autoFocus}
+						inputRef={properties.inputRef}
+						wholeDraft={linkPrompt() !== undefined}
+						describedBy={linkPrompt() === undefined ? undefined : notice()}
+						onEscape={properties.onLeave}
+						onSend={send}
+					/>
+				</View>
 			</View>
 		</Scroll>
 	);

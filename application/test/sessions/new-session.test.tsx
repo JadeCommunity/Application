@@ -1,6 +1,11 @@
-import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
+import type { AccessibilityNode, App, Clock, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
+
+import { FILL_OPACITIES } from "../../src/components/molecules/composer/arrival";
+import { createNavigation } from "../../src/navigation/state";
+
+const EMPTY_HEIGHT = 86;
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
@@ -309,4 +314,114 @@ test("keeps the line of the caret in sight while the text of a link grows past t
 		const { bottom } = edges(application, "label:Prompt");
 		expect([line, bottom <= panel.bottom, bottom > panel.top]).toEqual([line, true, true]);
 	}
+});
+
+test("gives the height of the old composer to a session that a first message starts, and to no other", () => {
+	const openings: [string, (navigation: ReturnType<typeof createNavigation>) => void][] = [
+		["another session", (navigation) => navigation.openSession("other", true)],
+		["the same session", (navigation) => navigation.openSession("started")],
+		["a new one", (navigation) => navigation.openNewSession(true)],
+		["Escape", (navigation) => navigation.closeNewSession(true)],
+	];
+
+	for (const [way, leave] of openings) {
+		const navigation = createNavigation();
+		expect(navigation.startedFrom()).toBeUndefined();
+
+		navigation.openNewSession(true);
+		navigation.startSession("started", 126);
+		expect([navigation.session(), navigation.startedFrom(), navigation.focusesComposer()]).toEqual([
+			"started",
+			126,
+			true,
+		]);
+
+		leave(navigation);
+		expect([way, navigation.startedFrom()]).toEqual([way, undefined]);
+	}
+});
+
+for (const { platform, surface, fontScale } of [
+	{ platform: "macos", surface: "glass", fontScale: 1 },
+	{ platform: "macos", surface: "glass", fontScale: 1.5 },
+	{ platform: "windows", surface: "frosted", fontScale: 1 },
+	{ platform: "linux", surface: "card", fontScale: 1 },
+] as const)
+	test(`ends the motion at the height and the fill that the composer has on ${platform}, with texts ${fontScale} times as large`, async () => {
+		const application = await open("../../src/index.tsx", { ...WINDOW, platform, fontScale });
+		const fill = () => application.viewStyle("id:composer")?.backgroundColor?.slice(-2);
+
+		// The numbers of `emptyComposerHeight`, which reads the text size of the application.
+		expect(application.layout("id:composer")?.height).toBe(66 + 20 * fontScale);
+		expect(fill()).toBe(FILL_OPACITIES[surface]);
+
+		await application.press("label:New session");
+		expect(fill()).toBe(FILL_OPACITIES.card);
+	});
+
+type Moving = { application: App; clock: Clock; panel: Edges };
+
+/** Sends the first message of a new session, and stops the time a moment after its composer starts to move. */
+async function openMoving(): Promise<Moving> {
+	const { application, panel } = await openWithPanel({ clock: {} });
+	const { clock } = application;
+
+	if (clock === null) throw new Error("The application has no clock of its own");
+
+	await application.press("label:New session");
+	await application.paste("Prompt", { text: "one\ntwo\nthree" });
+	clock.pause();
+	await application.keyboard.press("enter");
+	await clock.runFor(100);
+
+	return { application, clock, panel };
+}
+
+/** Where the composer of a conversation stands, while it is empty. */
+function atTheEnd(panel: Edges): Edges {
+	return { top: panel.bottom - 20 - EMPTY_HEIGHT, bottom: panel.bottom - 20 };
+}
+
+test("keeps the caret and what the person types while the composer moves, and sends that too", async () => {
+	const { application, clock, panel } = await openMoving();
+
+	await type(application, "more");
+	expect(application.value("Prompt")).toBe("more");
+
+	await clock.runFor(100);
+	await application.keyboard.press("enter");
+	await type(application, "ok");
+	await clock.runFor(2000);
+	expect([application.count("text:more"), application.value("Prompt")]).toEqual([1, "ok"]);
+	expect(edges(application, "id:composer")).toEqual(atTheEnd(panel));
+});
+
+for (const { opens, act, isNew } of [
+	{ opens: "a new session", act: (application: App) => application.keyboard.press("mod+n"), isNew: true },
+	{ opens: "another session", act: (application: App) => application.press("Update the threat model"), isNew: false },
+])
+	test(`leaves everything in its place when ${opens} opens while the composer moves`, async () => {
+		const { application, clock, panel } = await openMoving();
+
+		await act(application);
+		await clock.runFor(2000);
+
+		const composer = edges(application, "id:composer");
+		const place = isNew ? middle(panel) : middle(atTheEnd(panel));
+		expect(Math.abs(middle(composer) - place)).toBeLessThanOrEqual(1);
+		expect([application.count("id:composer"), application.value("Prompt")]).toEqual([1, ""]);
+
+		await application.keyboard.press("k");
+		expect(application.value("Prompt")).toBe("k");
+	});
+
+test("takes the composer to its place in a window that changes its size while the composer moves", async () => {
+	const { application, clock } = await openMoving();
+
+	await application.setViewport(900, 560);
+	await clock.runFor(2000);
+
+	const panel = edges(application, "id:transcript");
+	expect(edges(application, "id:composer")).toEqual(atTheEnd(panel));
+	expect(edges(application, "label:Send").bottom).toBe(atTheEnd(panel).bottom - 13);
 });

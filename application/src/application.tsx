@@ -104,7 +104,8 @@ export function Application(properties: ApplicationProperties) {
 		const { project } = session() ?? last;
 		const settings = sessions.settingsOf(project);
 
-		if (settings && !drafts.newSession()) drafts.newSession.set({ settings, prompt: "" });
+		if (settings && !drafts.newSession())
+			drafts.newSession.set({ identifier: crypto.randomUUID(), settings, prompt: "" });
 
 		openNewSession();
 	};
@@ -231,6 +232,7 @@ export function Application(properties: ApplicationProperties) {
 											{(shown) => (
 												<Conversation
 													session={shown()}
+													startedFrom={navigation.startedFrom()}
 													place={places.get(shown().identifier)}
 													onPlaceChange={(place) => places.set(shown().identifier, place)}
 													draft={drafts.read(shown().identifier)}
@@ -254,8 +256,9 @@ export function Application(properties: ApplicationProperties) {
 									autoFocus={navigation.focusesComposer()}
 									inputRef={(input) => (composerInput = input)}
 									onPromptChange={(prompt) => drafts.newSession.set({ ...draft(), prompt })}
-									onSend={(text) => {
-										navigation.openSession(sessions.start(draft().settings, text), true);
+									onSend={(text, composerHeight) => {
+										sessions.start(draft().identifier, draft().settings, text);
+										navigation.startSession(draft().identifier, composerHeight);
 										drafts.newSession.set(undefined);
 									}}
 									onDiscard={() => void links.discard()}
