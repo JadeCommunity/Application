@@ -10,6 +10,9 @@ import { conversationClasses } from "./classes";
 /** How close to the end of the transcript, in points, still counts as its end. */
 const END_REACH = 24;
 
+/** How far below the composer's upper edge the transcript is gone, so that what is large still shows behind the edge. */
+const FADE_DEPTH = 16;
+
 /** How much of the transcript a page key moves over. The rest stays in sight, so that the person finds the line again. */
 const PAGE = 0.9;
 
@@ -45,6 +48,7 @@ export function Conversation(properties: ConversationProperties) {
 
 	// The composer floats over the transcript, and its height changes with the draft.
 	const composerHeight = signal(0);
+	const fadedHeight = () => Math.max(0, composerHeight() - FADE_DEPTH);
 
 	effect(() => {
 		if (place) transcript?.scrollToIndex({ index: place.message, viewOffset: -place.offset, animated: false });
@@ -99,13 +103,14 @@ export function Conversation(properties: ConversationProperties) {
 				testID="transcript"
 				class={classes().transcript()}
 				contentClass={classes().transcriptContent()}
-				// The room of the composer, so that the last message ends above it.
-				footer={() => <View style={{ height: composerHeight() }} />}
+				// The room of the composer and of the fade over it, so that the last message ends clear of both.
+				footer={() => <View style={{ height: composerHeight() + FADE_DEPTH }} />}
 				onScroll={(event) => void follow(event)}
 			>
 				{(message) => <Message message={message()} agent={properties.session.agent} />}
 			</List>
-			<View class={classes().fade()} style={{ pointerEvents: "none" }} />
+			<View class={classes().fade()} style={{ bottom: fadedHeight(), pointerEvents: "none" }} />
+			<View class={classes().faded()} style={{ height: fadedHeight(), pointerEvents: "none" }} />
 			<View
 				class={classes().composer()}
 				// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
