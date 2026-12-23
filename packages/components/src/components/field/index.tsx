@@ -28,15 +28,21 @@ type FieldProperties = {
 	/** The size and the place of the text, as classes. */
 	inputClass?: string;
 
-	/** Grows with a text of several lines, where Return starts the next one. */
+	/** Grows with a text of several lines, up to the height that `inputClass` may give, and scrolls from there. */
 	multiline?: boolean;
 
 	/** Takes the focus as it shows. */
 	autoFocus?: boolean;
 
+	/** Makes Return start a line in a field of several. Otherwise Return submits, and Shift+Return starts the line. */
+	returnStartsLine?: boolean;
+
+	/** Takes the input of the field, such as to focus it. */
+	ref?: (input: InputRef) => void;
+
 	onChange: (text: string) => void;
 
-	/** The person pressed Return. */
+	/** The person pressed Return, which leaves the focus in the field. */
 	onSubmit?: () => void;
 };
 
@@ -61,10 +67,14 @@ export function Field(properties: FieldProperties) {
 		>
 			{properties.start}
 			<Input
-				ref={(element) => (input = element)}
+				ref={(element) => {
+					input = element;
+					properties.ref?.(element);
+				}}
 				value={properties.value}
 				multiline={properties.multiline}
 				autoFocus={properties.autoFocus}
+				submitBehavior={properties.returnStartsLine ? "newline" : "submit"}
 				onChange={({ value }) => properties.onChange(value)}
 				onSubmit={() => properties.onSubmit?.()}
 				onFocus={() => focused.set(true)}

@@ -1,3 +1,5 @@
+import type { InputRef } from "nsh";
+
 import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
 import { arrowUpIcon } from "@jade/icons";
@@ -18,19 +20,31 @@ type ComposerProperties = {
 	/** Takes the focus as it shows. */
 	autoFocus?: boolean;
 
-	/** Shows the whole draft, on as many lines as it needs. Return then starts a line, and only the button sends. */
-	multiline?: boolean;
+	/**
+	 * Shows the whole draft, however long, for a text that the person did not write. Return then starts a line, and only
+	 * the button sends. Without it, the composer grows up to a limit and Return sends.
+	 */
+	wholeDraft?: boolean;
 
 	/** The owner of the draft clears it. */
 	onSend: (text: string) => void;
 };
 
 export function Composer(properties: ComposerProperties) {
-	const classes = () => composerClasses();
+	let input: InputRef | undefined;
+
+	const classes = () => composerClasses({ wholeDraft: properties.wholeDraft });
 	const isEmpty = () => properties.draft.trim() === "";
 
 	const send = () => {
-		if (!isEmpty()) properties.onSend(properties.draft.trim());
+		if (isEmpty()) return;
+
+		// An input method may still compose the last word, and would write it again into the empty field.
+		input?.commitComposition();
+
+		// The button is disabled once the draft is empty, and would take the focus of the keyboard with it.
+		input?.focus();
+		properties.onSend(properties.draft.trim());
 	};
 
 	return (
@@ -54,8 +68,10 @@ export function Composer(properties: ComposerProperties) {
 			testID="composer"
 			class={classes().base()}
 			inputClass={classes().prompt()}
-			multiline={properties.multiline}
 			autoFocus={properties.autoFocus}
+			ref={(element) => (input = element)}
+			multiline
+			returnStartsLine={properties.wholeDraft}
 			onChange={properties.onDraftChange}
 			onSubmit={send}
 		/>
