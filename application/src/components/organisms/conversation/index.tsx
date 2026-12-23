@@ -1,5 +1,5 @@
 import type { ReadingPlace, Session } from "../../../sessions/session";
-import type { ListRef, ScrollEvent } from "nsh";
+import type { InputRef, ListRef, ScrollEvent } from "nsh";
 
 import { effect, keymap, List, signal, View } from "nsh";
 
@@ -31,6 +31,9 @@ type ConversationProperties = {
 
 	/** The composer takes the focus as the conversation shows. */
 	autoFocus?: boolean;
+
+	/** Takes the input of the composer, such as to focus it. */
+	inputRef?: (input: InputRef) => void;
 
 	onSend: (text: string) => void;
 };
@@ -118,6 +121,7 @@ export function Conversation(properties: ConversationProperties) {
 					effort={properties.session.effort}
 					draft={properties.draft}
 					autoFocus={properties.autoFocus}
+					inputRef={properties.inputRef}
 					onDraftChange={properties.onDraftChange}
 					onSend={send}
 				/>

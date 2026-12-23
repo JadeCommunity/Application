@@ -53,9 +53,8 @@ test("opens a session by its title, and gives the next keys to its composer", as
 		await application.clear("Search sessions");
 	}
 
-	// A press in the sidebar takes the focus from the composer that shows, and gives it to none.
+	// The session kept what was written in it, and nothing of what came later.
 	await application.press("text:Draw the shell on NSH");
-	await type(application, "no");
 	expect(application.value("Prompt")).toBe("a");
 });
 

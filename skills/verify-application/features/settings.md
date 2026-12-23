@@ -178,6 +178,6 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
 - `text:` also finds a part of a text, and a sentence of a setting can hold the name of an option. A press takes the whole text first, but `spanStyle` fails when two match, so give it `>> nth=`.
 - The application that `nsh run` or `verify.ts start` opens reads and changes the real preferences, in `~/Library/Application Support/community.jade.application`, which the owner's window uses too. Use `drive` without `--attach` to change a setting.
 - With an appearance picked, `setColorScheme` and `--dark` change only the system, and the window keeps the look that was picked.
-- A press of the mouse on any button takes the focus out of a field before the settings open. The focus comes back to the field only with the shortcut.
+- A press of the mouse on any button takes the focus out of a field before the settings open. After the button, the focus goes to the composer as they close. With the shortcut it comes back to the field that had it.
 - A list of themes needs a second theme of its kind, such as the one that `settings-theme` registers.
 - The phone form is not finished and has no recipe (E-0009). On iOS it was seen once in the simulator, and on Android only in the test engine.
