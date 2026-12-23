@@ -105,10 +105,10 @@ settings:
     themes:
       light:
         label: Tema claro
-        description: Usado enquanto o Jade está claro.
+        description: Usado no modo claro.
       dark:
         label: Tema escuro
-        description: Usado enquanto o Jade está escuro.
+        description: Usado no modo escuro.
   language:
     title: Idioma
     words: língua tradução language translation english portuguese interface system

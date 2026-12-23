@@ -87,10 +87,10 @@ settings:
     themes:
       light:
         label: Light theme
-        description: Used while Jade is light.
+        description: Used in light mode.
       dark:
         label: Dark theme
-        description: Used while Jade is dark.
+        description: Used in dark mode.
   language:
     title: Language
     words: translation idioma língua
