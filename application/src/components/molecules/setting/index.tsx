@@ -9,11 +9,10 @@ type SettingProperties = {
 	setting: SettingOfPage;
 };
 
-/** A setting: what it is and what it does, with its control beside them, or below when it is wide or on a phone. */
+/** A setting: what it is and what it does, with its control beside them where there is room, and otherwise below. */
 export function Setting(properties: SettingProperties) {
 	const description = signal<ViewRef | null>(null);
-	const classes = () =>
-		settingClasses({ touch: !platform.desktop, beside: platform.desktop && !properties.setting.wide });
+	const classes = () => settingClasses({ touch: !platform.desktop, wide: properties.setting.wide ?? false });
 	const Control = properties.setting.control;
 
 	return (

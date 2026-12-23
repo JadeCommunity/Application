@@ -336,11 +336,11 @@ test("tells screen readers what a setting does, after its name", async () => {
 	});
 });
 
-for (const [width, height] of [
-	[1200, 780],
-	[720, 480],
-])
-	test(`lines the heading up with the settings and centers each control in its row at ${width} points`, async () => {
+for (const [width, height, beside] of [
+	[1200, 780, true],
+	[720, 480, false],
+] as const)
+	test(`lines the settings up with the heading at ${width} points, with each control ${beside ? "beside" : "under"} its texts`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
 		await application.press("label:Settings");
 
@@ -350,7 +350,15 @@ for (const [width, height] of [
 		const control = place(application, "label:Light theme");
 		expect([title.x, description.x]).toEqual([heading.x, heading.x]);
 
+		if (!beside) {
+			expect(control.x).toBe(heading.x);
+			expect(control.y).toBeGreaterThan(description.y + description.height);
+
+			return;
+		}
+
 		const middleOfTexts = (title.y + description.y + description.height) / 2;
+		expect(control.x).toBeGreaterThan(description.x + description.width);
 		expect(Math.abs(control.y + control.height / 2 - middleOfTexts)).toBeLessThan(1);
 	});
 
@@ -488,12 +496,13 @@ for (const [width, height] of [
 
 		const title = place(application, "text:Mode");
 		const description = place(application, "text:With System, Jade turns light or dark with your device.");
-		const select = place(application, "label:Light theme");
+		const page = place(application, "role:tabpanel[Appearance]");
 		const cards = MODES.map((mode) => place(application, `role:radio[${mode}]`));
 		const [first, , last] = cards;
 
+		// The space at the right of the last card is the one at the left of the first.
 		expect(first.x).toBe(title.x);
-		expect(Math.abs(last.x + last.width - select.x - select.width)).toBeLessThan(1);
+		expect(Math.abs(page.x + page.width - last.x - last.width - (first.x - page.x))).toBeLessThan(1);
 		expect(first.y).toBeGreaterThan(description.y + description.height);
 
 		for (const { y, width: cardWidth } of cards) {
@@ -548,16 +557,8 @@ for (const [width, height, side] of [
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
 		await application.press("label:Settings");
 
-		const place = (selector: string) => {
-			const layout = application.layout(selector);
-
-			if (!layout) throw new Error(`${selector} is not on screen.`);
-
-			return layout;
-		};
-
 		// The modal ends 8 points of padding and its border after the page.
-		const page = place("role:tabpanel[Appearance]");
+		const page = place(application, "role:tabpanel[Appearance]");
 		const above = page.y - 9;
 		expect([width - (page.x + page.width + 9), above, height - (page.y + page.height + 9)]).toEqual([
 			side,
@@ -565,10 +566,9 @@ for (const [width, height, side] of [
 			height / 10,
 		]);
 
-		// The row has 17 points before the title and after the control.
-		const title = place("text:Dark theme");
-		const control = place("label:Dark theme");
-		const row = { start: title.x - 17, end: control.x + control.width + 17 };
+		// The pictures of the modes take the whole row, which has 17 points before and after them.
+		const modes = place(application, "label:Mode");
+		const row = { start: modes.x - 17, end: modes.x + modes.width + 17 };
 		expect(row.end - row.start).toBeLessThanOrEqual(720);
 		expect(row.start - page.x).toBe(page.x + page.width - row.end);
 	});

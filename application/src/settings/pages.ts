@@ -41,8 +41,8 @@ export type Setting = {
 	readonly control: Component<SettingControlProperties>;
 
 	/**
-	 * Whether the control takes the whole width under the texts, for one that has more to show than a row has room for. A
-	 * phone draws every control there.
+	 * Whether the control always takes the whole width under the texts, for one that has more to show than a row has room
+	 * for. The others stand beside the texts, and go under them in a narrow window and on a phone.
 	 */
 	readonly wide?: boolean;
 };
