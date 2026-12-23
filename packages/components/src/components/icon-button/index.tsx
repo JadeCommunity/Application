@@ -1,4 +1,5 @@
 import type { Glyph } from "@jade/icons";
+import type { ViewRef } from "nsh";
 
 import { Button } from "nsh/base";
 
@@ -15,6 +16,9 @@ type IconButtonProperties = {
 	variant?: "ghost" | "primary";
 	disabled?: boolean;
 
+	/** Takes the element of the button, such as to focus it. */
+	ref?: (element: ViewRef) => void;
+
 	/** Where the button sits in its parent, as classes of layout. */
 	class?: string;
 
@@ -26,6 +30,7 @@ export function IconButton(properties: IconButtonProperties) {
 
 	return (
 		<Button
+			ref={properties.ref}
 			accessibilityLabel={properties.label}
 			tooltip={<Tooltip label={properties.label} />}
 			disabled={properties.disabled}
