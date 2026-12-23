@@ -139,12 +139,13 @@ async fn process_keeps_the_log_file_and_its_folders_private() -> TestResult {
 #[tokio::test]
 async fn process_says_when_the_program_cannot_start() -> TestResult {
 	let directory = TempDir::new()?;
-	let process = HostProcess::new(Some(directory.path().join("missing")), directory.path().join("state"));
+	let program = directory.path().join("jade");
 
-	let failure = process.start().await;
+	fs::write(&program, "not a program")?;
+
+	let failure = HostProcess::new(Some(program), directory.path().join("state")).start().await;
 
 	assert!(failure.reason.starts_with("cannot start "), "{}", failure.reason);
-	assert!(failure.reason.contains("missing"), "{}", failure.reason);
 	assert!(failure.log_file.is_some());
 
 	return Ok(());
@@ -214,6 +215,22 @@ async fn process_leaves_the_host_running_when_the_application_stops_waiting() ->
 	assert!(is_alive(&identifier));
 	assert_eq!(group_of(&identifier), identifier, "the host is not the leader of its own process group");
 	assert_eq!(fs::read_to_string(state_directory.join("logs").join(LOG_FILE_NAME))?, "serving\n");
+
+	return Ok(());
+}
+
+#[tokio::test]
+async fn process_names_the_command_that_builds_a_missing_program() -> TestResult {
+	let directory = TempDir::new()?;
+	let program = directory.path().join("jade");
+	let state_directory = directory.path().join("state");
+
+	let failure = HostProcess::new(Some(program.clone()), &state_directory).start().await;
+
+	assert!(failure.reason.contains(&program.display().to_string()), "{}", failure.reason);
+	assert!(failure.reason.contains("devenv tasks run application:host"), "{}", failure.reason);
+	assert_eq!(failure.log_file, None);
+	assert!(!state_directory.exists(), "a start without a program leaves a folder");
 
 	return Ok(());
 }

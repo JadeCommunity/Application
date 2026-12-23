@@ -17,7 +17,7 @@ pub use self::values::SessionChanges;
 
 use self::claim::Claim;
 use self::connection::Connection;
-use jade_protocol::location::default_state_directory;
+use crate::local_host::state_directory_from_environment;
 use nsh_core::prelude::global;
 use nsh_core::prelude::module;
 use std::rc::Rc;
@@ -50,7 +50,7 @@ impl Host {
 		}
 
 		let claim = Claim::take().ok_or("another engine of this process holds the host")?;
-		let state_directory = default_state_directory().ok_or("no state directory: set XDG_STATE_HOME or HOME")?;
+		let state_directory = state_directory_from_environment().ok_or("no state directory: set HOME")?;
 
 		let connection = Connection::start(claim, state_directory);
 

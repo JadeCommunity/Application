@@ -12,7 +12,7 @@
 		"application": true,
 		"windows": { "kinds": ["normal"] },
 		"openUrl": { "schemes": ["http", "https"] },
-		"process": { "execute": ["/usr/bin/defaults"], "env": ["XDG_STATE_HOME"] }
+		"process": { "execute": ["/usr/bin/defaults"], "env": ["JADE_STATE_DIRECTORY"] }
 	},
 	"application": {
 		"quitMode": "lastWindowClosed"
