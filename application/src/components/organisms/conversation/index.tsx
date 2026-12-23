@@ -1,10 +1,10 @@
 import type { ReadingPlace, Session } from "../../../sessions/session";
 import type { ListRef, ScrollEvent } from "nsh";
 
-import { effect, keymap, List, Text, View } from "nsh";
-import { TextView } from "nsh/base";
+import { effect, keymap, List, View } from "nsh";
 
 import { Composer } from "../../molecules/composer";
+import { Message } from "../../molecules/message";
 import { conversationClasses } from "./classes";
 
 /** How close to the end of the transcript, in points, still counts as its end. */
@@ -91,29 +91,7 @@ export function Conversation(properties: ConversationProperties) {
 				contentClass={classes().transcriptContent()}
 				onScroll={(event) => void follow(event)}
 			>
-				{(message) => (
-					<View class={classes().message()}>
-						<If
-							when={message().role === "agent"}
-							else={
-								<View class={classes().personMessage()}>
-									<Text class={classes().messageText()}>{message().text}</Text>
-								</View>
-							}
-						>
-							<TextView
-								markdown={message().text}
-								selectable
-								class={classes().messageText()}
-								classes={{
-									codeBlock: classes().messageBox(),
-									alert: classes().messageBox(),
-									mathBlock: classes().messageBox(),
-								}}
-							/>
-						</If>
-					</View>
-				)}
+				{(message) => <Message message={message()} />}
 			</List>
 			<View class={classes().composer()}>
 				<Composer
