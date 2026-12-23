@@ -1,0 +1,105 @@
+use super::HostFailure;
+use super::HostLauncher;
+use super::PROGRAM_VARIABLE;
+use super::log::HostLog;
+use super::log::log_path;
+use std::io;
+use std::os::unix::process::ExitStatusExt;
+use std::path::PathBuf;
+use std::process::ExitStatus;
+use std::process::Stdio;
+use thiserror::Error;
+use tokio::process::Command;
+
+/// Runs `jade serve` for a state directory, as a process of its own that outlives the application.
+///
+/// The process leads its own process group, so a signal that the terminal sends to the application does not
+/// reach it, and nothing kills it when the application quits. Its standard output and error go to the log file
+/// of the state directory.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HostProcess {
+	/// The `jade` program. `None` fails the start and names the setting that is missing.
+	program: Option<PathBuf>,
+
+	state_directory: PathBuf,
+}
+
+impl HostProcess {
+	/// A process of `program`, which [`program_from_environment`](super::program_from_environment) reads.
+	#[must_use]
+	pub fn new(program: Option<PathBuf>, state_directory: impl Into<PathBuf>) -> Self {
+		return Self { program, state_directory: state_directory.into() };
+	}
+
+	async fn run(&self) -> Result<String, LaunchError> {
+		let program = self.program.as_deref().ok_or(LaunchError::NoProgram)?;
+
+		let log = HostLog::open(&self.state_directory)
+			.map_err(|source| LaunchError::Log { path: log_path(&self.state_directory), source })?;
+
+		let (standard_output, standard_error) = log
+			.outputs()
+			.map_err(|source| LaunchError::Log { path: log.path().to_path_buf(), source })?;
+
+		let mut child = Command::new(program)
+			.arg("serve")
+			.arg("--state-directory")
+			.arg(&self.state_directory)
+			.stdin(Stdio::null())
+			.stdout(standard_output)
+			.stderr(standard_error)
+			.process_group(0)
+			.spawn()
+			.map_err(|source| LaunchError::Start { program: program.to_path_buf(), source })?;
+
+		let status = child.wait().await.map_err(LaunchError::Wait)?;
+		let written = log.written();
+
+		if written.is_empty() {
+			return Ok(describe(status));
+		}
+
+		return Ok(written);
+	}
+}
+
+impl HostLauncher for HostProcess {
+	fn log_file(&self) -> Option<PathBuf> {
+		return Some(log_path(&self.state_directory)).filter(|path| path.exists());
+	}
+
+	async fn start(&self) -> HostFailure {
+		let outcome = self.run().await;
+		let log_file = (!matches!(outcome, Err(LaunchError::NoProgram))).then(|| log_path(&self.state_directory));
+
+		return HostFailure { reason: outcome.unwrap_or_else(|error| error.to_string()), log_file };
+	}
+}
+
+/// Why the application could not run the host program, or lost track of it.
+#[derive(Debug, Error)]
+enum LaunchError {
+	#[error("no program runs the host: set {PROGRAM_VARIABLE} to the path of jade")]
+	NoProgram,
+
+	#[error("cannot open the log file {}: {source}", path.display())]
+	Log { path: PathBuf, source: io::Error },
+
+	#[error("cannot start {}: {source}", program.display())]
+	Start { program: PathBuf, source: io::Error },
+
+	#[error("cannot wait for the host: {0}")]
+	Wait(io::Error),
+}
+
+fn describe(status: ExitStatus) -> String {
+	if let Some(code) = status.code() {
+		return format!("the host exited with code {code} and wrote nothing");
+	}
+
+	if let Some(signal) = status.signal() {
+		return format!("a signal ended the host: {signal}");
+	}
+
+	return "the host ended".to_owned();
+}
