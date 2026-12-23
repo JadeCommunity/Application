@@ -40,6 +40,8 @@ commandCenter:
   results: Sessions and commands
   empty: No session or command has that name.
   openSession: Open now
+  # The age is such as "now", "2h" or "Nov 12".
+  waiting: "Waiting, %{age}"
   groups:
     commands: Commands
     sessions: Sessions

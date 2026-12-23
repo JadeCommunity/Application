@@ -67,7 +67,7 @@ test("lists the sessions where the person is not, then the commands, and starts 
 	await application.keyboard.press("mod+k");
 	expect(rows(application)).toEqual([
 		"# Sessions",
-		"Draw the shell on NSH, Application, Waiting for you",
+		"Draw the shell on NSH, Application, Waiting, now",
 		"Run plugins in JavaScript, Host, Working",
 		"Replay the recordings of Pi, Plugins, 2h",
 		"# Commands",
@@ -437,8 +437,8 @@ test("finds one session among 2,000, and says how many it does not show", async 
 	await application.keyboard.press("mod+k");
 	expect(rows(application).slice(0, 4)).toEqual([
 		"# Sessions, 5 of 2,000",
-		"Draw a sessão de emparelhamento, session 700, Documentation, Waiting for you",
-		"Draw a sessão de emparelhamento, session 1400, Documentation, Waiting for you",
+		"Draw a sessão de emparelhamento, session 1400, Documentation, Waiting, 6d",
+		"Draw a sessão de emparelhamento, session 700, Documentation, Waiting, 3d",
 		"Fix the shell, session 2, Host, 7m",
 	]);
 

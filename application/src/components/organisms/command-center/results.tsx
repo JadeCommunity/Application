@@ -27,13 +27,18 @@ export type SearchableSession = { session: Session; text: string };
 const SUGGESTED_SESSIONS = 5;
 const FOUND_SESSIONS = 50;
 
-/** The sessions as the list orders them: those that wait for the person first, and the last that changed first. */
+/**
+ * The sessions as the list orders them: those that wait for the person first, from the longest wait, and then the others,
+ * from the last that changed.
+ */
 export function orderSessions(sessions: Session[]): SearchableSession[] {
-	const isWaiting = (session: Session) => Number(session.state === "waiting");
+	const waiting = sessions.filter((session) => session.state === "waiting");
+	const others = sessions.filter((session) => session.state !== "waiting");
 
-	return [...sessions]
-		.sort((first, second) => isWaiting(second) - isWaiting(first) || first.ageMinutes - second.ageMinutes)
-		.map((session) => ({ session, text: sessionText(session) }));
+	return [
+		...waiting.sort((first, second) => second.ageMinutes - first.ageMinutes),
+		...others.sort((first, second) => first.ageMinutes - second.ageMinutes),
+	].map((session) => ({ session, text: sessionText(session) }));
 }
 
 /** The sessions that hold the words of `query`. Without a query, the first ones where the person is not already. */
