@@ -10,6 +10,8 @@ sidebar:
   words: toggle hide show left panel
 sessionList:
   newSession: New session
+  # The command center also finds the command by these. Nobody reads them.
+  words: start create begin
   settings: Settings
   empty: There are no sessions yet.
   search:

@@ -11,7 +11,7 @@ import { t } from "nsh/i18n";
 import { COMMAND_CENTER_SHORTCUT, commandRegistry } from "../../../commands/registry";
 import { commandCenterClasses } from "./classes";
 import { listHeight } from "./height";
-import { commandResults, orderSessions, sessionResults } from "./results";
+import { commandResults, namesCommand, orderSessions, sessionResults } from "./results";
 
 type CommandCenterProperties = {
 	/** Every session of the profile. */
@@ -55,13 +55,14 @@ export function CommandCenter(properties: CommandCenterProperties) {
 	// change with every message.
 	const sessions = computed(() => (open() ? orderSessions(properties.sessions) : []));
 
-	// A person opens the list mostly to go to a session, and first to one that waits. Once they type, the commands go
-	// first: few of them match, and hundreds of sessions could hide them.
+	// A person opens the list mostly to go to a session, and first to one that waits. Once they type the name of a command,
+	// the commands go first: few of them match, and hundreds of sessions could hide them.
 	const results = computed(() => {
 		const words = query().trim();
+		const commandsFirst = words !== "" && namesCommand(words);
 		const found = [sessionResults(sessions(), words, properties.selected, openSession), commandResults(words, run)];
 
-		return new Map((words === "" ? found : found.reverse()).flat().map((result) => [result.item.id, result]));
+		return new Map((commandsFirst ? found.reverse() : found).flat().map((result) => [result.item.id, result]));
 	});
 
 	const items = () => [...results().values()].map((result) => result.item);

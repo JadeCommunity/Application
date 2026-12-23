@@ -28,6 +28,8 @@ sidebar:
   words: alternar ocultar mostrar esconder painel esquerda sidebar
 sessionList:
   newSession: Nova sessão
+  # Other names for the command, in both languages.
+  words: iniciar começar criar start create begin new session
   settings: Configurações
   empty: Ainda não há sessões.
   search:

@@ -77,6 +77,11 @@ export function sessionResults(
 	});
 }
 
+/** Whether the name of a command holds the words of `query`. Its other words do not count, because no row shows them. */
+export function namesCommand(query: string): boolean {
+	return commandRegistry.entries().some((command) => holdsWords(searchable(command.label()), query));
+}
+
 /** The commands that hold the words of `query`, those of Jade first and then those of each plugin. */
 export function commandResults(query: string, choose: (command: Command) => void): Result[] {
 	const commands = commandRegistry.entries();

@@ -100,6 +100,19 @@ export function Application(properties: ApplicationProperties) {
 		openNewSession();
 	};
 
+	// The command center lists the commands in this order, so the main action of the window comes first.
+	cleanup(
+		commandRegistry.register({
+			identifier: "session.new",
+			icon: plusIcon,
+			label: () => t("sessionList.newSession"),
+			words: () => t("sessionList.words"),
+			shortcut: "mod+n",
+			available: canStartSession,
+			run: showNewSession,
+		}),
+	);
+
 	cleanup(
 		commandRegistry.register({
 			identifier: "sidebar.toggle",
@@ -118,10 +131,8 @@ export function Application(properties: ApplicationProperties) {
 			label: () => t("settings.open"),
 			words: () => t("settings.words"),
 			shortcut: "mod+,",
-			run: () => {
-				// While they are open, the keys leave the page as it is.
-				if (!navigation.settingsOpen()) navigation.openSettings();
-			},
+			available: () => !navigation.settingsOpen(),
+			run: () => navigation.openSettings(),
 		}),
 	);
 
@@ -146,17 +157,6 @@ export function Application(properties: ApplicationProperties) {
 		// What the keyboard pressed can go as the view opens, such as an item of a menu.
 		if (inputModality() === "keyboard") viewTabs?.focus();
 	};
-
-	cleanup(
-		commandRegistry.register({
-			identifier: "session.new",
-			icon: plusIcon,
-			label: () => t("sessionList.newSession"),
-			shortcut: "mod+n",
-			available: canStartSession,
-			run: showNewSession,
-		}),
-	);
 
 	return (
 		<>
