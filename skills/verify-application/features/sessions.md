@@ -13,7 +13,10 @@ The sidebar lists the sessions of the profile in three groups, and the panel sho
 - `sessions-answer` draws the parts of an answer: headings, lists, code, tables, alerts, and links that open in the browser.
 - `sessions-names` shows a tooltip with the names in full where the row or the header cuts one.
 - `sessions-none` says that there are no sessions and that none can start yet, for a profile without sessions.
-- `sessions-new` starts an empty session in the project of the open one, with the caret in its composer. One with a text waits as it is. Its row stands above the groups until its first message. Escape in the composer goes back to the session behind it.
+- `sessions-new` starts an empty session in the project of the open one, with its composer in the middle of the panel and the caret in it. One with a text waits as it is. Its row stands above the groups until its first message. Escape in the composer goes back to the session behind it.
+- `sessions-new-empty` forgets a new session without a text, or with blanks alone, when the person goes to another session. Its row goes with it.
+- `sessions-first-message` takes the composer from the middle down to its place in the conversation, while the message comes in. Every other way in or out of a new session is instant.
+- `sessions-first-message-less-motion` fades the composer out in the middle and in at the bottom, without the movement.
 - `sessions-search` keeps the sessions whose title, project or host holds every word, in any order and without accents.
 - `sessions-search-empty` names what was searched when nothing is found.
 - `sessions-search-clear` empties the search and keeps the caret in it.
@@ -159,6 +162,8 @@ Preconditions: the sidebar is open.
   await application.press("text:Run plugins in JavaScript");
   await application.press(label("sessionList.newSession"));
   await application.waitFor(`text:${t("newSession.title")}`);
+  const composer = application.layout("id:composer");
+  expect(Math.round(composer.y + composer.height / 2)).toBe(412);
   await application.keyboard.press("a");
   expect(application.value(label("composer.prompt.label"))).toBe("a");
   await shot("new");
@@ -169,6 +174,35 @@ Preconditions: the sidebar is open.
   await application.keyboard.press("enter");
   await application.waitUntil(() => application.count(`text:${t("newSession.title")}`) === 0);
   await shot("started");
+  STEPS
+  ```
+
+- `sessions-new-empty`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-new-empty" <<'STEPS'
+  const row = `text:${t("newSession.title")}`;
+  for (const [key, count] of [["space", 0], ["a", 1]]) {
+    await application.press(label("sessionList.newSession"));
+    await application.keyboard.press(key);
+    expect(application.count(row)).toBe(2);
+    await application.press("text:Update the threat model >> nth=0");
+    expect(application.count(row)).toBe(count);
+  }
+  await shot("kept");
+  STEPS
+  ```
+
+- `sessions-first-message`. The composer stays one object: its edge, its button and its fill go down together, and it shrinks to one line on the way. Look at each frame, then run it again with `--slower 1`, with `--dark` and in the other sizes. With `--less-motion` it is `sessions-first-message-less-motion`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts motion "$evidence/sessions-first-message" --region 262,40,940,740 <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  await application.press(label("sessionList.newSession"));
+  await application.paste(prompt, { text: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10" });
+  await record("send", 500, () => application.keyboard.press("enter"));
+  await application.keyboard.press("a");
+  expect(application.value(prompt)).toBe("a");
   STEPS
   ```
 
@@ -197,6 +231,7 @@ Preconditions: the sidebar is open.
 
 ## Gotchas
 
+- `layout` gives the place where the composer ends as soon as the message is sent, so only `motion` shows how it gets there. To act in the middle of the way, use `--slower 20` and press again in the same `record`.
 - The title of the open session is in its row and in the top row of the panel, so `text:Draw the shell on NSH` matches twice. Add ` >> nth=0` for the row. A new session in front has its title in both places too.
 - The spinner of a working session always moves, unless the person asked for less motion. `compare` leaves it out.
 - Only a real window tells that a text is cut, so `--quick` never shows the tooltip of `sessions-names`.

@@ -13,7 +13,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 
 ## How to get to it (user POV)
 
-- Press the field at the bottom of the panel, type, and press the button with the arrow.
+- Press the field at the bottom of the panel, or in the middle of a [new session](sessions.md), type, and press the button with the arrow.
 - Press Return in the field. In a new session whose text came from a link, only the button sends.
 
 ## Driving it with verify.ts
