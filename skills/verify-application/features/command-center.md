@@ -10,7 +10,7 @@ Command+K opens one list over the window, where the person finds a session or a 
 - `center-search` keeps what holds every word that was typed, in any order and without accents. The commands go first when the name of one holds the words. Otherwise the sessions do, up to 50 of them, before the commands that match only by their hidden words. A session is also found by its host, which its row then names.
 - `center-names` shows the title and the project whole in a tooltip when one of them is cut.
 - `center-session` opens a session, and its composer takes the focus. `center-command` runs a command. Both close the list.
-- `center-new-session` starts a session, or goes back to one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions, as Open the settings is while they are open.
+- `center-new-session` starts a session, or goes back to one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions.
 - `center-highlight` fills the row that Return chooses in gray, with the corners of a session row. It has no edge, whether the keys or the pointer moved it (D-0135).
 - `center-escape` clears the search, then closes. The field that had the focus has it again.
 - `center-empty` says that nothing matches, with the words that were typed.

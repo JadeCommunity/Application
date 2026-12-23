@@ -221,7 +221,7 @@ export function Shell(properties: ShellProperties) {
 					>
 						<ResizablePanel minSize={PANEL_MINIMUM_WIDTH} class={classes().panelRegion()}>
 							<View class={classes().panel()}>
-								<PanelHeader movesWindow>
+								<PanelHeader>
 									<ShowSide side={sidebar} exists onShow={() => move(sidebar, true)} />
 									{properties.panelTitle}
 									<ShowSide side={viewPanel} exists={properties.hasViewPanel} onShow={() => move(viewPanel, true)} />

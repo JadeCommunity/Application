@@ -112,6 +112,53 @@ test("shows the title of a tab in full only where it is cut", async () => {
 	}
 });
 
+// The engine of NSH has no Command+W, and does not keep the focus of a window behind another.
+test("closes the settings with Command+W and with their button, and gives the caret back to the composer", async () => {
+	const application = await open("../src/index.tsx", { localeSettings: { languages: ["en-US"] } });
+	const settings = application.window("settings");
+	const shortcut = () => application.keyboard.press("mod+,");
+	const button = () => application.press("label:Settings");
+	const keys = () => application.keyboard.press("mod+w");
+	const closeButton = () => settings.pressClose();
+	await application.press("label:Prompt");
+
+	for (const [key, ask, close] of [
+		["a", shortcut, keys],
+		["b", shortcut, closeButton],
+		["c", button, keys],
+		["d", button, closeButton],
+	] as const) {
+		await ask();
+		await application.waitUntil(() => settings.state()?.focused === true);
+		await application.keyboard.press("z");
+
+		await close();
+		await application.waitUntil(() => settings.state() === null);
+		await application.keyboard.press(key);
+	}
+
+	expect(application.value("label:Prompt")).toBe("abcd");
+});
+
+test("leaves the keyboard on the button of the settings that opened them", async () => {
+	const application = await open("../src/index.tsx", { localeSettings: { languages: ["en-US"] } });
+	const settings = application.window("settings");
+
+	// From the search back to the last stop of the sidebar, past the button of a new session and the four sessions.
+	await application.press("label:Search sessions");
+	for (let stop = 0; stop < 6; stop += 1) await application.keyboard.press("tab");
+
+	for (let time = 0; time < 2; time += 1) {
+		await application.keyboard.press("space");
+		await application.waitUntil(() => settings.state()?.focused === true);
+
+		await application.keyboard.press("mod+w");
+		await application.waitUntil(() => settings.state() === null);
+	}
+
+	expect(application.value("label:Prompt")).toBe("");
+});
+
 test("keeps the window still while a session works, when the person asks for less motion", async () => {
 	for (const reducedMotion of [false, true]) {
 		const application = await open("../src/index.tsx", { width: 1200, height: 780, reducedMotion });

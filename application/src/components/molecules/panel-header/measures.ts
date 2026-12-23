@@ -7,7 +7,7 @@ export const PANEL_HEADER_HEIGHT = 44;
 /** The border of a panel, and the line under its header. */
 export const PANEL_BORDER = 1;
 
-/** The room between a panel and the top of its window or modal, which is `py-2` in their classes. */
+/** The room between a panel and the top of its window, which is `py-2` in their classes. */
 const PANEL_FRAME = 8;
 
 /** The size of the window's buttons on macOS 26 and later (D-0109). */

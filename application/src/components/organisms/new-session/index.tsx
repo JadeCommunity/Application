@@ -14,9 +14,6 @@ import { newSessionClasses } from "./classes";
 type NewSessionProperties = {
 	draft: NewSessionDraft;
 
-	/** Whether a dialog is over the window, which then takes the keys. */
-	covered?: boolean;
-
 	/** The composer takes the focus as the screen shows. */
 	autoFocus?: boolean;
 
@@ -54,9 +51,8 @@ export function NewSession(properties: NewSessionProperties) {
 		untracked(() => announce(`${t("newSession.fromLink.title")}. ${t("newSession.fromLink.text")}`));
 	});
 
-	bindPageKeys({
-		covered: () => properties.covered === true,
-		turnPage: (direction) => scroll?.scrollTo({ y: Math.max(0, top + direction * PAGE * height), animated: false }),
+	bindPageKeys((direction) => {
+		scroll?.scrollTo({ y: Math.max(0, top + direction * PAGE * height), animated: false });
 	});
 
 	return (

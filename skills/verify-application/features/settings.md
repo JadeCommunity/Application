@@ -1,11 +1,12 @@
 # Settings
 
-A person picks the appearance, a theme for each appearance and the language. Each choice shows at once and is there when the application opens again. The settings are a modal over 80% of a desktop window, or up to 90% of one narrower than 900 points, the sheet of the system on iOS and a full screen on Android.
+A person picks the appearance, a theme for each appearance and the language. Each choice shows at once and is there when the application opens again. The settings are a window of their own on a desktop, the sheet of the system on iOS and a full screen on Android. The window opens over the middle of the main one, at 80% of its size, and later where the person left it.
 
 ## Sub-features
 
 - `settings-sections` shows the settings of a page under headings, each one with what it does, and the path of the page above them.
-- `settings-open` opens the settings, and `settings-close` closes them and gives the focus back.
+- `settings-open` opens the window of the settings or brings the open one to the front, and `settings-close` closes it and gives the focus back.
+- `settings-beside` leaves the main window usable while the settings are open. A shortcut acts in the window that has the keyboard, and closing the main window closes both.
 - `settings-search` leaves in the list the pages that hold the words of the field above it, in their titles, sentences and options.
 - `settings-appearance` shows the window dark, light or as the system is, picked from a small picture of the window in each. The pictures have the colors of the picked themes.
 - `settings-theme` picks the theme of each appearance. While only one theme of a kind is installed, its row shows the name and no list (D-0136). A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
@@ -16,31 +17,33 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 ## How to get to it (user POV)
 
 - Press the button at the bottom left of the sidebar, press Command and comma, or run "Open the settings" from the command center.
-- Close with Escape, the cross or a press outside. A session that opens, such as from a link, closes them too.
-- Inside, the focus starts on the open page. Tab goes from there to the cross and to each control, and Shift+Tab to the search. The arrows change the page and the mode.
-- In the search, Return opens the first result and Down goes to the list. Escape clears the words, and closes the settings when there are none.
+- Do the same again to bring an open window to the front, on the page where it was.
+- Close with Command+W or the red button. Escape does not close the window.
+- Drag the window by the row of its buttons or by the header of the page. It can be as small as 576 by 384 points.
+- Inside, the focus starts on the open page. Tab goes from there to each control, and Shift+Tab to the search. The arrows change the page and the mode.
+- In the search, Return opens the first result and Down goes to the list. Escape clears the words.
 
 ## Driving it with verify.ts
 
 Preconditions: none. `drive` starts from the default preferences and keeps nothing.
 
-- `settings-open`, `settings-appearance` and `settings-language`, also in the smallest window. Look for text that is cut, a heading that is not on the line of the texts under it, and a card that is hard to tell from the page.
+- `settings-open`, `settings-appearance` and `settings-language`, at the first size and at the smallest. Look for text that is cut, a heading that is not on the line of the texts under it, window buttons that are not on the line of the header, and a card that is hard to tell from the page.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings" --everywhere <<'STEPS'
-  for (const [width, height] of [[1200, 780], [720, 480]]) {
+  await application.press(label("sessionList.settings"));
+  await application.waitUntil(() => application.window("settings").state()?.focused === true);
+  for (const [name, width, height] of [["first", 960, 624], ["smallest", 576, 384]]) {
     await application.setViewport(width, height);
-    await application.press(label("sessionList.settings"));
-    await application.waitFor(label("settings.close"));
-    await shot(`appearance-${width}`);
-    await application.press(`text:${t("settings.language.title")}`);
+    await application.press(`role:tab[${t("settings.appearance.title")}]`);
+    await shot(`appearance-${name}`, "settings");
+    await application.press(`role:tab[${t("settings.language.title")}]`);
+    await shot(`language-${name}`, "settings");
     await application.press(label("settings.language.label"));
     await application.waitFor("text:Português (Brasil)");
     await application.wait(300);
-    await shot(`language-${width}`);
+    await shot(`list-${name}`, "settings");
     await application.keyboard.press("escape");
-    await application.press(label("settings.close"));
-    await application.waitFor(label("settings.close"), { state: "gone" });
   }
   STEPS
   ```
@@ -49,36 +52,58 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-keyboard" <<'STEPS'
-  const prompt = label("composer.prompt.label");
+  const settings = application.window("settings");
   // The composer is the ninth stop.
   for (let stop = 0; stop < 9; stop += 1) await application.keyboard.press("tab");
   await application.keyboard.press("mod+,");
-  await application.waitFor(label("settings.close"));
-  await shot("open");
+  await application.waitUntil(() => settings.state()?.focused === true);
+  await shot("open", "settings");
   await application.keyboard.press("down");
-  await shot("page");
-  for (const stop of ["close", "language"]) {
-    await application.keyboard.press("tab");
-    await shot(stop);
-  }
+  await shot("page", "settings");
+  await application.keyboard.press("tab");
+  await shot("language", "settings");
   await application.keyboard.press("space");
   await application.wait(300);
-  await shot("list");
+  await shot("list", "settings");
   await application.keyboard.press("escape");
-  await application.keyboard.press("shift+tab");
   await application.keyboard.press("shift+tab");
   await application.keyboard.press("up");
   await application.keyboard.press("tab");
-  await application.keyboard.press("tab");
-  await shot("mode");
+  await shot("mode", "settings");
   const before = application.viewStyle("id:composer").backgroundColor;
   await application.keyboard.press("left");
-  await shot("dark");
+  await shot("dark", "settings");
+  await shot("dark-main");
   expect(application.viewStyle("id:composer").backgroundColor).not.toBe(before);
   await application.keyboard.press("escape");
-  await application.waitFor(label("settings.close"), { state: "gone" });
+  expect(settings.state()).not.toBe(null);
+  await application.keyboard.press("mod+w");
+  await application.waitUntil(() => settings.state() === null);
   await application.keyboard.press("g");
-  expect(application.value(prompt)).toBe("g");
+  expect(application.value(label("composer.prompt.label"))).toBe("g");
+  STEPS
+  ```
+
+- `settings-beside`. The keys do nothing in the main window while the settings have the keyboard, and the shortcut brings the settings back on their page.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-beside" --everywhere <<'STEPS'
+  const settings = application.window("settings");
+  await application.press(label("sessionList.settings"));
+  await application.waitUntil(() => settings.state()?.focused === true);
+  await application.keyboard.press("down");
+  for (const keys of ["mod+k", "mod+b", "mod+n"]) await application.keyboard.press(keys);
+  expect([application.count(label("sidebar.hide")), application.count(label("commandCenter.search"))]).toEqual([1, 0]);
+  expect(application.count(`text:${t("newSession.title")}`)).toBe(0);
+  await shot("main");
+  await application.press("text:Run plugins in JavaScript");
+  await application.keyboard.press("mod+b");
+  await shot("main-used");
+  expect([application.count(label("sidebar.show")), settings.state().focused]).toEqual([1, false]);
+  await application.keyboard.press("mod+,");
+  await application.waitUntil(() => settings.state().focused);
+  expect(application.count(`role:tabpanel[${t("settings.language.title")}]`)).toBe(1);
+  await shot("back", "settings");
   STEPS
   ```
 
@@ -89,24 +114,21 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   const search = label("settings.search.label");
   const front = (page) => application.count(`role:tabpanel[${t(page)}]`);
   await application.press(label("sessionList.settings"));
-  await application.waitFor(label("settings.close"));
+  await application.waitFor(search);
   await application.keyboard.press("a");
   expect(application.value(search)).toBe("");
   await application.press(search);
   for (const key of "idioma") await application.keyboard.press(key);
-  await shot("found");
+  await shot("found", "settings");
   expect([application.count("role:tab"), front("settings.appearance.title")]).toEqual([1, 1]);
   await application.keyboard.press("down");
-  await shot("list");
+  await shot("list", "settings");
   expect(front("settings.language.title")).toBe(1);
   await application.keyboard.press("escape");
   expect([application.value(search), application.count("role:tab")]).toEqual(["", 2]);
   await application.press(search);
   for (const key of "volcano") await application.keyboard.press(key);
-  await shot("empty");
-  await application.keyboard.press("escape");
-  await application.keyboard.press("escape");
-  await application.waitFor(label("settings.close"), { state: "gone" });
+  await shot("empty", "settings");
   STEPS
   ```
 
@@ -115,21 +137,21 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-command" <<'STEPS'
   const prompt = label("composer.prompt.label");
+  const settings = application.window("settings");
   await application.press(prompt);
   await application.keyboard.press("mod+k");
   await application.type(label("commandCenter.search"), t("settings.open"));
   await shot("command");
   await application.keyboard.press("enter");
-  await application.waitFor(label("settings.close"));
-  await shot("settings");
-  await application.keyboard.press("escape");
-  await application.waitFor(label("settings.close"), { state: "gone" });
+  await application.waitUntil(() => settings.state()?.focused === true);
+  await shot("settings", "settings");
+  await settings.pressClose();
   await application.keyboard.press("g");
   expect(application.value(prompt)).toBe("g");
   STEPS
   ```
 
-- The change of the appearance. Every surface changes in the same frame.
+- The change of the appearance. Every surface of the main window, which the recorder films, changes in the same frame.
 
   ```sh
   skills/verify-application/scripts/verify.ts motion "$evidence/settings-dark" <<'STEPS'
@@ -150,11 +172,12 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await application.press(label("sessionList.settings"));
   await application.press(label("settings.appearance.themes.dark.label"));
   await application.press("text:Night");
-  await shot("picked");
-  expect(application.viewStyle("id:composer").backgroundColor).toBe("#241a10ff");
+  await shot("picked", "settings");
+  await shot("picked-main");
+  expect(application.viewStyle("id:settings").backgroundColor).toBe("#241a10ff");
   await application.host.send("remove");
-  await shot("gone");
-  expect(application.viewStyle("id:composer").backgroundColor).not.toBe("#241a10ff");
+  await shot("gone", "settings");
+  expect(application.viewStyle("id:settings").backgroundColor).not.toBe("#241a10ff");
   STEPS
   ```
 
@@ -164,10 +187,10 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-sections" --everywhere --entry application/test/settings/window.tsx <<'STEPS'
   await application.press(label("sessionList.settings"));
   await application.hover(`text:${t("settings.appearance.mode.dark")}`);
-  await shot("hover");
+  await shot("hover", "settings");
   await application.host.send("page");
   await application.press("role:tab[Plugins]");
-  await shot("declared");
+  await shot("declared", "settings");
   STEPS
   ```
 

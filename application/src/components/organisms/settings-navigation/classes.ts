@@ -4,9 +4,6 @@ import { tv } from "tailwind-variants/lite";
 export const settingsNavigationClasses = tv({
 	slots: {
 		base: "w-[200px] px-2",
-		// As far from the top as the panel beside it and as high as its header, so that both titles are on one line.
-		title: "text-foreground mt-2 px-2 text-[13px] font-medium",
-		search: "mt-1",
 		pages: "flex-1",
 		pagesContent: "gap-0.5 pt-2 pb-2",
 		page: [

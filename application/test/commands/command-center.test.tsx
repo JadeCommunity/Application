@@ -138,27 +138,6 @@ test("finds New session by what it does, in both languages", async () => {
 	}
 });
 
-test("dims the command of the settings while they are open", async () => {
-	const application = await open("../../src/index.tsx", WINDOW);
-	const row = "role:option[Open the settings]";
-
-	await application.keyboard.press("mod+k");
-	expect(application.enabled(row)).toBe(true);
-
-	await application.keyboard.press("mod+k");
-	await application.keyboard.press("mod+,");
-	await application.keyboard.press("mod+k");
-	expect(application.enabled(row)).toBe(false);
-
-	await application.keyboard.press("mod+,");
-	expect([application.count("label:Command center"), application.count("label:Close the settings")]).toEqual([1, 1]);
-
-	await application.keyboard.press("mod+k");
-	await application.press("label:Close the settings");
-	await application.keyboard.press("mod+k");
-	expect(application.enabled(row)).toBe(true);
-});
-
 test("clears the search with Escape, then closes, and gives the focus back to the field that had it", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);
 

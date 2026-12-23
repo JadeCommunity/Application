@@ -6,11 +6,12 @@ import {
 	PANEL_BORDER,
 	PANEL_HEADER_HEIGHT,
 	PANEL_HEADER_MIDDLE,
+	SIDE_TITLE_BAR_HEIGHT,
 } from "../src/components/molecules/panel-header/measures";
 
 const WINDOW: OpenOptions = { platform: "macos", width: 1200, height: 780 };
 
-/** The view that draws the header of the conversation, and that of the settings while they are open. */
+/** The view that draws the header of the conversation, and that of the settings in their window. */
 const HEADER = "id:panelHeader";
 
 function middle(application: App, selector: string): number | undefined {
@@ -61,22 +62,17 @@ for (const [width, height] of [
 		if (width > 720) expectOnLine("role:tab[Files]", "label:Hide the panel");
 	});
 
-test("draws the settings with the header of the conversation, their title and the cross on its line", async () => {
+test("draws the settings with the header of the conversation, and their search under the line of the window's buttons", async () => {
 	const application = await open("./views/window.tsx", WINDOW);
 
 	await application.press("label:Settings");
 
-	// The settings float over the conversation, so their header is the lower one.
-	const [conversation, settings] = [0, 1]
-		.map((index) => application.layout(`${HEADER} >> nth=${index}`))
-		.toSorted((first, second) => (first?.y ?? 0) - (second?.y ?? 0));
+	// Each of them is in the measures of its own window.
+	const [conversation, settings] = [0, 1].map((index) => application.layout(`${HEADER} >> nth=${index}`));
+	const search = application.layout("label:Search settings");
 
-	const close = application.layout("label:Close the settings");
-	const line = (settings?.y ?? 0) - PANEL_BORDER + PANEL_HEADER_HEIGHT / 2;
-	const parts = ["role:header[Settings]", "role:header[Appearance]", "label:Close the settings"];
-
-	expect(settings?.height).toBe(conversation?.height);
-	expect(middles(application, ...parts)).toEqual(onLine(line, ...parts));
-	expect(close?.y).toBeGreaterThan(settings?.y ?? 0);
-	expect((close?.y ?? 0) + (close?.height ?? 0)).toBeLessThan((settings?.y ?? 0) + (settings?.height ?? 0));
+	expect([settings?.y, settings?.height]).toEqual([conversation?.y, conversation?.height]);
+	expect(middle(application, "role:header[Appearance]")).toBe(PANEL_HEADER_MIDDLE);
+	expect(search?.y).toBeGreaterThanOrEqual(SIDE_TITLE_BAR_HEIGHT);
+	expect(application.count("role:header[Settings]")).toBe(0);
 });

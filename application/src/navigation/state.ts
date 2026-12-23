@@ -12,9 +12,8 @@ export type Navigation = {
 	session: Accessor<string | undefined>;
 
 	/**
-	 * Opens a session, and closes the settings over it. A row, a notification and a link all open one through this. With
-	 * `focusComposer`, the next key is for its composer. A link never asks for it, because it can come while the person
-	 * types elsewhere.
+	 * Opens a session. A row, a notification and a link all open one through this. With `focusComposer`, the next key is for
+	 * its composer. A link never asks for it, because it can come while the person types elsewhere.
 	 */
 	openSession: (identifier: string, focusComposer?: boolean) => void;
 
@@ -43,8 +42,11 @@ export type Navigation = {
 	/** The identifier of the page of the settings, which stays while they close. Without one, they open at their start. */
 	settingsPage: Accessor<string | undefined>;
 
-	/** Opens the settings, or changes their page. */
+	/** Opens the settings at a page. Open ones come to the front, and without a page they stay where the person is. */
 	openSettings: (page?: string) => void;
+
+	/** Changes the page of the settings. Without one a phone goes back to their list. */
+	showSettingsPage: (page?: string) => void;
 
 	closeSettings: () => void;
 
@@ -84,7 +86,9 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 	const newSession = signal(false, { equals: false });
 	const focusesComposer = signal(false);
 	const sidebarOpen = signal(true);
-	const settingsOpen = signal(false);
+
+	// It changes with each opening, also of what is open already, so that their window comes to the front again.
+	const settingsOpen = signal(false, { equals: false });
 	const settingsPage = signal<string>();
 	const panels = createPanels();
 
@@ -121,7 +125,6 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 				focusesComposer.set(focusComposer);
 				chosenSession.set(identifier);
 				newSession.set(false);
-				settingsOpen.set(false);
 			});
 		},
 		focusesComposer,
@@ -130,7 +133,6 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 			batch(() => {
 				focusesComposer.set(focusComposer);
 				newSession.set(true);
-				settingsOpen.set(false);
 			});
 		},
 		closeNewSession: (focusComposer = false) => {
@@ -143,10 +145,12 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 		settingsPage,
 		openSettings: (page) => {
 			batch(() => {
-				settingsPage.set(page);
+				if (page !== undefined || !settingsOpen()) settingsPage.set(page);
+
 				settingsOpen.set(true);
 			});
 		},
+		showSettingsPage: (page) => settingsPage.set(page),
 		closeSettings: () => settingsOpen.set(false),
 		sidebarOpen: () => sidebarOpen() && shows("sidebar"),
 		setSidebarOpen: (open) => {
