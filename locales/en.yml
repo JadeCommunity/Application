@@ -97,6 +97,8 @@ viewTab:
   close: Close %{title}
   closeAction: Close
   description: Press Delete to close.
+message:
+  person: You
 composer:
   prompt:
     label: Prompt

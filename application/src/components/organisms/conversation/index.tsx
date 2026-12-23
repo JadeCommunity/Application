@@ -91,7 +91,7 @@ export function Conversation(properties: ConversationProperties) {
 				contentClass={classes().transcriptContent()}
 				onScroll={(event) => void follow(event)}
 			>
-				{(message) => <Message message={message()} />}
+				{(message) => <Message message={message()} agent={properties.session.agent} />}
 			</List>
 			<View class={classes().composer()}>
 				<Composer
