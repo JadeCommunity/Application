@@ -1,13 +1,20 @@
 # Sessions
 
-The sidebar lists the sessions of the profile in three groups, and the panel shows the transcript of the open one. The search narrows the list, and a new session starts from the button beside it. A session that opens has its row in sight.
+The sidebar lists the sessions of the profile in four groups, and the panel shows the transcript of the open one. The person settles a session that is done with, which takes it out of the way under the last group, and brings it back from there. The search narrows the list, and a new session starts from the button beside it. A session that opens has its row in sight.
 
 ## Sub-features
 
-- `sessions-groups` puts each session under waiting, working or settled, with its project, host, lines and agent. A waiting or settled one also has its age, which is a date after a week. Among the waiting ones, the longest wait comes first.
+- `sessions-groups` puts each session under waiting, active, working or settled, with its project, host, lines and agent. All but a working one have their age, which is a date after a week. Among the waiting ones the longest wait comes first, and in the other groups the last change. A session whose turn ended is active, and only the person settles it (D-0130).
+- `sessions-first` opens the first session of the list as the application starts.
+- `sessions-settle` settles an active session with the check that takes the place of its age under the pointer. A settled one has an arrow there, which brings it back. Neither shows for a session that waits or works.
+- `sessions-settle-undo` keeps the row where it was, in gray and with the arrow, while the pointer or the keyboard is in the list. The same press takes a wrong one back, and no other row comes under the pointer. Then the row goes.
+- `sessions-settle-open` leaves the open session open. Its mint goes with it to its new row, or to the heading of the folded group.
+- `sessions-fold` folds the settled sessions under a heading with their count. The group starts folded, keeps its state until the application ends, and opens for a settled session that opens. A search shows what it finds there and takes the button from the heading.
+- `sessions-keyboard` makes the list one stop of Tab, at the open session or where the arrows were. The arrows, Home and End move without opening anything.
+- `sessions-press` fills a row that is pressed with a stronger gray than the pointer does.
 - `sessions-open` shows the transcript of a session, gives its row a mint fill and puts the caret in its composer.
 - `sessions-draft` marks the row of a session with a text that was not sent with a gray pencil, except the open one. A tooltip and the name for screen readers say what it is.
-- `sessions-in-sight` scrolls the list to the row of what opened from elsewhere, and clears a search that hides it.
+- `sessions-in-sight` scrolls the list to the row of what opened from elsewhere, clears a search that hides it and opens the group of a settled one.
 - `sessions-place` opens a transcript at its end, or where the person left it.
 - `sessions-pages` turns the pages of the transcript with Page Up and Page Down, wherever the focus is.
 - `sessions-answer` draws the parts of an answer: headings, lists, code, tables, alerts, and links that open in the browser.
@@ -24,7 +31,10 @@ The sidebar lists the sessions of the profile in three groups, and the panel sho
 
 ## How to get to it (user POV)
 
-- Press a session in the sidebar, press Return or Space on its row after Tab, or choose it in the [command center](command-center.md).
+- Press a session in the sidebar, press Return or Space on its row, or choose it in the [command center](command-center.md).
+- Press Tab in the search, or Down, to go to the list. Then press the arrows, Home and End. The button for a new session is not a stop of Tab, because Command+N does the same.
+- Rest the pointer on a row and press the check or the arrow at its right. On the keyboard, press the right arrow on the row and then Return or Space, and Return again to take it back. For the open session, choose Settle the session or Bring the session back in the [command center](command-center.md). Screen readers have both as an action of the row.
+- Press the heading Settled to fold and unfold its group, or press Return, Space or the left and right arrows on it.
 - Scroll the transcript, or press Page Up and Page Down.
 - Press a link in an answer. Drag over a message to select its text.
 - Press the plus beside the search, press Command+N, or choose New session in the [command center](command-center.md). Press its row to come back to it.
@@ -35,13 +45,71 @@ The sidebar lists the sessions of the profile in three groups, and the panel sho
 
 Preconditions: the sidebar is open.
 
-- `sessions-groups`. The three groups and the ages follow the language.
+- `sessions-groups`. The four groups and the ages follow the language.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sessions-groups" --everywhere <<'STEPS'
-  for (const group of ["waiting", "working", "settled"])
+  for (const group of ["waiting", "active", "working", "settled"])
     expect(application.shows(`text:${t(`sessionList.groups.${group}`)}`)).toBe(true);
   await shot("groups");
+  STEPS
+  ```
+
+- `sessions-settle`, `sessions-settle-undo` and `sessions-settle-open`, by pointer. The row stays under the pointer until that leaves the list.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-settle" --everywhere <<'STEPS'
+  const row = "text:Update the threat model >> nth=0";
+  const place = application.layout(row).y;
+  await application.press(row);
+  await application.hover(row);
+  await shot("pointer");
+  await application.press(label("session.settle"));
+  expect(application.layout(row).y).toBe(place);
+  await shot("settled");
+  await application.press(label("session.bringBack"));
+  expect(application.count(label("session.settle"))).toBe(1);
+  await application.press(label("session.settle"));
+  await application.hover(label("composer.prompt.label"));
+  const heading = t("sessionList.holdsOpen").replace("%{group}", t("sessionList.groups.settled")).replace("%{count}", "2");
+  await application.waitFor(`label:${heading}`);
+  expect(application.shows("text:Name the new repositories in the threat model.")).toBe(true);
+  await shot("gone");
+  await application.press(`label:${heading}`);
+  await shot("unfolded");
+  STEPS
+  ```
+
+- `sessions-keyboard` and `sessions-fold`, by keyboard alone and with 23 sessions, in the smallest window. The third session opens, and the last one comes in sight.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-keyboard" --everywhere --size 720x480 --entry application/test/sessions/crowded.tsx <<'STEPS'
+  const press = async (...keys) => { for (const key of keys) await application.keyboard.press(key); };
+  await application.press(label("sessionList.search.label"));
+  await press("tab", "down", "down");
+  expect(application.count("text:Answered 1")).toBe(1);
+  await shot("arrows");
+  await press("right", "enter");
+  await shot("settled");
+  await press("enter", "left", "enter");
+  await application.waitUntil(() => application.count("text:Answered 1") === 2);
+  await application.press(label("sessionList.search.label"));
+  await press("tab", "end");
+  await shot("heading");
+  await press("right", "end");
+  const last = application.layout("text:Session 12");
+  expect(last.y + last.height).toBeLessThan(application.layout(label("sessionList.settings")).y);
+  await shot("last");
+  STEPS
+  ```
+
+- `sessions-fold`, the motion. The heading turns its arrow while the rows show from the top down. With `--less-motion` they fade in where they are, and go at once.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts motion "$evidence/sessions-fold" --region 0,60,262,720 --entry application/test/sessions/crowded.tsx <<'STEPS'
+  const heading = `text:${t("sessionList.groups.settled")}`;
+  await record("unfold", 400, () => application.press(heading));
+  await record("fold", 400, () => application.press(heading));
   STEPS
   ```
 
@@ -66,15 +134,16 @@ Preconditions: the sidebar is open.
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sessions-draft" --everywhere --size 720x480 --entry application/test/sessions/crowded.tsx <<'STEPS'
   await application.drag(label("sidebar.resize"), { x: -40 });
+  await application.press("text:/^Corrigir a sessão/ >> nth=0");
   await application.type(label("composer.prompt.label"), "Half a sentence");
-  await application.press("text:Short >> nth=0");
+  await application.press("text:Waiting since yesterday");
   await application.hover("text:/^Corrigir a sessão/ >> nth=0");
   await application.waitUntil(() => application.texts().some((text) => text.endsWith(t("sessionRow.draft"))));
   await shot("draft");
   STEPS
   ```
 
-- `sessions-in-sight`. The command center opens the last session of a long list, first without a search and then with one that hides it. [Links](links.md) and Command+N do the same.
+- `sessions-in-sight`. The command center opens the last session of a long list, first out of a folded group and then with a search that hides it. [Links](links.md) and Command+N do the same.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sessions-in-sight" --everywhere --entry application/test/sessions/crowded.tsx <<'STEPS'
@@ -134,6 +203,7 @@ Preconditions: the sidebar is open.
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sessions-names" --everywhere --size 720x480 --entry application/test/sessions/crowded.tsx <<'STEPS'
   const project = "customer-identity-and-access-management";
+  await application.press("text:/^Corrigir a sessão/");
   await application.hover("text:build-server-for-continuous-integration.internal.example.com");
   await application.waitUntil(() => application.texts().some((text) => text.includes(`${project} · `)));
   await shot("row");
@@ -235,4 +305,8 @@ Preconditions: the sidebar is open.
 - The title of the open session is in its row and in the top row of the panel, so `text:Draw the shell on NSH` matches twice. Add ` >> nth=0` for the row. A new session in front has its title in both places too.
 - The spinner of a working session always moves, unless the person asked for less motion. `compare` leaves it out.
 - Only a real window tells that a text is cut, so `--quick` never shows the tooltip of `sessions-names`.
+- The button of a row exists only under the pointer or with the keyboard, so `hover` the row before you press it.
+- `press` leaves the pointer where it pressed. A settled row goes only after a `hover` outside of the list.
+- On macOS Tab follows the places on the screen, and with `--quick` the tree of views. Prove an order of Tab in the real window.
+- A turn never ends in the sample sessions. `application/test/sessions/changing.tsx` ends one when a test sends `endTurn`.
 - On macOS a tooltip opens for the pointer alone. The keyboard gets none, and screen readers read the whole names from the row.
