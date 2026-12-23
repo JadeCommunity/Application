@@ -1,11 +1,12 @@
 import type { NewSession } from "../../../sessions/drafts";
+import type { SessionGroup } from "../../../sessions/groups";
 import type { Session, UnstartedSession } from "../../../sessions/session";
-import type { ViewRef } from "nsh";
+import type { Accessor, ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
 import { plusIcon, settingsIcon } from "@jade/icons";
-import { cleanup, computed, effect, Scroll, Text, untracked, View } from "nsh";
+import { cleanup, computed, effect, reduceMotion, Scroll, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
@@ -13,7 +14,9 @@ import { holdsWords } from "../../../search";
 import { isWritten } from "../../../sessions/drafts";
 import { groupSessions } from "../../../sessions/groups";
 import { sessionText } from "../../../sessions/state";
+import { FoldingGroup } from "../../molecules/folding-group";
 import { SessionRow } from "../../molecules/session-row";
+import { fadeWithLessMotion } from "../../motion";
 import { sessionListClasses } from "./classes";
 
 type SessionListProperties = {
@@ -37,6 +40,10 @@ type SessionListProperties = {
 	onSearch: (text: string) => void;
 	onSelect: (identifier: string) => void;
 
+	/** Whether the group of the settled sessions is open. While it is folded, its heading alone shows. */
+	settledOpen: boolean;
+	onSettledOpenChange: (open: boolean) => void;
+
 	/** Whether a new session can start now. */
 	canStartSession: boolean;
 
@@ -52,7 +59,8 @@ type SessionListProperties = {
  */
 export function SessionList(properties: SessionListProperties) {
 	const classes = () => sessionListClasses();
-	const groups = () => groupSessions(properties.sessions);
+	const groups = computed(() => groupSessions(properties.sessions));
+	const isSearching = computed(() => properties.search.trim() !== "");
 
 	// They stay the same while the person writes the text.
 	const newSettings = computed(() => properties.newSession?.settings);
@@ -79,10 +87,8 @@ export function SessionList(properties: SessionListProperties) {
 	};
 
 	const openRow = () => (properties.newSessionOpen ? newSessionRow : rows.get(properties.selected ?? ""));
-	const findsOpen = () =>
-		properties.newSessionOpen
-			? unstarted() !== undefined
-			: properties.sessions.some((session) => session.identifier === properties.selected);
+	const openSession = () => properties.sessions.find((session) => session.identifier === properties.selected);
+	const findsOpen = () => (properties.newSessionOpen ? unstarted() : openSession()) !== undefined;
 
 	// Only an opening brings a row in sight. A key in the search or a session that changes its group leaves the list as the
 	// person has it.
@@ -93,9 +99,35 @@ export function SessionList(properties: SessionListProperties) {
 
 		if (!untracked(findsOpen)) properties.onSearch("");
 
-		// A row that the search hid is there at the end of the turn.
+		// A row that the search or the folded group hid is there at the end of the turn.
 		queueMicrotask(() => openRow()?.reveal({ vertical: "nearest", animated: false }));
 	});
+
+	const foldSettled = (open: boolean, [first]: Session[]) => {
+		fadeWithLessMotion();
+		properties.onSettledOpenChange(open);
+
+		if (!open) return;
+
+		// The heading can be the last thing in sight, and its rows come under it.
+		queueMicrotask(() => {
+			rows.get(first.identifier)?.reveal({ vertical: "nearest", animated: !reduceMotion() });
+		});
+	};
+
+	const rowsOf = (group: Accessor<SessionGroup>) => (
+		<Each of={group().sessions} key={(session) => session.identifier}>
+			{(session) => (
+				<SessionRow
+					ref={(row) => keepRow(session().identifier, row)}
+					session={session()}
+					selected={session().identifier === properties.selected}
+					hasDraft={properties.hasDraft(session().identifier)}
+					onPress={() => properties.onSelect(session().identifier)}
+				/>
+			)}
+		</Each>
+	);
 
 	const emptyText = () => {
 		const search = properties.search.trim();
@@ -138,22 +170,28 @@ export function SessionList(properties: SessionListProperties) {
 				</If>
 				<Each of={groups()} key={(group) => group.state}>
 					{(group) => (
-						<View class={classes().group()}>
-							<Text role="header" accessibilityLevel={2} class={classes().groupLabel()}>
-								{t(`sessionList.groups.${group().state}`)}
-							</Text>
-							<Each of={group().sessions} key={(session) => session.identifier}>
-								{(session) => (
-									<SessionRow
-										ref={(row) => keepRow(session().identifier, row)}
-										session={session()}
-										selected={session().identifier === properties.selected}
-										hasDraft={properties.hasDraft(session().identifier)}
-										onPress={() => properties.onSelect(session().identifier)}
-									/>
-								)}
-							</Each>
-						</View>
+						<If
+							when={group().state === "settled"}
+							else={
+								<View class={classes().group()}>
+									<Text role="header" accessibilityLevel={2} class={classes().groupLabel()}>
+										{t(`sessionList.groups.${group().state}`)}
+									</Text>
+									{rowsOf(group)}
+								</View>
+							}
+						>
+							<FoldingGroup
+								label={t("sessionList.groups.settled")}
+								count={group().sessions.length}
+								open={properties.settledOpen}
+								fixed={isSearching()}
+								holdsOpen={openSession()?.state === "settled"}
+								onOpenChange={(open) => foldSettled(open, group().sessions)}
+							>
+								{rowsOf(group)}
+							</FoldingGroup>
+						</If>
 					)}
 				</Each>
 				{/* A screen reader announces what changes in a region that was there before. */}

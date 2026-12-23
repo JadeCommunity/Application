@@ -1,18 +1,16 @@
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
-import type { InputRef, LayoutAnimationAnimation, ScrollRef, ViewRef } from "nsh";
+import type { InputRef, ScrollRef, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { linkIcon, trash2Icon } from "@jade/icons";
-import { announce, computed, effect, LayoutAnimation, reduceMotion, Scroll, signal, Text, untracked, View } from "nsh";
+import { announce, computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { Composer } from "../../molecules/composer";
-import { REDUCED_FADE_MILLISECONDS } from "../../motion";
+import { fadeWithLessMotion } from "../../motion";
 import { bindPageKeys, PAGE } from "../../page-keys";
 import { newSessionClasses } from "./classes";
-
-const REDUCED_FADE: LayoutAnimationAnimation = { type: "easeOut", property: "opacity" };
 
 type NewSessionProperties = {
 	draft: NewSessionDraft;
@@ -63,13 +61,8 @@ export function NewSession(properties: NewSessionProperties) {
 	});
 
 	const send = (text: string) => {
-		// Without a motion of the composer, the screen fades into the conversation. What only changes its place does not move.
-		if (reduceMotion())
-			LayoutAnimation.configureNext({
-				duration: REDUCED_FADE_MILLISECONDS,
-				create: REDUCED_FADE,
-				delete: REDUCED_FADE,
-			});
+		// Without a motion of the composer, the screen fades into the conversation.
+		fadeWithLessMotion();
 
 		properties.onSend(text, composerHeight);
 	};

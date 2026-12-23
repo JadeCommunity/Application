@@ -43,6 +43,8 @@ sessionList:
     active: Ativas
     working: Em andamento
     settled: Encerradas
+  # What a screen reader says of a folded group with the open session in it.
+  holdsOpen: "%{group} %{count}, com a sessão aberta"
 sessionRow:
   waiting: Aguardando você
   active: Ativa

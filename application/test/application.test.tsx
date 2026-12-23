@@ -184,8 +184,8 @@ test("keeps the color of what is alive for that, and gives no project its hue", 
 		(_, index) => application.viewStyle(`id:projectMark >> nth=${index}`)?.backgroundColor ?? "",
 	);
 
-	// The four sessions, and the open one again in the title of the panel.
-	expect(colors).toHaveLength(5);
+	// The three sessions that show, and the open one again in the title of the panel.
+	expect(colors).toHaveLength(4);
 	for (const color of colors) expect(hueDistance(color, defaultThemes.light.colors.primary)).toBeGreaterThan(20);
 });
 
@@ -248,7 +248,7 @@ test("types in a field after a press on its icon or its empty part, and sends a 
 test("reaches each control with Tab once, and no field besides its input", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 
-	// From one input to the other: the button of a new session, the four sessions and the settings.
+	// From one input to the other: the button of a new session, the sessions that show, the settled ones and the settings.
 	await application.press("label:Search sessions");
 	for (let stop = 0; stop < 7; stop += 1) await application.keyboard.press("tab");
 
@@ -371,18 +371,20 @@ test("speaks English when the application lacks the language of the system", asy
 	expect(names(application.accessibility())).toContain("Hide the sidebar");
 });
 
-for (const { locale, edge, groups, ages } of [
+for (const { locale, edge, groups, settled, ages } of [
 	{
 		locale: "en-US",
 		edge: "Resize the sidebar",
-		groups: ["Waiting for you", "Working", "Settled"],
-		ages: ["2h", "1d"],
+		groups: ["Waiting for you", "Active", "Working"],
+		settled: "Settled",
+		ages: ["1d"],
 	},
 	{
 		locale: "pt-BR",
 		edge: "Redimensionar a barra lateral",
-		groups: ["Aguardando você", "Em andamento", "Encerradas"],
-		ages: ["2 h", "1 dia"],
+		groups: ["Aguardando você", "Ativas", "Em andamento"],
+		settled: "Encerradas",
+		ages: ["1 dia"],
 	},
 ]) {
 	test(`fits the narrowest sidebar in ${locale}`, async () => {
@@ -394,6 +396,8 @@ for (const { locale, edge, groups, ages } of [
 		// A label of a group is one line of 16 points, with 8 points under it.
 		for (const group of groups)
 			expect(application.layout(`text:${group}`)).toMatchObject({ height: 24, clipped: false });
+
+		expect(application.layout(`text:${settled}`)).toMatchObject({ height: 16, clipped: false });
 
 		for (const age of ages) expect(application.layout(`text:${age}`)).toMatchObject({ height: 16, clipped: false });
 	});

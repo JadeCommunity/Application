@@ -64,6 +64,14 @@ export function Application(properties: ApplicationProperties) {
 	});
 
 	const session = () => sessions.find(navigation.session());
+
+	// A session that opens comes in sight, so the group of a settled one opens too. The person can fold it again.
+	effect(() => {
+		const opened = navigation.session();
+
+		if (untracked(() => sessions.find(opened))?.state === "settled") navigation.setSettledOpen(true);
+	});
+
 	const newSession = () => (navigation.newSession() ? drafts.newSession() : undefined);
 	const canShowViewPanel = computed(() => navigation.panel() !== undefined);
 
@@ -229,6 +237,12 @@ export function Application(properties: ApplicationProperties) {
 						newSession={drafts.newSession()}
 						newSessionOpen={navigation.newSession()}
 						onSelectNewSession={openNewSession}
+						settledOpen={navigation.settledOpen()}
+						onSettledOpenChange={(open) => {
+							navigation.setSettledOpen(open);
+
+							if (pointerPressed()) composerInput?.focus();
+						}}
 						onOpenSettings={() => {
 							// The composer has the caret when the window of the settings closes.
 							if (pointerPressed()) composerInput?.focus();
