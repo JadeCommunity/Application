@@ -42,6 +42,7 @@ test("shows the names of a session in full only where one is cut", async () => {
 	const row = `text:${title}\n${project} · ${host}`;
 	const path = `text:${project} / ${title}`;
 
+	await application.press(`text:${title}`);
 	await application.hover(`text:${host}`);
 	await application.waitFor(row);
 	expect(application.layout(row)).toMatchObject({ clipped: false });

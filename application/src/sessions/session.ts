@@ -3,8 +3,11 @@ export type AgentName = "claudeCode" | "pi";
 /** The agents as the person knows them. A name is the same in every language. */
 export const AGENT_NAMES: Readonly<Record<AgentName, string>> = { claudeCode: "Claude Code", pi: "Pi" };
 
-/** `waiting` needs the person, `working` runs a turn, and `settled` does neither. */
-export type SessionState = "waiting" | "working" | "settled";
+/**
+ * `waiting` needs the person, `working` runs a turn, and `active` does neither. `settled` is out of the way, where only the
+ * person puts a session (D-0130).
+ */
+export type SessionState = "waiting" | "active" | "working" | "settled";
 
 export type Message = {
 	identifier: string;

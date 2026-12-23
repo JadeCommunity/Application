@@ -1,5 +1,5 @@
 import type { Command } from "../../../commands/registry";
-import type { Session } from "../../../sessions/session";
+import type { Session, SessionState } from "../../../sessions/session";
 import type { JSX } from "nsh";
 import type { CommandEntry, CommandItem } from "nsh/base";
 
@@ -27,18 +27,20 @@ export type SearchableSession = { session: Session; text: string };
 const SUGGESTED_SESSIONS = 5;
 const FOUND_SESSIONS = 50;
 
+const RANKS: Readonly<Record<SessionState, number>> = { waiting: 0, active: 1, working: 1, settled: 2 };
+
 /**
- * The sessions as the list orders them: those that wait for the person first, from the longest wait, and then the others,
- * from the last that changed.
+ * The sessions as the list orders them: those that wait for the person first, from the longest wait, then the others from
+ * the last that changed, and the settled ones after all of them.
  */
 export function orderSessions(sessions: Session[]): SearchableSession[] {
-	const waiting = sessions.filter((session) => session.state === "waiting");
-	const others = sessions.filter((session) => session.state !== "waiting");
+	return sessions
+		.toSorted((first, second) => {
+			const direction = first.state === "waiting" ? -1 : 1;
 
-	return [
-		...waiting.sort((first, second) => second.ageMinutes - first.ageMinutes),
-		...others.sort((first, second) => first.ageMinutes - second.ageMinutes),
-	].map((session) => ({ session, text: sessionText(session) }));
+			return RANKS[first.state] - RANKS[second.state] || direction * (first.ageMinutes - second.ageMinutes);
+		})
+		.map((session) => ({ session, text: sessionText(session) }));
 }
 
 /** The sessions that hold the words of `query`. Without a query, the first ones where the person is not already. */

@@ -34,15 +34,11 @@ export function describeAge(minutes: number): string {
 }
 
 /**
- * The state of a session in a few words. One that waits says for how long, such as `Waiting, 2h`, and a settled one how
- * long ago it last changed, such as `2h`.
+ * The state of a session in a few words. One that waits says for how long, such as `Waiting, 2h`, and one that runs no
+ * turn how long ago it last changed, such as `Settled, 2h`.
  */
 export function formatState(session: Session): string {
-	const age = formatAge(session.ageMinutes);
-
-	if (session.state === "waiting") return t("commandCenter.waiting", { age });
-
-	return session.state === "settled" ? age : t("sessionRow.working");
+	return t(`commandCenter.states.${session.state}`, { age: formatAge(session.ageMinutes) });
 }
 
 /**

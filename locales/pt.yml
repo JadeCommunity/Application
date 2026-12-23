@@ -13,8 +13,9 @@
 #   command   comando        command center  central de comandos
 #   theme     tema           mode      modo
 #
-# The states of a session: waiting is "aguardando você", working is "em andamento" and settled is "encerrada". A button
-# says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models, stay as they are.
+# The states of a session: waiting is "aguardando você", active is "ativa", working is "em andamento" and settled is
+# "encerrada". A button says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models,
+# stay as they are.
 
 # The language of these texts, for the numbers and the dates beside them.
 language: pt-BR
@@ -39,10 +40,12 @@ sessionList:
     empty: Nenhuma sessão corresponde a “%{search}”.
   groups:
     waiting: Aguardando você
+    active: Ativas
     working: Em andamento
     settled: Encerradas
 sessionRow:
   waiting: Aguardando você
+  active: Ativa
   working: Em andamento
   settled: Encerrada
   # The pencil in the row of a session with a text that the person wrote and did not send.
@@ -59,7 +62,11 @@ commandCenter:
   empty: Nenhuma sessão ou comando corresponde a “%{search}”.
   openSession: Aberta agora
   # The age is such as "agora", "2 h" or "12 de nov.". The whole "aguardando você" would cut the titles.
-  waiting: "Aguardando, %{age}"
+  states:
+    waiting: "Aguardando, %{age}"
+    active: "Ativa, %{age}"
+    working: Em andamento
+    settled: "Encerrada, %{age}"
   groups:
     commands: Comandos
     sessions: Sessões

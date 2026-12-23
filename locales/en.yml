@@ -21,10 +21,12 @@ sessionList:
     empty: No session matches “%{search}”.
   groups:
     waiting: Waiting for you
+    active: Active
     working: Working
     settled: Settled
 sessionRow:
   waiting: Waiting for you
+  active: Active
   working: Working
   settled: Settled
   # The pencil in the row of a session with a text that the person wrote and did not send.
@@ -41,7 +43,11 @@ commandCenter:
   empty: No session or command matches “%{search}”.
   openSession: Already open
   # The age is such as "now", "2h" or "Nov 12".
-  waiting: "Waiting, %{age}"
+  states:
+    waiting: "Waiting, %{age}"
+    active: "Active, %{age}"
+    working: Working
+    settled: "Settled, %{age}"
   groups:
     commands: Commands
     sessions: Sessions

@@ -17,7 +17,9 @@ const SUBJECTS = ["the shell", "the runner", "the threat model", "the recordings
 function state(index: number): SessionState {
 	if (index % 700 === 699) return "waiting";
 
-	return index % 90 === 3 ? "working" : "settled";
+	if (index % 90 === 3) return "working";
+
+	return index % 3 === 0 ? "settled" : "active";
 }
 
 /** 2,000 sessions, the last changed first. The sessions 700 and 1400 wait, and the third has names too long for a row. */

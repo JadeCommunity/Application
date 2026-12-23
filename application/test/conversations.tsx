@@ -14,7 +14,7 @@ import { openPreferences } from "../src/preferences/state";
 const preferences = await openPreferences("Default");
 
 const settings = { host: "MacBook Pro", agent: "claudeCode", model: "Opus 5.5", effort: "High" } as const;
-const activity = { state: "settled", ageMinutes: 3, linesAdded: 1, linesRemoved: 1 } as const;
+const activity = { state: "active", ageMinutes: 3, linesAdded: 1, linesRemoved: 1 } as const;
 
 const turns: Message[] = Array.from({ length: 12 }, (_, index) => index + 1).flatMap((turn) => [
 	{ identifier: `question-${turn}`, role: "person", text: `Question number ${turn}` },
