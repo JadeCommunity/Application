@@ -1,13 +1,12 @@
 import type { SettingsPage } from "../../../settings/pages";
 
-import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { Path } from "@jade/components/path";
 import { xIcon } from "@jade/icons";
-import { Scroll, Text, View } from "nsh";
-import { Tab, Tabs } from "nsh/base";
+import { Scroll, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { SettingsNavigation } from "../settings-navigation";
 import { SettingsSections } from "../settings-sections";
 import { settingsColumnsClasses } from "./classes";
 
@@ -28,27 +27,7 @@ export function SettingsColumns(properties: SettingsColumnsProperties) {
 
 	return (
 		<View class={classes().base()}>
-			<View class={classes().navigation()}>
-				<Text role="header" class={classes().title()}>
-					{t("settings.title")}
-				</Text>
-				<Scroll class={classes().pages()}>
-					<Tabs orientation="vertical" accessibilityLabel={t("settings.title")} class={classes().pagesContent()}>
-						<Each of={properties.pages} key={(page) => page.identifier}>
-							{(page) => (
-								<Tab
-									selected={page() === open()}
-									class={classes().page()}
-									onPress={() => properties.onPageChange(page().identifier)}
-								>
-									<Icon glyph={page().icon} class={classes().pageIcon()} />
-									<Text class={classes().pageTitle()}>{page().title()}</Text>
-								</Tab>
-							)}
-						</Each>
-					</Tabs>
-				</Scroll>
-			</View>
+			<SettingsNavigation pages={properties.pages} selected={open().identifier} onSelect={properties.onPageChange} />
 			<View class={classes().panelRegion()}>
 				<View role="tabpanel" accessibilityLabel={open().title()} class={classes().panel()}>
 					<View class={classes().header()}>
