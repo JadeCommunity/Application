@@ -43,9 +43,12 @@ sessionRow:
   waiting: Aguardando você
   working: Em andamento
   settled: Encerrada
+  # The pencil in the row of a session with a text that the person wrote and did not send.
+  draft: Texto não enviado
   # What a screen reader says of a row. The age is such as "agora", "há 2 horas" or "12 de novembro".
   since: "%{state}, %{age}"
-  label: "%{title}, %{state}. %{project}, %{agent} em %{host}"
+  withState: "%{name}, %{state}"
+  label: "%{name}. %{project}, %{agent} em %{host}"
   changes: "Linhas adicionadas: %{added}, removidas: %{removed}"
 commandCenter:
   label: Central de comandos

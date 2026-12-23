@@ -13,7 +13,7 @@ A `jade://` link opens a session, or a new session with a text that waits for th
 ## How to get to it (user POV)
 
 - Press a link in a browser, a message or a document, or run `open "jade://…"`.
-- Press the button for a new session, or Command+N, to come back to a text of a link that was left. The bin in the notice discards it.
+- Press the row of the new session, its button, or Command+N, to come back to a text of a link that was left. The bin in the notice discards it.
 
 ## Driving it with verify.ts
 

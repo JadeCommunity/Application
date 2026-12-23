@@ -59,7 +59,7 @@ test("fills in a new session with the link that starts the application, and send
 
 	expect(application.shows(NOTICE)).toBe(true);
 	expect(application.value("Prompt")).toBe(TEXT);
-	expect(selected(application)).toEqual([]);
+	expect(selected(application)).toEqual(["New session. Host, Pi on MacBook Pro"]);
 
 	await application.submit("Prompt");
 	expect(application.shows(NOTICE)).toBe(true);

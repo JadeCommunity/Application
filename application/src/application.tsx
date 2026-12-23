@@ -25,7 +25,7 @@ import { confirmReplacement } from "./links/question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
 import { createNavigation } from "./navigation/state";
-import { createDrafts } from "./sessions/drafts";
+import { createDrafts, isWritten } from "./sessions/drafts";
 import { formatCount } from "./sessions/format";
 import { createSessions } from "./sessions/state";
 import { viewRegistry } from "./views/registry";
@@ -92,9 +92,9 @@ export function Application(properties: ApplicationProperties) {
 		const [last] = sessions.all();
 		const { project } = session() ?? last;
 		const settings = sessions.settingsOf(project);
-		const isWritten = (drafts.newSession()?.prompt ?? "").trim() !== "";
+		const waits = isWritten(drafts.newSession()?.prompt ?? "");
 
-		if (settings && !navigation.newSession() && !isWritten)
+		if (settings && !navigation.newSession() && !waits)
 			drafts.newSession.set({ settings, prompt: "", fromLink: false });
 
 		openNewSession();
@@ -175,6 +175,10 @@ export function Application(properties: ApplicationProperties) {
 						search={sessions.search()}
 						onSearch={(text) => sessions.search.set(text)}
 						onSelect={openSession}
+						hasDraft={drafts.has}
+						newSession={drafts.newSession()}
+						newSessionOpen={navigation.newSession()}
+						onSelectNewSession={openNewSession}
 						onOpenSettings={() => {
 							settingsTookCaret = pointerPressed();
 							navigation.openSettings();

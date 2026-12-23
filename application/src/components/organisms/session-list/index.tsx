@@ -1,12 +1,16 @@
-import type { Session } from "../../../sessions/session";
+import type { NewSession } from "../../../sessions/drafts";
+import type { Session, UnstartedSession } from "../../../sessions/session";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
 import { plusIcon, settingsIcon } from "@jade/icons";
-import { Scroll, Text, View } from "nsh";
+import { computed, Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { holdsWords } from "../../../search";
+import { isWritten } from "../../../sessions/drafts";
 import { groupSessions } from "../../../sessions/groups";
+import { sessionText } from "../../../sessions/state";
 import { SessionRow } from "../../molecules/session-row";
 import { sessionListClasses } from "./classes";
 
@@ -16,12 +20,25 @@ type SessionListProperties = {
 	/** The identifier of the open session, if one is open. */
 	selected?: string;
 
+	/** Whether the person wrote a text for a session and did not send it. */
+	hasDraft: (identifier: string) => boolean;
+
+	/** The session that waits for its first message, if there is one. It has a row above the others. */
+	newSession?: NewSession;
+
+	/** Whether that one is open, in front of the others. */
+	newSessionOpen: boolean;
+
+	onSelectNewSession: () => void;
+
 	search: string;
 	onSearch: (text: string) => void;
 	onSelect: (identifier: string) => void;
 
 	/** Whether a new session can start now. */
 	canStartSession: boolean;
+
+	/** The button for a new session was pressed. */
 	onNewSession: () => void;
 
 	onOpenSettings: () => void;
@@ -31,6 +48,18 @@ type SessionListProperties = {
 export function SessionList(properties: SessionListProperties) {
 	const classes = () => sessionListClasses();
 	const groups = () => groupSessions(properties.sessions);
+
+	// They stay the same while the person writes the text.
+	const newSettings = computed(() => properties.newSession?.settings);
+	const unstarted = (): UnstartedSession | undefined => {
+		const settings = newSettings();
+
+		if (!settings) return undefined;
+
+		const session = { ...settings, title: t("newSession.title") };
+
+		return holdsWords(sessionText(session), properties.search) ? session : undefined;
+	};
 
 	const emptyText = () => {
 		const search = properties.search.trim();
@@ -57,6 +86,18 @@ export function SessionList(properties: SessionListProperties) {
 				/>
 			</View>
 			<Scroll fadingEdgeLength={12} class={classes().sessions()} contentClass={classes().sessionsContent()}>
+				<If when={unstarted()}>
+					{(session) => (
+						<View class={classes().newSession()}>
+							<SessionRow
+								session={session()}
+								selected={properties.newSessionOpen}
+								hasDraft={isWritten(properties.newSession?.prompt ?? "")}
+								onPress={properties.onSelectNewSession}
+							/>
+						</View>
+					)}
+				</If>
 				<Each of={groups()} key={(group) => group.state}>
 					{(group) => (
 						<View class={classes().group()}>
@@ -68,6 +109,7 @@ export function SessionList(properties: SessionListProperties) {
 									<SessionRow
 										session={session()}
 										selected={session().identifier === properties.selected}
+										hasDraft={properties.hasDraft(session().identifier)}
 										onPress={() => properties.onSelect(session().identifier)}
 									/>
 								)}
@@ -77,7 +119,7 @@ export function SessionList(properties: SessionListProperties) {
 				</Each>
 				{/* A screen reader announces what changes in a region that was there before. */}
 				<View accessibilityLiveRegion="polite">
-					<If when={groups().length === 0}>
+					<If when={groups().length === 0 && !unstarted()}>
 						<Text class={classes().empty()}>{emptyText()}</Text>
 					</If>
 				</View>
