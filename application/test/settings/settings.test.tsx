@@ -352,6 +352,22 @@ for (const [width, height] of [
 		expect(Math.abs(control.y + control.height / 2 - middleOfTexts)).toBeLessThan(1);
 	});
 
+for (const colorScheme of ["light", "dark"] as const)
+	test(`marks the open page as the open session is marked in ${colorScheme}, also under the pointer`, async () => {
+		const application = await open("./window.tsx", { ...DESKTOP, colorScheme });
+
+		// The accent at 8 percent, as the session list has it.
+		const mint = `${defaultThemes[colorScheme].colors.primary}14`;
+		await application.press("label:Settings");
+
+		const fill = () => application.viewStyle("role:tab[Appearance]")?.backgroundColor;
+		expect(fill()).toBe(mint);
+
+		await application.hover("role:tab[Appearance]");
+		expect(fill()).toBe(mint);
+		expect(application.viewStyle("role:tab[Language]")?.backgroundColor).not.toBe(mint);
+	});
+
 test("keeps the picked mode readable under the pointer", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.press("label:Settings");

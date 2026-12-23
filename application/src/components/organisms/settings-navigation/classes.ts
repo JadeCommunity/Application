@@ -10,7 +10,8 @@ export const settingsNavigationClasses = tv({
 		pagesContent: "gap-0.5 pt-1 pb-2",
 		page: [
 			focusRing,
-			"group hover:bg-muted/50 selected:bg-muted selected:hover:bg-muted corner-squircle h-8 flex-row items-center gap-2 rounded-md px-2",
+			// The mint of the open session is also that of the open page.
+			"group hover:bg-muted/50 selected:bg-primary/8 selected:hover:bg-primary/8 corner-squircle h-8 flex-row items-center gap-2 rounded-md px-2",
 			// The pages are close to each other, so the ring goes inside.
 			"focus-visible:-outline-offset-2",
 		],
