@@ -1,5 +1,6 @@
-import { SessionPanel } from "./components/organisms/session-panel";
-import { Sidebar } from "./components/organisms/sidebar";
+import { SessionPath } from "./components/molecules/session-path";
+import { Conversation } from "./components/organisms/conversation";
+import { SessionList } from "./components/organisms/session-list";
 import { Shell } from "./components/templates/shell";
 import { sessions as fixtures, profile } from "./sessions/fixtures";
 import { createSessions } from "./sessions/state";
@@ -10,26 +11,18 @@ export function Application() {
 
 	return (
 		<Shell
-			sidebar={(sidebar) => (
-				<Sidebar
-					profile={profile}
+			sidebarTitle={profile}
+			sidebar={
+				<SessionList
 					sessions={sessions.found()}
 					selected={sessions.open().identifier}
 					search={sessions.search()}
 					onSearch={(text) => sessions.search.set(text)}
 					onSelect={sessions.select}
-					onHide={sidebar.hide}
 				/>
-			)}
-			panel={(sidebar) => (
-				<SessionPanel
-					session={sessions.open()}
-					sidebarHidden={sidebar.hidden()}
-					sidebarFadeMilliseconds={sidebar.fadeMilliseconds()}
-					onShowSidebar={sidebar.show}
-					onSend={sessions.send}
-				/>
-			)}
+			}
+			panelTitle={<SessionPath session={sessions.open()} />}
+			panel={<Conversation session={sessions.open()} onSend={sessions.send} />}
 		/>
 	);
 }
