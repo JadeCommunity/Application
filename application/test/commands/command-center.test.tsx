@@ -102,6 +102,15 @@ test("puts the commands first once the person types the name of one, and starts 
 	expect(application.count("label:Show the sidebar")).toBe(1);
 });
 
+test("puts the command whose name holds the words before one with them in its other words", async () => {
+	const application = await open("../views/window.tsx", WINDOW);
+
+	await application.press("Show the panel");
+	await application.keyboard.press("mod+k");
+	await type(application, "panel");
+	expect(rows(application).slice(0, 3)).toEqual(["# Commands", "Hide the panel", "Hide the sidebar"]);
+});
+
 test("puts the sessions first while only the other words of a command match", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);
 
