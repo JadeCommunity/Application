@@ -113,6 +113,8 @@ viewTab:
   close: Fechar %{title}
   closeAction: Fechar
   description: Pressione Delete para fechar.
+message:
+  person: Você
 composer:
   prompt:
     label: Prompt

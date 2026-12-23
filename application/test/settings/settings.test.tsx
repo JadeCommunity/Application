@@ -273,10 +273,10 @@ test("shows a registered page after its own, and the first one when it goes", as
 	await application.host.send("page");
 	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tab Plugins"]);
 	await application.keyboard.press("up");
-	expect(application.shows("Claude Code")).toBe(true);
+	expect(application.shows("text:Claude Code")).toBe(true);
 
 	await application.host.send("remove");
-	expect(application.shows("Claude Code")).toBe(false);
+	expect(application.shows("text:Claude Code")).toBe(false);
 	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tabpanel Appearance"]);
 });
 

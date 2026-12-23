@@ -1,4 +1,4 @@
-import type { App } from "nsh/test";
+import type { AccessibilityNode, App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
@@ -10,6 +10,11 @@ type WindowOptions = {
 
 function openWindow(options?: WindowOptions): Promise<App> {
 	return open("./conversations.tsx", { platform: "macos", width: 1200, height: 780, ...options });
+}
+
+/** The views that screen readers find, in the order they read them. */
+function readable(node: AccessibilityNode | null): AccessibilityNode[] {
+	return node === null ? [] : [node, ...node.children.flatMap(readable)];
 }
 
 test("keeps the focus in the composer after Return and after the button, so that the next prompt can be typed", async () => {
@@ -138,4 +143,16 @@ test("opens the web page of a link in an answer, and nothing else that an answer
 	for (const link of ["session", "file", "guide"]) await application.press(`text:${link}`);
 
 	expect(application.openedUrls()).toEqual(["https://example.com/guide"]);
+});
+
+test("names who wrote each message for screen readers", async () => {
+	const application = await openWindow();
+	const authors = () =>
+		readable(application.accessibility()).flatMap((view) => (view.role === "group" && view.label ? [view.label] : []));
+
+	await application.press("text:Rich answer >> nth=0");
+	expect(authors()).toEqual(["You", "Pi"]);
+
+	await application.setLocaleSettings({ languages: ["pt-BR"] });
+	expect(authors()).toEqual(["Você", "Pi"]);
 });
