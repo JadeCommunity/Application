@@ -24,11 +24,6 @@ const source = [
 ].join("\n\n");
 
 await Bun.write(new URL("src/generated.ts", root), `${source}\n`);
-// NSH refuses an asset outside the application's folder, even through a symbolic link, so the application gets a copy.
-await Bun.write(
-	new URL("../../application/assets/fonts/lucide.woff2", root),
-	Bun.file(new URL(import.meta.resolve("lucide-static/font/lucide.woff2"))),
-);
 
 /** `square-pen` is `squarePenIcon`, so that no name is a word of the language. */
 function constantName(name: string): string {

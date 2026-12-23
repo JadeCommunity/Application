@@ -15,4 +15,3 @@ ext/*/target
 node_modules/
 dist/
 /packages/icons/src/generated.ts
-/application/assets/fonts/lucide.woff2
