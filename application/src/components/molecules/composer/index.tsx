@@ -29,6 +29,9 @@ type ComposerProperties = {
 	/** Takes the focus as it shows. */
 	autoFocus?: boolean;
 
+	/** Takes the input, such as to focus it. */
+	inputRef?: (input: InputRef) => void;
+
 	/**
 	 * Shows the whole draft, however long, for a text that the person did not write. Return then starts a line, and only
 	 * the button sends. Without it, the composer grows up to a limit and Return sends.
@@ -105,7 +108,10 @@ export function Composer(properties: ComposerProperties) {
 			class={classes().base()}
 			inputClass={classes().prompt()}
 			autoFocus={properties.autoFocus}
-			ref={(element) => (input = element)}
+			ref={(element) => {
+				input = element;
+				properties.inputRef?.(element);
+			}}
 			multiline
 			returnStartsLine={properties.wholeDraft}
 			onChange={change}

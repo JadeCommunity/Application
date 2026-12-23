@@ -7,6 +7,9 @@ import { signal } from "nsh";
 export type NewSession = {
 	settings: SessionSettings;
 	prompt: string;
+
+	/** Whether the prompt came with a link, so that someone else may have written it. */
+	fromLink: boolean;
 };
 
 /** What the person wrote and did not send. */

@@ -18,13 +18,14 @@ export type Navigation = {
 	 */
 	openSession: (identifier: string, focusComposer?: boolean) => void;
 
-	/** Whether the composer of the open session takes the focus as it shows. */
+	/** Whether the composer of what is open takes the focus as it shows. */
 	focusesComposer: Accessor<boolean>;
 
 	/** Whether the session that the person has not started yet is open, in front of the other. */
 	newSession: Accessor<boolean>;
 
-	openNewSession: () => void;
+	/** With `focusComposer`, the next key is for its composer, as in `openSession`. */
+	openNewSession: (focusComposer?: boolean) => void;
 
 	/** Goes back to the session that was open before the new one. */
 	closeNewSession: () => void;
@@ -124,8 +125,9 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 		},
 		focusesComposer,
 		newSession,
-		openNewSession: () => {
+		openNewSession: (focusComposer = false) => {
 			batch(() => {
+				focusesComposer.set(focusComposer);
 				newSession.set(true);
 				settingsOpen.set(false);
 			});

@@ -108,7 +108,7 @@ test("starts with the first session open, and keeps each session's messages as o
 for (const { locale, ...texts } of [
 	{
 		locale: "en-US",
-		empty: "No session is open.",
+		empty: "This version of Jade can only start a session from another one.",
 		noSessions: "There are no sessions yet.",
 		search: "Search sessions",
 		notFound: "No session matches “threat”.",
@@ -118,7 +118,7 @@ for (const { locale, ...texts } of [
 	},
 	{
 		locale: "pt-BR",
-		empty: "Nenhuma sessão está aberta.",
+		empty: "Esta versão do Jade só inicia uma sessão a partir de outra.",
 		noSessions: "Ainda não há sessões.",
 		search: "Buscar sessões",
 		notFound: "Nenhuma sessão corresponde a “threat”.",

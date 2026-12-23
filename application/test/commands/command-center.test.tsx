@@ -70,6 +70,7 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"# Commands",
 		"Hide the sidebar",
 		"Open the settings",
+		"New session",
 	]);
 
 	await application.keyboard.press("enter");
@@ -86,6 +87,7 @@ test("puts the commands first once the person types, and starts at the first aga
 		"# Commands",
 		"Hide the sidebar",
 		"Open the settings",
+		"New session",
 		"# Sessions",
 		"Draw the shell on NSH, Application, Open now",
 		"Run plugins in JavaScript, Host, Working",
@@ -128,7 +130,7 @@ test("closes with the keys that open it and with a press beside it, and opens wi
 
 	await application.keyboard.press("mod+k");
 	expect(application.value("Search sessions and commands")).toBe("");
-	expect(rows(application)).toHaveLength(7);
+	expect(rows(application)).toHaveLength(8);
 
 	await application.press("id:commandCenterBackdrop", { position: { x: 20, y: 700 } });
 	expect(application.count("label:Command center")).toBe(0);
@@ -186,7 +188,7 @@ test("finds the words in any order and without accents, and follows the language
 	expect(application.shows("No session or command has that name.")).toBe(true);
 });
 
-test("goes back to the new session that a link started, while it waits", async () => {
+test("goes back to the new session that a link started", async () => {
 	const application = await open("../../src/index.tsx", {
 		...WINDOW,
 		urlScheme: "jade://new-session?project=Host&prompt=Fix%20it",
@@ -203,16 +205,15 @@ test("goes back to the new session that a link started, while it waits", async (
 
 	await application.keyboard.press("enter");
 	expect(application.shows("This text came from a link")).toBe(true);
-
-	await application.keyboard.press("mod+k");
-	expect(rows(application)).not.toContain("New session");
+	expect(application.value("Prompt")).toBe("Fix it");
 });
 
 test("lists only the commands when there are no sessions", async () => {
 	const application = await open("../without-sessions.tsx", WINDOW);
 
 	await application.keyboard.press("mod+k");
-	expect(rows(application)).toEqual(["# Commands", "Hide the sidebar", "Open the settings"]);
+	expect(rows(application)).toEqual(["# Commands", "Hide the sidebar", "Open the settings", "New session"]);
+	expect(application.enabled("role:option[New session]")).toBe(false);
 });
 
 test("lists a registered command under its plugin, runs it by its row and its keys, and forgets it", async () => {
@@ -220,7 +221,7 @@ test("lists a registered command under its plugin, runs it by its row and its ke
 
 	await register(application, { ...GITHUB, shortcut: "mod+shift+g" });
 	await application.keyboard.press("mod+k");
-	expect(rows(application).slice(-4)).toEqual(["Hide the sidebar", "Open the settings", "# GitHub", GITHUB.label]);
+	expect(rows(application).slice(-4)).toEqual(["Open the settings", "New session", "# GitHub", GITHUB.label]);
 	expect(application.shows("⇧⌘G")).toBe(true);
 
 	await type(application, "github pull");
@@ -290,7 +291,7 @@ test("finds one session among 2,000, and says how many it does not show", async 
 		"Fix the shell, session 2, Host, 7m",
 	]);
 
-	expect(rows(application).slice(-3)).toEqual(["# Commands", "Hide the sidebar", "Open the settings"]);
+	expect(rows(application).slice(-4)).toEqual(["# Commands", "Hide the sidebar", "Open the settings", "New session"]);
 
 	await type(application, "review");
 	expect(application.shows("Sessions, 50 of 400")).toBe(true);

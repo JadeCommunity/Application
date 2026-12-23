@@ -58,7 +58,7 @@ commandCenter:
     sessions: Sessões
     someSessions: Sessões, %{shown} de %{count}
 noSession:
-  text: Nenhuma sessão está aberta.
+  text: Esta versão do Jade só inicia uma sessão a partir de outra.
 newSession:
   title: Nova sessão
   discard: Descartar o texto

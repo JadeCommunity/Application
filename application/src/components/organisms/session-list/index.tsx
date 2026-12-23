@@ -18,7 +18,11 @@ type SessionListProperties = {
 	search: string;
 	onSearch: (text: string) => void;
 	onSelect: (identifier: string) => void;
+
+	/** Whether a new session can start now. */
+	canStartSession: boolean;
 	onNewSession: () => void;
+
 	onOpenSettings: () => void;
 };
 
@@ -51,7 +55,12 @@ export function SessionList(properties: SessionListProperties) {
 					class={classes().search()}
 					onChange={properties.onSearch}
 				/>
-				<IconButton icon={plusIcon} label={t("sessionList.newSession")} onPress={properties.onNewSession} />
+				<IconButton
+					icon={plusIcon}
+					label={t("sessionList.newSession")}
+					disabled={!properties.canStartSession}
+					onPress={properties.onNewSession}
+				/>
 			</View>
 			<Scroll fadingEdgeLength={12} class={classes().sessions()} contentClass={classes().sessionsContent()}>
 				<Each of={groups()} key={(group) => group.state}>
