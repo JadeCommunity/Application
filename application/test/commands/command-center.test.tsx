@@ -242,12 +242,24 @@ for (const colorScheme of ["light", "dark"] as const)
 		expectHighlight("Open the settings");
 	});
 
-test("finds a session by its host", async () => {
+test("finds a session by its host, and names the host only when nothing else in the row explains it", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);
 
 	await application.keyboard.press("mod+k");
-	await type(application, "build-server");
-	expect(rows(application)).toEqual(["# Sessions", "Replay the recordings of Pi, Plugins, 2h"]);
+	await type(application, "pi");
+	expect(rows(application)).toContain("Replay the recordings of Pi, Plugins, 2h");
+	expect(application.shows("· build-server")).toBe(false);
+
+	for (const words of ["build-server", "plugins build"]) {
+		await application.keyboard.press("escape");
+		await type(application, words);
+		expect(rows(application)).toEqual(["# Sessions", "Replay the recordings of Pi, Plugins · build-server, 2h"]);
+		expect(application.shows("· build-server")).toBe(true);
+	}
+
+	for (const _ of "build") await application.keyboard.press("backspace");
+	expect(rows(application)).toContain("Replay the recordings of Pi, Plugins, 2h");
+	expect(application.shows("· build-server")).toBe(false);
 });
 
 test("finds the words in any order and without accents, and follows the language", async () => {
