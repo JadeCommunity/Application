@@ -1,8 +1,8 @@
 import { tv } from "tailwind-variants/lite";
 
-export const classes = tv({
+export const shellClasses = tv({
 	slots: {
-		window: "bg-sidebar flex-1",
+		base: "bg-sidebar flex-1",
 		// The handle draws nothing and takes no room: the panel's border marks the edge, and the pointer its cursor.
 		handle: "w-0",
 		sidebarRegion: "flex-row overflow-hidden transition-opacity ease-out",

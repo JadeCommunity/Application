@@ -3,7 +3,7 @@ import { View } from "nsh";
 import { Input } from "nsh/base";
 
 import { Icon } from "../icon";
-import { classes } from "./classes";
+import { searchFieldClasses } from "./classes";
 
 type SearchFieldProperties = {
 	value: string;
@@ -16,18 +16,18 @@ type SearchFieldProperties = {
 	onChange: (text: string) => void;
 };
 
-const styles = classes();
-
 export function SearchField(properties: SearchFieldProperties) {
+	const classes = () => searchFieldClasses();
+
 	return (
-		<View class={styles.field({ class: properties.class })}>
-			<Icon glyph={searchIcon} size={14} class={styles.icon()} />
+		<View class={classes().base({ class: properties.class })}>
+			<Icon glyph={searchIcon} size={14} class={classes().icon()} />
 			<Input
 				value={properties.value}
 				onChange={({ value }) => properties.onChange(value)}
 				placeholder={properties.placeholder}
 				accessibilityLabel={properties.label}
-				class={styles.input()}
+				class={classes().input()}
 			/>
 		</View>
 	);

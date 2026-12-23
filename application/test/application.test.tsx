@@ -58,6 +58,14 @@ for (const colorScheme of ["light", "dark"] as const) {
 	});
 }
 
+test("restyles a view whose variant changes after it is drawn", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.press("Hide the sidebar");
+	expect(application.viewStyle("label:Show the sidebar")).toMatchObject({ effectiveOpacity: 1 });
+	expect(application.layout("label:Show the sidebar")).toMatchObject({ width: 28, clipped: false });
+});
+
 test("draws the closing sidebar until its motion ends, then hides it", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 

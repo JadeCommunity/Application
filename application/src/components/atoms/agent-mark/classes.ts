@@ -1,3 +1,3 @@
 import { tv } from "tailwind-variants/lite";
 
-export const classes = tv({ base: "tint-muted-foreground size-[13px] shrink-0" });
+export const agentMarkClasses = tv({ slots: { base: "tint-muted-foreground size-[13px] shrink-0" } });

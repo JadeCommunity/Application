@@ -3,7 +3,7 @@ import type { JSX } from "nsh";
 import { LayoutAnimation, reduceMotion, signal, View } from "nsh";
 import { ResizablePanel, ResizablePanelGroup } from "nsh/base";
 
-import { classes } from "./classes";
+import { shellClasses } from "./classes";
 import {
 	REDUCED_FADE_MILLISECONDS,
 	SIDEBAR_CLOSING_SECONDS,
@@ -42,8 +42,6 @@ type SidebarState = "open" | "closing" | "closed";
 const SIDEBAR_WIDTH = 260;
 const SIDEBAR_MINIMUM_WIDTH = 220;
 const SIDEBAR_MAXIMUM_WIDTH = 400;
-
-const styles = classes();
 
 /** The window's layout: a sidebar the person resizes, hides and shows, and the panel beside it. */
 export function Shell(properties: ShellProperties) {
@@ -85,13 +83,14 @@ export function Shell(properties: ShellProperties) {
 		hide: () => move(false),
 	};
 
+	const classes = () => shellClasses({ sidebar: state(), sidebarHidden: sidebar.hidden() });
 	const sidebarContent = properties.sidebar(sidebar);
 	const panelContent = properties.panel(sidebar);
 
 	return (
 		<ResizablePanelGroup
-			class={styles.window()}
-			handleClass={styles.handle()}
+			class={classes().base()}
+			handleClass={classes().handle()}
 			handleAccessibilityLabel="Resize the sidebar"
 			disabled={state() !== "open"}
 		>
@@ -104,18 +103,18 @@ export function Shell(properties: ShellProperties) {
 				fixed
 				onResize={({ size }) => width.set(size)}
 				accessibilityElementsHidden={state() !== "open"}
-				class={styles.sidebarRegion({ sidebar: state() })}
+				class={classes().sidebarRegion()}
 				style={{ transitionDuration: sidebar.fadeMilliseconds() }}
 			>
 				<View
-					class={styles.sidebarContent()}
+					class={classes().sidebarContent()}
 					// Unless the sidebar is open, its content keeps its width, so that nothing in it wraps as the panel closes.
 					style={{ minWidth: state() === "open" ? 0 : width() }}
 				>
 					{sidebarContent}
 				</View>
 			</ResizablePanel>
-			<ResizablePanel class={styles.panel({ sidebarHidden: sidebar.hidden() })}>{panelContent}</ResizablePanel>
+			<ResizablePanel class={classes().panel()}>{panelContent}</ResizablePanel>
 		</ResizablePanelGroup>
 	);
 }
