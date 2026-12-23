@@ -6,7 +6,7 @@ const LINE = 26;
 // Run it with `--target macos --headless` to look at the window in both appearances.
 for (const colorScheme of ["light", "dark"] as const) {
 	test(`draws the window in ${colorScheme} with the sidebar open and closed`, async () => {
-		const application = await open("../src/application.tsx", { width: 1200, height: 780, colorScheme });
+		const application = await open("../src/index.tsx", { width: 1200, height: 780, colorScheme });
 		const middle = (selector: string) => {
 			const frame = application.layout(selector);
 

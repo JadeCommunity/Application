@@ -18,7 +18,7 @@ function sidebar(application: App): LayoutTreeNode {
 
 for (const colorScheme of ["light", "dark"] as const) {
 	test(`shows a session, answers it and hides the sidebar in ${colorScheme}`, async () => {
-		const application = await open("../src/application.tsx", {
+		const application = await open("../src/index.tsx", {
 			platform: "macos",
 			width: 1200,
 			height: 780,
@@ -59,7 +59,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 test("draws the closing sidebar until its motion ends, then hides it", async () => {
-	const application = await open("../src/application.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	await application.press("Hide the sidebar");
 	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([0, false]);
@@ -70,7 +70,7 @@ test("draws the closing sidebar until its motion ends, then hides it", async () 
 });
 
 test("turns the sidebar back when it is shown again while it closes", async () => {
-	const application = await open("../src/application.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	await application.press("Hide the sidebar");
 	await application.press("Show the sidebar");
@@ -79,7 +79,7 @@ test("turns the sidebar back when it is shown again while it closes", async () =
 });
 
 test("fades the sidebar where it is, then closes it, when the person asks for less motion", async () => {
-	const application = await open("../src/application.tsx", {
+	const application = await open("../src/index.tsx", {
 		platform: "macos",
 		width: 1200,
 		height: 780,
@@ -94,7 +94,7 @@ test("fades the sidebar where it is, then closes it, when the person asks for le
 });
 
 test("keeps the width the person drags the sidebar to, within its limits, as it closes and opens", async () => {
-	const application = await open("../src/application.tsx", { platform: "macos", width: 1200, height: 780 });
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 	const widths = () => [sidebar(application).frame.width, application.layout("label:Search sessions")?.width];
 
 	for (const [by, width] of [
