@@ -8,6 +8,7 @@ import { Tab, Tabs } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { findPages } from "../../../settings/search";
+import { PANEL_HEADER_HEIGHT } from "../../molecules/panel-header/measures";
 import { settingsNavigationClasses } from "./classes";
 
 type SettingsNavigationProperties = {
@@ -56,7 +57,11 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 
 	return (
 		<View class={classes().base()}>
-			<Text role="header" class={classes().title()}>
+			<Text
+				role="header"
+				class={classes().title()}
+				style={{ height: PANEL_HEADER_HEIGHT, lineHeight: PANEL_HEADER_HEIGHT }}
+			>
 				{t("settings.title")}
 			</Text>
 			<SearchField

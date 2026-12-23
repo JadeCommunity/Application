@@ -6,6 +6,7 @@ import { Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { Application } from "./application";
+import { WINDOW_BUTTONS_OFFSET } from "./components/molecules/panel-header/measures";
 import { listenToLinks } from "./links/system";
 import { openPreferences } from "./preferences/state";
 import { profile, sessions } from "./sessions/fixtures";
@@ -17,9 +18,7 @@ mount(() => (
 	<Window
 		id="main"
 		title={t("window.title")}
-		// The close button's top left corner, where the application on Rune put it (D-0109). The buttons' middle is then
-		// 26 points from the top, on the line of the panel's top row, and the title bar is as high again below them.
-		titleBar={{ style: "hidden", controlsOffset: { x: 16, y: 19 } }}
+		titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}
 		defaultSize={{ width: 1200, height: 780 }}
 		// As in the application on Rune. With the sidebar at its widest, the panel keeps 311 points.
 		minSize={{ width: 720, height: 480 }}

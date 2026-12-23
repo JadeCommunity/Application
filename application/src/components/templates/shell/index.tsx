@@ -7,6 +7,8 @@ import { Text, View } from "nsh";
 import { ResizablePanel, ResizablePanelGroup, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { PanelHeader } from "../../molecules/panel-header";
+import { SIDE_TITLE_BAR_HEIGHT } from "../../molecules/panel-header/measures";
 import { shellClasses } from "./classes";
 import { createSide, moveSide } from "./side";
 import {
@@ -86,7 +88,8 @@ function SideRegion(properties: SideRegionProperties) {
 			style={side.fade()}
 		>
 			<View class={classes().sideContent()} style={{ minWidth: side.contentWidth() }}>
-				<TitleBar class={classes().sideTitleBar()}>
+				{/* In full screen the window has no title bar to give the row its height. */}
+				<TitleBar class={classes().sideTitleBar()} style={{ height: SIDE_TITLE_BAR_HEIGHT }}>
 					{properties.title}
 					<IconButton
 						ref={side.setHideButton}
@@ -218,19 +221,11 @@ export function Shell(properties: ShellProperties) {
 					>
 						<ResizablePanel minSize={PANEL_MINIMUM_WIDTH} class={classes().panelRegion()}>
 							<View class={classes().panel()}>
-								<View class={classes().panelHeader()}>
-									<TitleBar class={classes().panelTitleBar()}>
-										<View class={classes().panelHeading()}>
-											<ShowSide side={sidebar} exists onShow={() => move(sidebar, true)} />
-											{properties.panelTitle}
-											<ShowSide
-												side={viewPanel}
-												exists={properties.hasViewPanel}
-												onShow={() => move(viewPanel, true)}
-											/>
-										</View>
-									</TitleBar>
-								</View>
+								<PanelHeader movesWindow>
+									<ShowSide side={sidebar} exists onShow={() => move(sidebar, true)} />
+									{properties.panelTitle}
+									<ShowSide side={viewPanel} exists={properties.hasViewPanel} onShow={() => move(viewPanel, true)} />
+								</PanelHeader>
 								{properties.panel}
 							</View>
 						</ResizablePanel>

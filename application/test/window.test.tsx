@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 
 // The middle of the window's buttons, which the profile, the sidebar's button and the breadcrumb share (D-0109).
-const LINE = 26;
+import { PANEL_HEADER_MIDDLE as LINE } from "../src/components/molecules/panel-header/measures";
 
 const LANGUAGES = [
 	{

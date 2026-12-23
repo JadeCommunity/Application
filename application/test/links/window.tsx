@@ -6,6 +6,7 @@ import { Input } from "nsh/base";
 import { Window } from "nsh/desktop";
 
 import { Application } from "../../src/application";
+import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
 import { openPreferences } from "../../src/preferences/state";
 import { sessions } from "../../src/sessions/fixtures";
 
@@ -16,7 +17,7 @@ let open: (link: string) => void;
 // The application with a field that takes a link, because `nsh test` cannot hand one to a real window. Submit a link in
 // `id:link` to open it.
 mount(() => (
-	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: { x: 16, y: 19 } }}>
+	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}>
 		<Application
 			profile="Default"
 			sessions={sessions}
