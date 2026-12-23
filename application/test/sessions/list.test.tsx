@@ -30,6 +30,16 @@ function dateBefore(days: number, language: string, options: Intl.DateTimeFormat
 	return new Date(Date.now() - days * MINUTES_PER_DAY * 60_000).toLocaleDateString(language, options);
 }
 
+/** Whether the row that holds a text is whole between the search and the button of the settings. */
+function isInSight(application: App, name: string): boolean {
+	const row = application.layout(`role:button[${name}]`);
+	const [top, bottom] = [application.layout("id:searchField"), application.layout("label:Settings")];
+
+	return (
+		row !== null && top !== null && bottom !== null && row.y >= top.y + top.height && row.y + row.height <= bottom.y
+	);
+}
+
 test("puts the session that waits the longest first, and keeps the order of the others", () => {
 	const [example] = sessions;
 	const session = (identifier: string, state: typeof example.state, ageMinutes: number) => ({
@@ -139,6 +149,87 @@ test("types in the session that is open already after a press on its row", async
 	await application.press("text:Draw the shell on NSH >> nth=0");
 	await application.keyboard.press("a");
 	expect(application.value("Prompt")).toBe("a");
+});
+
+async function openWithCommandCenter(application: App, words: string) {
+	await application.keyboard.press("mod+k");
+	for (const key of words) await application.keyboard.press(key === " " ? "space" : key);
+
+	await application.keyboard.press("enter");
+}
+
+const LAST = "Session 12, Settled, now. Application, Claude Code on MacBook Pro";
+
+for (const [way, openLast] of [
+	["the command center", (application: App) => openWithCommandCenter(application, "session 12")],
+	["a link", (application: App) => application.openWithUrl("jade://session/more-11")],
+] as const)
+	test(`brings the row of a session in sight that opens with ${way}, whatever the search`, async () => {
+		const application = await open("./crowded.tsx", WINDOW);
+		expect(isInSight(application, LAST)).toBe(false);
+
+		await openLast(application);
+		expect(isInSight(application, LAST)).toBe(true);
+
+		// It is open already, and the search hides it.
+		await application.type("Search sessions", "week");
+		expect(application.count(`role:button[${LAST}]`)).toBe(0);
+		await openLast(application);
+		expect([application.value("Search sessions"), isInSight(application, LAST)]).toEqual(["", true]);
+
+		// A search that finds it stays.
+		await application.type("Search sessions", "session");
+		await openLast(application);
+		expect([application.value("Search sessions"), isInSight(application, LAST)]).toEqual(["session", true]);
+	});
+
+test("brings the row of a new session in sight, and that of the session it becomes, whatever the search", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+	const project = "customer-identity-and-access-management";
+
+	await openWithCommandCenter(application, "session 12");
+	await application.keyboard.press("mod+n");
+	expect(isInSight(application, "New session. Application, Claude Code on MacBook Pro")).toBe(true);
+
+	await application.type("Search sessions", "week");
+	await application.keyboard.press("mod+n");
+	expect(application.value("Search sessions")).toBe("");
+
+	await application.type("Search sessions", "new");
+	await application.type("Prompt", "Go");
+	await application.press("Send");
+	expect(application.value("Search sessions")).toBe("");
+	expect(isInSight(application, "Go, Working. Application, Claude Code on MacBook Pro")).toBe(true);
+
+	await application.type("Search sessions", "week");
+	await application.openWithUrl(`jade://new-session?project=${project}&prompt=Fix%20it`);
+	expect(application.value("Search sessions")).toBe("");
+
+	await application.type("Search sessions", project);
+	await application.openWithUrl(`jade://new-session?project=${project}&prompt=Fix%20it`);
+	expect(application.value("Search sessions")).toBe(project);
+});
+
+test("leaves the list where it is for a press on a row in sight, and the search for a key in it", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+	const place = (title: string) => application.layout(`text:${title} >> nth=0`)?.y;
+
+	await openWithCommandCenter(application, "session 12");
+	const before = place("Session 10");
+	await application.press("text:Session 10 >> nth=0");
+	expect(place("Session 10")).toBe(before);
+
+	await application.type("Search sessions", "week");
+	expect([application.value("Search sessions"), application.shows("A week ago")]).toEqual(["week", true]);
+});
+
+test("shows the row of a session that opened while the sidebar was hidden", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+
+	await application.keyboard.press("mod+b");
+	await openWithCommandCenter(application, "session 12");
+	await application.keyboard.press("mod+b");
+	expect(isInSight(application, LAST)).toBe(true);
 });
 
 test("finds a session by words of its project, its title and its host, in any order and without accents", async () => {

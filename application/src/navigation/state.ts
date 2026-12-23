@@ -79,9 +79,10 @@ type NavigationOptions = {
 
 /** A navigation with no open session, the sidebar open and every panel closed. */
 export function createNavigation({ views = () => [], narrow = () => false }: NavigationOptions = {}): Navigation {
-	const chosenSession = signal<string>();
+	// Both change with each opening, also of what is open already, so that the list brings its row in sight again.
+	const chosenSession = signal<string | undefined>(undefined, { equals: false });
+	const newSession = signal(false, { equals: false });
 	const focusesComposer = signal(false);
-	const newSession = signal(false);
 	const sidebarOpen = signal(true);
 	const settingsOpen = signal(false);
 	const settingsPage = signal<string>();

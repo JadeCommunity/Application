@@ -1,10 +1,11 @@
 import type { NewSession } from "../../../sessions/drafts";
 import type { Session, UnstartedSession } from "../../../sessions/session";
+import type { ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
 import { plusIcon, settingsIcon } from "@jade/icons";
-import { computed, Scroll, Text, View } from "nsh";
+import { cleanup, computed, effect, Scroll, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { holdsWords } from "../../../search";
@@ -44,7 +45,10 @@ type SessionListProperties = {
 	onOpenSettings: () => void;
 };
 
-/** The screen of the sessions. The layout that shows it draws the title above it. */
+/**
+ * The screen of the sessions. The layout that shows it draws the title above it. Whatever opens a session, its row comes
+ * in sight: the list scrolls to it, and clears a search that hides it.
+ */
 export function SessionList(properties: SessionListProperties) {
 	const classes = () => sessionListClasses();
 	const groups = () => groupSessions(properties.sessions);
@@ -60,6 +64,37 @@ export function SessionList(properties: SessionListProperties) {
 
 		return holdsWords(sessionText(session), properties.search) ? session : undefined;
 	};
+
+	const rows = new Map<string, ViewRef>();
+	let newSessionRow: ViewRef | undefined;
+
+	const keepRow = (identifier: string, row: ViewRef) => {
+		rows.set(identifier, row);
+
+		// A session that changes its group can have its next row before the last one goes.
+		cleanup(() => {
+			if (rows.get(identifier) === row) rows.delete(identifier);
+		});
+	};
+
+	const openRow = () => (properties.newSessionOpen ? newSessionRow : rows.get(properties.selected ?? ""));
+	const findsOpen = () =>
+		properties.newSessionOpen
+			? unstarted() !== undefined
+			: properties.sessions.some((session) => session.identifier === properties.selected);
+
+	// Only an opening brings a row in sight. A key in the search or a session that changes its group leaves the list as the
+	// person has it.
+	effect(() => {
+		const isOpen = properties.newSessionOpen ? newSettings() !== undefined : properties.selected !== undefined;
+
+		if (!isOpen) return;
+
+		if (!untracked(findsOpen)) properties.onSearch("");
+
+		// A row that the search hid is there at the end of the turn.
+		queueMicrotask(() => openRow()?.reveal({ vertical: "nearest", animated: false }));
+	});
 
 	const emptyText = () => {
 		const search = properties.search.trim();
@@ -88,7 +123,8 @@ export function SessionList(properties: SessionListProperties) {
 			<Scroll fadingEdgeLength={12} class={classes().sessions()} contentClass={classes().sessionsContent()}>
 				<If when={unstarted()}>
 					{(session) => (
-						<View class={classes().newSession()}>
+						// With the space above it, so that the list scrolls to its top and the row is clear of the fade.
+						<View ref={(row) => (newSessionRow = row)} class={classes().newSession()}>
 							<SessionRow
 								session={session()}
 								selected={properties.newSessionOpen}
@@ -107,6 +143,7 @@ export function SessionList(properties: SessionListProperties) {
 							<Each of={group().sessions} key={(session) => session.identifier}>
 								{(session) => (
 									<SessionRow
+										ref={(row) => keepRow(session().identifier, row)}
 										session={session()}
 										selected={session().identifier === properties.selected}
 										hasDraft={properties.hasDraft(session().identifier)}
