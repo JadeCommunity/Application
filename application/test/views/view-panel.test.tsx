@@ -347,6 +347,30 @@ test("closes the window with Command+W while the panel shows no tab, and no tab 
 	expect(isOpen("main")).toBe(false);
 });
 
+test("gives the caret back to the composer after a press that hides or shows the panel", async () => {
+	const application = await openWith("Files");
+
+	await application.type("Prompt", "a");
+	await application.press("Hide the panel");
+	await pressKeys(application, "b");
+	await application.press("Show the panel");
+	await pressKeys(application, "c");
+	expect(application.value("Prompt")).toBe("abc");
+
+	// Also when the panel that closes had it.
+	await application.type("Find a file", "d");
+	await application.press("Hide the panel");
+	await pressKeys(application, "e");
+	expect([application.value("Prompt"), sides(application)]).toEqual(["abce", [true, false]]);
+
+	// The cross of the last tab hides the panel too.
+	await application.press("Show the panel");
+	await application.type("Find a file", "f");
+	await application.press("label:Close Files");
+	await pressKeys(application, "g");
+	expect([application.value("Prompt"), sides(application)]).toEqual(["abceg", [true, false]]);
+});
+
 test("closes no tab with a Delete that belongs to a text", async () => {
 	const application = await openWith("Files");
 
