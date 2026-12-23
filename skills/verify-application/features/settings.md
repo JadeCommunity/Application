@@ -4,10 +4,10 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 
 ## Sub-features
 
-- `settings-sections` shows the settings of a page under headings, each one in a row that says what it does, and the path of the page above them.
+- `settings-sections` shows the settings of a page under headings, each one with what it does, and the path of the page above them.
 - `settings-open` opens the settings, and `settings-close` closes them and gives the focus back.
 - `settings-search` leaves in the list the pages that hold the words of the field above it, in their titles, sentences and options.
-- `settings-appearance` shows the window dark, light or as the system is.
+- `settings-appearance` shows the window dark, light or as the system is, picked from a small picture of the window in each. The pictures have the colors of the picked themes.
 - `settings-theme` picks the theme of each appearance. A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
 - `settings-language` shows every text in the language of the system, in English or in Brazilian Portuguese.
 - `settings-kept` opens the application in the look and the language that were picked, from the first frame.
@@ -45,7 +45,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   STEPS
   ```
 
-- The same by keyboard alone, with `settings-close`. Look for one ring in each picture. Only the ring is mint: the picked mode has a fill. The last key goes to the composer, which had the focus before.
+- The same by keyboard alone, with `settings-close`. Look for one ring in each picture. The picked mode has an edge in mint without the keyboard too, and the ring stands around that edge. The last key goes to the composer, which had the focus before.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-keyboard" <<'STEPS'
@@ -136,7 +136,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   STEPS
   ```
 
-- `settings-theme`, with a theme that only this recipe registers.
+- `settings-theme`, with a theme that only this recipe registers. The pictures of System and Dark take its brown, and lose it with the theme.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-theme" --dark --entry application/test/settings/window.tsx <<'STEPS'
@@ -155,12 +155,12 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   STEPS
   ```
 
-- `settings-sections` with the pointer over the picked mode, whose text has to stay readable, and with a page that has a setting of each type that a plugin can declare. Its fields have no look of ours yet.
+- `settings-sections` with the pointer over a mode that is not picked, which must not look picked, and with a page that has a setting of each type that a plugin can declare. Its fields have no look of ours yet.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-sections" --everywhere --entry application/test/settings/window.tsx <<'STEPS'
   await application.press(label("sessionList.settings"));
-  await application.hover(`text:${t("settings.appearance.mode.system")}`);
+  await application.hover(`text:${t("settings.appearance.mode.dark")}`);
   await shot("hover");
   await application.host.send("page");
   await application.press("role:tab[Plugins]");
