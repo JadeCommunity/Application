@@ -13,7 +13,7 @@ The sidebar lists the sessions of the profile in three groups, and the panel sho
 - `sessions-answer` draws the parts of an answer: headings, lists, code, tables, alerts, and links that open in the browser.
 - `sessions-names` shows a tooltip with the names in full where the row or the header cuts one.
 - `sessions-none` says that there are no sessions and that none can start yet, for a profile without sessions.
-- `sessions-new` starts an empty session in the project of the open one, with the caret in its composer. One with a text waits as it is. Its row stands above the groups until its first message.
+- `sessions-new` starts an empty session in the project of the open one, with the caret in its composer. One with a text waits as it is. Its row stands above the groups until its first message. Escape in the composer goes back to the session behind it.
 - `sessions-search` keeps the sessions whose title, project or host holds every word, in any order and without accents.
 - `sessions-search-empty` names what was searched when nothing is found.
 - `sessions-search-clear` empties the search and keeps the caret in it.

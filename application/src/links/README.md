@@ -35,7 +35,7 @@ Both are needed. Encode them as a form does, with `URLSearchParams` or `encodeUR
 
 Jade refuses a prompt that the person could not read whole: one with control characters, with characters that are not drawn or that change the order of the text, or with more than 40 blanks in a row. Emoji and scripts that need a joiner work.
 
-A link cannot pick the agent, the model or the host, and it cannot send the prompt. When a new session is already being written, Jade asks before the text of a link replaces it.
+A link cannot pick the agent, the model or the host, and it cannot send the prompt. When a new session is already being written, Jade asks before the text of a link replaces it. It asks too before the person discards a text of a link that they changed.
 
 ## Links in an answer
 
