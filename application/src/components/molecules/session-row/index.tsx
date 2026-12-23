@@ -1,4 +1,5 @@
 import type { Session, UnstartedSession } from "../../../sessions/session";
+import type { ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { SingleLine } from "@jade/components/single-line";
@@ -22,6 +23,9 @@ type SessionRowProperties = {
 
 	/** Whether the person wrote a text for it and did not send it. The row of the open session leaves the mark out. */
 	hasDraft: boolean;
+
+	/** Takes the element of the row, such as to bring it in sight. */
+	ref?: (element: ViewRef) => void;
 
 	onPress: () => void;
 };
@@ -91,6 +95,7 @@ export function SessionRow(properties: SessionRowProperties) {
 
 	return (
 		<Button
+			ref={properties.ref}
 			selected={properties.selected}
 			accessibilityLabel={label()}
 			accessibilityDescription={changes()}
