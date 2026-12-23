@@ -14,6 +14,7 @@ How a person reaches each feature of the application, and what proves that it wo
 - [Sessions](sessions.md): the groups, opening one and the search.
 - [Command center](command-center.md): Command+K, the search over sessions and commands, and the keys of the commands.
 - [Composer](composer.md): writing and sending a message.
+- [Settings](settings.md): the appearance, the themes, the language, and what is kept.
 - [Links](links.md): what a `jade://` link opens, the text that it brings and the messages.
 - [Fields and focus](fields.md): hover, focus, a press anywhere in a field and the ring of the keyboard.
 - [Window](window.md): its buttons, tooltips, languages, appearances and size.
