@@ -2,7 +2,8 @@ import { tv } from "tailwind-variants/lite";
 
 export const fieldClasses = tv({
 	slots: {
-		base: "cursor-text border transition duration-150 ease-out",
+		// Only the ring fades. A fade of the colors would also run when the person picks another theme, behind the rest.
+		base: "cursor-text border transition-shadow duration-150 ease-out",
 		input: "text-foreground placeholder:text-tertiary",
 	},
 	variants: {
