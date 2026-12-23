@@ -1,11 +1,8 @@
 import { tv } from "tailwind-variants/lite";
 
-export const sidebarClasses = tv({
+export const sessionListClasses = tv({
 	slots: {
 		base: "flex-1",
-		titleBar: "items-center",
-		profile: "text-foreground flex-1 pl-3 text-[13px] font-medium",
-		hide: "mr-2",
 		tools: "mx-2 flex-row items-center gap-2",
 		search: "flex-1",
 		sessions: "flex-1",

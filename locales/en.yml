@@ -4,6 +4,7 @@ sidebar:
   hide: Hide the sidebar
   show: Show the sidebar
   resize: Resize the sidebar
+sessionList:
   newSession: New session
   settings: Settings
   search:

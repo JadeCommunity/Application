@@ -1,7 +1,9 @@
 import type { GestureResponderEvent, JSX } from "nsh";
 
-import { LayoutAnimation, reduceMotion, signal, View } from "nsh";
-import { ResizablePanel, ResizablePanelGroup } from "nsh/base";
+import { IconButton } from "@jade/components/icon-button";
+import { panelLeftIcon } from "@jade/icons";
+import { LayoutAnimation, reduceMotion, signal, Text, View } from "nsh";
+import { ResizablePanel, ResizablePanelGroup, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { shellClasses } from "./classes";
@@ -13,24 +15,18 @@ import {
 	spring,
 } from "./motion";
 
-/** What the shell tells the content of its sidebar and of its panel about the sidebar. */
-export type ShellSidebar = {
-	/** The sidebar takes no room, so the panel shows the button that brings it back. */
-	hidden: () => boolean;
-
-	/** How long what comes or goes with the sidebar fades, in milliseconds. */
-	fadeMilliseconds: () => number;
-
-	show: () => void;
-	hide: () => void;
-};
-
 type ShellProperties = {
-	/** The content of the sidebar. */
-	sidebar: (sidebar: ShellSidebar) => JSX.Element;
+	/** The text of the sidebar's title bar. */
+	sidebarTitle: string;
 
-	/** The content of the panel beside the sidebar. */
-	panel: (sidebar: ShellSidebar) => JSX.Element;
+	/** The screen in the sidebar. */
+	sidebar: JSX.Element;
+
+	/** What the panel's title bar holds. */
+	panelTitle: JSX.Element;
+
+	/** The screen in the panel beside the sidebar. */
+	panel: JSX.Element;
 };
 
 /**
@@ -53,7 +49,10 @@ const SIDEBAR_HELD_WIDTH = 0.1;
 // How far from the edge a press still takes it: the group's handle is a band of 9 points centered on the edge.
 const EDGE_REACH = 4.5;
 
-/** The window's layout: a sidebar the person resizes, hides and shows, and the panel beside it. */
+/**
+ * The layout of a desktop window: a sidebar the person resizes, hides and shows, and the panel beside it. It draws all
+ * that belongs to the window, such as the title bars, so that a screen also fits a layout where the system draws them.
+ */
 export function Shell(properties: ShellProperties) {
 	const state = signal<SidebarState>("open");
 
@@ -125,16 +124,8 @@ export function Shell(properties: ShellProperties) {
 		dragsEdge.set(false);
 	};
 
-	const sidebar: ShellSidebar = {
-		hidden: () => !takesRoom(),
-		fadeMilliseconds: () => sidebarFadeMilliseconds(state() === "open"),
-		show: () => move(true),
-		hide: () => move(false),
-	};
-
-	const classes = () => shellClasses({ sidebar: state(), sidebarHidden: sidebar.hidden() });
-	const sidebarContent = properties.sidebar(sidebar);
-	const panelContent = properties.panel(sidebar);
+	const classes = () => shellClasses({ sidebar: state(), sidebarHidden: !takesRoom() });
+	const fade = () => ({ transitionDuration: sidebarFadeMilliseconds(state() === "open") });
 
 	return (
 		<View
@@ -156,13 +147,41 @@ export function Shell(properties: ShellProperties) {
 					onResize={({ size }) => width.set(size)}
 					accessibilityElementsHidden={state() !== "open"}
 					class={classes().sidebarRegion()}
-					style={{ transitionDuration: sidebar.fadeMilliseconds() }}
+					style={fade()}
 				>
 					<View class={classes().sidebarContent()} style={{ minWidth: contentWidth() }}>
-						{sidebarContent}
+						<TitleBar class={classes().sidebarTitleBar()}>
+							<Text class={classes().sidebarTitle()}>{properties.sidebarTitle}</Text>
+							<IconButton
+								icon={panelLeftIcon}
+								label={t("sidebar.hide")}
+								class={classes().hideSidebar()}
+								onPress={() => move(false)}
+							/>
+						</TitleBar>
+						{properties.sidebar}
 					</View>
 				</ResizablePanel>
-				<ResizablePanel class={classes().panel()}>{panelContent}</ResizablePanel>
+				<ResizablePanel class={classes().panelRegion()}>
+					<View class={classes().panel()}>
+						<View class={classes().panelHeader()}>
+							<TitleBar class={classes().panelTitleBar()}>
+								<View class={classes().panelHeading()}>
+									<View
+										disabled={takesRoom()}
+										accessibilityElementsHidden={takesRoom()}
+										class={classes().showSidebar()}
+										style={fade()}
+									>
+										<IconButton icon={panelLeftIcon} label={t("sidebar.show")} onPress={() => move(true)} />
+									</View>
+									{properties.panelTitle}
+								</View>
+							</TitleBar>
+						</View>
+						{properties.panel}
+					</View>
+				</ResizablePanel>
 			</ResizablePanelGroup>
 		</View>
 	);

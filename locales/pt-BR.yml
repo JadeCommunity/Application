@@ -15,6 +15,7 @@ sidebar:
   hide: Ocultar a barra lateral
   show: Mostrar a barra lateral
   resize: Redimensionar a barra lateral
+sessionList:
   newSession: Nova sessão
   settings: Configurações
   search:
