@@ -5,7 +5,7 @@ The window follows the language and the appearance of the system. Its own conten
 ## Sub-features
 
 - `window-buttons` shows close, minimize and zoom on the line of the top row, with nothing under them.
-- `window-tooltips` names an icon button while the pointer rests on it, inside the window.
+- `window-tooltips` names an icon button while the pointer rests on it, inside the window. The keys of its command follow in gray, as the system writes them. Send has none.
 - `window-press` darkens a button while it is held and shrinks it to 0.96 in 150 ms. With less motion it only darkens.
 - `window-appearance` changes every color with the appearance of the system.
 - `window-language` shows every text in English or Brazilian Portuguese.
@@ -47,6 +47,7 @@ Preconditions: none. The buttons and the tooltips need the real window.
   for (const key of ["sidebar.hide", "sessionList.newSession", "sessionList.settings", "composer.send"]) {
     await application.hover(label(key));
     await application.waitFor(`text:${t(key)}`);
+    expect(application.texts().filter((text) => text.includes("⌘"))).toHaveLength(key === "composer.send" ? 0 : 1);
     await shot(key);
     await application.hover(label("composer.prompt.label"));
     await application.waitFor(`text:${t(key)}`, { state: "gone" });

@@ -5,6 +5,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 ## Sub-features
 
 - `composer-send` adds the message to the transcript, shows it, empties the field and keeps the focus in it.
+- `composer-held` sends nothing with a Return that is still held from before, such as the one that chose a session in the command center or in the list. A held Shift+Return goes on starting lines.
 - `composer-lines` grows with the text up to ten lines and scrolls from there. Shift+Return starts a line, and a pasted text keeps its lines.
 - `composer-compose` ends the word of an input method with Return, and sends it with the button.
 - `composer-floats` lets the transcript pass behind its glass, blurred, and leaves the last message whole above it at the end.
@@ -42,7 +43,7 @@ Preconditions: a session is open.
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-return" <<'STEPS'
   const prompt = label("composer.prompt.label");
   await application.type(prompt, "Keep it open");
-  await application.submit(prompt);
+  await application.keyboard.press("enter");
   expect(application.value(prompt)).toBe("");
   expect(application.count("text:Keep it open")).toBe(1);
   await application.keyboard.press("t");
@@ -118,5 +119,7 @@ Preconditions: a session is open.
 ## Gotchas
 
 - While the field holds a text, `text:` also matches the field. Check that the field is empty before you count the message.
+- `submit` stands for the Return of a keyboard on the screen, which a desktop ignores. Press `enter` instead.
+- No step holds a key, so `composer-held` has no recipe. T-0139 proved it with a library in the AppKit host that posted the repeats of macOS. Try it by hand: leave a text in a session, open another, and hold Return on the first one in the command center.
 - `compose` stands in for an input method. Nobody has tried a real one.
 - No agent answers. The sessions are samples until `jade-client` exists.
