@@ -46,18 +46,38 @@ const SIDEBAR_MINIMUM_WIDTH = 220;
 const SIDEBAR_MAXIMUM_WIDTH = 400;
 const SIDEBAR_CLOSING_WIDTH = SIDEBAR_MINIMUM_WIDTH / 2;
 
+// The room of a sidebar that a drag closed, until the person lets go. The group takes the handle away from a panel of no
+// width, and the drag ends with it. A tenth of a point keeps the handle, and nothing moves by it.
+const SIDEBAR_HELD_WIDTH = 0.1;
+
 // How far from the edge a press still takes it: the group's handle is a band of 9 points centered on the edge.
 const EDGE_REACH = 4.5;
 
 /** The window's layout: a sidebar the person resizes, hides and shows, and the panel beside it. */
 export function Shell(properties: ShellProperties) {
 	const state = signal<SidebarState>("open");
+
+	// The width of the open sidebar, as the group last reported it.
 	const width = signal(SIDEBAR_WIDTH);
+	const dragsEdge = signal(false);
 	let motions = 0;
-	let dragsEdge = false;
 
 	// With less motion a closing sidebar keeps its room until its fade ends, so that the fade can be seen.
 	const takesRoom = () => state() === "open" || (state() === "closing" && reduceMotion());
+	const minimumWidth = () => (takesRoom() ? SIDEBAR_MINIMUM_WIDTH : 0);
+	const maximumWidth = () => {
+		if (takesRoom()) return SIDEBAR_MAXIMUM_WIDTH;
+
+		return dragsEdge() ? SIDEBAR_HELD_WIDTH : 0;
+	};
+
+	// Unless the sidebar is open, its content keeps its width, so that nothing in it wraps as the panel closes. A drag
+	// closes it from its minimum.
+	const contentWidth = () => {
+		if (state() === "open") return 0;
+
+		return dragsEdge() ? SIDEBAR_MINIMUM_WIDTH : width();
+	};
 
 	// The sidebar's width springs and the panel follows it. A new motion starts from where the last one left the frames,
 	// so a press halfway turns the sidebar back. The person's drags move the width without any of this.
@@ -84,22 +104,25 @@ export function Shell(properties: ShellProperties) {
 	};
 
 	const press = (touch: GestureResponderEvent) => {
-		dragsEdge = state() === "open" && Math.abs(touch.pageX - width()) <= EDGE_REACH;
+		dragsEdge.set(state() === "open" && Math.abs(touch.pageX - width()) <= EDGE_REACH);
 	};
 
 	// The group moves the edge natively and reports only the end of a drag, so the shell follows the pointer itself to
 	// close the sidebar as soon as it passes the closing width. Back over it in the same drag, the sidebar opens again at
-	// its minimum.
+	// its minimum, and from there the group's edge follows the pointer as before.
 	const drag = (touch: GestureResponderEvent) => {
-		if (!dragsEdge) return;
+		if (!dragsEdge()) return;
 
 		const open = touch.pageX >= SIDEBAR_CLOSING_WIDTH;
 
-		if (open === (state() === "open")) return;
+		if (open !== (state() === "open")) move(open);
+	};
 
-		// The edge waits at the minimum while the pointer goes on to the closing width.
-		width.set(SIDEBAR_MINIMUM_WIDTH);
-		move(open);
+	const release = () => {
+		// A sidebar that a drag closed opens again at its minimum.
+		if (dragsEdge() && state() !== "open") width.set(SIDEBAR_MINIMUM_WIDTH);
+
+		dragsEdge.set(false);
 	};
 
 	const sidebar: ShellSidebar = {
@@ -114,26 +137,28 @@ export function Shell(properties: ShellProperties) {
 	const panelContent = properties.panel(sidebar);
 
 	return (
-		<View class={classes().base()} onTouchStartCapture={press} onTouchMoveCapture={drag}>
+		<View
+			class={classes().base()}
+			onTouchStartCapture={press}
+			onTouchMoveCapture={drag}
+			onTouchEndCapture={release}
+			onTouchCancelCapture={release}
+		>
 			<ResizablePanelGroup handleClass={classes().handle()} handleAccessibilityLabel={t("sidebar.resize")}>
 				<ResizablePanel
 					testID="sidebar"
 					// The size never follows a drag, because a double click returns to it. The group keeps the dragged width itself,
 					// also while the limits leave a closed sidebar no room.
 					size={SIDEBAR_WIDTH}
-					minSize={takesRoom() ? SIDEBAR_MINIMUM_WIDTH : 0}
-					maxSize={takesRoom() ? SIDEBAR_MAXIMUM_WIDTH : 0}
+					minSize={minimumWidth()}
+					maxSize={maximumWidth()}
 					fixed
 					onResize={({ size }) => width.set(size)}
 					accessibilityElementsHidden={state() !== "open"}
 					class={classes().sidebarRegion()}
 					style={{ transitionDuration: sidebar.fadeMilliseconds() }}
 				>
-					<View
-						class={classes().sidebarContent()}
-						// Unless the sidebar is open, its content keeps its width, so that nothing in it wraps as the panel closes.
-						style={{ minWidth: state() === "open" ? 0 : width() }}
-					>
+					<View class={classes().sidebarContent()} style={{ minWidth: contentWidth() }}>
 						{sidebarContent}
 					</View>
 				</ResizablePanel>
