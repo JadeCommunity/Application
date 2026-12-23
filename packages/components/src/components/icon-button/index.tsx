@@ -3,11 +3,15 @@ import type { Glyph } from "@jade/icons";
 import { Button } from "nsh/base";
 
 import { Icon } from "../icon";
+import { Tooltip } from "../tooltip";
 import { iconButtonClasses } from "./classes";
 
 type IconButtonProperties = {
 	icon: Glyph;
+
+	/** What the button does, for screen readers and in its tooltip. */
 	label: string;
+
 	variant?: "ghost" | "primary";
 	disabled?: boolean;
 
@@ -23,6 +27,7 @@ export function IconButton(properties: IconButtonProperties) {
 	return (
 		<Button
 			accessibilityLabel={properties.label}
+			tooltip={<Tooltip label={properties.label} />}
 			disabled={properties.disabled}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}
