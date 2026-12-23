@@ -1,4 +1,5 @@
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
+import type { InputRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
@@ -11,14 +12,21 @@ import { newSessionClasses } from "./classes";
 
 type NewSessionProperties = {
 	draft: NewSessionDraft;
+
+	/** The composer takes the focus as the screen shows. */
+	autoFocus?: boolean;
+
+	/** Takes the input of the composer, such as to focus it. */
+	inputRef?: (input: InputRef) => void;
+
 	onPromptChange: (text: string) => void;
 	onSend: (text: string) => void;
 	onDiscard: () => void;
 };
 
 /**
- * The screen of a session that a link filled in and nobody has started. The composer grows with its text and the button
- * that sends is under it, so whoever sends the prompt has had all of it on the screen.
+ * The screen of a session that nobody has started. When a link filled it in, a notice says so, the composer grows with
+ * its text and only the button under it sends, so whoever sends the prompt has had all of it on the screen.
  */
 export function NewSession(properties: NewSessionProperties) {
 	const classes = () => newSessionClasses();
@@ -26,20 +34,24 @@ export function NewSession(properties: NewSessionProperties) {
 	return (
 		<Scroll class={classes().base()} contentClass={classes().content()}>
 			<View class={classes().column()}>
-				<View class={classes().notice()} accessibilityLiveRegion="polite">
-					<Icon glyph={linkIcon} class={classes().noticeIcon()} />
-					<View class={classes().noticeTexts()}>
-						<Text class={classes().noticeTitle()}>{t("newSession.fromLink.title")}</Text>
-						<Text class={classes().noticeText()}>{t("newSession.fromLink.text")}</Text>
+				<If when={properties.draft.fromLink}>
+					<View class={classes().notice()} accessibilityLiveRegion="polite">
+						<Icon glyph={linkIcon} class={classes().noticeIcon()} />
+						<View class={classes().noticeTexts()}>
+							<Text class={classes().noticeTitle()}>{t("newSession.fromLink.title")}</Text>
+							<Text class={classes().noticeText()}>{t("newSession.fromLink.text")}</Text>
+						</View>
+						<IconButton icon={trash2Icon} label={t("newSession.discard")} onPress={properties.onDiscard} />
 					</View>
-					<IconButton icon={trash2Icon} label={t("newSession.discard")} onPress={properties.onDiscard} />
-				</View>
+				</If>
 				<Composer
 					model={properties.draft.settings.model}
 					effort={properties.draft.settings.effort}
 					draft={properties.draft.prompt}
 					onDraftChange={properties.onPromptChange}
-					wholeDraft
+					autoFocus={properties.autoFocus}
+					inputRef={properties.inputRef}
+					wholeDraft={properties.draft.fromLink}
 					onSend={properties.onSend}
 				/>
 			</View>

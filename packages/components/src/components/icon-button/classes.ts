@@ -13,7 +13,8 @@ export const iconButtonClasses = tv({
 		variant: {
 			ghost: {
 				// These stand at the edges of regions that clip, where NSH draws a ring inside. Here it is inside everywhere.
-				base: "hover:bg-muted active:bg-tertiary/25 corner-squircle rounded-lg focus-visible:-outline-offset-2",
+				base: "group hover:bg-muted active:bg-tertiary/25 corner-squircle rounded-lg focus-visible:-outline-offset-2 disabled:bg-transparent",
+				icon: "group-disabled:text-tertiary/60",
 			},
 			primary: {
 				base: "group bg-primary hover:bg-primary/90 active:bg-primary/80 disabled:bg-muted corner-squircle rounded-lg",

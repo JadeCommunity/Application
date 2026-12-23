@@ -40,7 +40,7 @@ commandCenter:
     sessions: Sessions
     someSessions: Sessions, %{shown} of %{count}
 noSession:
-  text: No session is open.
+  text: This version of Jade can only start a session from another one.
 newSession:
   title: New session
   discard: Discard the text

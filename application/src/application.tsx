@@ -2,6 +2,7 @@ import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { PreferencesState } from "./preferences/state";
 import type { ReadingPlace, Session } from "./sessions/session";
 import type { SessionView } from "./views/registry";
+import type { InputRef } from "nsh";
 
 import { Toast } from "@jade/components/toast";
 import { panelLeftIcon, panelRightIcon, plusIcon, settings2Icon } from "@jade/icons";
@@ -57,7 +58,7 @@ export function Application(properties: ApplicationProperties) {
 	const session = () => sessions.find(navigation.session());
 	const newSession = () => (navigation.newSession() ? drafts.newSession() : undefined);
 	const hasViewPanel = computed(() => navigation.panel() !== undefined);
-	const newSessionWaits = computed(() => !navigation.newSession() && drafts.newSession() !== undefined);
+	let newSessionInput: InputRef | undefined;
 
 	// A desktop has room for a session beside the list, so it starts with the first one open.
 	const [first] = sessions.found();
@@ -65,6 +66,24 @@ export function Application(properties: ApplicationProperties) {
 	if (first) navigation.openSession(first.identifier);
 
 	properties.listenToLinks((link) => void links.open(link));
+
+	// The project comes from another session until the person can choose it (R-0055), so the first one cannot start here.
+	const canStartSession = () => sessions.all().length > 0;
+
+	/** Shows the new session, which starts in the project of the open one. One with a text waits for the person as it is. */
+	const showNewSession = () => {
+		const [last] = sessions.all();
+		const { project } = session() ?? last;
+		const settings = sessions.settingsOf(project);
+		const isWritten = (drafts.newSession()?.prompt ?? "").trim() !== "";
+
+		if (settings && !navigation.newSession() && !isWritten)
+			drafts.newSession.set({ settings, prompt: "", fromLink: false });
+
+		// The composer takes the focus as it shows, or here when it shows already.
+		navigation.openNewSession(true);
+		newSessionInput?.focus();
+	};
 
 	cleanup(
 		commandRegistry.register({
@@ -113,18 +132,16 @@ export function Application(properties: ApplicationProperties) {
 		if (inputModality() === "keyboard") viewTabs?.focus();
 	};
 
-	// Only a link starts a new session today (R-0055), so the command is there while one waits behind another session.
-	effect(() => {
-		if (newSessionWaits())
-			cleanup(
-				commandRegistry.register({
-					identifier: "session.new",
-					icon: plusIcon,
-					label: () => t("sessionList.newSession"),
-					run: navigation.openNewSession,
-				}),
-			);
-	});
+	cleanup(
+		commandRegistry.register({
+			identifier: "session.new",
+			icon: plusIcon,
+			label: () => t("sessionList.newSession"),
+			shortcut: "mod+n",
+			available: canStartSession,
+			run: showNewSession,
+		}),
+	);
 
 	return (
 		<>
@@ -140,10 +157,8 @@ export function Application(properties: ApplicationProperties) {
 						onSearch={(text) => sessions.search.set(text)}
 						onSelect={navigation.openSession}
 						onOpenSettings={() => navigation.openSettings()}
-						onNewSession={() => {
-							// Only a link starts a new session today (R-0055), so the button goes back to the one that waits.
-							if (drafts.newSession()) navigation.openNewSession();
-						}}
+						canStartSession={canStartSession()}
+						onNewSession={showNewSession}
 					/>
 				}
 				panelTitle={
@@ -185,9 +200,11 @@ export function Application(properties: ApplicationProperties) {
 						{(draft) => (
 							<NewSession
 								draft={draft()}
+								autoFocus={navigation.focusesComposer()}
+								inputRef={(input) => (newSessionInput = input)}
 								onPromptChange={(prompt) => drafts.newSession.set({ ...draft(), prompt })}
 								onSend={(text) => {
-									navigation.openSession(sessions.start(draft().settings, text));
+									navigation.openSession(sessions.start(draft().settings, text), true);
 									drafts.newSession.set(undefined);
 								}}
 								onDiscard={() => {
