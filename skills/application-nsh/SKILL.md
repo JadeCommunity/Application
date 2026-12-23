@@ -35,6 +35,18 @@ description: How the Jade application and its packages are built on NSH, with th
 - The properties of a component have the type `<Name>Properties` and the parameter `properties`.
 - Generic components go in `packages/components/src/components/`. The application's own go in `application/src/components/`, sorted by size as in Atomic Design: `atoms` (the marks of a project and of an agent), `molecules` (a session row, the composer), `organisms` (the sidebar, the session panel) and `templates` (the shell). An organism uses molecules and atoms, and a molecule uses atoms. A template is a layout that receives its content, and a page fills a template with real data. `src/application.tsx` is the only page today, and the folder `pages` comes with the second screen.
 
+## Texts
+
+- Every text that a person reads or hears comes from `t` of `nsh/i18n`: labels, placeholders, tooltips, accessibility labels and the title of the window. The files are `locales/<language>.yml`, beside `nsh.json`. A new text is one line in each file, and a new language is one new file. When a file gets long, split it by area, as in `locales/sidebar.en.yml`: the keys stay the same.
+- A key says what the text is for, such as `composer.send`, and never repeats the English. A whole sentence is one key, with `%{name}` for what changes in it.
+- Call `t` where the text shows, never into a constant, so that it follows the language. A list keeps the key or the state, and the view calls `t`.
+- The components of `@jade/components` receive their texts and know no key.
+- What the host or an agent names is data and is not translated: sessions, projects, hosts, profiles, models and efforts.
+- Numbers, ages and dates are data too, and `Intl` writes them with `locale()`, as in `application/src/sessions/format.ts`.
+- The words of the interface are those of D-0069. The top of `locales/pt-BR.yml` lists their Portuguese: read it before you translate, and add a new term there.
+- `application:check` fails on a key that does not exist and on a key that one language lacks.
+- A headless test opens the application in `en-US`. A test of another language passes `locale` to `open`, and one on a real window also passes `localeSettings: { languages: [locale] }`, because the window reads the languages of the machine.
+
 ## Icons
 
 - `Icon` of `@jade/components` draws a character of `@jade/icons` in the font family `lucide`.
