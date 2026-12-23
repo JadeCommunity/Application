@@ -11,8 +11,8 @@ The tasks of `devenv.nix` run from the root of the repository:
 
 - `application:build`: `bun run build`, which builds `@jade/icons`.
 - `application:format`: `oxfmt --check .`
-- `application:lint`: `oxlint --deny-warnings`, after the build.
-- `application:check`: `nsh check`, after the build.
+- `application:lint`: `oxlint --deny-warnings`, after `application:check`, which writes the types that oxlint reads.
+- `application:check`: `nsh check`, after the build. `nsh check` succeeds with warnings, so the task and the hook fail on one, such as a text that one language of `locales/` lacks.
 - `application:test`: `nsh test application/test/application.test.tsx`, after the build.
 - `application:packages-check`: `bun run check`, which type checks each package, after the build.
 - `application:packages-test`: `bun run test`, which runs each package's tests, after the build.

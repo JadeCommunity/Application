@@ -4,12 +4,21 @@ let
   # Nix repository. What needs them, and what the workspace must not run, applies only in this repository.
   isRepository = config.devenv.root == toString ./.;
 
+  # nsh check succeeds with warnings, such as a text that one language of locales/ lacks. Here a warning fails the check:
+  # the first run shows what it found, and the second counts the warnings.
+  checkApplication = pkgs.writeShellScript "check-application" ''
+    nsh check || exit
+    nsh check --format json 2> /dev/null | ${lib.getExe pkgs.jq} --exit-status '.warnings == 0' > /dev/null && exit
+    echo "The warnings of nsh check fail this check." >&2
+    exit 1
+  '';
+
   # application/ imports the packages from their dist/, so they are built before a check, and before the hook of nsh
   # check, which runs outside the shell.
-  checkApplication = pkgs.writeShellScript "check-application" ''
+  buildAndCheckApplication = pkgs.writeShellScript "build-and-check-application" ''
     export PATH="${lib.makeBinPath [ config.languages.javascript.bun.package config.languages.javascript.package config.nsh.package ]}:$PATH"
     bun run build || exit
-    exec nsh check
+    exec ${checkApplication}
   '';
 in
 {
@@ -23,9 +32,10 @@ in
 
   tasks."application:lint".exec = "node_modules/.bin/oxlint --deny-warnings";
   tasks."application:lint".cwd = toString ./.;
-  tasks."application:lint".after = [ "application:build" ];
+  # oxlint checks types too, and nsh check writes the types of NSH and of the keys of locales/.
+  tasks."application:lint".after = [ "application:check" ];
 
-  tasks."application:check".exec = "nsh check";
+  tasks."application:check".exec = "${checkApplication}";
   tasks."application:check".cwd = toString ./.;
   tasks."application:check".after = [ "application:build" ];
 
@@ -57,8 +67,8 @@ in
   git-hooks.hooks = lib.mkIf isRepository {
     nsh-check.enable = true;
     nsh-check.name = "nsh check";
-    nsh-check.entry = "${checkApplication}";
-    nsh-check.files = "\\.(ts|tsx)$|^nsh\\.json$|^application/theme\\.json$";
+    nsh-check.entry = "${buildAndCheckApplication}";
+    nsh-check.files = "\\.(ts|tsx)$|^nsh\\.json$|^application/theme\\.json$|^locales/";
     nsh-check.pass_filenames = false;
   };
 
