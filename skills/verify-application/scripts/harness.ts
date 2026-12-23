@@ -16,8 +16,8 @@ export type Tools = {
 	/** The selector of the view whose accessibility label is that text. */
 	label: (key: string) => string;
 
-	/** Writes a picture of the window, once it is quiet. */
-	shot: (name: string) => Promise<void>;
+	/** Writes a picture of the main window, or of the one with that identifier, once it is quiet. */
+	shot: (name: string, window?: string) => Promise<void>;
 
 	/** Runs an action and lets the application go on until `milliseconds`, times `slower`, have passed. */
 	record: (name: string, milliseconds: number, action: () => Promise<void>) => Promise<void>;
@@ -102,11 +102,13 @@ function createTools(application: App, settings: Settings, variant: Variant): To
 		return regions;
 	};
 
-	const shot = async (state: string) => {
+	const shot = async (state: string, window = "main") => {
 		if (settings.folder === null) return;
 
-		await application.screenshot(`${settings.folder}/${state}-${suffix}.png`);
-		tell({ kind: "shot", name: `${state}-${suffix}`, moving: moving() });
+		await application.window(window).screenshot(`${settings.folder}/${state}-${suffix}.png`);
+
+		// What always moves is in the main window, and its places are those of that window.
+		tell({ kind: "shot", name: `${state}-${suffix}`, moving: window === "main" ? moving() : [] });
 	};
 
 	const record = async (motion: string, milliseconds: number, action: () => Promise<void>) => {

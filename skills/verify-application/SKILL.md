@@ -42,8 +42,10 @@ The steps are the body of a test, so they can go into `application/test/` later:
 | `application`                     | The `App` of `nsh/test`: `press`, `type`, `hover`, `drag`, `keyboard.press`, `waitFor`, `layout`, `count`, `texts`. |
 | `label("sidebar.hide")`           | The selector of the view with that text of `locales/` as its label, in the language of the run.                     |
 | `t("sessionList.groups.working")` | The text itself. Use it in `text:` selectors, never an English literal.                                             |
-| `shot("open")`                    | A picture of the window, once it is quiet.                                                                          |
+| `shot("open")`                    | A picture of the main window, once it is quiet. `shot("open", "settings")` takes that of the settings.              |
 | `expect`                          | A failed one fails the run, with the line of the step.                                                              |
+
+With the settings open there are two windows. A selector finds views in both, a key goes to the window that has the keyboard, and `application.setViewport` sizes that one. `application.window("settings")` tells its state and presses its close button.
 
 `console.log` prints. For a selector, prefer `label(...)`, then `id:` with a `testID`, then a text of the fixtures.
 
@@ -104,7 +106,7 @@ The owner often has a window open from the main checkout, on port 8790, and othe
 - Never run `nsh test --attach` without a port: it takes any session that runs. `drive --attach` uses the one that `start` opened.
 - Never give `nsh run` a port that `doctor` lists: it replaces the session there.
 - Never stop anything by name, with `pkill` or `killall`. `stop` ends the process that `start` opened, and nothing else.
-- Never capture a window by its title. Every one is called Jade.
+- Never capture a window by its title. Every session has the same ones.
 
 ## Traps
 
