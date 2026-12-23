@@ -8,11 +8,12 @@ export const segmentedControlClasses = tv({
 		base: "border-border corner-squircle flex-row rounded-lg border p-px",
 		segment: [
 			focusRing,
-			// The fill is close to the surface around it, so the line is what tells the checked one apart for everyone.
-			"group checked:border-primary checked:bg-muted corner-squircle flex-row items-center justify-center gap-1.5 rounded-md border border-transparent",
+			// The fill has the contrast of a text with the surface around it, so the checked one stands out without its color.
+			"group checked:bg-foreground corner-squircle flex-row items-center justify-center gap-1.5 rounded-md",
 		],
-		icon: "text-tertiary group-checked:text-foreground",
-		label: "text-muted-foreground group-hover:text-foreground group-checked:text-foreground",
+		icon: "text-tertiary group-checked:text-background",
+		label:
+			"text-muted-foreground group-hover:text-foreground group-checked:text-background group-checked:group-hover:text-background",
 	},
 	variants: {
 		// A finger needs 44 points, and on a phone the segments share the width.

@@ -1,4 +1,5 @@
 import type { Glyph } from "@jade/icons";
+import type { ViewRef } from "nsh";
 
 import { platform, Text } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
@@ -19,6 +20,9 @@ type SegmentedControlProperties<Value extends string> = {
 	/** What the choice is about, for screen readers. */
 	label: string;
 
+	/** The element whose text screen readers read after the label. */
+	describedBy?: ViewRef | null;
+
 	/** Where the control sits in its parent, as classes of layout. */
 	class?: string;
 
@@ -33,6 +37,7 @@ export function SegmentedControl<Value extends string>(properties: SegmentedCont
 		<RadioGroup
 			axis="horizontal"
 			accessibilityLabel={properties.label}
+			accessibilityDescribedBy={properties.describedBy}
 			class={classes().base({ class: properties.class })}
 		>
 			<Each of={properties.segments} key={(segment) => segment.value}>

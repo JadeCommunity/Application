@@ -1,3 +1,5 @@
+import type { ViewRef } from "nsh";
+
 import { checkIcon, chevronsUpDownIcon } from "@jade/icons";
 import { platform, Text, View } from "nsh";
 import { Select as BaseSelect, Radio, RadioGroup } from "nsh/base";
@@ -16,6 +18,9 @@ type SelectProperties = {
 
 	/** What the choice is about, for screen readers. */
 	label: string;
+
+	/** The element whose text screen readers read after the label. */
+	describedBy?: ViewRef | null;
 
 	/** Where the select sits in its parent, as classes of layout. */
 	class?: string;
@@ -41,6 +46,7 @@ function SelectButton(properties: SelectProperties) {
 			value={properties.value}
 			onChange={({ value }) => value !== null && properties.onChange(value)}
 			accessibilityLabel={properties.label}
+			accessibilityDescribedBy={properties.describedBy}
 			margin={8}
 			class={classes().base({ class: properties.class })}
 			popupClass={classes().popup()}
@@ -70,6 +76,7 @@ function SelectList(properties: SelectProperties) {
 		<RadioGroup
 			axis="vertical"
 			accessibilityLabel={properties.label}
+			accessibilityDescribedBy={properties.describedBy}
 			class={classes().base({ class: properties.class })}
 		>
 			<Each of={properties.options} key={(option) => option.value}>
