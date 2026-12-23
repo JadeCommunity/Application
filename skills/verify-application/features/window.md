@@ -5,7 +5,8 @@ The window follows the language and the appearance of the system. Its own conten
 ## Sub-features
 
 - `window-buttons` shows close, minimize and zoom on the line of the top row, with nothing under them.
-- `window-tooltips` names an icon button while the pointer rests on it.
+- `window-tooltips` names an icon button while the pointer rests on it, inside the window.
+- `window-press` darkens a button while it is held and shrinks it to 0.96 in 150 ms. With less motion it only darkens.
 - `window-appearance` changes every color with the appearance of the system.
 - `window-language` shows every text in English or Brazilian Portuguese.
 - `window-size` keeps the layout whole down to 720 by 480 points, the smallest window.
@@ -50,6 +51,17 @@ Preconditions: none. The buttons and the tooltips need the real window.
     await application.hover(label("composer.prompt.label"));
     await application.waitFor(`text:${t(key)}`, { state: "gone" });
   }
+  STEPS
+  ```
+
+- `window-press`. Run it again with `--less-motion`, where the size stays.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts motion "$evidence/window-press" --region 216,44,44,44 --slower 1 <<'STEPS'
+  const button = label("sessionList.newSession");
+  await application.hover(button);
+  await application.wait(900);
+  await record("held", 700, () => application.longPress(button));
   STEPS
   ```
 

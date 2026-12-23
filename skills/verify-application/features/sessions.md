@@ -6,6 +6,9 @@ The sidebar lists the sessions of the profile in three groups, and the panel sho
 
 - `sessions-groups` puts each session under waiting, working or settled, with its project, host, lines and age.
 - `sessions-open` shows the transcript of a session and marks its row.
+- `sessions-place` opens a transcript at its end, or where the person left it.
+- `sessions-pages` turns the pages of the transcript with Page Up and Page Down, wherever the focus is.
+- `sessions-answer` draws the parts of an answer: headings, lists, code, tables, alerts, and links that open in the browser.
 - `sessions-none` says that there are no sessions and that none is open, for a profile without sessions.
 - `sessions-search` keeps the sessions whose title or project holds the text.
 - `sessions-search-empty` says that no session has that name.
@@ -13,6 +16,8 @@ The sidebar lists the sessions of the profile in three groups, and the panel sho
 ## How to get to it (user POV)
 
 - Press a session in the sidebar, or choose it in the [command center](command-center.md).
+- Scroll the transcript, or press Page Up and Page Down.
+- Press a link in an answer. Drag over a message to select its text.
 - Press the search field at the top of the sidebar and type.
 
 ## Driving it with verify.ts
@@ -40,6 +45,42 @@ Preconditions: the sidebar is open.
   const selected = rows(application.accessibility()).filter((view) => view.selected);
   expect(selected.map((view) => view.name).join()).toMatch("Run plugins in JavaScript");
   await shot("after");
+  STEPS
+  ```
+
+- `sessions-place` and `sessions-pages`. The entry has a transcript of 12 turns.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-place" --everywhere --entry application/test/conversations.tsx <<'STEPS'
+  const last = "text:Question number 12";
+  const isSeen = () => {
+    const [frame, edge] = [application.layout(last), application.layout("id:transcript")];
+    return frame !== null && frame.y > edge.y && frame.y + frame.height < edge.y + edge.height;
+  };
+  expect(isSeen()).toBe(true);
+  await shot("end");
+  await application.press(label("composer.prompt.label"));
+  await application.keyboard.press("pageup");
+  expect(isSeen()).toBe(false);
+  await shot("page-up");
+  const place = application.layout(last).y;
+  await application.press("text:Rich answer >> nth=0");
+  await application.press("text:Many turns >> nth=0");
+  expect(application.layout(last).y).toBe(place);
+  STEPS
+  ```
+
+- `sessions-answer`. The recorded address proves the link. The pictures prove the rest, the selection included.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-answer" --everywhere --entry application/test/conversations.tsx <<'STEPS'
+  await application.press("text:Rich answer >> nth=0");
+  await shot("end");
+  for (const link of ["session", "file", "guide"]) await application.press(`text:${link}`);
+  expect(application.openedUrls()).toEqual(["https://example.com/guide"]);
+  await application.keyboard.press("pageup");
+  await application.drag("text:Show me every part", { x: -60 });
+  await shot("selected");
   STEPS
   ```
 
