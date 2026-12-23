@@ -3,6 +3,8 @@ import type { AccessibilityNode, App } from "nsh/test";
 import { xIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
+import { defaultThemes } from "../../src/themes/theme";
+
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
 function readable(node: AccessibilityNode | null): AccessibilityNode[] {
@@ -121,6 +123,24 @@ test("closes the ring of a working session when the person asks for less motion"
 		expect(new Set(borderColors).size).toBe(reducedMotion ? 1 : 2);
 	}
 });
+
+for (const colorScheme of ["light", "dark"] as const)
+	test(`tells the open session from the one under the pointer in ${colorScheme}`, async () => {
+		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
+		const fill = (name: string) => application.viewStyle(`role:button[${name}]`)?.backgroundColor;
+		const [, first, , second] = rows(application);
+
+		// The accent at 8 percent.
+		const mint = `${defaultThemes[colorScheme].colors.primary}14`;
+		expect([fill(first), fill(second)]).toEqual([mint, undefined]);
+
+		await application.hover("text:Run plugins in JavaScript");
+		expect(fill(second)).toBeDefined();
+		expect(fill(second)).not.toBe(mint);
+
+		await application.hover("text:Draw the shell on NSH >> nth=0");
+		expect(fill(first)).toBe(mint);
+	});
 
 for (const { language, count, now, week } of [
 	{ language: "en-US", count: "+12,480", now: "now", week: "7d" },
