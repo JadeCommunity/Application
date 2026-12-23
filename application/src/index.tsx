@@ -6,6 +6,11 @@ import { Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { Application } from "./application";
+import { applyTheme } from "./themes/apply";
+import { defaultThemes } from "./themes/theme";
+
+// application/theme.json can be older than the default themes until the next build, so the window takes its look here.
+for (const theme of Object.values(defaultThemes)) applyTheme(theme);
 
 mount(() => (
 	<Window
