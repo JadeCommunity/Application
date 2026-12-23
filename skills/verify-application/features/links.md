@@ -101,7 +101,7 @@ Preconditions: `nsh test` hands a link only to a window that is not real. `appli
 
   ```sh
   register=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-  devenv shell -- nsh package --target macos --sign -
+  devenv shell -- nsh package application/src/samples.tsx --target macos --sign -
   "$register" -f "$PWD/.nsh/out/Jade.app" && sleep 1
   open -g "jade://session/threat-model" && sleep 3
   process=$(pgrep -f "$PWD/.nsh/out/Jade.app/Contents/MacOS/")
