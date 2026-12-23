@@ -38,7 +38,8 @@ type ShellProperties = {
  */
 type SidebarState = "open" | "closing" | "closed";
 
-// The width the sidebar first opens at, and how far the person can drag it, as in the application on Rune (D-0091).
+// The width the sidebar first opens at and a double click on its edge returns it to, and how far the person can drag it
+// (D-0091).
 const SIDEBAR_WIDTH = 260;
 const SIDEBAR_MINIMUM_WIDTH = 220;
 const SIDEBAR_MAXIMUM_WIDTH = 400;
@@ -92,14 +93,14 @@ export function Shell(properties: ShellProperties) {
 			class={classes().base()}
 			handleClass={classes().handle()}
 			handleAccessibilityLabel="Resize the sidebar"
-			disabled={state() !== "open"}
 		>
 			<ResizablePanel
 				testID="sidebar"
-				// A sidebar without room is 0 wide, and it opens again at the width the person dragged it to.
-				size={takesRoom() ? width() : 0}
+				// The size never follows a drag, because a double click returns to it. The group keeps the dragged width itself,
+				// also while the limits leave a closed sidebar no room.
+				size={SIDEBAR_WIDTH}
 				minSize={takesRoom() ? SIDEBAR_MINIMUM_WIDTH : 0}
-				maxSize={SIDEBAR_MAXIMUM_WIDTH}
+				maxSize={takesRoom() ? SIDEBAR_MAXIMUM_WIDTH : 0}
 				fixed
 				onResize={({ size }) => width.set(size)}
 				accessibilityElementsHidden={state() !== "open"}

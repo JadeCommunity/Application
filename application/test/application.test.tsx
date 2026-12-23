@@ -128,3 +128,14 @@ test("keeps the width the person drags the sidebar to, within its limits, as it 
 	await application.press("Show the sidebar");
 	expect(widths()).toEqual([280, 186]);
 });
+
+test("returns the sidebar to its first width with a double click on its edge", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.drag("label:Resize the sidebar", { x: 60 });
+	expect(sidebar(application).frame.width).toBe(320);
+
+	await application.press("label:Resize the sidebar");
+	await application.press("label:Resize the sidebar");
+	expect(sidebar(application).frame.width).toBe(260);
+});
