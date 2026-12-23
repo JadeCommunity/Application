@@ -200,3 +200,69 @@ test("leaves the sidebar open when a drag that started away from its edge ends o
 	await application.drag("text:/", { x: -280 });
 	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([260, false]);
 });
+
+test("follows the language of the system while the window is open", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const english = ["Hide the sidebar", "Search sessions", "New session", "Settings", "Send", "Resize the sidebar"];
+	const portuguese = [
+		"Ocultar a barra lateral",
+		"Buscar sessões",
+		"Nova sessão",
+		"Configurações",
+		"Enviar",
+		"Redimensionar a barra lateral",
+	];
+
+	const labels = () =>
+		names(application.accessibility()).filter((name) => english.includes(name) || portuguese.includes(name));
+
+	expect(labels()).toEqual(english);
+	expect(application.shows("Settled")).toBe(true);
+
+	await application.setLocaleSettings({ languages: ["pt-BR"] });
+	expect(labels()).toEqual(portuguese);
+	expect([application.shows("Concluídas"), application.shows("Settled")]).toEqual([true, false]);
+
+	await application.setLocaleSettings({ languages: ["en-US"] });
+	expect(labels()).toEqual(english);
+});
+
+test("speaks English when the application lacks the language of the system", async () => {
+	const application = await open("../src/index.tsx", {
+		platform: "macos",
+		width: 1200,
+		height: 780,
+		locale: "fr-FR",
+	});
+
+	expect(application.shows("Waiting for you")).toBe(true);
+	expect(names(application.accessibility())).toContain("Hide the sidebar");
+});
+
+for (const { locale, edge, groups, ages } of [
+	{
+		locale: "en-US",
+		edge: "Resize the sidebar",
+		groups: ["Waiting for you", "Working", "Settled"],
+		ages: ["2h", "1d"],
+	},
+	{
+		locale: "pt-BR",
+		edge: "Redimensionar a barra lateral",
+		groups: ["Aguardando você", "Em andamento", "Concluídas"],
+		ages: ["2 h", "1 dia"],
+	},
+]) {
+	test(`fits the narrowest sidebar in ${locale}`, async () => {
+		const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780, locale });
+
+		await application.drag(`label:${edge}`, { x: -40 });
+		expect(sidebar(application).frame.width).toBe(220);
+
+		// A label of a group is one line of 16 points, with 8 points under it.
+		for (const group of groups)
+			expect(application.layout(`text:${group}`)).toMatchObject({ height: 24, clipped: false });
+
+		for (const age of ages) expect(application.layout(`text:${age}`)).toMatchObject({ height: 16, clipped: false });
+	});
+}

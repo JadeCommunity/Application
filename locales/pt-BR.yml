@@ -1,0 +1,35 @@
+# The Portuguese of a Brazilian developer. Use the same word for the same thing in every text:
+#
+#   session   sessão         settings  configurações
+#   plugin    plugin         sidebar   barra lateral
+#   host      host           prompt    prompt
+#   profile   perfil         search    buscar
+#   project   projeto        hide      ocultar
+#   agent     agente         show      mostrar
+#
+# The states of a session: waiting is "aguardando você", working is "em andamento" and settled is "concluída". A button
+# says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models, stay as they are.
+window:
+  title: Jade
+sidebar:
+  hide: Ocultar a barra lateral
+  show: Mostrar a barra lateral
+  resize: Redimensionar a barra lateral
+  newSession: Nova sessão
+  settings: Configurações
+  search:
+    label: Buscar sessões
+    placeholder: Buscar
+    empty: Nenhuma sessão tem esse nome.
+  groups:
+    waiting: Aguardando você
+    working: Em andamento
+    settled: Concluídas
+sessionRow:
+  waiting: Aguardando você
+  working: Em andamento
+composer:
+  prompt:
+    label: Prompt
+    placeholder: Pergunte ao agente
+  send: Enviar
