@@ -24,7 +24,9 @@ description: How the Jade application and its packages are built on NSH, with th
 
 ## Application
 
-- `application/src/index.tsx` mounts the window. The shell of the window, with its layout, the sidebar and its motion, is the template `shell`. `src/application.tsx` does the work of a page: it fills the shell with the sidebar and the session panel, and gives them the sessions. The sessions' data, state and types are in `src/sessions/`.
+- `application/src/index.tsx` mounts the window. The shell of the window, with its layout, title bars, the sidebar and its motion, is the template `shell`. `src/application.tsx` does the work of a page: it fills the shell with the session list and the conversation, and gives them the sessions. The sessions' data, state and types are in `src/sessions/`.
+- `src/navigation/state.ts` holds where the person is: the open session, which may be none, and whether the sidebar is open. A row, a notification or a link opens a session with its `openSession`.
+- A screen, such as the session list or the conversation, draws only its content. The title bar, the surface under it, the frame around it and the button of the sidebar belong to the layout, because a phone draws its own header (D-0124).
 - Name files and folders in lower case with hyphens, such as `session-row`.
 
 ## Components
@@ -33,7 +35,7 @@ description: How the Jade application and its packages are built on NSH, with th
 - The component calls its classes inside its body, in a function, so that they follow the signals they read: `const classes = () => iconButtonClasses({ variant: properties.variant });`. A plain call would freeze them. The outermost slot is `base`, and it takes the `class` that a parent may pass: `classes().base({ class: properties.class })`. tailwind-variants drops a `class` given to the function itself when it has slots. Every component of `@jade/components` accepts `class`, and so does a component of the application when a parent has a reason to place it.
 - Every class string goes in `classes.ts`, and a condition is a variant there, not a `classList`. Values computed at run time stay in `style`.
 - The properties of a component have the type `<Name>Properties` and the parameter `properties`.
-- Generic components go in `packages/components/src/components/`. The application's own go in `application/src/components/`, sorted by size as in Atomic Design: `atoms` (the marks of a project and of an agent), `molecules` (a session row, the composer), `organisms` (the sidebar, the session panel) and `templates` (the shell). An organism uses molecules and atoms, and a molecule uses atoms. A template is a layout that receives its content, and a page fills a template with real data. `src/application.tsx` is the only page today, and the folder `pages` comes with the second screen.
+- Generic components go in `packages/components/src/components/`. The application's own go in `application/src/components/`, sorted by size as in Atomic Design: `atoms` (the marks of a project and of an agent), `molecules` (a session row, the composer), `organisms` (the session list, the conversation) and `templates` (the shell). An organism uses molecules and atoms, and a molecule uses atoms. A template is a layout that receives its content, and a page fills a template with real data. `src/application.tsx` is the only page today, and the folder `pages` comes with the second screen.
 
 ## Themes
 
