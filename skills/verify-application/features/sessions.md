@@ -6,7 +6,7 @@ The sidebar lists the sessions of the profile in three groups, and the panel sho
 
 - `sessions-groups` puts each session under waiting, working or settled, with its project, host, lines and age.
 - `sessions-open` shows the transcript of a session and marks its row.
-- `sessions-none` says that no session is open, for a profile without sessions.
+- `sessions-none` says that there are no sessions and that none is open, for a profile without sessions.
 - `sessions-search` keeps the sessions whose title or project holds the text.
 - `sessions-search-empty` says that no session has that name.
 
@@ -48,6 +48,7 @@ Preconditions: the sidebar is open.
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sessions-none" --everywhere --entry application/test/without-sessions.tsx <<'STEPS'
   await application.waitFor(`text:${t("noSession.text")}`);
+  expect(application.shows(`text:${t("sessionList.empty")}`)).toBe(true);
   expect(application.count(label("composer.prompt.label"))).toBe(0);
   await shot("none");
   STEPS
