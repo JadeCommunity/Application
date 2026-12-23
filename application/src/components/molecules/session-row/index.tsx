@@ -25,12 +25,13 @@ export function SessionRow(properties: SessionRowProperties) {
 	const cutHost = signal(false);
 	const classes = () => sessionRowClasses();
 
+	// A turn that runs changes the session all the time, so its age says nothing.
+	const showsAge = () => properties.session.state !== "working";
+
 	const state = () => {
 		const name = t(`sessionRow.${properties.session.state}`);
 
-		return properties.session.state === "settled"
-			? t("sessionRow.since", { state: name, age: describeAge(properties.session.ageMinutes) })
-			: name;
+		return showsAge() ? t("sessionRow.since", { state: name, age: describeAge(properties.session.ageMinutes) }) : name;
 	};
 
 	const label = () => {
@@ -71,7 +72,7 @@ export function SessionRow(properties: SessionRowProperties) {
 					class={classes().project()}
 					onCutChange={(isCut) => cutProject.set(isCut)}
 				/>
-				<If when={properties.session.state === "settled"}>
+				<If when={showsAge()}>
 					<Text class={classes().age()}>{formatAge(properties.session.ageMinutes)}</Text>
 				</If>
 				<If when={properties.session.state === "waiting"}>
