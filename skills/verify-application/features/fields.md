@@ -6,8 +6,8 @@ A press anywhere in the search field or the composer puts the caret in it. Each 
 
 - `field-press` focuses the input from the icon, the padding or the texts of the field. A button in the field keeps its own press.
 - `field-hover` makes the edge of the field stronger under the pointer.
-- `field-focus` colors the edge and adds a soft ring while the input has the focus. Nothing moves.
-- `focus-ring` draws a ring around the button or the session that the keyboard reached. A press draws none.
+- `field-focus` gives the edge a strong gray and adds a soft ring while the input has the focus. Nothing moves, and nothing is mint.
+- `focus-ring` draws a mint ring around the button or the session that the keyboard reached. A press draws none.
 
 ## How to get to it (user POV)
 

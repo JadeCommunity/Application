@@ -4,13 +4,16 @@ The composer under the transcript takes a message and adds it to the open sessio
 
 ## Sub-features
 
-- `composer-send` adds the message to the transcript and empties the field.
+- `composer-send` adds the message to the transcript, shows it, empties the field and keeps the focus in it.
+- `composer-lines` grows with the text up to ten lines and scrolls from there. Shift+Return starts a line, and a pasted text keeps its lines.
+- `composer-compose` ends the word of an input method with Return, and sends it with the button.
+- `composer-model` shortens a long name of a model, and shows all of it in a tooltip.
 - `composer-empty` keeps Send disabled while the field has only spaces.
 
 ## How to get to it (user POV)
 
 - Press the field at the bottom of the panel, type, and press the button with the arrow.
-- Press Return in the field.
+- Press Return in the field. In a new session whose text came from a link, only the button sends.
 
 ## Driving it with verify.ts
 
@@ -41,11 +44,62 @@ Preconditions: a session is open.
   await application.submit(prompt);
   expect(application.value(prompt)).toBe("");
   expect(application.count("text:Keep it open")).toBe(1);
+  await application.keyboard.press("t");
+  expect(application.value(prompt)).toBe("t");
   await shot("sent");
+  STEPS
+  ```
+
+- `composer-lines`. The last message stays in sight as the composer grows.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-lines" --everywhere <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  const height = () => application.layout(prompt).height;
+  const line = height();
+  await application.press(prompt);
+  for (const key of ["a", "shift+enter", "b"]) await application.keyboard.press(key);
+  expect([application.value(prompt), height()]).toEqual(["a\nb", 2 * line]);
+  await application.paste(prompt, { text: "\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12" });
+  await application.wait(300);
+  expect(height()).toBe(10 * line);
+  await shot("ten-lines");
+  STEPS
+  ```
+
+- `composer-compose`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-compose" <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  await application.type(prompt, "abc");
+  await application.compose(prompt, "hao");
+  await application.press(label("composer.send"));
+  await application.waitUntil(() => application.value(prompt) === "");
+  expect(application.shows("abchao")).toBe(true);
+  await application.compose(prompt, "ni");
+  await application.keyboard.press("enter");
+  expect(application.value(prompt)).toBe("ni");
+  STEPS
+  ```
+
+- `composer-model`. The entry has a session whose model has a long name.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-model" --entry application/test/conversations.tsx <<'STEPS'
+  await application.press("text:Long names >> nth=0");
+  await application.setViewport(720, 480);
+  await application.drag(label("sidebar.resize"), { x: 200 });
+  const model = "text:Claude Opus 5.5 with a million tokens of context";
+  expect(application.layout(model)).toMatchObject({ clipped: false });
+  await application.hover(model);
+  await application.waitUntil(() => application.count(model) === 2);
+  await shot("model");
   STEPS
   ```
 
 ## Gotchas
 
 - While the field holds a text, `text:` also matches the field. Check that the field is empty before you count the message.
+- `compose` stands in for an input method. Nobody has tried a real one.
 - No agent answers. The sessions are samples until `jade-client` exists.

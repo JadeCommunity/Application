@@ -37,6 +37,10 @@ Jade refuses a prompt that the person could not read whole: one with control cha
 
 A link cannot pick the agent, the model or the host, and it cannot send the prompt. When a new session is already being written, Jade asks before the text of a link replaces it.
 
+## Links in an answer
+
+`web.ts` opens the links that an agent writes in an answer. It opens `http:` and `https:` in the browser and nothing else, so an answer cannot open a file, another program or a `jade://` link.
+
 ## Adding a route
 
 `route.ts` reads a link into a `Route` or a reason to refuse it, and knows no view and no state. `state.ts` is the one place that acts on a route. `system.ts` takes the links from the system. A new route is a form in `route.ts`, its case in `state.ts`, its row above and its tests in `application/test/links/`. No message repeats a text of the link.
