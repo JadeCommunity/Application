@@ -1,4 +1,4 @@
-import type { InputRef, JSX } from "nsh";
+import type { InputRef, JSX, ViewRef } from "nsh";
 
 import { cleanup, effect, keymap, signal, View } from "nsh";
 import { Input } from "nsh/base";
@@ -11,6 +11,9 @@ type FieldProperties = {
 
 	/** What the field is for, for screen readers. */
 	label: string;
+
+	/** A text elsewhere that screen readers read after the label, such as a warning about what the field holds. */
+	describedBy?: ViewRef;
 
 	placeholder: string;
 
@@ -52,7 +55,10 @@ type FieldProperties = {
 	/** The person pressed Return, which leaves the focus in the field. */
 	onSubmit?: () => void;
 
-	/** The person pressed Escape in the input. Without it, Escape takes the focus from the input. */
+	/**
+	 * The person pressed Escape in the input. Without it, Escape takes the focus from the input. An Escape that ends what
+	 * an input method composes is not one.
+	 */
 	onEscape?: () => void;
 
 	/** The person pressed Down in a field of one line, such as to go on to its results. */
@@ -79,10 +85,12 @@ export function Field(properties: FieldProperties) {
 	effect(() => {
 		const { onEscape, onDown } = properties;
 
-		if (focused() && onEscape) cleanup(keymap.bind("escape", onEscape, { when: "always" }));
+		// While an input method composes, Escape ends that and Down goes through what it offers.
+		if (!focused() || composing()) return;
 
-		// While an input method composes, Down goes through what it offers.
-		if (focused() && onDown && !composing()) cleanup(keymap.bind("down", onDown, { when: "always" }));
+		if (onEscape) cleanup(keymap.bind("escape", onEscape, { when: "always" }));
+
+		if (onDown) cleanup(keymap.bind("down", onDown, { when: "always" }));
 	});
 
 	return (
@@ -118,6 +126,7 @@ export function Field(properties: FieldProperties) {
 				onBlur={() => focused.set(false)}
 				placeholder={properties.placeholder}
 				accessibilityLabel={properties.label}
+				accessibilityDescribedBy={properties.describedBy}
 				class={classes().input({ class: properties.inputClass })}
 			/>
 			{properties.end}

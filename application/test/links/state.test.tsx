@@ -1,5 +1,6 @@
 import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
+import { linkIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
 import { createLinks } from "../../src/links/state";
@@ -7,6 +8,8 @@ import { createNavigation } from "../../src/navigation/state";
 import { createDrafts } from "../../src/sessions/drafts";
 import { sessions } from "../../src/sessions/fixtures";
 import { createSessions } from "../../src/sessions/state";
+import { defaultThemes } from "../../src/themes/theme";
+import { contrast } from "../colors";
 
 const TEXT = "Read the runner.\n\nThen say what is missing.";
 const NOTICE = "This text came from a link";
@@ -70,6 +73,26 @@ test("fills in a new session with the link that starts the application, and send
 	expect(selected(application)[0]).toMatch("Read the runner.");
 	expect(application.value("Prompt")).toBe("");
 });
+
+test("describes the prompt by the notice, for the person who reaches it without seeing that", async () => {
+	const application = await openApplication({ urlScheme: newSession(TEXT) });
+	const description = () => readable(application.accessibility()).find((view) => view.name === "Prompt")?.description;
+
+	expect(description()).toMatch(NOTICE);
+	expect(description()).toMatch("Read all of it, then send it with the button.");
+
+	await application.press("Discard the text");
+	expect(description() ?? "").toBe("");
+});
+
+for (const colorScheme of ["light", "dark"] as const)
+	test(`marks the notice with an icon in the attention color, in ${colorScheme}`, async () => {
+		const application = await openApplication({ colorScheme, urlScheme: newSession(TEXT) });
+		const { attention, background } = defaultThemes[colorScheme].colors;
+
+		expect(application.spanStyle(`text:${linkIcon}`).color).toBe(`${attention}ff`);
+		expect(contrast(attention, background)).toBeGreaterThan(3);
+	});
 
 test("puts the button that sends under the whole text of the link", async () => {
 	const application = await openApplication({ urlScheme: newSession("One line of it.\n".repeat(200).trim()) });

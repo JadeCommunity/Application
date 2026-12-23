@@ -1,10 +1,10 @@
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
-import type { InputRef, ScrollRef } from "nsh";
+import type { InputRef, ScrollRef, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { linkIcon, trash2Icon } from "@jade/icons";
-import { computed, effect, Scroll, Text, View } from "nsh";
+import { announce, computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { Composer } from "../../molecules/composer";
@@ -26,6 +26,9 @@ type NewSessionProperties = {
 	onPromptChange: (text: string) => void;
 	onSend: (text: string) => void;
 	onDiscard: () => void;
+
+	/** The person goes back to what was open before. The draft stays. */
+	onLeave: () => void;
 };
 
 /**
@@ -39,10 +42,16 @@ export function NewSession(properties: NewSessionProperties) {
 
 	const classes = () => newSessionClasses();
 	const linkPrompt = computed(() => properties.draft.linkPrompt);
+	const notice = signal<ViewRef>();
 
 	// Another link can bring its text while the person is at the end of the last one.
 	effect(() => {
-		if (linkPrompt() !== undefined) scroll?.scrollTo({ y: 0, animated: false });
+		if (linkPrompt() === undefined) return;
+
+		scroll?.scrollTo({ y: 0, animated: false });
+
+		// A live region would say nothing, because it shows together with its text.
+		untracked(() => announce(`${t("newSession.fromLink.title")}. ${t("newSession.fromLink.text")}`));
 	});
 
 	bindPageKeys({
@@ -60,9 +69,9 @@ export function NewSession(properties: NewSessionProperties) {
 		>
 			<View class={classes().column()}>
 				<If when={linkPrompt() !== undefined}>
-					<View class={classes().notice()} accessibilityLiveRegion="polite">
+					<View class={classes().notice()}>
 						<Icon glyph={linkIcon} class={classes().noticeIcon()} />
-						<View class={classes().noticeTexts()}>
+						<View ref={(texts) => notice.set(texts)} class={classes().noticeTexts()}>
 							<Text class={classes().noticeTitle()}>{t("newSession.fromLink.title")}</Text>
 							<Text class={classes().noticeText()}>{t("newSession.fromLink.text")}</Text>
 						</View>
@@ -77,6 +86,8 @@ export function NewSession(properties: NewSessionProperties) {
 					autoFocus={properties.autoFocus}
 					inputRef={properties.inputRef}
 					wholeDraft={linkPrompt() !== undefined}
+					describedBy={linkPrompt() === undefined ? undefined : notice()}
+					onEscape={properties.onLeave}
 					onSend={properties.onSend}
 				/>
 			</View>

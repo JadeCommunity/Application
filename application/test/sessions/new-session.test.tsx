@@ -157,6 +157,31 @@ test("goes back to the text of a link, which still says where it came from", asy
 	expect(application.shows("This text came from a link")).toBe(true);
 });
 
+test("goes back to the session behind it with Escape, and keeps the text and the keyboard", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+	const isNew = () => newSessionIn(application, "Host");
+
+	await application.press("Run plugins in JavaScript");
+	await application.press("label:New session");
+	await type(application, "half");
+
+	// This Escape only ends what the input method composes.
+	await application.compose("label:Prompt", "に");
+	await application.keyboard.press("escape");
+	expect(isNew()).toBe(true);
+	await application.compose("label:Prompt", "");
+
+	await application.keyboard.press("escape");
+	expect(isNew()).toBe(false);
+	expect(application.shows("Start with the runner.")).toBe(true);
+
+	await type(application, "k");
+	expect(application.value("label:Prompt")).toBe("k");
+
+	await application.keyboard.press("mod+n");
+	expect(application.value("label:Prompt")).toBe("half");
+});
+
 test("does not offer a new session without another to take the project from", async () => {
 	const application = await open("../without-sessions.tsx", WINDOW);
 
