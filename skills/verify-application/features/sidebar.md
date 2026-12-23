@@ -8,13 +8,15 @@ The sidebar lists the sessions beside the open one. The person hides and shows i
 - `sidebar-show` opens it at the width it had.
 - `sidebar-resize` follows the pointer between 220 and 400 points.
 - `sidebar-reset` returns it to 260 points.
-- `sidebar-drag-close` closes it when its edge passes 110 points.
+- `sidebar-drag-close` closes it when its edge passes 110 points, at once.
+- `sidebar-edge` shows a grip under the pointer.
+- `sidebar-keyboard` moves the focus from the button that hides it to the one that shows it, and back.
 - `sidebar-less-motion` fades it in place of the movement.
 
 ## How to get to it (user POV)
 
-- Press the button at the top right of the sidebar to hide it, and the one beside the window's buttons to show it.
-- Press Command+B, or choose the command in the [command center](command-center.md), for both. The sidebar then changes at once, without its motion.
+- Press the button at the top right of the sidebar to hide it, and the one beside the window's buttons to show it. Only these two have a motion.
+- Press Command+B, or choose the command in the [command center](command-center.md), for both. The sidebar then changes at once.
 - Drag the edge between the sidebar and the panel.
 - Click the edge twice to reset it.
 - Turn on Reduce motion in System Settings for the fade.
@@ -57,19 +59,47 @@ Preconditions: none.
   STEPS
   ```
 
-- `sidebar-drag-close`. The sidebar closes under the drag, and opens at 220 with the button.
+- `sidebar-drag-close`. The sidebar closes under the drag. The button opens it at the width it had before that drag.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sidebar-drag-close" <<'STEPS'
-  await application.drag(label("sidebar.resize"), { x: -160 });
+  await application.drag(label("sidebar.resize"), { x: 80 });
+  await application.drag(label("sidebar.resize"), { x: -240 });
   await application.waitFor("id:sidebar", { state: "gone" });
   await shot("closed");
   await application.press(label("sidebar.show"));
-  expect(application.layout("id:sidebar")).toMatchObject({ width: 220 });
+  expect(application.layout("id:sidebar")).toMatchObject({ width: 340 });
   STEPS
   ```
 
-- `sidebar-drag-close`, in one drag that comes back. The sidebar opens at 220 and follows the pointer again. Only `--quick` can hold a drag, so this has no picture.
+- `sidebar-drag-close`, frame by frame. In one frame the sidebar and its room are there, and in the next one both are gone.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts motion "$evidence/sidebar-drag-frames" --slower 1 --region 0,200,1200,400 <<'STEPS'
+  await application.drag(label("sidebar.resize"), { x: -40 });
+  await record("close", 100, () => application.drag(label("sidebar.resize"), { x: -150 }));
+  STEPS
+  ```
+
+- `sidebar-edge` and `sidebar-keyboard`. Look for the grip in the middle of the edge, and for one ring in each of the other two pictures.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sidebar-edge" --dark <<'STEPS'
+  await application.hover(label("sidebar.resize"));
+  await application.wait(300);
+  await shot("grip");
+  await application.press(label("sessionList.search.label"));
+  await application.keyboard.press("shift+tab");
+  for (const [button, state] of [["sidebar.show", "hidden"], ["sidebar.hide", "shown"]]) {
+    await application.keyboard.press("space");
+    await application.waitFor(label(button));
+    await application.wait(500);
+    await shot(state);
+  }
+  STEPS
+  ```
+
+- `sidebar-drag-close`, in one drag that comes back. The sidebar is there again at 220 and follows the pointer. Only `--quick` can hold a drag, so this has no picture.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sidebar-drag-back" --quick <<'STEPS'
@@ -86,7 +116,7 @@ Preconditions: none.
   STEPS
   ```
 
-- The motions. The panel follows the sidebar, and both fade and move for the same time.
+- The motions of the buttons. The panel follows the sidebar, and both fade and move for the same time.
 
   ```sh
   skills/verify-application/scripts/verify.ts motion "$evidence/sidebar-motion" --region 0,0,420,300 <<'STEPS'

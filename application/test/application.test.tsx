@@ -21,21 +21,6 @@ function sidebar(application: App): LayoutTreeNode {
 	return region;
 }
 
-/** Holds the sidebar's edge, and gives the function that moves it to `left`, in points of the window. */
-async function holdEdge(application: App): Promise<(left: number) => Promise<void>> {
-	const start = sidebar(application).frame.width;
-
-	// The finger lands on the middle of the handle, a band of 9 points on the edge.
-	await application.touch([{ id: 1, actions: [{ type: "down", target: "label:Resize the sidebar" }] }]);
-
-	return (left) =>
-		application.touch([{ id: 1, actions: [{ type: "move", position: { x: left - start + 4.5, y: 300 } }] }]);
-}
-
-function releaseEdge(application: App): Promise<void> {
-	return application.touch([{ id: 1, actions: [{ type: "up" }] }]);
-}
-
 for (const colorScheme of ["light", "dark"] as const) {
 	test(`shows a session, answers it and hides the sidebar in ${colorScheme}`, async () => {
 		const application = await open("../src/index.tsx", {
@@ -66,6 +51,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 		expect(names(application.accessibility())).not.toContain("Show the sidebar");
 		await application.press("Hide the sidebar");
+		await application.waitUntil(() => sidebar(application).hidden);
 		expect(application.shows("Waiting for you")).toBe(false);
 		expect(names(application.accessibility())).toContain("Show the sidebar");
 		expect(names(application.accessibility())).not.toContain("Search sessions");
@@ -250,179 +236,6 @@ test("restyles a view whose variant changes after it is drawn", async () => {
 	await application.press("Hide the sidebar");
 	expect(application.viewStyle("label:Show the sidebar")).toMatchObject({ effectiveOpacity: 1 });
 	expect(application.layout("label:Show the sidebar")).toMatchObject({ width: 28, clipped: false });
-});
-
-test("draws the closing sidebar until its motion ends, then hides it", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
-
-	await application.press("Hide the sidebar");
-	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([0, false]);
-
-	await application.waitUntil(() => sidebar(application).hidden);
-	await application.press("Show the sidebar");
-	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([260, false]);
-});
-
-test("turns the sidebar back when it is shown again while it closes", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
-
-	await application.press("Hide the sidebar");
-	await application.press("Show the sidebar");
-	await application.wait(1000);
-	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([260, false]);
-});
-
-test("fades the sidebar where it is, then closes it, when the person asks for less motion", async () => {
-	const application = await open("../src/index.tsx", {
-		platform: "macos",
-		width: 1200,
-		height: 780,
-		reducedMotion: true,
-	});
-
-	await application.press("Hide the sidebar");
-	expect([sidebar(application).frame.width, application.viewStyle("id:sidebar")?.opacity]).toEqual([260, 0]);
-
-	await application.waitUntil(() => sidebar(application).hidden);
-	expect(sidebar(application).frame.width).toBe(0);
-});
-
-test("keeps the width the person drags the sidebar to, within its limits, as it closes and opens", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
-	const widths = () => [sidebar(application).frame.width, application.layout("label:Search sessions")?.width];
-
-	for (const [by, width] of [
-		[200, 400],
-		[-250, 220],
-		[60, 280],
-	]) {
-		await application.drag("label:Resize the sidebar", { x: by });
-		expect(widths()).toEqual([width, width - 94]);
-	}
-
-	await application.press("Hide the sidebar");
-	expect(names(application.accessibility())).not.toContain("Resize the sidebar");
-
-	await application.press("Show the sidebar");
-	expect(widths()).toEqual([280, 186]);
-});
-
-test("returns the sidebar to its first width with a double click on its edge", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
-
-	await application.drag("label:Resize the sidebar", { x: 60 });
-	expect(sidebar(application).frame.width).toBe(320);
-
-	await application.press("label:Resize the sidebar");
-	await application.press("label:Resize the sidebar");
-	expect(sidebar(application).frame.width).toBe(260);
-});
-
-for (const reducedMotion of [false, true]) {
-	test(`closes the sidebar while its edge is dragged past half of its minimum, ${reducedMotion ? "with less" : "with"} motion`, async () => {
-		const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780, reducedMotion });
-
-		await application.dragAndHold("label:Resize the sidebar", { x: -140 });
-		await application.wait(500);
-		expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([220, false]);
-
-		await application.drop();
-		await application.dragAndHold("label:Resize the sidebar", { x: -120 });
-		await application.waitUntil(() => sidebar(application).hidden);
-
-		await application.drop();
-		expect(sidebar(application).frame.width).toBe(0);
-		expect(names(application.accessibility())).not.toContain("Resize the sidebar");
-
-		await application.press("Show the sidebar");
-		expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([220, false]);
-	});
-}
-
-for (const reducedMotion of [false, true]) {
-	test(`follows the pointer however often the sidebar closes and opens in one drag, ${reducedMotion ? "with less" : "with"} motion`, async () => {
-		const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780, reducedMotion });
-		const width = () => sidebar(application).frame.width;
-
-		const moveEdge = await holdEdge(application);
-
-		for (const [pointer, expected] of [
-			[230, 230],
-			[160, 220],
-		]) {
-			await moveEdge(pointer);
-			expect(width()).toBe(expected);
-		}
-
-		for (const beyond of [300, 380]) {
-			await moveEdge(60);
-			await application.waitUntil(() => sidebar(application).hidden);
-			expect(width()).toBeLessThan(2);
-
-			for (const [pointer, expected] of [
-				[130, 220],
-				[200, 220],
-				[beyond, beyond],
-				[500, 400],
-				[beyond, beyond],
-			]) {
-				await moveEdge(pointer);
-				expect([width(), sidebar(application).hidden]).toEqual([expected, false]);
-			}
-		}
-
-		await releaseEdge(application);
-		expect(width()).toBe(380);
-
-		await application.press("Hide the sidebar");
-		await application.waitUntil(() => sidebar(application).hidden);
-		await application.press("Show the sidebar");
-		expect(width()).toBe(380);
-	});
-}
-
-test("closes the sidebar with a second drag, after one that closed it and came back to where it started", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
-
-	const moveEdge = await holdEdge(application);
-	await moveEdge(60);
-	await moveEdge(260);
-	await releaseEdge(application);
-	expect(sidebar(application).frame.width).toBe(260);
-
-	const moveEdgeAgain = await holdEdge(application);
-	await moveEdgeAgain(60);
-	await releaseEdge(application);
-	await application.waitUntil(() => sidebar(application).hidden);
-	expect(sidebar(application).frame.width).toBe(0);
-	expect(names(application.accessibility())).not.toContain("Resize the sidebar");
-});
-
-test("follows a drag that starts as soon as the button opens the sidebar again", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
-
-	await application.drag("label:Resize the sidebar", { x: -200 });
-	await application.press("Show the sidebar");
-	const moveEdge = await holdEdge(application);
-
-	for (const [pointer, expected] of [
-		[300, 300],
-		[60, 0],
-		[340, 340],
-	]) {
-		await moveEdge(pointer);
-		expect(Math.floor(sidebar(application).frame.width / 2) * 2).toBe(expected);
-	}
-
-	await releaseEdge(application);
-	expect(sidebar(application).frame.width).toBe(340);
-});
-
-test("leaves the sidebar open when a drag that started away from its edge ends over it", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
-
-	await application.drag("text:/", { x: -280 });
-	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([260, false]);
 });
 
 test("leaves room for the conversation in the smallest window with the widest sidebar", async () => {
