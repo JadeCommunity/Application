@@ -44,7 +44,7 @@ test("opens a session by its title, and gives the next keys to its composer", as
 		await application.type(field, "a");
 		await application.keyboard.press("mod+k");
 		await type(application, "recordings");
-		expect(rows(application)).toEqual(["# Sessions", "Replay the recordings of Pi, Plugins, 2h"]);
+		expect(rows(application)).toEqual(["# Sessions", "Replay the recordings of Pi, Plugins, Settled, 2h"]);
 
 		await application.keyboard.press("enter");
 		expect(application.shows("Do both plugins give the same actions?")).toBe(true);
@@ -69,7 +69,7 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"# Sessions",
 		"Draw the shell on NSH, Application, Waiting, now",
 		"Run plugins in JavaScript, Host, Working",
-		"Replay the recordings of Pi, Plugins, 2h",
+		"Replay the recordings of Pi, Plugins, Settled, 2h",
 		"# Commands",
 		"New session",
 		"Hide the sidebar",
@@ -94,7 +94,7 @@ test("puts the commands first once the person types the name of one, and starts 
 		"# Sessions",
 		"Draw the shell on NSH, Application, Already open",
 		"Run plugins in JavaScript, Host, Working",
-		"Replay the recordings of Pi, Plugins, 2h",
+		"Replay the recordings of Pi, Plugins, Settled, 2h",
 	]);
 
 	await application.keyboard.press("down");
@@ -117,7 +117,7 @@ test("puts the sessions first while only the other words of a command match", as
 	for (const [search, session, command] of [
 		["app", "Draw the shell on NSH, Application, Already open", "Open the settings"],
 		["sh", "Draw the shell on NSH, Application, Already open", "Hide the sidebar"],
-		["mode", "Update the threat model, Documentation, 1d", "Open the settings"],
+		["mode", "Update the threat model, Documentation, Active, 1d", "Open the settings"],
 	]) {
 		await application.keyboard.press("mod+k");
 		await type(application, search);
@@ -274,7 +274,7 @@ for (const colorScheme of ["light", "dark"] as const)
 		for (const [key, row] of [
 			["down", "Hide the sidebar"],
 			["up", "New session"],
-			["pagedown", "Replay the recordings of Pi, Plugins, 2h"],
+			["pagedown", "Replay the recordings of Pi, Plugins, Settled, 2h"],
 			["pageup", "New session"],
 		]) {
 			await application.keyboard.press(key);
@@ -293,18 +293,22 @@ test("finds a session by its host, and names the host only when nothing else in 
 
 	await application.keyboard.press("mod+k");
 	await type(application, "pi");
-	expect(rows(application)).toContain("Replay the recordings of Pi, Plugins, 2h");
+	expect(rows(application)).toContain("Replay the recordings of Pi, Plugins, Settled, 2h");
 	expect(application.shows("· build-server")).toBe(false);
 
 	for (const words of ["build-server", "plugins build"]) {
 		await application.keyboard.press("escape");
 		await type(application, words);
-		expect(rows(application)).toEqual(["# Sessions", "Replay the recordings of Pi, Plugins · build-server, 2h"]);
+		expect(rows(application)).toEqual([
+			"# Sessions",
+			"Replay the recordings of Pi, Plugins · build-server, Settled, 2h",
+		]);
+
 		expect(application.shows("· build-server")).toBe(true);
 	}
 
 	for (const _ of "build") await application.keyboard.press("backspace");
-	expect(rows(application)).toContain("Replay the recordings of Pi, Plugins, 2h");
+	expect(rows(application)).toContain("Replay the recordings of Pi, Plugins, Settled, 2h");
 	expect(application.shows("· build-server")).toBe(false);
 });
 
@@ -313,7 +317,7 @@ test("finds the words in any order and without accents, and follows the language
 
 	await application.keyboard.press("mod+k");
 	await type(application, "model docum");
-	expect(rows(application)).toEqual(["# Sessões", "Update the threat model, Documentation, 1 dia"]);
+	expect(rows(application)).toEqual(["# Sessões", "Update the threat model, Documentation, Ativa, 1 dia"]);
 
 	await application.keyboard.press("escape");
 	await type(application, "sidebar esconder");
@@ -352,6 +356,7 @@ test("lists only the commands when there are no sessions", async () => {
 
 	await application.keyboard.press("mod+k");
 	expect(rows(application)).toEqual(["# Commands", "New session", "Hide the sidebar", "Open the settings"]);
+
 	expect(application.enabled("role:option[New session]")).toBe(false);
 });
 
@@ -425,9 +430,9 @@ test("finds one session among 2,000, and says how many it does not show", async 
 	await application.keyboard.press("mod+k");
 	expect(rows(application).slice(0, 4)).toEqual([
 		"# Sessions, 5 of 2,000",
-		"Draw a sessão de emparelhamento, session 1400, Documentation, Waiting, 6d",
 		"Draw a sessão de emparelhamento, session 700, Documentation, Waiting, 3d",
-		"Fix the shell, session 2, Host, 7m",
+		"Fix the shell, session 2, Host, Active, 7m",
+		"Measure how long the window takes to open with every session of a year, and say what limits it, A project whose name is longer than its place, Active, 14m",
 	]);
 
 	expect(rows(application).slice(-4)).toEqual(["# Commands", "New session", "Hide the sidebar", "Open the settings"]);

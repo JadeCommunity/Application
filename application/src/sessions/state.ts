@@ -1,4 +1,4 @@
-import type { Session, SessionSettings } from "./session";
+import type { Message, Session, SessionSettings } from "./session";
 import type { Accessor, Signal } from "nsh";
 
 import { signal } from "nsh";
@@ -21,11 +21,14 @@ export type Sessions = {
 	/** The settings of the last session of a project, or nothing when no session has that project. */
 	settingsOf: (project: string) => SessionSettings | undefined;
 
-	/** Adds the person's message to the transcript of a session. */
+	/** Adds the person's message to the transcript of a session, which starts a turn. A settled one is active again. */
 	send: (identifier: string, text: string) => void;
 
 	/** Starts a session with the person's first message. */
 	start: (identifier: string, settings: SessionSettings, text: string) => void;
+
+	/** The turn of a session ended. It is active until the person settles it. */
+	endTurn: (identifier: string) => void;
 };
 
 /** What a search finds a session by: its project, its title and its host. */
@@ -46,24 +49,24 @@ export function createSessions(initial: Session[]): Sessions {
 		return last && { project, host: last.host, agent: last.agent, model: last.model, effort: last.effort };
 	};
 
-	const send = (identifier: string, text: string) => {
+	const change = (identifier: string, update: (session: Session) => Session) => {
 		all.update((sessions) =>
-			sessions.map((candidate) =>
-				candidate.identifier === identifier
-					? {
-							...candidate,
-							transcript: [
-								...candidate.transcript,
-								{
-									identifier: String(candidate.transcript.length + 1),
-									role: "person" as const,
-									text,
-								},
-							],
-						}
-					: candidate,
-			),
+			sessions.map((candidate) => (candidate.identifier === identifier ? update(candidate) : candidate)),
 		);
+	};
+
+	const endTurn = (identifier: string) => {
+		change(identifier, (session) => (session.state === "working" ? { ...session, state: "active" } : session));
+	};
+
+	const send = (identifier: string, text: string) => {
+		change(identifier, (session) => {
+			const message: Message = { identifier: String(session.transcript.length + 1), role: "person", text };
+			const answered = { ...session, transcript: [...session.transcript, message] };
+
+			// The turn of one that waits goes on, and so does its wait.
+			return session.state === "waiting" ? answered : { ...answered, state: "working", ageMinutes: 0 };
+		});
 	};
 
 	const start = (identifier: string, settings: SessionSettings, text: string) => {
@@ -81,5 +84,5 @@ export function createSessions(initial: Session[]): Sessions {
 		all.update((sessions) => [session, ...sessions]);
 	};
 
-	return { all, found, search, find, settingsOf, send, start };
+	return { all, found, search, find, settingsOf, send, start, endTurn };
 }

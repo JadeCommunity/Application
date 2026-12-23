@@ -6,11 +6,12 @@ export type SessionGroup = {
 	sessions: Session[];
 };
 
-const STATES: SessionState[] = ["waiting", "working", "settled"];
+/** The groups from what needs the person most to what is out of the way. */
+const STATES: SessionState[] = ["waiting", "active", "working", "settled"];
 
 /**
  * The sessions as the list shows them, in groups that are never empty. Among those that wait for the person, the one that
- * waits the longest comes first (D-0136). The others keep the order they have.
+ * waits the longest comes first (D-0136), and among the others the one that changed last.
  */
 export function groupSessions(sessions: Session[]): SessionGroup[] {
 	return STATES.flatMap((state) => {
@@ -18,7 +19,8 @@ export function groupSessions(sessions: Session[]): SessionGroup[] {
 
 		if (members.length === 0) return [];
 
-		if (state === "waiting") members.sort((first, second) => second.ageMinutes - first.ageMinutes);
+		const direction = state === "waiting" ? -1 : 1;
+		members.sort((first, second) => direction * (first.ageMinutes - second.ageMinutes));
 
 		return [{ state, sessions: members }];
 	});

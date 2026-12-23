@@ -40,7 +40,7 @@ function isInSight(application: App, name: string): boolean {
 	);
 }
 
-test("puts the session that waits the longest first, and keeps the order of the others", () => {
+test("puts the session that waits the longest first, and the one that changed last in the other groups", () => {
 	const [example] = sessions;
 	const session = (identifier: string, state: typeof example.state, ageMinutes: number) => ({
 		...example,
@@ -50,18 +50,31 @@ test("puts the session that waits the longest first, and keeps the order of the 
 	});
 
 	const data = [
-		session("settled 5", "settled", 5),
+		session("settled 40", "settled", 40),
 		session("waits 1", "waiting", 1),
 		session("works 3", "working", 3),
+		session("active 60", "active", 60),
 		session("waits 90", "waiting", 90),
-		session("settled 40", "settled", 40),
+		session("settled 5", "settled", 5),
+		session("active 2", "active", 2),
 		session("waits 7", "waiting", 7),
 		session("also waits 7", "waiting", 7),
 	];
 
 	const order = groupSessions(data).flatMap((group) => group.sessions.map(({ identifier }) => identifier));
-	expect(order).toEqual(["waits 90", "waits 7", "also waits 7", "waits 1", "works 3", "settled 5", "settled 40"]);
-	expect(data[0].identifier).toBe("settled 5");
+	expect(order).toEqual([
+		"waits 90",
+		"waits 7",
+		"also waits 7",
+		"waits 1",
+		"active 2",
+		"active 60",
+		"works 3",
+		"settled 5",
+		"settled 40",
+	]);
+
+	expect(data[0].identifier).toBe("settled 40");
 	expect(groupSessions([data[2]]).map(({ state }) => state)).toEqual(["working"]);
 });
 
@@ -95,10 +108,11 @@ for (const { locale, prompt, resize, draft, name } of [
 		const mark = `text:${pencilIcon}`;
 
 		await application.drag(`label:${resize}`, { x: -40 });
+		await application.press("text:/^Corrigir a sessão/ >> nth=0");
 		await application.type(prompt, "Half a sentence");
 		expect(application.count(mark)).toBe(0);
 
-		await application.press("text:Short >> nth=0");
+		await application.press("text:Waiting since yesterday");
 		expect(application.count(mark)).toBe(1);
 		expect(application.layout(mark)).toMatchObject({ width: 12, clipped: false });
 		expect(rows(application).filter((row) => row.includes(name))).toHaveLength(1);
@@ -111,7 +125,7 @@ for (const { locale, prompt, resize, draft, name } of [
 		expect(application.count(mark)).toBe(0);
 		await application.clear(prompt);
 		await application.type(prompt, "  ");
-		await application.press("text:Short >> nth=0");
+		await application.press("text:Waiting since yesterday");
 		expect(application.count(mark)).toBe(0);
 	});
 
@@ -128,9 +142,9 @@ for (const key of ["enter", "space"])
 	test(`opens a session with ${key} on its row and types in it, and only moves with Tab`, async () => {
 		const application = await open("../../src/index.tsx", WINDOW);
 
-		// The button of a new session, then the first two rows.
+		// The button of a new session, then the first three rows.
 		await application.press("label:Search sessions");
-		for (let stop = 0; stop < 3; stop += 1) await application.keyboard.press("tab");
+		for (let stop = 0; stop < 4; stop += 1) await application.keyboard.press("tab");
 
 		await application.keyboard.press("a");
 		expect([application.value("Prompt"), application.shows("Start with the runner.")]).toEqual(["", false]);
@@ -270,11 +284,11 @@ for (const [way, clear] of [
 
 		for (const key of "threat") await application.keyboard.press(key);
 
-		expect(application.shows("Replay the recordings of Pi")).toBe(false);
+		expect(application.shows("Run plugins in JavaScript")).toBe(false);
 
 		await clear(application);
 		expect([application.value("Search sessions"), application.count(`text:${xIcon}`)]).toEqual(["", 0]);
-		expect(application.shows("Replay the recordings of Pi")).toBe(true);
+		expect(application.shows("Run plugins in JavaScript")).toBe(true);
 
 		await application.keyboard.press("a");
 		expect(application.value("Search sessions")).toBe("a");
@@ -293,29 +307,31 @@ for (const { locale, names, changes } of [
 		names: [
 			"# Waiting for you",
 			"Draw the shell on NSH, Waiting for you, now. Application, Claude Code on MacBook Pro",
+			"# Active",
+			"Update the threat model, Active, yesterday. Documentation, Claude Code on MacBook Pro",
 			"# Working",
 			"Run plugins in JavaScript, Working. Host, Pi on MacBook Pro",
 			"# Settled",
 			"Replay the recordings of Pi, Settled, 2 hours ago. Plugins, Pi on build-server",
-			"Update the threat model, Settled, yesterday. Documentation, Claude Code on MacBook Pro",
 		],
-		changes: ["Lines added: 312, removed: 18", "Lines added: 86, removed: 40", "Lines added: 24, removed: 9"],
+		changes: ["Lines added: 312, removed: 18", "Lines added: 24, removed: 9", "Lines added: 86, removed: 40"],
 	},
 	{
 		locale: "pt-BR",
 		names: [
 			"# Aguardando você",
 			"Draw the shell on NSH, Aguardando você, agora. Application, Claude Code em MacBook Pro",
+			"# Ativas",
+			"Update the threat model, Ativa, ontem. Documentation, Claude Code em MacBook Pro",
 			"# Em andamento",
 			"Run plugins in JavaScript, Em andamento. Host, Pi em MacBook Pro",
 			"# Encerradas",
 			"Replay the recordings of Pi, Encerrada, há 2 horas. Plugins, Pi em build-server",
-			"Update the threat model, Encerrada, ontem. Documentation, Claude Code em MacBook Pro",
 		],
 		changes: [
 			"Linhas adicionadas: 312, removidas: 18",
-			"Linhas adicionadas: 86, removidas: 40",
 			"Linhas adicionadas: 24, removidas: 9",
+			"Linhas adicionadas: 86, removidas: 40",
 		],
 	},
 ])
@@ -339,7 +355,7 @@ for (const colorScheme of ["light", "dark"] as const)
 	test(`tells the open session from the one under the pointer in ${colorScheme}`, async () => {
 		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
 		const fill = (name: string) => application.viewStyle(`role:button[${name}]`)?.backgroundColor;
-		const [, first, , second] = rows(application);
+		const [, first, , , , second] = rows(application);
 
 		// The accent at 8 percent.
 		const mint = `${defaultThemes[colorScheme].colors.primary}14`;
@@ -398,6 +414,7 @@ test("follows the second language of a person whose first one the application la
 test("leaves half of the header to the title beside a long project, in the smallest window", async () => {
 	const application = await open("./crowded.tsx", { platform: "macos", width: 720, height: 480 });
 
+	await application.press("text:/^Corrigir a sessão/ >> nth=0");
 	await application.drag("label:Resize the sidebar", { x: 200 });
 
 	const project = application.layout("text:customer-identity-and-access-management >> nth=1");

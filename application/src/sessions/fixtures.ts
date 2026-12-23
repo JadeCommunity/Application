@@ -75,7 +75,7 @@ export const sessions: Session[] = [
 		agent: "claudeCode",
 		model: "Opus 5.5",
 		effort: "High",
-		state: "settled",
+		state: "active",
 		ageMinutes: 1440,
 		linesAdded: 24,
 		linesRemoved: 9,

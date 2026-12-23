@@ -29,6 +29,7 @@ import { createLinks } from "./links/state";
 import { createNavigation } from "./navigation/state";
 import { createDrafts } from "./sessions/drafts";
 import { formatCount } from "./sessions/format";
+import { groupSessions } from "./sessions/groups";
 import { createSessions } from "./sessions/state";
 import { viewRegistry } from "./views/registry";
 
@@ -74,10 +75,10 @@ export function Application(properties: ApplicationProperties) {
 	/** The input of the composer that shows. */
 	let composerInput: InputRef | undefined;
 
-	// A desktop has room for a session beside the list, so it starts with the first one open.
-	const [first] = sessions.found();
+	// A desktop has room for a session beside the list, so it starts with the first one of the list open.
+	const [firstGroup] = groupSessions(sessions.all());
 
-	if (first) navigation.openSession(first.identifier);
+	if (firstGroup) navigation.openSession(firstGroup.sessions[0].identifier);
 
 	const window = currentWindow();
 
