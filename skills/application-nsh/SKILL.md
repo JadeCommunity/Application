@@ -1,6 +1,6 @@
 ---
 name: application-nsh
-description: How the Jade application and its packages are built on NSH, with the MCP server of NSH, nsh/base, the Bun workspace, components and their classes, icons and the future jade-client crate. Load before writing, changing or reviewing code in application/ or packages/.
+description: How the Jade application and its packages are built on NSH, with the MCP server of NSH, nsh/base, the Bun workspace, components and their classes, themes, icons and the future jade-client crate. Load before writing, changing or reviewing code in application/ or packages/.
 ---
 
 # The application on NSH
@@ -16,7 +16,7 @@ description: How the Jade application and its packages are built on NSH, with th
 ## Workspace
 
 - The repository is a Bun workspace: `application/` and the packages in `packages/`. The `catalog` of the root `package.json` holds the version of each shared dependency, and a package names it with `"catalog:"`. Add a dependency with `bun add` in the package that uses it, and keep its version in the catalog.
-- `nsh.json` is at the root of the repository. Its entry is `application/src/index.tsx`, and its theme `application/theme.json`.
+- `nsh.json` is at the root of the repository. Its entry is `application/src/index.tsx`, and its theme `application/theme.json`, which the build writes.
 - `application/` (`@jade/application`) is the application.
 - `packages/components` (`@jade/components`) holds the generic components, such as `Icon`, `IconButton`, `SearchField` and `Tooltip`, which know nothing of sessions or hosts. NSH compiles the TSX it exports from `src/`, so it has no build. Import a component as `@jade/components/<name>`.
 - `packages/icons` (`@jade/icons`) exports each Lucide icon as a character of the Lucide font, such as `squarePenIcon`, and the font itself as `@jade/icons/lucide.woff2`. It builds to `dist/`.
@@ -34,6 +34,14 @@ description: How the Jade application and its packages are built on NSH, with th
 - Every class string goes in `classes.ts`, and a condition is a variant there, not a `classList`. Values computed at run time stay in `style`.
 - The properties of a component have the type `<Name>Properties` and the parameter `properties`.
 - Generic components go in `packages/components/src/components/`. The application's own go in `application/src/components/`, sorted by size as in Atomic Design: `atoms` (the marks of a project and of an agent), `molecules` (a session row, the composer), `organisms` (the sidebar, the session panel) and `templates` (the shell). An organism uses molecules and atoms, and a molecule uses atoms. A template is a layout that receives its content, and a page fills a template with real data. `src/application.tsx` is the only page today, and the folder `pages` comes with the second screen.
+
+## Themes
+
+- The look comes from a theme plugin (D-0122). The default one, with Jade Dark and Jade Light, and the contract of a theme are in the Plugins repository. The application takes them as `@jade/plugins`, at the commit that the catalog of the root `package.json` pins.
+- `applyTheme` in `application/src/themes/apply.ts` is the only way to change the look. It takes a theme of either kind, dark or light, and returns the tokens that it refused. With any, the look stays.
+- A view names a color as a token of the contract, such as `bg-card` or `text-tertiary`. The other tokens of NSH, such as `popover`, do not follow a theme.
+- To change a color or add a token, change Plugins first, then the pinned commit here.
+- `bun run build` writes `application/theme.json` from the default themes, and Git ignores it. NSH reads it to check classes and to write the types of `token()`.
 
 ## Texts
 
