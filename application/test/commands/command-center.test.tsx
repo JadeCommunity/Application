@@ -71,16 +71,16 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"Run plugins in JavaScript, Host, Working",
 		"Replay the recordings of Pi, Plugins, 2h",
 		"# Commands",
+		"New session",
 		"Hide the sidebar",
 		"Open the settings",
-		"New session",
 	]);
 
 	await application.keyboard.press("enter");
 	expect(application.shows("The window has two parts:")).toBe(true);
 });
 
-test("puts the commands first once the person types, and starts at the first again", async () => {
+test("puts the commands first once the person types the name of one, and starts at the first again", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);
 
 	await application.keyboard.press("mod+k");
@@ -88,17 +88,75 @@ test("puts the commands first once the person types, and starts at the first aga
 	await type(application, "s");
 	expect(rows(application)).toEqual([
 		"# Commands",
+		"New session",
 		"Hide the sidebar",
 		"Open the settings",
-		"New session",
 		"# Sessions",
 		"Draw the shell on NSH, Application, Open now",
 		"Run plugins in JavaScript, Host, Working",
 		"Replay the recordings of Pi, Plugins, 2h",
 	]);
 
+	await application.keyboard.press("down");
 	await application.keyboard.press("enter");
 	expect(application.count("label:Show the sidebar")).toBe(1);
+});
+
+test("puts the sessions first while only the other words of a command match", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	for (const [search, session, command] of [
+		["app", "Draw the shell on NSH, Application, Open now", "Open the settings"],
+		["sh", "Draw the shell on NSH, Application, Open now", "Hide the sidebar"],
+		["mode", "Update the threat model, Documentation, 1d", "Open the settings"],
+	]) {
+		await application.keyboard.press("mod+k");
+		await type(application, search);
+		expect(rows(application)).toEqual(["# Sessions", session, "# Commands", command]);
+		await application.keyboard.press("mod+k");
+	}
+
+	await application.keyboard.press("mod+k");
+	await type(application, "mode");
+	await application.keyboard.press("enter");
+	expect(application.shows("Name the new repositories in the threat model.")).toBe(true);
+});
+
+test("finds New session by what it does, in both languages", async () => {
+	for (const [locale, name, searches] of [
+		["en-US", "New session", ["start", "create", "begin"]],
+		["pt-BR", "Nova sessão", ["iniciar", "comecar", "criar", "start", "new session"]],
+	] as const) {
+		const application = await open("../../src/index.tsx", { ...WINDOW, locale });
+
+		for (const search of searches) {
+			await application.keyboard.press("mod+k");
+			await type(application, search);
+			expect(rows(application).slice(1)).toEqual([name]);
+			await application.keyboard.press("mod+k");
+		}
+	}
+});
+
+test("dims the command of the settings while they are open", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+	const row = "role:option[Open the settings]";
+
+	await application.keyboard.press("mod+k");
+	expect(application.enabled(row)).toBe(true);
+
+	await application.keyboard.press("mod+k");
+	await application.keyboard.press("mod+,");
+	await application.keyboard.press("mod+k");
+	expect(application.enabled(row)).toBe(false);
+
+	await application.keyboard.press("mod+,");
+	expect([application.count("label:Command center"), application.count("label:Close the settings")]).toEqual([1, 1]);
+
+	await application.keyboard.press("mod+k");
+	await application.press("label:Close the settings");
+	await application.keyboard.press("mod+k");
+	expect(application.enabled(row)).toBe(true);
 });
 
 test("clears the search with Escape, then closes, and gives the focus back to the field that had it", async () => {
@@ -223,23 +281,23 @@ for (const colorScheme of ["light", "dark"] as const)
 		expectHighlight("Run plugins in JavaScript, Host, Working");
 
 		await type(application, "s");
-		expectHighlight("Hide the sidebar");
+		expectHighlight("New session");
 
 		for (const [key, row] of [
-			["down", "Open the settings"],
-			["up", "Hide the sidebar"],
+			["down", "Hide the sidebar"],
+			["up", "New session"],
 			["pagedown", "Replay the recordings of Pi, Plugins, 2h"],
-			["pageup", "Hide the sidebar"],
+			["pageup", "New session"],
 		]) {
 			await application.keyboard.press(key);
 			expectHighlight(row);
 		}
 
-		await application.hover("text:New session");
-		expectHighlight("New session");
+		await application.hover("text:Open the settings");
+		expectHighlight("Open the settings");
 
 		await application.keyboard.press("up");
-		expectHighlight("Open the settings");
+		expectHighlight("Hide the sidebar");
 	});
 
 test("finds a session by its host, and names the host only when nothing else in the row explains it", async () => {
@@ -305,7 +363,7 @@ test("lists only the commands when there are no sessions", async () => {
 	const application = await open("../without-sessions.tsx", WINDOW);
 
 	await application.keyboard.press("mod+k");
-	expect(rows(application)).toEqual(["# Commands", "Hide the sidebar", "Open the settings", "New session"]);
+	expect(rows(application)).toEqual(["# Commands", "New session", "Hide the sidebar", "Open the settings"]);
 	expect(application.enabled("role:option[New session]")).toBe(false);
 });
 
@@ -314,7 +372,7 @@ test("lists a registered command under its plugin, runs it by its row and its ke
 
 	await register(application, { ...GITHUB, shortcut: "mod+shift+g" });
 	await application.keyboard.press("mod+k");
-	expect(rows(application).slice(-4)).toEqual(["Open the settings", "New session", "# GitHub", GITHUB.label]);
+	expect(rows(application).slice(-4)).toEqual(["Hide the sidebar", "Open the settings", "# GitHub", GITHUB.label]);
 	expect(application.shows("⇧⌘G")).toBe(true);
 
 	await type(application, "github pull");
@@ -384,7 +442,7 @@ test("finds one session among 2,000, and says how many it does not show", async 
 		"Fix the shell, session 2, Host, 7m",
 	]);
 
-	expect(rows(application).slice(-4)).toEqual(["# Commands", "Hide the sidebar", "Open the settings", "New session"]);
+	expect(rows(application).slice(-4)).toEqual(["# Commands", "New session", "Hide the sidebar", "Open the settings"]);
 
 	await type(application, "review");
 	expect(application.shows("Sessions, 50 of 400")).toBe(true);
