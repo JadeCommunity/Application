@@ -12,7 +12,7 @@ A press anywhere in the search field or the composer puts the caret in it. Each 
 ## How to get to it (user POV)
 
 - Move the pointer over a field, and press its icon or its empty part.
-- Press Tab and Shift+Tab to go through the controls, in the order of the window.
+- Press Tab and Shift+Tab to go through the controls, in the order of the window. The list of the sessions is one stop, and the arrows move in it.
 
 ## Driving it with verify.ts
 
@@ -46,7 +46,7 @@ Preconditions: the sidebar is open.
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/focus-ring" --dark <<'STEPS'
   await application.type(label("composer.prompt.label"), "Go on");
-  for (const stop of ["send", "hide", "search", "new", "first", "second", "third", "fourth", "settings", "composer", "send-again"]) {
+  for (const stop of ["send", "hide", "search", "session", "settings", "composer", "send-again"]) {
     await application.keyboard.press("tab");
     await shot(stop);
   }

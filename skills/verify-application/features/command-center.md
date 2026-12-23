@@ -5,11 +5,12 @@ Command+K opens one list over the window, where the person finds a session or a 
 ## Sub-features
 
 - `center-open` opens the list with its search ready to type in, and closes it with the same keys.
-- `center-suggest` lists up to five sessions before anything is typed, without the open one, then the commands, with New session first. The sessions that wait for the person come first, from the longest wait (D-0136), and their rows say for how long.
+- `center-suggest` lists up to five sessions before anything is typed, without the open one, then the commands, with New session first. The sessions that wait for the person come first, from the longest wait (D-0136), then the active and the working ones from the last change, and the settled ones last. Each row says the state and, except for a working one, the age.
 - `center-more` ends the list in the middle of a row when more follow, at any height of the window. `height.ts` repeats the heights that the classes give.
 - `center-search` keeps what holds every word that was typed, in any order and without accents. The commands go first when the name of one holds the words, and that one before those that match by their hidden words. Otherwise the sessions do, up to 50 of them, before the commands that match only by their hidden words. A session is also found by its host, which its row then names.
 - `center-names` shows the title and the project whole in a tooltip when one of them is cut.
 - `center-session` opens a session, and its composer takes the focus. `center-command` runs a command. Both close the list.
+- `center-settle` settles the open session, or brings it back when it is settled. It is dimmed while that one waits or works. It has no keys.
 - `center-new-session` starts a session, or goes back to one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions.
 - `center-highlight` fills the row that Return chooses in gray, with the corners of a session row. It has no edge, whether the keys or the pointer moved it (D-0135).
 - `center-escape` clears the search, then closes. The field that had the focus has it again.
@@ -27,7 +28,7 @@ Command+K opens one list over the window, where the person finds a session or a 
 
 ## Driving it with verify.ts
 
-Preconditions: none. The titles are also in the sidebar, so name a row by its role: its name is the title, the project and the state, such as `Update the threat model, Documentation, 1d`.
+Preconditions: none. The titles are also in the sidebar, so name a row by its role: its name is the title, the project and the state, such as `Update the threat model, Documentation, Active, 1d`.
 
 - `center-open`, `center-suggest`, `center-search`, `center-empty` and `center-escape`, by keyboard alone.
 
@@ -36,7 +37,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   const type = async (text) => { for (const key of text) await application.keyboard.press(key); };
   await application.type(label("composer.prompt.label"), "a");
   await application.keyboard.press("mod+k");
-  expect(application.count("role:option")).toBe(6);
+  expect(application.count("role:option")).toBe(7);
   await shot("open");
   await type("s");
   expect(application.layout(`role:header[${t("commandCenter.groups.commands")}]`).y).toBeLessThan(application.layout(`role:header[${t("commandCenter.groups.sessions")}]`).y);
@@ -45,7 +46,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   await application.waitFor(`text:${t("commandCenter.empty").replace("%{search}", "szz")}`);
   await shot("empty");
   await application.keyboard.press("escape");
-  expect(application.count("role:option")).toBe(6);
+  expect(application.count("role:option")).toBe(7);
   await application.keyboard.press("escape");
   expect(application.count(label("commandCenter.label"))).toBe(0);
   await type("b");
@@ -73,6 +74,26 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   await application.keyboard.press("mod+k");
   await application.keyboard.press("mod+b");
   expect([application.count(label("sidebar.hide")), application.count(label("commandCenter.label"))]).toEqual([1, 0]);
+  STEPS
+  ```
+
+- `center-settle`. The command changes its name with the state, and the session stays open.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/center-settle" --everywhere <<'STEPS'
+  const run = async (name) => {
+    await application.keyboard.press("mod+k");
+    await shot(name);
+    await application.press(`role:option[${t(`session.${name}`)}]`);
+  };
+  await application.keyboard.press("mod+k");
+  expect(application.enabled(`role:option[${t("session.settle")}]`)).toBe(false);
+  await application.keyboard.press("mod+k");
+  await application.press("text:Update the threat model");
+  await run("settle");
+  expect(application.count("text:Update the threat model")).toBe(1);
+  await run("bringBack");
+  expect(application.count("text:Update the threat model")).toBe(2);
   STEPS
   ```
 
@@ -113,17 +134,17 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   STEPS
   ```
 
-- `center-suggest`, `center-more`, `center-names` and `center-search` with 2,000 sessions, in the smallest window. The end of the list cuts the row of the sidebar in half.
+- `center-suggest`, `center-more`, `center-names` and `center-search` with 2,000 sessions, in the smallest window. The end of the list cuts the row of the second command in half.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/center-many" --everywhere --size 720x480 --entry application/test/commands/many-sessions.tsx <<'STEPS'
   await application.keyboard.press("mod+k");
-  expect(application.count("role:option")).toBe(8);
+  expect(application.count("role:option")).toBe(9);
   const list = application.layout("role:listbox");
-  const next = application.layout(`role:option[${t("sidebar.hide")}]`);
+  const next = application.layout(`role:option[${t("session.settle")}]`);
   expect(next.y + next.height / 2).toBe(list.y + list.height);
   await shot("open");
-  await application.hover("role:option >> nth=3");
+  await application.hover("role:option >> nth=2");
   await application.waitFor("text:/A project whose name is longer than its place$/");
   await shot("names");
   await application.keyboard.press("m");
