@@ -36,6 +36,13 @@ export function Message(properties: MessageProperties) {
 					onLinkPress={({ url }) => openWebPage(url)}
 					class={classes().text()}
 					classes={{
+						heading: classes().heading(),
+						heading1: classes().heading1(),
+						heading2: classes().heading2(),
+						heading3: classes().headingBelow(),
+						heading4: classes().headingBelow(),
+						heading5: classes().headingBelow(),
+						heading6: classes().headingBelow(),
 						codeBlock: classes().box(),
 						alert: classes().box(),
 						mathBlock: classes().box(),

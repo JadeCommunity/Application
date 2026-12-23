@@ -156,3 +156,21 @@ test("names who wrote each message for screen readers", async () => {
 	await application.setLocaleSettings({ languages: ["pt-BR"] });
 	expect(authors()).toEqual(["Você", "Pi"]);
 });
+
+test("keeps the headings of an answer close to the size of its text", async () => {
+	const application = await openWindow();
+
+	await application.press("text:Rich answer >> nth=0");
+
+	const heading = (text: string) => {
+		const { fontSize, fontWeight } = application.spanStyle(`text:${text}`);
+
+		return [fontSize, fontWeight];
+	};
+
+	expect(["First level", "Second level", "Third level"].map(heading)).toEqual([
+		[18, 500],
+		[16, 500],
+		[14, 500],
+	]);
+});
