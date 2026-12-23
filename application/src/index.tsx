@@ -21,6 +21,8 @@ mount(() => (
 		// 26 points from the top, on the line of the panel's top row, and the title bar is as high again below them.
 		titleBar={{ style: "hidden", controlsOffset: { x: 16, y: 19 } }}
 		defaultSize={{ width: 1200, height: 780 }}
+		// As in the application on Rune. With the sidebar at its widest, the panel keeps 311 points.
+		minSize={{ width: 720, height: 480 }}
 	>
 		<Application profile={profile} sessions={sessions} />
 	</Window>
