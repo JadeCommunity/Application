@@ -2,6 +2,7 @@ import { IconButton } from "@jade/components/icon-button";
 import { arrowUpIcon } from "@jade/icons";
 import { signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
+import { t } from "nsh/i18n";
 
 import { composerClasses } from "./classes";
 
@@ -31,14 +32,20 @@ export function Composer(properties: ComposerProperties) {
 				value={draft()}
 				onChange={({ value }) => draft.set(value)}
 				onSubmit={send}
-				placeholder="Ask the agent"
-				accessibilityLabel="Prompt"
+				placeholder={t("composer.prompt.placeholder")}
+				accessibilityLabel={t("composer.prompt.label")}
 				class={classes().prompt()}
 			/>
 			<View class={classes().controls()}>
 				<Text class={classes().model()}>{properties.model}</Text>
 				<Text class={classes().effort()}>{properties.effort}</Text>
-				<IconButton icon={arrowUpIcon} label="Send" variant="primary" disabled={isEmpty()} onPress={send} />
+				<IconButton
+					icon={arrowUpIcon}
+					label={t("composer.send")}
+					variant="primary"
+					disabled={isEmpty()}
+					onPress={send}
+				/>
 			</View>
 		</View>
 	);

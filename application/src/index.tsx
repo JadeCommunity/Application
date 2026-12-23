@@ -3,13 +3,14 @@ import "@jade/icons/lucide.woff2";
 
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
+import { t } from "nsh/i18n";
 
 import { Application } from "./application";
 
 mount(() => (
 	<Window
 		id="main"
-		title="Jade"
+		title={t("window.title")}
 		// The close button's top left corner, where the application on Rune put it (D-0109). The buttons' middle is then
 		// 26 points from the top, on the line of the panel's top row, and the title bar is as high again below them.
 		titleBar={{ style: "hidden", controlsOffset: { x: 16, y: 19 } }}

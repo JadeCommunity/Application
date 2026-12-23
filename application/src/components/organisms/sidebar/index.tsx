@@ -5,6 +5,7 @@ import { SearchField } from "@jade/components/search-field";
 import { panelLeftIcon, plusIcon, settings2Icon } from "@jade/icons";
 import { Scroll, Text, View } from "nsh";
 import { TitleBar } from "nsh/base";
+import { t } from "nsh/i18n";
 
 import { SessionRow } from "../../molecules/session-row";
 import { sidebarClasses } from "./classes";
@@ -21,19 +22,15 @@ type SidebarProperties = {
 	onHide: () => void;
 };
 
-const GROUPS: { state: SessionState; label: string }[] = [
-	{ state: "waiting", label: "Waiting for you" },
-	{ state: "working", label: "Working" },
-	{ state: "settled", label: "Settled" },
-];
+const GROUPS: SessionState[] = ["waiting", "working", "settled"];
 
 export function Sidebar(properties: SidebarProperties) {
 	const classes = () => sidebarClasses();
 	const groups = () =>
-		GROUPS.flatMap((group) => {
-			const sessions = properties.sessions.filter((session) => session.state === group.state);
+		GROUPS.flatMap((state) => {
+			const sessions = properties.sessions.filter((session) => session.state === state);
 
-			return sessions.length === 0 ? [] : [{ ...group, sessions }];
+			return sessions.length === 0 ? [] : [{ state, sessions }];
 		});
 
 	return (
@@ -42,7 +39,7 @@ export function Sidebar(properties: SidebarProperties) {
 				<Text class={classes().profile()}>{properties.profile}</Text>
 				<IconButton
 					icon={panelLeftIcon}
-					label="Hide the sidebar"
+					label={t("sidebar.hide")}
 					class={classes().hide()}
 					onPress={properties.onHide}
 				/>
@@ -50,18 +47,18 @@ export function Sidebar(properties: SidebarProperties) {
 			<View class={classes().tools()}>
 				<SearchField
 					value={properties.search}
-					label="Search sessions"
-					placeholder="Search"
+					label={t("sidebar.search.label")}
+					placeholder={t("sidebar.search.placeholder")}
 					class={classes().search()}
 					onChange={properties.onSearch}
 				/>
-				<IconButton icon={plusIcon} label="New session" onPress={() => {}} />
+				<IconButton icon={plusIcon} label={t("sidebar.newSession")} onPress={() => {}} />
 			</View>
 			<Scroll class={classes().sessions()} contentClass={classes().sessionsContent()}>
 				<Each of={groups()} key={(group) => group.state}>
 					{(group) => (
 						<View class={classes().group()}>
-							<Text class={classes().groupLabel()}>{group().label}</Text>
+							<Text class={classes().groupLabel()}>{t(`sidebar.groups.${group().state}`)}</Text>
 							<Each of={group().sessions} key={(session) => session.identifier}>
 								{(session) => (
 									<SessionRow
@@ -75,11 +72,11 @@ export function Sidebar(properties: SidebarProperties) {
 					)}
 				</Each>
 				<If when={groups().length === 0}>
-					<Text class={classes().empty()}>No session has that name.</Text>
+					<Text class={classes().empty()}>{t("sidebar.search.empty")}</Text>
 				</If>
 			</Scroll>
 			<View class={classes().footer()}>
-				<IconButton icon={settings2Icon} label="Settings" onPress={() => {}} />
+				<IconButton icon={settings2Icon} label={t("sidebar.settings")} onPress={() => {}} />
 			</View>
 		</View>
 	);

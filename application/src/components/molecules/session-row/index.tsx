@@ -2,6 +2,7 @@ import type { Session } from "../../../sessions/session";
 
 import { Text, View } from "nsh";
 import { Button } from "nsh/base";
+import { t } from "nsh/i18n";
 
 import { formatAge, formatCount } from "../../../sessions/format";
 import { AgentMark } from "../../atoms/agent-mark";
@@ -23,10 +24,10 @@ export function SessionRow(properties: SessionRowProperties) {
 				<ProjectMark project={properties.session.project} />
 				<Text class={classes().project()}>{properties.session.project}</Text>
 				<If when={properties.session.state === "waiting"}>
-					<View class={classes().waiting()} accessibilityLabel="Waiting for you" />
+					<View class={classes().waiting()} accessibilityLabel={t("sessionRow.waiting")} />
 				</If>
 				<If when={properties.session.state === "working"}>
-					<View accessibilityLabel="Working" class={classes().working()} />
+					<View accessibilityLabel={t("sessionRow.working")} class={classes().working()} />
 				</If>
 				<If when={properties.session.state === "settled"}>
 					<Text class={classes().age()}>{formatAge(properties.session.ageMinutes)}</Text>
