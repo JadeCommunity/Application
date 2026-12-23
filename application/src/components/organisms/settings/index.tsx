@@ -1,14 +1,12 @@
 import type { PreferencesState } from "../../../preferences/state";
-import type { SettingsPage } from "../../../settings/pages";
 
-import { languagesIcon, sunMoonIcon } from "@jade/icons";
 import { platform } from "nsh";
 import { Dialog } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { appearancePage } from "../../../settings/appearance";
+import { languagePage } from "../../../settings/language";
 import { settingsPageRegistry } from "../../../settings/pages";
-import { AppearanceSettings } from "../appearance-settings";
-import { LanguageSettings } from "../language-settings";
 import { SettingsColumns } from "../settings-columns";
 import { SettingsStack } from "../settings-stack";
 import { settingsClasses } from "./classes";
@@ -36,20 +34,7 @@ const Pages = FORM === "modal" ? SettingsColumns : SettingsStack;
 
 /** The settings, with the same pages on every device. */
 export function Settings(properties: SettingsProperties) {
-	const ownPages: SettingsPage[] = [
-		{
-			identifier: "appearance",
-			icon: sunMoonIcon,
-			title: () => t("settings.appearance.title"),
-			content: () => <AppearanceSettings preferences={properties.preferences} />,
-		},
-		{
-			identifier: "language",
-			icon: languagesIcon,
-			title: () => t("settings.language.title"),
-			content: () => <LanguageSettings preferences={properties.preferences} />,
-		},
-	];
+	const ownPages = [appearancePage(properties.preferences), languagePage(properties.preferences)];
 	const pages = () => [...ownPages, ...settingsPageRegistry.entries()];
 
 	// The dialog of Android takes the way back of the system before the pages in it do, so it leaves an open page first.

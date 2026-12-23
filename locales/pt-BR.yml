@@ -78,17 +78,25 @@ settings:
   close: Fechar as configurações
   appearance:
     title: Aparência
+    colors: Cores
     mode:
       label: Modo
+      description: Com Sistema, o Jade fica claro ou escuro junto com o dispositivo.
       system: Sistema
       light: Claro
       dark: Escuro
     themes:
-      light: Tema claro
-      dark: Tema escuro
+      light:
+        label: Tema claro
+        description: Usado enquanto o Jade está claro.
+      dark:
+        label: Tema escuro
+        description: Usado enquanto o Jade está escuro.
   language:
     title: Idioma
+    interface: Interface
     label: Idioma do aplicativo
+    description: Muda o texto do Jade. As sessões continuam no idioma em que foram escritas.
     system: Sistema
     name: Português (Brasil)
 viewPanel:

@@ -4,11 +4,12 @@ import "../../src/index";
 import type { InstalledTheme } from "../../src/themes/installed";
 
 import { puzzleIcon } from "@jade/icons";
-import { colorScheme, host, Storage, Text } from "nsh";
+import { colorScheme, host, Storage } from "nsh";
 import { t } from "nsh/i18n";
 
 import { settingsPageRegistry } from "../../src/settings/pages";
 import { themeRegistry } from "../../src/themes/installed";
+import { declaredSettings, settingOf } from "./declared";
 
 // The window mounted right before this, so this is what its first frame has. The test reads it from the storage.
 void Storage.setItem("firstFrame", JSON.stringify([colorScheme(), t("sidebar.hide")]));
@@ -23,7 +24,7 @@ host.on("page", () => {
 		identifier: "plugins",
 		icon: puzzleIcon,
 		title: () => "Plugins",
-		content: () => <Text>Two plugins are on.</Text>,
+		sections: [{ title: () => "Claude Code", settings: declaredSettings.map(settingOf) }],
 	});
 
 	host.on("remove", remove);
