@@ -9,7 +9,7 @@ Command+K opens one list over the window, where the person finds a session or a 
 - `center-search` keeps what holds every word that was typed, in any order and without accents. A session is also found by its host. The commands go first, and up to 50 sessions follow.
 - `center-session` opens a session, and its composer takes the focus. `center-command` runs a command. Both close the list.
 - `center-new-session` starts a session, or goes back to one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions.
-- `center-highlight` fills the row that Return chooses in gray, with the corners of a session row. A mint edge joins the fill after the arrows or the page keys moved it, and goes away when the pointer moves over a row or the person types.
+- `center-highlight` fills the row that Return chooses in gray, with the corners of a session row. It has no edge, whether the keys or the pointer moved it (D-0135).
 - `center-escape` clears the search, then closes. The field that had the focus has it again.
 - `center-empty` says that nothing has that name.
 - `center-shortcut` runs a command by its keys, from a field and over the open list too.
@@ -91,24 +91,22 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   STEPS
   ```
 
-- `center-highlight`. `edge` is the color of the border of the row that has the fill, and it is transparent without a mint edge.
+- `center-highlight`. `edges` holds the border of each row that has the fill: one row, and no border.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/center-highlight" --everywhere <<'STEPS'
-  const edge = () => {
-    for (let row = 0; row < application.count("role:option"); row += 1) {
-      const style = application.viewStyle(`role:option >> nth=${row}`);
-      if (style.backgroundColor) return style.borderColors[0];
-    }
-  };
+  const edges = () =>
+    Array.from({ length: application.count("role:option") }, (_, row) => application.viewStyle(`role:option >> nth=${row}`))
+      .filter((style) => style.backgroundColor)
+      .map((style) => style.borderColors);
   await application.keyboard.press("mod+k");
-  expect(edge()).toBe("#00000000");
+  expect(edges()).toEqual([undefined]);
   await shot("open");
   await application.keyboard.press("down");
-  expect(edge()).not.toBe("#00000000");
+  expect(edges()).toEqual([undefined]);
   await shot("arrow");
   await application.hover(`text:${t("sidebar.hide")}`);
-  expect(edge()).toBe("#00000000");
+  expect(edges()).toEqual([undefined]);
   await shot("pointer");
   STEPS
   ```

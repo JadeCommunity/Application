@@ -3,6 +3,8 @@ import type { AccessibilityNode, App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
+import { defaultThemes } from "../../src/themes/theme";
+
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
 const GITHUB = { group: "GitHub", identifier: "github.open", label: "Open the pull request" };
@@ -162,20 +164,22 @@ test("hides and shows the sidebar with its keys, from a field and over the open 
 });
 
 for (const colorScheme of ["light", "dark"] as const)
-	test(`draws the edge of the highlighted row only after a key moved it, in ${colorScheme}`, async () => {
+	test(`fills the highlighted row and draws no edge around it, in ${colorScheme}`, async () => {
 		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
 		const style = (row: string) => application.viewStyle(`role:option[${row}]`);
-		const highlighted = (): [string, boolean] | undefined => {
-			const [row] = rows(application).filter((name) => !name.startsWith("#") && style(name)?.backgroundColor);
 
-			return row === undefined ? undefined : [row, style(row)?.borderColors?.[0] !== "#00000000"];
+		const expectHighlight = (row: string) => {
+			const filled = rows(application).filter((name) => !name.startsWith("#") && style(name)?.backgroundColor);
+			expect(filled).toEqual([row]);
+			expect(style(row)?.backgroundColor).toBe(`${defaultThemes[colorScheme].colors.muted}ff`);
+			expect(style(row)?.borderColors).toBeUndefined();
 		};
 
 		await application.keyboard.press("mod+k");
-		expect(highlighted()).toEqual(["Run plugins in JavaScript, Host, Working", false]);
+		expectHighlight("Run plugins in JavaScript, Host, Working");
 
 		await type(application, "s");
-		expect(highlighted()).toEqual(["Hide the sidebar", false]);
+		expectHighlight("Hide the sidebar");
 
 		for (const [key, row] of [
 			["down", "Open the settings"],
@@ -184,27 +188,14 @@ for (const colorScheme of ["light", "dark"] as const)
 			["pageup", "Hide the sidebar"],
 		]) {
 			await application.keyboard.press(key);
-			expect(highlighted()).toEqual([row, true]);
+			expectHighlight(row);
 		}
-
-		// The pointer takes the edge away also from the row that has the highlight.
-		await application.hover("text:Hide the sidebar");
-		expect(highlighted()).toEqual(["Hide the sidebar", false]);
 
 		await application.hover("text:New session");
-		expect(highlighted()).toEqual(["New session", false]);
+		expectHighlight("New session");
 
-		// It stays there while the keys go away and come back.
-		for (const [key, row] of [
-			["up", "Open the settings"],
-			["down", "New session"],
-		]) {
-			await application.keyboard.press(key);
-			expect(highlighted()).toEqual([row, true]);
-		}
-
-		await type(application, "e");
-		expect(highlighted()?.[1]).toBe(false);
+		await application.keyboard.press("up");
+		expectHighlight("Open the settings");
 	});
 
 test("finds a session by its host", async () => {
