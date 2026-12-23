@@ -2,7 +2,7 @@ import type { Session, SessionState } from "../../../sessions/session";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
-import { plusIcon, settings2Icon } from "@jade/icons";
+import { plusIcon, settingsIcon } from "@jade/icons";
 import { Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
@@ -90,7 +90,7 @@ export function SessionList(properties: SessionListProperties) {
 			</Scroll>
 			<View class={classes().footer()}>
 				<IconButton
-					icon={settings2Icon}
+					icon={settingsIcon}
 					label={t("sessionList.settings")}
 					tooltipPlacement="top"
 					tooltipAlign="start"
