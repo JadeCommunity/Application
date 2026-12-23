@@ -7,5 +7,10 @@ export const messageClasses = tv({
 		// The boxes that TextView draws around parts of a message have round corners of their own.
 		box: "corner-squircle",
 		text: "text-foreground text-sm/6",
+		// D-0092 keeps headings at 500 or less. The titles around the transcript have 13 points, so the scale is short.
+		heading: "font-medium",
+		heading1: "text-lg/7",
+		heading2: "text-base/6",
+		headingBelow: "text-sm/6",
 	},
 });
