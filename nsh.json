@@ -12,9 +12,12 @@
 		"application": true,
 		"windows": { "kinds": ["normal"] },
 		"openUrl": { "schemes": ["http", "https"] },
-		"process": { "execute": ["/usr/bin/defaults"] }
+		"process": { "execute": ["/usr/bin/defaults"], "env": ["XDG_STATE_HOME"] }
 	},
 	"application": {
 		"quitMode": "lastWindowClosed"
+	},
+	"dependencies": {
+		"jade-client": { "path": "application/ext/jade-client" }
 	}
 }

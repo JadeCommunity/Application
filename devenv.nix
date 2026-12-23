@@ -14,9 +14,9 @@ let
   '';
 
   # application/ imports the packages from their dist/, and the build writes application/theme.json, so it runs before a
-  # check, and before the hook of nsh check, which runs outside the shell.
+  # check, and before the hook of nsh check, which runs outside the shell. nsh check builds the Rust of application/ext/.
   buildAndCheckApplication = pkgs.writeShellScript "build-and-check-application" ''
-    export PATH="${lib.makeBinPath [ config.languages.javascript.bun.package config.languages.javascript.package config.nsh.package ]}:$PATH"
+    export PATH="${lib.makeBinPath [ config.languages.javascript.bun.package config.languages.javascript.package config.languages.rust.toolchainPackage config.nsh.package ]}:$PATH"
     bun run build || exit
     exec ${checkApplication}
   '';
@@ -92,6 +92,20 @@ in
   '';
   tasks."application:scripted-host".cwd = toString ./.;
 
+  # The bridge of jade-client in the engine that runs the application, against a real host with a state directory of its
+  # own: first the scripted one, and then a program that ends at once. The hosts end when their folder goes.
+  tasks."application:host-test".exec = ''
+    folder="$(mktemp -d /tmp/jaXXXXXX)"
+    trap 'rm -rf "$folder"' EXIT
+    printf '#!/bin/sh\necho "the host is broken" >&2\nsleep 1\nexit 1\n' > "$folder/broken-host"
+    chmod +x "$folder/broken-host"
+
+    XDG_STATE_HOME="$folder/scripted" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/connection.test.tsx
+    XDG_STATE_HOME="$folder/broken" JADE_HOST_PROGRAM="$folder/broken-host" nsh test application/test/host/no-host.test.tsx
+  '';
+  tasks."application:host-test".cwd = toString ./.;
+  tasks."application:host-test".after = [ "application:scripted-host" "application:build" ];
+
   # The plugins of Host are WebAssembly components.
   languages.rust.targets = [ "wasm32-wasip2" ];
 
@@ -110,7 +124,7 @@ in
     nsh-check.enable = true;
     nsh-check.name = "nsh check";
     nsh-check.entry = "${buildAndCheckApplication}";
-    nsh-check.files = "\\.(ts|tsx)$|^nsh\\.json$|^bun\\.lock$|^locales/";
+    nsh-check.files = "\\.(ts|tsx|rs)$|^nsh\\.json$|^Cargo\\.lock$|^bun\\.lock$|^locales/";
     nsh-check.pass_filenames = false;
   };
 

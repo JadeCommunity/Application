@@ -12,6 +12,7 @@ license = "MIT"
 [workspace.dependencies]
 jade-host = { git = "https://github.com/JadeCommunity/Host", rev = "b78ecec2a301c9be29f665c1bc337c9328c15a5e" }
 jade-protocol = { git = "https://github.com/JadeCommunity/Host", rev = "b78ecec2a301c9be29f665c1bc337c9328c15a5e" }
+nsh-core = "0.10.1"
 serde = "1"
 serde_json = "1"
 tempfile = "3"

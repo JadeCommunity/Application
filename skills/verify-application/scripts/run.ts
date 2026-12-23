@@ -20,6 +20,9 @@ const ARGUMENTS = {
 	window: ["--target", "macos"],
 };
 
+/** How long NSH may build the host of the application with its Rust, which a checkout does once. */
+const BUILD_TIMEOUT = 20 * 60_000;
+
 export type Run = { succeeded: boolean; messages: Message[] };
 
 /** Runs with a folder of this run alone, and removes it. */
@@ -44,6 +47,15 @@ export function copySlowed(folder: string, slower: number) {
 		});
 
 	files.symlinkSync(join(root, "node_modules"), join(folder, "node_modules"));
+
+	// The Rust of the checkout stays where it is, so that Cargo does not build it again for the copy.
+	const configuration = join(folder, "nsh.json");
+	files.writeFileSync(
+		configuration,
+		files
+			.readFileSync(configuration, "utf8")
+			.replaceAll('"path": "application/ext/', `"path": "${root}/application/ext/`),
+	);
 
 	const changed: string[] = [];
 	const slow = (name: string, value: string) => {
@@ -77,10 +89,13 @@ export function copySlowed(folder: string, slower: number) {
 	say(`slowed: ${changed.join(", ")}`);
 }
 
-/** The AppKit host that a run of `nsh test` started. It is a child of that run, so it is never one of another session. */
+/**
+ * The AppKit host that a run of `nsh test` started. It is a child of that run, so it is never one of another session. NSH
+ * names it after the crate of the application, and Cargo has that name in its arguments while it builds.
+ */
 async function findHost(runner: ChildProcess): Promise<string | undefined> {
 	while (runner.exitCode === null) {
-		const [host] = output("pgrep", "-P", String(runner.pid), "nsh-macos-host").split("\n");
+		const [host] = output("pgrep", "-f", "-P", String(runner.pid), "^[^ ]*macos-host").split("\n");
 
 		if (host) return host;
 
@@ -120,7 +135,8 @@ import { verify } from ${JSON.stringify(harness)};
 	const runner = spawn("nsh", ["test", test, ...target], {
 		cwd: options.source,
 		stdio: ["ignore", "pipe", "pipe"],
-		timeout: settings.timeout * settings.variants.length + 30_000,
+		env: { ...process.env, CARGO_TARGET_DIR: join(root, "target") },
+		timeout: settings.timeout * settings.variants.length + BUILD_TIMEOUT,
 	});
 
 	if (options.onHost) void findHost(runner).then((host) => host && options.onHost?.(host));

@@ -36,6 +36,10 @@
 //! the socket comes from [`jade_protocol::location`], which the host uses
 //! too.
 
+use self::interface::Host;
+use nsh_core::prelude::Registry;
+use nsh_core::prelude::native_module;
+
 pub use self::backoff::Backoff;
 pub use self::client::Client;
 pub use self::configuration::ClientConfiguration;
@@ -65,8 +69,15 @@ mod command;
 mod configuration;
 mod connection;
 mod error;
+pub mod interface;
 mod lists;
 pub mod local_host;
 mod session;
 mod state;
 mod subscription;
+
+/// What the crate exports to TSX.
+#[native_module("jade-client")]
+fn native(registry: &mut Registry) {
+	registry.module::<Host>();
+}
