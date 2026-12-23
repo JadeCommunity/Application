@@ -13,7 +13,7 @@
 #   command   comando        command center  central de comandos
 #   theme     tema           mode      modo
 #
-# The states of a session: waiting is "aguardando você", working is "em andamento" and settled is "concluída". A button
+# The states of a session: waiting is "aguardando você", working is "em andamento" and settled is "encerrada". A button
 # says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models, stay as they are.
 
 # The language of these texts, for the numbers and the dates beside them.
@@ -38,11 +38,11 @@ sessionList:
   groups:
     waiting: Aguardando você
     working: Em andamento
-    settled: Concluídas
+    settled: Encerradas
 sessionRow:
   waiting: Aguardando você
   working: Em andamento
-  settled: Concluída
+  settled: Encerrada
   # What a screen reader says of a row. The age is such as "agora", "há 2 horas" or "12 de novembro".
   since: "%{state}, %{age}"
   label: "%{title}, %{state}. %{project}, %{agent} em %{host}"

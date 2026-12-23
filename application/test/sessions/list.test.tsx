@@ -104,9 +104,9 @@ for (const { locale, names, changes } of [
 			"Draw the shell on NSH, Aguardando você, agora. Application, Claude Code em MacBook Pro",
 			"# Em andamento",
 			"Run plugins in JavaScript, Em andamento. Host, Pi em MacBook Pro",
-			"# Concluídas",
-			"Replay the recordings of Pi, Concluída, há 2 horas. Plugins, Pi em build-server",
-			"Update the threat model, Concluída, ontem. Documentation, Claude Code em MacBook Pro",
+			"# Encerradas",
+			"Replay the recordings of Pi, Encerrada, há 2 horas. Plugins, Pi em build-server",
+			"Update the threat model, Encerrada, ontem. Documentation, Claude Code em MacBook Pro",
 		],
 		changes: [
 			"Linhas adicionadas: 312, removidas: 18",
