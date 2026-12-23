@@ -16,8 +16,16 @@ The tasks of `devenv.nix` run from the root of the repository:
 - `application:test`: `nsh test` on `application.test.tsx`, `header.test.tsx`, `conversation.test.tsx`, `sides.test.tsx`, `views/view-panel.test.tsx`, `themes/apply.test.tsx`, `commands/command-center.test.tsx`, both tests in `links/`, both in `sessions/` and both in `settings/`, all in `application/test/`, after the build. `nsh test` takes one file, so a new test file is one more command.
 - `application:packages-check`: `bun run check`, which type checks each package, after the build.
 - `application:packages-test`: `bun run test`, which runs each package's tests, after the build.
+- `application:rust-format`: `cargo fmt --check`.
+- `application:rust-lint`: Clippy on the Cargo workspace, with every warning an error.
+- `application:rust-test`: `cargo gc test`, after `application:scripted-host`.
+- `application:scripted-host`: builds `examples/scripted_host` of `jade-client`, a real host with the scripted agent of Host and with sessions in each state.
+- `application:host-test`: `nsh test` on both tests in `application/test/host/`, against the scripted host and against a program that ends at once. It gives each a state directory of its own. Run these two tests only with it: their window refuses to open without one, because it would use the sessions of the person.
+- `application:host`: builds the `jade` that the application starts in development. No check needs it.
 
-`devenv tasks run application:format application:lint application:check application:test application:packages-check application:packages-test` runs every check.
+`devenv tasks run application:format application:lint application:check application:test application:packages-check application:packages-test application:rust-format application:rust-lint application:rust-test application:host-test` runs every check. CI runs them all, on Linux for a pull request and also on macOS after a merge (D-0079).
+
+The Rust makes the first run of some commands slow in a new checkout. On the owner's Mac, `nsh check` took 18 s, the first `nsh test` 36 s more, and the first one with `--target macos` 57 s more, with the crates that kache had from other checkouts. With an empty kache they took 79, 318 and 208 s. `target/` then holds 8.5 GB with the Rust tests, and about 1.3 GB of them are not shared with kache.
 
 `nsh run --target macos` opens the window for a person and reloads it on each change. It never exits, so an agent uses `verify-application` to open the application, use it and take pictures.
 
@@ -31,6 +39,7 @@ The tasks of `devenv.nix` run from the root of the repository:
 - The application's tests are in `application/test/`, never in `src/`. A folder of `test/` has the name of the folder of `src/` that it covers. `nsh test` runs them headless.
 - `application/test/window.test.tsx` opens the real window, for what NSH does not tell without one, such as a text that is cut. Run it with `nsh test application/test/window.test.tsx --target macos --headless`. It writes its captures to `.nsh/` in the current folder, which must exist.
 - A package's tests are in its `test/` folder, and `bun test` runs them.
+- The tests of `jade-client` are beside its modules, and `tests/scenarios.rs` starts real hosts as processes. A scripted host ends when its state directory goes, so a test that fails leaves none behind.
 
 ## Lint and format
 

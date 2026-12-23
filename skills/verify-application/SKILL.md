@@ -17,6 +17,8 @@ evidence=/tmp/jade-evidence/T-0000
 skills/verify-application/scripts/verify.ts doctor
 ```
 
+The first run in a checkout builds the host of the application with its Rust, which takes from one to four minutes, and a change of the Rust builds a part of it again. So does the first run after a devenv task, in about 25 s, because the shell of devenv has other variables for the compiler.
+
 Nothing has to be started: `drive` and `motion` open the application, wait until it is usable and close it. The data is `application/src/sessions/fixtures.ts`, so every run starts from the same four sessions.
 
 ## Doctor
