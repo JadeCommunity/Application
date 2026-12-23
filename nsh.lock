@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "jade-client",
+      "version": "0.1.0",
+      "path": "application/ext/jade-client",
+      "module": "jade-client"
+    }
+  ]
+}
