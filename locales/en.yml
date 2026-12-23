@@ -119,6 +119,7 @@ viewPanel:
   words: toggle hide show right panel views tabs
   tabs: Views
   open: Open a view
+  closeTab: Close the tab
   choose: Choose a view to open.
   missing: This view is not available. It comes back when its plugin runs again.
 viewTab:

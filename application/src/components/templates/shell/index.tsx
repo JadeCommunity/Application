@@ -22,6 +22,9 @@ import {
 	VIEW_PANEL_WIDTH,
 } from "./widths";
 
+/** What the keyboard can be in: a side, or the panel between them. */
+export type WindowPart = Side["name"] | "panel";
+
 type ShellProperties = {
 	sidebarOpen: boolean;
 
@@ -51,6 +54,9 @@ type ShellProperties = {
 	/** The person opens or closes the view panel, as with the sidebar. */
 	onViewPanelOpenChange: (open: boolean) => void;
 
+	/** The keyboard came to a part of the window. A dialog over the window only borrows it, and tells nothing. */
+	onFocusIn: (part: WindowPart) => void;
+
 	/** What the title bar of the view panel holds. */
 	viewPanelTitle: JSX.Element;
 
@@ -68,6 +74,7 @@ type SideRegionProperties = {
 	children: JSX.Element;
 
 	onHide: () => void;
+	onFocusIn: (part: WindowPart) => void;
 };
 
 const SIDE_ICONS = { left: panelLeftIcon, right: panelRightIcon };
@@ -85,7 +92,10 @@ function SideRegion(properties: SideRegionProperties) {
 			maxSize={side.layout().maxSize}
 			onResize={({ size }) => side.resize(size)}
 			onLayout={({ bounds }) => side.measure(bounds.size.width)}
-			onFocusIn={() => side.setKeyboard("side")}
+			onFocusIn={() => {
+				side.setKeyboard("side");
+				properties.onFocusIn(side.name);
+			}}
 			onFocusOut={() => side.setKeyboard(undefined)}
 			accessibilityElementsHidden={side.state() !== "open"}
 			class={classes().side()}
@@ -215,6 +225,7 @@ export function Shell(properties: ShellProperties) {
 				<SideRegion
 					side={sidebar}
 					onHide={() => move(sidebar, false)}
+					onFocusIn={properties.onFocusIn}
 					title={<Text class={classes().sidebarTitle()}>{properties.sidebarTitle}</Text>}
 				>
 					{properties.sidebar}
@@ -228,7 +239,11 @@ export function Shell(properties: ShellProperties) {
 						handleThumbClass={shellClasses({ state: viewPanel.state() }).handleGrip()}
 						handleAccessibilityLabel={t("viewPanel.resize")}
 					>
-						<ResizablePanel minSize={PANEL_MINIMUM_WIDTH} class={classes().panelRegion()}>
+						<ResizablePanel
+							minSize={PANEL_MINIMUM_WIDTH}
+							class={classes().panelRegion()}
+							onFocusIn={() => properties.onFocusIn("panel")}
+						>
 							<View class={classes().panel()}>
 								<PanelHeader>
 									<ShowSide side={sidebar} exists onShow={() => move(sidebar, true)} />
@@ -246,6 +261,7 @@ export function Shell(properties: ShellProperties) {
 							<SideRegion
 								side={viewPanel}
 								onHide={() => move(viewPanel, false)}
+								onFocusIn={properties.onFocusIn}
 								title={<View class={classes().viewPanelTitle()}>{properties.viewPanelTitle}</View>}
 							>
 								{properties.viewPanel}
