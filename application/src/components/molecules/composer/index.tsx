@@ -15,6 +15,9 @@ type ComposerProperties = {
 	draft: string;
 	onDraftChange: (text: string) => void;
 
+	/** Shows the whole draft, on as many lines as it needs. Return then starts a line, and only the button sends. */
+	multiline?: boolean;
+
 	/** The owner of the draft clears it. */
 	onSend: (text: string) => void;
 };
@@ -48,6 +51,7 @@ export function Composer(properties: ComposerProperties) {
 			testID="composer"
 			class={classes().base()}
 			inputClass={classes().prompt()}
+			multiline={properties.multiline}
 			onChange={properties.onDraftChange}
 			onSubmit={send}
 		/>

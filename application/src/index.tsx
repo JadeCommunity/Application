@@ -6,6 +6,7 @@ import { Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { Application } from "./application";
+import { listenToLinks } from "./links/system";
 import { profile, sessions } from "./sessions/fixtures";
 import { applyTheme } from "./themes/apply";
 import { defaultThemes } from "./themes/theme";
@@ -24,6 +25,6 @@ mount(() => (
 		// As in the application on Rune. With the sidebar at its widest, the panel keeps 311 points.
 		minSize={{ width: 720, height: 480 }}
 	>
-		<Application profile={profile} sessions={sessions} />
+		<Application profile={profile} sessions={sessions} listenToLinks={listenToLinks} />
 	</Window>
 ));

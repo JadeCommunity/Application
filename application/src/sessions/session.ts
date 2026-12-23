@@ -28,3 +28,6 @@ export type Session = {
 	linesRemoved: number;
 	transcript: Message[];
 };
+
+/** What a session runs with, and where. A session that has not started yet has only this. */
+export type SessionSettings = Pick<Session, "project" | "host" | "agent" | "model" | "effort">;

@@ -6,6 +6,7 @@
 #   profile   perfil         search    buscar
 #   project   projeto        hide      ocultar
 #   agent     agente         show      mostrar
+#   link      link           discard   descartar
 #
 # The states of a session: waiting is "aguardando você", working is "em andamento" and settled is "concluída". A button
 # says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models, stay as they are.
@@ -32,6 +33,28 @@ sessionRow:
   working: Em andamento
 noSession:
   text: Nenhuma sessão está aberta.
+newSession:
+  title: Nova sessão
+  discard: Descartar o texto
+  fromLink:
+    title: Este texto veio de um link
+    text: Outra pessoa pode ter escrito. Leia tudo antes de enviar.
+links:
+  close: Fechar
+  messages:
+    invalid: O Jade não consegue abrir este link. Ele está danificado ou precisa de outra versão do Jade.
+    promptTooLong: "O texto deste link tem mais de %{limit} caracteres, então o Jade não o abriu."
+    promptHidden: Este link tem texto que você não veria, então o Jade não o abriu.
+    sessionMissing: A sessão deste link não está no Jade. Ela pode ter sido excluída.
+    projectMissing: O projeto deste link não está no Jade.
+    pluginInstallation: Esta versão do Jade não instala plugins a partir de um link. Nada foi baixado.
+    pairing: Esta versão do Jade não pareia com um host. Nada do link foi guardado.
+    plugin: Esta versão do Jade não abre links de plugins.
+  replace:
+    title: Substituir o texto da nova sessão?
+    text: Você abriu um link que traz outro texto. O que está aí agora será perdido.
+    keep: Manter meu texto
+    replace: Substituir
 composer:
   prompt:
     label: Prompt

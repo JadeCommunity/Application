@@ -1,6 +1,6 @@
 import type { Accessor } from "nsh";
 
-import { signal } from "nsh";
+import { batch, signal } from "nsh";
 
 /** Where the person is in the application. The layouts of a desktop and of a phone read the same one. */
 export type Navigation = {
@@ -9,6 +9,14 @@ export type Navigation = {
 
 	/** Opens a session. A row, a notification and a link all open one through this. */
 	openSession: (identifier: string) => void;
+
+	/** Whether the session that the person has not started yet is open, in front of the other. */
+	newSession: Accessor<boolean>;
+
+	openNewSession: () => void;
+
+	/** Goes back to the session that was open before the new one. */
+	closeNewSession: () => void;
 
 	/**
 	 * Whether a wide window shows its sidebar. The column in front on a phone is another fact, and gets its own value here
@@ -22,11 +30,20 @@ export type Navigation = {
 /** A navigation with no open session, and with the sidebar open. */
 export function createNavigation(): Navigation {
 	const session = signal<string>();
+	const newSession = signal(false);
 	const sidebarOpen = signal(true);
 
 	return {
-		session,
-		openSession: (identifier) => session.set(identifier),
+		session: () => (newSession() ? undefined : session()),
+		openSession: (identifier) => {
+			batch(() => {
+				session.set(identifier);
+				newSession.set(false);
+			});
+		},
+		newSession,
+		openNewSession: () => newSession.set(true),
+		closeNewSession: () => newSession.set(false),
 		sidebarOpen,
 		setSidebarOpen: (open) => sidebarOpen.set(open),
 	};

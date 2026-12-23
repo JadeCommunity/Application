@@ -28,6 +28,9 @@ type FieldProperties = {
 	/** The size and the place of the text, as classes. */
 	inputClass?: string;
 
+	/** Grows with a text of several lines, where Return starts the next one. */
+	multiline?: boolean;
+
 	onChange: (text: string) => void;
 
 	/** The person pressed Return. */
@@ -57,6 +60,7 @@ export function Field(properties: FieldProperties) {
 			<Input
 				ref={(element) => (input = element)}
 				value={properties.value}
+				multiline={properties.multiline}
 				onChange={({ value }) => properties.onChange(value)}
 				onSubmit={() => properties.onSubmit?.()}
 				onFocus={() => focused.set(true)}

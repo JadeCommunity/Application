@@ -18,6 +18,7 @@ type SessionListProperties = {
 	search: string;
 	onSearch: (text: string) => void;
 	onSelect: (identifier: string) => void;
+	onNewSession: () => void;
 };
 
 const GROUPS: SessionState[] = ["waiting", "working", "settled"];
@@ -44,7 +45,7 @@ export function SessionList(properties: SessionListProperties) {
 					class={classes().search()}
 					onChange={properties.onSearch}
 				/>
-				<IconButton icon={plusIcon} label={t("sessionList.newSession")} onPress={() => {}} />
+				<IconButton icon={plusIcon} label={t("sessionList.newSession")} onPress={properties.onNewSession} />
 			</View>
 			<Scroll class={classes().sessions()} contentClass={classes().sessionsContent()}>
 				<Each of={groups()} key={(group) => group.state}>
