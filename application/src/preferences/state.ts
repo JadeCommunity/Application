@@ -1,9 +1,10 @@
 import type { Preferences } from "./preferences";
 import type { Accessor } from "nsh";
 
-import { effect, setColorScheme, signal, Storage } from "nsh";
+import { computed, effect, signal, Storage } from "nsh";
 import { availableLocales, setLocale } from "nsh/i18n";
 
+import { showAppearance } from "../themes/appearance";
 import { applyTheme } from "../themes/apply";
 import { findTheme } from "../themes/installed";
 import { readPreferences } from "./preferences";
@@ -25,7 +26,7 @@ export async function openPreferences(profile: string): Promise<PreferencesState
 	const key = `preferences/${profile}`;
 	const preferences = signal(readPreferences(await Storage.getItem(key), availableLocales()));
 
-	effect(() => setColorScheme(preferences().mode));
+	showAppearance(computed(() => preferences().mode));
 
 	effect(() => {
 		const { language } = preferences();

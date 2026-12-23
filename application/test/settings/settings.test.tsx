@@ -279,6 +279,34 @@ test("follows the appearance of the system until the person picks one", async ()
 	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
 });
 
+test("follows the system after the person goes back to it, also when it changed in between", async () => {
+	const application = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark" });
+	const tertiary = (theme: typeof dark) => `${theme.colors.tertiary}ff`;
+
+	await application.press("label:Settings");
+	await application.press("text:Light");
+	await application.press("text:System");
+	expect(look(application)).toBe(tertiary(dark));
+
+	await application.wait(1100);
+	await application.setColorScheme("light");
+	expect(look(application)).toBe(tertiary(light));
+
+	await application.press("text:Dark");
+	await application.setColorScheme("dark");
+	await application.setColorScheme("light");
+	await application.press("text:System");
+	await application.wait(1100);
+	expect(look(application)).toBe(tertiary(light));
+
+	// The person can pick again before the application follows the system.
+	await application.press("text:Dark");
+	await application.press("text:System");
+	await application.press("text:Dark");
+	await application.wait(1100);
+	expect(look(application)).toBe(tertiary(dark));
+});
+
 test("keeps the title of a choice in its place as the list opens over it", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.press("label:Settings");

@@ -264,3 +264,27 @@ test("keeps the caret in sight in the long text of a link, and shows the notice 
 	for (let line = 0; line < 40; line += 1) await application.keyboard.press("up");
 	expect(top() + 19 * 20).toBeGreaterThan(LINE);
 });
+
+// Only a real window takes its time to tell NSH the appearance of the system.
+test("goes back to the appearance of the system at once, and keeps it", async () => {
+	const application = await open("../src/index.tsx", { localeSettings: { languages: ["en-US"] } });
+	const background = () => application.viewStyle("id:composer")?.backgroundColor;
+	const system = background();
+
+	await application.keyboard.press("mod+,");
+	await application.press("role:radio[Light]");
+
+	if (background() === system) await application.press("role:radio[Dark]");
+
+	await application.wait(500);
+	expect(background()).not.toBe(system);
+
+	await application.press("role:radio[System]");
+	await application.wait(50);
+
+	// NSH follows the system again in this time.
+	for (let step = 0; step < 30; step += 1) {
+		expect(background()).toBe(system);
+		await application.wait(50);
+	}
+});
