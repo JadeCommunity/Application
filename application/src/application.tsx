@@ -58,7 +58,9 @@ export function Application(properties: ApplicationProperties) {
 	const session = () => sessions.find(navigation.session());
 	const newSession = () => (navigation.newSession() ? drafts.newSession() : undefined);
 	const hasViewPanel = computed(() => navigation.panel() !== undefined);
-	let newSessionInput: InputRef | undefined;
+
+	/** The input of the composer that shows. */
+	let composerInput: InputRef | undefined;
 
 	// A desktop has room for a session beside the list, so it starts with the first one open.
 	const [first] = sessions.found();
@@ -70,6 +72,21 @@ export function Application(properties: ApplicationProperties) {
 	// The project comes from another session until the person can choose it (R-0055), so the first one cannot start here.
 	const canStartSession = () => sessions.all().length > 0;
 
+	// The composer takes the caret as it shows, or here when it shows already.
+	const openSession = (identifier: string) => {
+		navigation.openSession(identifier, true);
+		composerInput?.focus();
+	};
+	const openNewSession = () => {
+		navigation.openNewSession(true);
+		composerInput?.focus();
+	};
+
+	// A press of the pointer on a button takes the caret out of the composer and gives it to nothing, so what the press did
+	// gives it back. The keyboard stays on the button that it pressed.
+	const pointerPressed = () => inputModality() === "pointer";
+	let settingsTookCaret = false;
+
 	/** Shows the new session, which starts in the project of the open one. One with a text waits for the person as it is. */
 	const showNewSession = () => {
 		const [last] = sessions.all();
@@ -80,9 +97,7 @@ export function Application(properties: ApplicationProperties) {
 		if (settings && !navigation.newSession() && !isWritten)
 			drafts.newSession.set({ settings, prompt: "", fromLink: false });
 
-		// The composer takes the focus as it shows, or here when it shows already.
-		navigation.openNewSession(true);
-		newSessionInput?.focus();
+		openNewSession();
 	};
 
 	cleanup(
@@ -147,7 +162,11 @@ export function Application(properties: ApplicationProperties) {
 		<>
 			<Shell
 				sidebarOpen={navigation.sidebarOpen()}
-				onSidebarOpenChange={navigation.setSidebarOpen}
+				onSidebarOpenChange={(open) => {
+					navigation.setSidebarOpen(open);
+
+					if (pointerPressed()) composerInput?.focus();
+				}}
 				sidebarTitle={properties.profile}
 				sidebar={
 					<SessionList
@@ -155,8 +174,11 @@ export function Application(properties: ApplicationProperties) {
 						selected={navigation.session()}
 						search={sessions.search()}
 						onSearch={(text) => sessions.search.set(text)}
-						onSelect={navigation.openSession}
-						onOpenSettings={() => navigation.openSettings()}
+						onSelect={openSession}
+						onOpenSettings={() => {
+							settingsTookCaret = pointerPressed();
+							navigation.openSettings();
+						}}
 						canStartSession={canStartSession()}
 						onNewSession={showNewSession}
 					/>
@@ -185,6 +207,7 @@ export function Application(properties: ApplicationProperties) {
 												onPlaceChange={(place) => places.set(shown().identifier, place)}
 												draft={drafts.read(shown().identifier)}
 												autoFocus={navigation.focusesComposer()}
+												inputRef={(input) => (composerInput = input)}
 												onDraftChange={(text) => drafts.write(shown().identifier, text)}
 												onSend={(text) => {
 													sessions.send(shown().identifier, text);
@@ -201,7 +224,7 @@ export function Application(properties: ApplicationProperties) {
 							<NewSession
 								draft={draft()}
 								autoFocus={navigation.focusesComposer()}
-								inputRef={(input) => (newSessionInput = input)}
+								inputRef={(input) => (composerInput = input)}
 								onPromptChange={(prompt) => drafts.newSession.set({ ...draft(), prompt })}
 								onSend={(text) => {
 									navigation.openSession(sessions.start(draft().settings, text), true);
@@ -247,17 +270,19 @@ export function Application(properties: ApplicationProperties) {
 					</Each>
 				}
 			/>
-			<CommandCenter
-				sessions={sessions.all()}
-				selected={navigation.session()}
-				onSelect={(identifier) => navigation.openSession(identifier, true)}
-			/>
+			<CommandCenter sessions={sessions.all()} selected={navigation.session()} onSelect={openSession} />
 			<Settings
 				open={navigation.settingsOpen()}
 				page={navigation.settingsPage()}
 				preferences={properties.preferences}
 				onPageChange={navigation.openSettings}
-				onClose={navigation.closeSettings}
+				onClose={() => {
+					navigation.closeSettings();
+
+					if (settingsTookCaret) composerInput?.focus();
+
+					settingsTookCaret = false;
+				}}
 			/>
 			<If when={links.message()}>
 				{(message) => (

@@ -64,6 +64,33 @@ test("lists the longest wait above a shorter one", async () => {
 	]);
 });
 
+for (const key of ["enter", "space"])
+	test(`opens a session with ${key} on its row and types in it, and only moves with Tab`, async () => {
+		const application = await open("../../src/index.tsx", WINDOW);
+
+		// The button of a new session, then the first two rows.
+		await application.press("label:Search sessions");
+		for (let stop = 0; stop < 3; stop += 1) await application.keyboard.press("tab");
+
+		await application.keyboard.press("a");
+		expect([application.value("Prompt"), application.shows("Start with the runner.")]).toEqual(["", false]);
+
+		await application.keyboard.press(key);
+		expect(application.shows("Start with the runner.")).toBe(true);
+		expect(application.value("Prompt")).toBe("");
+
+		await application.keyboard.press("b");
+		expect(application.value("Prompt")).toBe("b");
+	});
+
+test("types in the session that is open already after a press on its row", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	await application.press("text:Draw the shell on NSH >> nth=0");
+	await application.keyboard.press("a");
+	expect(application.value("Prompt")).toBe("a");
+});
+
 test("finds a session by words of its project, its title and its host, in any order and without accents", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);
 
