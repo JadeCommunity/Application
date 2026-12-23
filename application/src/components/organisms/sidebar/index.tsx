@@ -2,7 +2,7 @@ import type { Session, SessionState } from "../../../sessions/session";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
-import { panelLeftIcon, settings2Icon, squarePenIcon } from "@jade/icons";
+import { panelLeftIcon, plusIcon, settings2Icon } from "@jade/icons";
 import { Scroll, Text, View } from "nsh";
 import { TitleBar } from "nsh/base";
 
@@ -52,7 +52,7 @@ export function Sidebar(properties: SidebarProperties) {
 					class={classes().search()}
 					onChange={properties.onSearch}
 				/>
-				<IconButton icon={squarePenIcon} label="New session" onPress={() => {}} />
+				<IconButton icon={plusIcon} label="New session" onPress={() => {}} />
 			</View>
 			<Scroll class={classes().sessions()} contentClass={classes().sessionsContent()}>
 				<Each of={groups()} key={(group) => group.state}>
