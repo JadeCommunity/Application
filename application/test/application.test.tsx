@@ -115,7 +115,7 @@ test("keeps the width the person drags the sidebar to, within its limits, as it 
 
 	for (const [by, width] of [
 		[200, 400],
-		[-300, 220],
+		[-250, 220],
 		[60, 280],
 	]) {
 		await application.drag("label:Resize the sidebar", { x: by });
@@ -138,4 +138,41 @@ test("returns the sidebar to its first width with a double click on its edge", a
 	await application.press("label:Resize the sidebar");
 	await application.press("label:Resize the sidebar");
 	expect(sidebar(application).frame.width).toBe(260);
+});
+
+for (const reducedMotion of [false, true]) {
+	test(`closes the sidebar while its edge is dragged past half of its minimum, ${reducedMotion ? "with less" : "with"} motion`, async () => {
+		const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780, reducedMotion });
+
+		await application.dragAndHold("label:Resize the sidebar", { x: -140 });
+		await application.wait(500);
+		expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([220, false]);
+
+		await application.drop();
+		await application.dragAndHold("label:Resize the sidebar", { x: -120 });
+		await application.waitUntil(() => sidebar(application).hidden);
+		expect(sidebar(application).frame.width).toBe(0);
+
+		await application.drop();
+		await application.press("Show the sidebar");
+		expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([220, false]);
+	});
+}
+
+test("opens the sidebar again when the drag that closed it comes back", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const move = (left: number) => ({ type: "move" as const, position: { x: left, y: 300 } });
+
+	await application.touch([{ id: 1, actions: [{ type: "down", target: "label:Resize the sidebar" }, move(-200)] }]);
+	expect(sidebar(application).frame.width).toBe(0);
+
+	await application.touch([{ id: 1, actions: [move(-100), { type: "up" }] }]);
+	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([220, false]);
+});
+
+test("leaves the sidebar open when a drag that started away from its edge ends over it", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.drag("text:/", { x: -280 });
+	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([260, false]);
 });
