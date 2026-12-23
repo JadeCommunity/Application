@@ -94,8 +94,7 @@ export function Application(properties: ApplicationProperties) {
 		const settings = sessions.settingsOf(project);
 		const waits = isWritten(drafts.newSession()?.prompt ?? "");
 
-		if (settings && !navigation.newSession() && !waits)
-			drafts.newSession.set({ settings, prompt: "", fromLink: false });
+		if (settings && !navigation.newSession() && !waits) drafts.newSession.set({ settings, prompt: "" });
 
 		openNewSession();
 	};
@@ -242,6 +241,7 @@ export function Application(properties: ApplicationProperties) {
 							{(draft) => (
 								<NewSession
 									draft={draft()}
+									covered={navigation.settingsOpen()}
 									autoFocus={navigation.focusesComposer()}
 									inputRef={(input) => (composerInput = input)}
 									onPromptChange={(prompt) => drafts.newSession.set({ ...draft(), prompt })}

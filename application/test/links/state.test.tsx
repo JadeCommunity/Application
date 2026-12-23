@@ -247,6 +247,43 @@ for (const { screen, link, stops } of [
 		expect(application.value("Prompt")).toMatch("k");
 	});
 
+test("keeps the caret in sight in a text that is longer than the window", async () => {
+	const application = await openApplication({
+		height: 480,
+		urlScheme: newSession("One line of it.\n".repeat(60).trim()),
+	});
+	const top = () => application.layout("label:Prompt")?.y ?? 0;
+	const end = () => top() + (application.layout("label:Prompt")?.height ?? 0);
+	const start = top();
+
+	// The caret waits at the end, and the notice stays in sight.
+	await application.keyboard.press("mod+n");
+	expect(top()).toBe(start);
+
+	await application.keyboard.press("x");
+	expect(end()).toBeLessThan(480);
+});
+
+test("turns the pages of a long text, wherever the focus is, and shows another text from its start", async () => {
+	const application = await openApplication({
+		height: 480,
+		urlScheme: newSession("One line of it.\n".repeat(60).trim()),
+	});
+	const top = () => application.layout("label:Prompt")?.y ?? 0;
+	const start = top();
+
+	await application.keyboard.press("pagedown");
+	expect(top()).toBeLessThan(start - 300);
+
+	await application.keyboard.press("pageup");
+	expect(top()).toBe(start);
+
+	await application.keyboard.press("pagedown");
+	application.onDialog(() => "Replace");
+	await application.openWithUrl(newSession("Another line of it.\n".repeat(60).trim()));
+	expect(top()).toBe(start);
+});
+
 test("takes the message away when the next link opens something", async () => {
 	const application = await openApplication({ urlScheme: "jade://session/gone" });
 	const message = "The session of this link is not in Jade. It may have been deleted.";

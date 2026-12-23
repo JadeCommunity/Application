@@ -3,6 +3,7 @@ import type { InputRef, JSX } from "nsh";
 import { cleanup, effect, keymap, signal, View } from "nsh";
 import { Input } from "nsh/base";
 
+import { createCaretFollower } from "./caret";
 import { fieldClasses } from "./classes";
 
 type FieldProperties = {
@@ -28,7 +29,10 @@ type FieldProperties = {
 	/** The size and the place of the text, as classes. */
 	inputClass?: string;
 
-	/** Grows with a text of several lines, up to the height that `inputClass` may give, and scrolls from there. */
+	/**
+	 * Grows with a text of several lines, up to the height that `inputClass` may give, and scrolls from there. Without a
+	 * height, what scrolls the field follows the caret.
+	 */
 	multiline?: boolean;
 
 	/** Takes the focus as it shows. */
@@ -65,6 +69,12 @@ export function Field(properties: FieldProperties) {
 	const focused = signal(false);
 	const composing = signal(false);
 	const classes = () => fieldClasses({ focused: focused() });
+	const caret = properties.multiline ? createCaretFollower({ value: () => properties.value, focused }) : undefined;
+
+	const change = (text: string) => {
+		caret?.write(text);
+		properties.onChange(text);
+	};
 
 	effect(() => {
 		const { onEscape, onDown } = properties;
@@ -84,6 +94,7 @@ export function Field(properties: FieldProperties) {
 			class={classes().base({ class: properties.class })}
 			onPress={() => input?.focus()}
 		>
+			{caret && <View ref={caret.setMark} class={classes().caret()} style={caret.markStyle()} />}
 			{properties.start}
 			<Input
 				ref={(element) => {
@@ -94,12 +105,15 @@ export function Field(properties: FieldProperties) {
 				multiline={properties.multiline}
 				autoFocus={properties.autoFocus}
 				submitBehavior={properties.returnStartsLine ? "newline" : "submit"}
-				onChange={({ value }) => properties.onChange(value)}
-				onCompositionChange={(change) => {
-					composing.set(change.composing);
-					properties.onComposingChange?.(change.composing);
+				onChange={({ value }) => change(value)}
+				onCompositionChange={(composition) => {
+					composing.set(composition.composing);
+					properties.onComposingChange?.(composition.composing);
 				}}
 				onSubmit={() => properties.onSubmit?.()}
+				onSelectionChange={(selection) => caret?.select(selection)}
+				onCaretMove={({ bounds }) => caret?.move(bounds)}
+				onLayout={({ bounds }) => caret?.setInput(bounds)}
 				onFocus={() => focused.set(true)}
 				onBlur={() => focused.set(false)}
 				placeholder={properties.placeholder}

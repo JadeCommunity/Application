@@ -186,3 +186,34 @@ test("keeps the tooltip of the settings inside the window, in the corner where t
 	expect(tooltip?.y).toBeLessThan(button?.y ?? 0);
 	expect(tooltip?.x).toBeGreaterThan(button?.x ?? 0);
 });
+
+// Without a window NSH has no keys that move the caret.
+test("keeps the caret in sight in the long text of a link, and shows the notice until the person moves it", async () => {
+	const application = await open("./links/window.tsx", { localeSettings: { languages: ["en-US"] } });
+	const top = () => application.layout("label:Prompt")?.y ?? 0;
+	const lines = 60;
+	const parameters = new URLSearchParams({ project: "Host", prompt: "A line.\n".repeat(lines).trim() });
+
+	await application.setViewport(720, 480);
+	await application.type("id:link", `jade://new-session?${parameters.toString()}`);
+	await application.submit("id:link");
+
+	const start = top();
+	expect(start).toBeGreaterThan(0);
+
+	await application.keyboard.press("mod+n");
+	expect(top()).toBe(start);
+
+	await application.keyboard.press("up");
+	expect(top()).toBeLessThan(480 - (lines - 2) * 20);
+
+	await application.keyboard.press("mod+up");
+	expect(top()).toBeGreaterThan(0);
+
+	await application.keyboard.press("mod+down");
+	expect(top()).toBeLessThan(480 - (lines - 1) * 20);
+
+	// The caret is then in the 20th line.
+	for (let line = 0; line < 40; line += 1) await application.keyboard.press("up");
+	expect(top() + 19 * 20).toBeGreaterThan(LINE);
+});
