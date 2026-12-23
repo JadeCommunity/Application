@@ -9,13 +9,13 @@ export const settingClasses = tv({
 	},
 	variants: {
 		touch: {
-			true: { base: "gap-3 py-4", title: "text-base", description: "text-sm" },
-			false: {
-				base: "flex-row items-center gap-4 px-4 py-3",
-				texts: "min-w-0 flex-1",
-				title: "text-[13px] font-medium",
-				description: "text-xs",
-			},
+			true: { base: "py-4", title: "text-base", description: "text-sm" },
+			false: { base: "px-4 py-3", title: "text-[13px] font-medium", description: "text-xs" },
+		},
+		// Where the control stands: beside the texts, or under them with the space of its sides below it.
+		beside: {
+			true: { base: "flex-row items-center gap-4", texts: "min-w-0 flex-1" },
+			false: { base: "gap-3 pb-4" },
 		},
 	},
 });

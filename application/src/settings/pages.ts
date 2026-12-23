@@ -26,8 +26,8 @@ export type SettingsSection = {
 };
 
 /**
- * One setting. Jade draws its row, and the page gives only the control. A setting that a plugin declares as data (D-0085)
- * has a title and a description too, and its type says which control it takes.
+ * One setting. Jade draws its texts, and the page gives only the control. A setting that a plugin declares as data
+ * (D-0085) has a title and a description too, and its type says which control it takes and whether that one is wide.
  */
 export type Setting = {
 	readonly title: () => string;
@@ -39,6 +39,12 @@ export type Setting = {
 	readonly options?: () => readonly string[];
 
 	readonly control: Component<SettingControlProperties>;
+
+	/**
+	 * Whether the control takes the whole width under the texts, for one that has more to show than a row has room for. A
+	 * phone draws every control there.
+	 */
+	readonly wide?: boolean;
 };
 
 /** What the row gives its control, which passes both on to the component that it draws. */
