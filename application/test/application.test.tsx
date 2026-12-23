@@ -337,6 +337,20 @@ test("leaves the sidebar open when a drag that started away from its edge ends o
 	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([260, false]);
 });
 
+test("leaves room for the conversation in the smallest window with the widest sidebar", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 720, height: 480 });
+
+	await application.drag("label:Resize the sidebar", { x: 200 });
+	expect(sidebar(application).frame.width).toBe(400);
+
+	for (const selector of ["text:/", "text:The window has two parts:", "label:Prompt", "label:Settings"])
+		expect(application.layout(selector)).toMatchObject({ clipped: false });
+
+	await application.type("Prompt", "Go on");
+	await application.press("Send");
+	expect(application.shows("Go on")).toBe(true);
+});
+
 test("follows the language of the system while the window is open", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 	const english = ["Hide the sidebar", "Search sessions", "New session", "Settings", "Send", "Resize the sidebar"];
