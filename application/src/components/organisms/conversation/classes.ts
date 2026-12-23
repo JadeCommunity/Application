@@ -9,6 +9,7 @@ export const conversationClasses = tv({
 		// Under the composer and beside its lower corners the transcript is gone, so that no line looks cut there. The sides are
 		// those of the content, which leaves the scroll bar alone.
 		fade: "from-background to-background/0 absolute inset-x-6 bottom-0 h-14 bg-linear-to-t from-60%",
+		unavailable: "absolute inset-x-0 top-0",
 		composer: "absolute inset-x-0 bottom-0 items-center px-6 pb-5",
 	},
 });

@@ -5,7 +5,7 @@ import { TextView } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { openWebPage } from "../../../links/web";
-import { AGENT_NAMES } from "../../../sessions/session";
+import { nameAgent } from "../../../sessions/agents";
 import { messageClasses } from "./classes";
 
 type MessageProperties = {
@@ -18,7 +18,7 @@ type MessageProperties = {
 /** A message of a transcript: what the person wrote in a bubble at the right, and an answer of the agent across. */
 export function Message(properties: MessageProperties) {
 	const classes = () => messageClasses();
-	const author = () => (properties.message.role === "agent" ? AGENT_NAMES[properties.agent] : t("message.person"));
+	const author = () => (properties.message.role === "agent" ? nameAgent(properties.agent) : t("message.person"));
 
 	return (
 		<View role="group" accessibilityLabel={author()} class={classes().base()}>

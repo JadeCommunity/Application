@@ -1,12 +1,13 @@
+// oxlint-disable-next-line import/no-unassigned-import -- It stops the test before the window claims a host.
+import "./own-state";
+
 import type { HostConnection, HostProject, HostSession, HostState, ListState } from "jade-client";
 
 import { Host } from "jade-client";
 import { mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 
-// Otherwise this window would use the host and the sessions of the person who runs the test.
-if (!process.env.XDG_STATE_HOME?.startsWith("/tmp/"))
-	throw new Error("These tests need a state directory of their own: run `devenv tasks run application:host-test`.");
+import { applyChanges } from "../../src/host/changes";
 
 const failure = signal<string>();
 const state = signal<HostState>({ kind: "connecting" });
@@ -17,27 +18,14 @@ const status = signal<ListState>("loading");
 /** How many sessions came with each call, in order. */
 const deliveries = signal<number[]>([]);
 
-function merge<Item extends { identifier: string }>(
-	current: ReadonlyMap<string, Item>,
-	changes: { changed: Item[]; removed: string[] },
-): ReadonlyMap<string, Item> {
-	const next = new Map(current);
-
-	for (const item of changes.changed) next.set(item.identifier, item);
-
-	for (const identifier of changes.removed) next.delete(identifier);
-
-	return next;
-}
-
 function follow(host: HostConnection) {
 	host.onState((next) => state.set(next));
-	host.onProjects((changes) => projects.update((current) => merge(current, changes)));
+	host.onProjects((changes) => projects.update((current) => applyChanges(current, changes)));
 
 	host.onSessions((changes) => {
 		status.set(changes.status);
 		deliveries.update((counts) => [...counts, changes.changed.length]);
-		sessions.update((current) => merge(current, changes));
+		sessions.update((current) => applyChanges(current, changes));
 	});
 }
 

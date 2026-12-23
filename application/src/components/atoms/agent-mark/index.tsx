@@ -12,8 +12,11 @@ type AgentMarkProperties = {
 	agent: AgentName;
 };
 
+/** The mark of an agent, or nothing for one that the application does not know. */
 export function AgentMark(properties: AgentMarkProperties) {
 	const classes = () => agentMarkClasses();
 
-	return <Image src={MARKS[properties.agent]} class={classes().base()} />;
+	const source = () => (properties.agent === "unknown" ? undefined : MARKS[properties.agent]);
+
+	return <If when={source()}>{(mark) => <Image src={mark()} class={classes().base()} />}</If>;
 }

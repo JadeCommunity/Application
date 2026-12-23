@@ -53,6 +53,9 @@ type ComposerProperties = {
 	/** The person pressed Escape in the input. Without it, Escape takes the focus from the input. */
 	onEscape?: () => void;
 
+	/** A message cannot be sent now. The person goes on writing, and the draft stays. */
+	sendDisabled?: boolean;
+
 	/** The owner of the draft clears it. */
 	onSend: (text: string) => void;
 };
@@ -65,7 +68,7 @@ export function Composer(properties: ComposerProperties) {
 	const surface = () => (properties.floating ? FLOATING_SURFACE : "card");
 	const classes = () => composerClasses({ surface: surface(), wholeDraft: properties.wholeDraft });
 
-	const isEmpty = () => properties.draft.trim() === "";
+	const cannotSend = () => properties.sendDisabled === true || properties.draft.trim() === "";
 
 	const send = () => {
 		// The button is disabled once the draft is empty, and would take the focus of the keyboard with it.
@@ -74,7 +77,7 @@ export function Composer(properties: ComposerProperties) {
 	};
 
 	const submit = () => {
-		if (isEmpty()) return;
+		if (cannotSend()) return;
 
 		// The draft lacks the word that an input method still composes, so the message waits until the word is in it.
 		if (composing) {
@@ -112,7 +115,7 @@ export function Composer(properties: ComposerProperties) {
 						icon={arrowUpIcon}
 						label={t("composer.send")}
 						variant="primary"
-						disabled={isEmpty()}
+						disabled={cannotSend()}
 						onPress={submit}
 					/>
 				</View>

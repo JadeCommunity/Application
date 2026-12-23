@@ -3,6 +3,7 @@ import type { InputRef, ListRef, MotionSpec, ScrollEvent } from "nsh";
 
 import { createMotion, effect, List, signal, View } from "nsh";
 
+import { NoSession } from "../../atoms/no-session";
 import { Composer } from "../../molecules/composer";
 import { createComposerArrival } from "../../molecules/composer/arrival";
 import { Message } from "../../molecules/message";
@@ -30,6 +31,9 @@ type ConversationProperties = {
 	 * place there, and the message comes in. Any other session shows at once.
 	 */
 	startedFrom?: number;
+
+	/** Why the messages do not show and none can be sent, in place of the transcript. The person can write all the same. */
+	unavailable?: string;
 
 	/** Where the person left the transcript. Without one it opens at its end. */
 	place?: ReadingPlace;
@@ -119,6 +123,13 @@ export function Conversation(properties: ConversationProperties) {
 			>
 				{(message) => <Message message={message()} agent={properties.session.agent} />}
 			</List>
+			<If when={properties.unavailable}>
+				{(reason) => (
+					<View class={classes().unavailable()} style={{ bottom: composerHeight() }}>
+						<NoSession text={reason()} />
+					</View>
+				)}
+			</If>
 			<View class={classes().fade()} style={{ pointerEvents: "none" }} />
 			<View
 				class={classes().composer()}
@@ -138,6 +149,7 @@ export function Conversation(properties: ConversationProperties) {
 					draft={properties.draft}
 					autoFocus={properties.autoFocus}
 					inputRef={properties.inputRef}
+					sendDisabled={properties.unavailable !== undefined}
 					onDraftChange={properties.onDraftChange}
 					onSend={send}
 				/>

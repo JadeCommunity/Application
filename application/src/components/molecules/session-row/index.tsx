@@ -9,8 +9,9 @@ import { computed, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { nameAgent } from "../../../sessions/agents";
 import { describeAge, formatAge, formatCount } from "../../../sessions/format";
-import { AGENT_NAMES, settlingOf } from "../../../sessions/session";
+import { settlingOf } from "../../../sessions/session";
 import { AgentMark } from "../../atoms/agent-mark";
 import { ProjectMark } from "../../atoms/project-mark";
 import { SETTLING_ICONS } from "../../settling-icons";
@@ -106,7 +107,7 @@ export function SessionRow(properties: SessionRowProperties) {
 
 		for (const state of states()) name = t("sessionRow.withState", { name, state });
 
-		return t("sessionRow.label", { name, project, agent: AGENT_NAMES[agent], host });
+		return t("sessionRow.label", { name, project, agent: nameAgent(agent), host });
 	};
 
 	const lines = () => ({ added: started()?.linesAdded ?? 0, removed: started()?.linesRemoved ?? 0 });

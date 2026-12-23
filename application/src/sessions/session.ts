@@ -1,7 +1,5 @@
-export type AgentName = "claudeCode" | "pi";
-
-/** The agents as the person knows them. A name is the same in every language. */
-export const AGENT_NAMES: Readonly<Record<AgentName, string>> = { claudeCode: "Claude Code", pi: "Pi" };
+/** An agent that the application knows, or `unknown` for one of a plugin that it does not. */
+export type AgentName = "claudeCode" | "pi" | "unknown";
 
 /**
  * `waiting` needs the person, `working` runs a turn, and `active` does neither. `settled` is out of the way, where only the
@@ -16,7 +14,9 @@ export type Settling = "settle" | "bringBack";
  * What the person can do with a session now. A host settles one that runs a turn only when that ends (D-0041) and does
  * not say that it will, so nothing offers it before.
  */
-export function settlingOf(session: { state?: SessionState } | undefined): Settling | undefined {
+export function settlingOf(session: Pick<Partial<Session>, "state" | "keepsState"> | undefined): Settling | undefined {
+	if (session?.keepsState) return undefined;
+
 	if (session?.state === "active") return "settle";
 
 	return session?.state === "settled" ? "bringBack" : undefined;
@@ -46,6 +46,9 @@ export type Session = {
 	effort: string;
 
 	state: SessionState;
+
+	/** The person cannot settle it or bring it back now, because its host is away or has no way to do it. */
+	keepsState?: boolean;
 
 	/** The minutes since the session last changed. */
 	ageMinutes: number;
