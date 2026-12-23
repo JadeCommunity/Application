@@ -9,6 +9,7 @@ import { signal, Text, View } from "nsh";
 import { Button, Tab } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { commandKeys } from "../../../commands/registry";
 import { viewTabClasses } from "./classes";
 
 type ViewTabProperties = {
@@ -69,7 +70,13 @@ export function ViewTab(properties: ViewTabProperties) {
 				accessibilityElementsHidden
 				accessibilityLabel={closeLabel()}
 				// The row can scroll until only the cross of a tab is in sight.
-				tooltip={<Tooltip label={closeLabel()} align="end" />}
+				tooltip={
+					<Tooltip
+						label={closeLabel()}
+						keys={properties.selected ? commandKeys("viewPanel.closeTab") : undefined}
+						align="end"
+					/>
+				}
 				class={classes().close()}
 				onMouseEnter={() => overClose.set(true)}
 				onMouseLeave={() => overClose.set(false)}

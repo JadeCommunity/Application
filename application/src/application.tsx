@@ -1,12 +1,13 @@
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
+import type { WindowPart } from "./components/templates/shell";
 import type { PreferencesState } from "./preferences/state";
 import type { ReadingPlace, Session } from "./sessions/session";
 import type { SessionView } from "./views/registry";
 import type { InputRef } from "nsh";
 
 import { Banner } from "@jade/components/banner";
-import { panelLeftIcon, panelRightIcon, plusIcon, settingsIcon } from "@jade/icons";
-import { cleanup, computed, effect, inputModality, untracked, windowSize } from "nsh";
+import { panelLeftIcon, panelRightIcon, plusIcon, settingsIcon, xIcon } from "@jade/icons";
+import { cleanup, computed, effect, inputModality, keymap, platform, untracked, windowSize } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -165,6 +166,40 @@ export function Application(properties: ApplicationProperties) {
 	});
 
 	let viewTabs: ViewTabsRef | undefined;
+
+	/** Where the keyboard is, or was before the command center took it. */
+	let keyboardPart: WindowPart | undefined;
+
+	const showsTab = computed(() => navigation.panelOpen() && navigation.panel()?.selected !== undefined);
+
+	const closeTab = () => {
+		const selected = navigation.panel()?.selected;
+
+		if (selected === undefined) return;
+
+		navigation.closeTab(selected);
+
+		// What had the keyboard can go with the tab, such as a field in its view.
+		if (keyboardPart === "viewPanel") viewTabs?.focus();
+	};
+
+	effect(() => {
+		if (showsTab())
+			cleanup(
+				commandRegistry.register({
+					identifier: "viewPanel.closeTab",
+					icon: xIcon,
+					label: () => t("viewPanel.closeTab"),
+					shortcut: "mod+w",
+					run: closeTab,
+				}),
+			);
+	});
+
+	// Without a tab, macOS closes the window with Command+W by itself. It also does it for the repeats of a held one, which
+	// may have just closed the last tab, and a binding hears only a new press.
+	if (platform.os === "macos") keymap.bind("mod+w", () => window.close());
+
 	const openView = (view: SessionView) => {
 		navigation.openView(view);
 
@@ -277,6 +312,7 @@ export function Application(properties: ApplicationProperties) {
 				canShowViewPanel={canShowViewPanel()}
 				viewPanelOpen={navigation.panelOpen()}
 				onViewPanelOpenChange={navigation.setPanelOpen}
+				onFocusIn={(part) => (keyboardPart = part)}
 				viewPanelTitle={
 					<ViewTabs
 						ref={(tabs) => (viewTabs = tabs)}

@@ -137,6 +137,7 @@ viewPanel:
   words: alternar ocultar mostrar painel direito visualizações abas toggle hide show right panel views tabs
   tabs: Visualizações
   open: Abrir uma visualização
+  closeTab: Fechar a aba
   choose: Escolha uma visualização para abrir.
   missing: Esta visualização não está disponível. Ela volta quando o plugin dela estiver em execução.
 viewTab:

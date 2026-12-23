@@ -256,6 +256,97 @@ test("opens, chooses and closes tabs by keyboard, which never loses its place", 
 	expect(sides(application)).toEqual([true, false]);
 });
 
+test("closes the tab in front with Command+W from anywhere in the window, and leaves the keyboard where it was", async () => {
+	const application = await openWith("Files", "Browser", "Files");
+
+	await application.press("label:Prompt");
+	await pressKeys(application, "a", "mod+w", "b");
+	expect([tabs(application), application.value("Prompt")]).toEqual([["Files", "Browser *"], "ab"]);
+
+	await application.press("label:Search sessions");
+	await pressKeys(application, "mod+w", "c");
+	expect([tabs(application), application.value("Search sessions")]).toEqual([["Files *"], "c"]);
+
+	await pressKeys(application, "mod+w", "d");
+	expect([tabs(application), sides(application)]).toEqual([[], [true, false]]);
+	expect([application.value("Search sessions"), application.value("Prompt")]).toEqual(["cd", "ab"]);
+});
+
+test("moves the keyboard from what Command+W closes in the panel to the next tab, and then to the button", async () => {
+	const application = await openWith("Browser", "Files", "Files");
+
+	// From the field in the view, the keyboard goes to the tab that comes to the front, whose arrows change it.
+	await application.type("Find a file", "a");
+	await pressKeys(application, "mod+w");
+	expect(tabs(application)).toEqual(["Browser", "Files *"]);
+	await pressKeys(application, "left");
+	expect(tabs(application)).toEqual(["Browser *", "Files"]);
+
+	// From a tab.
+	await pressKeys(application, "mod+w");
+	expect(tabs(application)).toEqual(["Files *"]);
+
+	// The command center only borrows the keyboard.
+	for (const view of ["Browser", "Files"]) await openView(application, view);
+	await application.type("Find a file", "a");
+	await pressKeys(application, "mod+k");
+	await application.type("Search sessions and commands", "close the tab");
+	await pressKeys(application, "enter");
+	expect(tabs(application)).toEqual(["Files", "Browser *"]);
+	await pressKeys(application, "delete");
+	expect(tabs(application)).toEqual(["Files *"]);
+
+	// With the last tab the panel closes, and the keyboard is on the button that shows it.
+	await application.type("Find a file", "b");
+	await pressKeys(application, "mod+w");
+	expect(sides(application)).toEqual([true, false]);
+	await pressKeys(application, "space");
+	expect(sides(application)).toEqual([true, true]);
+});
+
+test("closes a tab from the command center, and shows its keys on the cross of the tab in front alone", async () => {
+	const application = await openWith("Files", "Browser");
+	const keysOf = async (label: string) => {
+		await application.hover("label:Prompt");
+		await application.waitUntil(() => !application.texts().includes("⌘W"));
+		await application.hover(`label:${label}`);
+		await application.waitFor(`text:${label}`);
+
+		return application.texts().filter((text) => text.includes("⌘"));
+	};
+
+	expect(await keysOf("Close Browser")).toEqual(["⌘W"]);
+	expect(await keysOf("Close Files")).toEqual([]);
+
+	await application.type("Prompt", "a");
+	await application.keyboard.press("mod+k");
+	await application.type("Search sessions and commands", "close the tab");
+	await pressKeys(application, "enter", "b");
+	expect([tabs(application), application.value("Prompt")]).toEqual([["Files *"], "ab"]);
+
+	// Without a tab in the panel there is nothing to close.
+	await application.keyboard.press("mod+w");
+	await application.keyboard.press("mod+k");
+	await application.type("Search sessions and commands", "close the tab");
+	expect(application.count("role:option")).toBe(0);
+});
+
+test("closes the window with Command+W while the panel shows no tab, and no tab behind the settings", async () => {
+	const application = await openWith("Files");
+	const isOpen = (window: string) => application.window(window).state() !== null;
+
+	// Without a real window, nothing closes that of the settings by its keys. window.test.tsx has that.
+	await application.press("label:Settings");
+	await application.keyboard.press("mod+w");
+	await application.window("settings").pressClose();
+	expect([isOpen("main"), isOpen("settings"), tabs(application)]).toEqual([true, false, ["Files *"]]);
+
+	// The tabs of a closed panel are out of sight, so the keys belong to the window.
+	await application.press("Hide the panel");
+	await application.keyboard.press("mod+w");
+	expect(isOpen("main")).toBe(false);
+});
+
 test("closes no tab with a Delete that belongs to a text", async () => {
 	const application = await openWith("Files");
 
