@@ -61,6 +61,12 @@ in
     nsh-check.pass_filenames = false;
   };
 
+  # The skills of this repository, only in its checkouts: the Jade workspace imports this file too.
+  pi.skills = lib.mkIf isRepository {
+    application-nsh = ./skills/application-nsh;
+    application-tasks = ./skills/application-tasks;
+  };
+
   # The documentation of NSH through its MCP server, which needs no account (https://nsh.dev/docs/mcp.md). It is outside
   # the guard above so that the Jade workspace, which imports this file, gets the server too.
   pi.mcpServers.nsh.url = "https://mcp.nsh.dev";
