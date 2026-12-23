@@ -1,4 +1,4 @@
-import type { AccessibilityNode, App } from "nsh/test";
+import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
@@ -6,6 +6,33 @@ const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
 async function type(application: App, text: string) {
 	for (const key of text) await application.keyboard.press(key === " " ? "space" : key);
+}
+
+function linkTo(prompt: string): string {
+	return `jade://new-session?${new URLSearchParams({ project: "Host", prompt }).toString()}`;
+}
+
+type Edges = { top: number; bottom: number };
+
+/** The first and the last point of a view from the top of the window. */
+function edges(application: App, selector: string): Edges {
+	const frame = application.layout(selector);
+
+	if (frame === null) throw new Error(`Nothing matches ${selector}`);
+
+	return { top: frame.y, bottom: frame.y + frame.height };
+}
+
+function middle({ top, bottom }: Edges): number {
+	return (top + bottom) / 2;
+}
+
+/** The application, and the panel under its header, which a transcript fills. */
+async function openWithPanel(options?: OpenOptions): Promise<{ application: App; panel: Edges }> {
+	const application = await open("../../src/index.tsx", { ...WINDOW, ...options });
+	await application.press("Draw the shell on NSH");
+
+	return { application, panel: edges(application, "id:transcript") };
 }
 
 /** The project in the header, beside the title of the new session. */
@@ -189,4 +216,57 @@ test("does not offer a new session without another to take the project from", as
 	await application.keyboard.press("mod+n");
 	expect(application.count("label:Prompt")).toBe(0);
 	expect(application.shows("This version of Jade can only start a session from another one.")).toBe(true);
+});
+
+for (const [width, height] of [
+	[1200, 780],
+	[720, 480],
+	[1920, 1200],
+])
+	test(`puts the composer in the middle under the header, in a window of ${width} by ${height}`, async () => {
+		const { application, panel } = await openWithPanel({ width, height });
+
+		await application.press("label:New session");
+		expect(Math.abs(middle(edges(application, "id:composer")) - middle(panel))).toBeLessThanOrEqual(1);
+
+		await application.paste("Prompt", { text: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11" });
+		const grown = edges(application, "id:composer");
+		expect(Math.abs(middle(grown) - middle(panel))).toBeLessThanOrEqual(1);
+		expect(grown.top).toBeGreaterThan(panel.top);
+
+		await application.keyboard.press("enter");
+		expect(edges(application, "id:composer").bottom).toBe(panel.bottom - 20);
+	});
+
+test("puts the warning of a link and the composer in the middle together", async () => {
+	const { application, panel } = await openWithPanel();
+	await application.openWithUrl(linkTo("Fix it"));
+
+	// The text of the warning is 12 points and a border away from its edge.
+	const { top } = edges(application, "text:This text came from a link");
+	const { bottom } = edges(application, "id:composer");
+	expect(Math.abs(middle({ top: top - 13, bottom }) - middle(panel))).toBeLessThanOrEqual(1);
+});
+
+test("shows a text that is too long for the panel from its start, and reaches its end", async () => {
+	const { application, panel } = await openWithPanel();
+	await application.openWithUrl(linkTo("One line of it.\n".repeat(60).trim()));
+
+	expect(edges(application, "text:This text came from a link").top - 13).toBe(panel.top + 32);
+
+	for (let page = 0; page < 5; page += 1) await application.keyboard.press("pagedown");
+
+	expect(edges(application, "id:composer").bottom).toBe(panel.bottom - 32);
+});
+
+test("keeps the line of the caret in sight while the text of a link grows past the panel", async () => {
+	const { application, panel } = await openWithPanel({ height: 480 });
+	await application.openWithUrl(linkTo("Fix it"));
+	await application.press("Prompt");
+
+	for (let line = 2; line <= 24; line += 1) {
+		await application.keyboard.press("enter");
+		const { bottom } = edges(application, "label:Prompt");
+		expect([line, bottom <= panel.bottom, bottom > panel.top]).toEqual([line, true, true]);
+	}
 });
