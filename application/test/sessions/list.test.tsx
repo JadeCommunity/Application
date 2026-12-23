@@ -140,12 +140,11 @@ test("takes the mark away with the message that was sent", async () => {
 });
 
 for (const key of ["enter", "space"])
-	test(`opens a session with ${key} on its row and types in it, and only moves with Tab`, async () => {
+	test(`opens a session with ${key} on its row and types in it, and only moves with the arrows`, async () => {
 		const application = await open("../../src/index.tsx", WINDOW);
 
-		// The button of a new session, then the first three rows.
 		await application.press("label:Search sessions");
-		for (let stop = 0; stop < 4; stop += 1) await application.keyboard.press("tab");
+		for (const move of ["tab", "down", "down"]) await application.keyboard.press(move);
 
 		await application.keyboard.press("a");
 		expect([application.value("Prompt"), application.shows("Start with the runner.")]).toEqual(["", false]);
@@ -157,6 +156,134 @@ for (const key of ["enter", "space"])
 		await application.keyboard.press("b");
 		expect(application.value("Prompt")).toBe("b");
 	});
+
+async function pressKeys(application: App, ...keys: string[]) {
+	for (const key of keys) await application.keyboard.press(key);
+}
+
+/** The title of the session whose row says that it is the open one. */
+function openTitle(application: App): string | undefined {
+	return readable(application.accessibility())
+		.find((view) => view.selected)
+		?.name.split(",")[0];
+}
+
+/** The title of the row with the keyboard. That of a session that can be settled or brought back shows its button. */
+function rowWithKeyboard(application: App): string | undefined {
+	const button = application.layout("label:Settle the session") ?? application.layout("label:Bring the session back");
+	const [title] = rows(application).flatMap((row) => {
+		const frame = row.startsWith("#") ? null : application.layout(`role:button[${row}]`);
+
+		return button !== null && frame?.y === button.y - 4 ? [row.split(",")[0]] : [];
+	});
+
+	return title;
+}
+
+test("goes through 23 sessions with one stop of Tab, and opens the one where Return is pressed", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+
+	await application.press("label:Search sessions");
+	await pressKeys(application, "tab", "down", "down");
+	expect([openTitle(application), rowWithKeyboard(application)]).toEqual(["Waiting since yesterday", "Answered 1"]);
+
+	await pressKeys(application, "enter");
+	expect(openTitle(application)).toBe("Answered 1");
+
+	// One more Tab leaves the list, for the button of the settings and then the composer.
+	await application.press("label:Search sessions");
+	await pressKeys(application, "tab", "down", "tab", "tab", "a");
+	expect([openTitle(application), application.value("Prompt")]).toEqual(["Answered 1", "a"]);
+});
+
+test("goes to the ends of the list and no further, and comes back to where the arrows were", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+	const heading = "role:button[Settled 12]";
+	const isInList = (selector: string) => {
+		const [frame, bottom] = [application.layout(selector), application.layout("label:Settings")];
+
+		return frame !== null && bottom !== null && frame.y + frame.height <= bottom.y;
+	};
+
+	await application.press("label:Search sessions");
+	await pressKeys(application, "tab", "end", "down", "down");
+	expect(isInList(heading)).toBe(true);
+	await pressKeys(application, "up", "up");
+	expect(rowWithKeyboard(application)).toBe("More than a year ago");
+
+	await pressKeys(application, "tab", "shift+tab", "up");
+	expect(rowWithKeyboard(application)).toBe("More than a week ago");
+
+	await pressKeys(application, "home", "up", "up", "down", "down");
+	expect(rowWithKeyboard(application)).toBe("Answered 1");
+
+	// What opens takes the place of where the arrows were.
+	await application.press("text:Answered 4");
+	await application.press("label:Search sessions");
+	await pressKeys(application, "tab");
+	expect(rowWithKeyboard(application)).toBe("Answered 4");
+});
+
+test("folds the settled sessions with the keyboard, and goes from their heading to them", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+	const isShown = () => application.shows("Session 1");
+
+	await application.press("label:Search sessions");
+	await pressKeys(application, "tab", "end", "left");
+	expect(isShown()).toBe(false);
+
+	for (const [unfold, fold] of [
+		["right", "left"],
+		["enter", "enter"],
+		["space", "space"],
+	]) {
+		await pressKeys(application, unfold);
+		expect([unfold, isShown()]).toEqual([unfold, true]);
+		await pressKeys(application, fold);
+		expect([fold, isShown()]).toEqual([fold, false]);
+	}
+
+	await pressKeys(application, "right", "down");
+	expect(rowWithKeyboard(application)).toBe("Session 1");
+	await pressKeys(application, "end");
+	expect([rowWithKeyboard(application), isInSight(application, LAST)]).toEqual(["Session 12", true]);
+});
+
+test("settles a session with the keyboard, takes it back with the same key and goes on from there", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+	const hasRow = (name: string) => rows(application).some((row) => row.startsWith(name));
+
+	await application.press("label:Search sessions");
+	await pressKeys(application, "tab", "down", "down", "right", "enter");
+	expect([hasRow("Answered 1, Settled"), hasRow("# Settled 13")]).toEqual([true, true]);
+
+	await pressKeys(application, "enter");
+	expect([hasRow("Answered 1, Active"), hasRow("# Settled 12")]).toEqual([true, true]);
+
+	await pressKeys(application, "space", "down");
+	expect(rowWithKeyboard(application)).toBe("Answered 2");
+
+	// Left goes back from the button to the row, which Return opens.
+	await pressKeys(application, "right", "left", "enter");
+	expect([openTitle(application), hasRow("Answered 1"), hasRow("# Settled 13")]).toEqual(["Answered 2", false, true]);
+});
+
+test("goes from the search to the first session that it found", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+
+	await application.press("label:Search sessions");
+	await pressKeys(application, "tab", "down", "down", "down");
+
+	for (const [search, first] of [
+		["ago", "A week ago"],
+		["session 1", "Session 1"],
+	]) {
+		await application.type("Search sessions", search);
+		await pressKeys(application, "down");
+		expect(rowWithKeyboard(application)).toBe(first);
+		await application.clear("Search sessions");
+	}
+});
 
 test("types in the session that is open already after a press on its row", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);

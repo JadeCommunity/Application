@@ -248,9 +248,9 @@ test("types in a field after a press on its icon or its empty part, and sends a 
 test("reaches each control with Tab once, and no field besides its input", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 
-	// From one input to the other: the button of a new session, the sessions that show, the settled ones and the settings.
+	// From one input to the other: the list of the sessions and the settings.
 	await application.press("label:Search sessions");
-	for (let stop = 0; stop < 7; stop += 1) await application.keyboard.press("tab");
+	for (let stop = 0; stop < 3; stop += 1) await application.keyboard.press("tab");
 
 	await application.keyboard.press("a");
 	expect([application.value("Search sessions"), application.value("Prompt")]).toEqual(["", "a"]);

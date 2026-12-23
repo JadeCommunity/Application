@@ -1,4 +1,4 @@
-import type { JSX } from "nsh";
+import type { JSX, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { chevronRightIcon } from "@jade/icons";
@@ -29,6 +29,12 @@ type FoldingGroupProperties = {
 	/** Keeps the group open and takes the button from its heading, as a search does. */
 	fixed: boolean;
 
+	/** Whether Tab stops at the heading. */
+	focusable: boolean;
+
+	/** Takes the element that folds the group, such as to focus it. */
+	ref: (element: ViewRef) => void;
+
 	onOpenChange: (open: boolean) => void;
 
 	/** The rows. */
@@ -57,7 +63,12 @@ export function FoldingGroup(properties: FoldingGroupProperties) {
 					<If
 						when={properties.fixed}
 						else={
-							<AccordionTrigger accessibilityLabel={markedName()} class={classes().trigger()}>
+							<AccordionTrigger
+								ref={properties.ref}
+								accessibilityLabel={markedName()}
+								focusable={properties.focusable}
+								class={classes().trigger()}
+							>
 								<Text class={classes().label()}>{properties.label}</Text>
 								<Text class={classes().count()}>{count()}</Text>
 								<Icon glyph={chevronRightIcon} size={14} class={classes().chevron()} />
