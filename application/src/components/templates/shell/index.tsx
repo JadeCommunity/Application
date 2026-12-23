@@ -40,8 +40,11 @@ type ShellProperties = {
 	/** The screen in the panel beside the sidebar. */
 	panel: JSX.Element;
 
-	/** Whether there is something to show in the view panel. Without it, neither the panel nor its buttons exist. */
+	/** Whether the view panel holds something, also out of sight. Without it, neither the panel nor its buttons exist. */
 	hasViewPanel: boolean;
+
+	/** Whether what is open has something to show in the view panel. Without it, no button shows the panel. */
+	canShowViewPanel: boolean;
 
 	viewPanelOpen: boolean;
 
@@ -229,7 +232,11 @@ export function Shell(properties: ShellProperties) {
 								<PanelHeader>
 									<ShowSide side={sidebar} exists onShow={() => move(sidebar, true)} />
 									{properties.panelTitle}
-									<ShowSide side={viewPanel} exists={properties.hasViewPanel} onShow={() => move(viewPanel, true)} />
+									<ShowSide
+										side={viewPanel}
+										exists={properties.canShowViewPanel}
+										onShow={() => move(viewPanel, true)}
+									/>
 								</PanelHeader>
 								{properties.panel}
 							</View>

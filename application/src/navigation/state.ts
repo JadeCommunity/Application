@@ -62,7 +62,10 @@ export type Navigation = {
 	/** The panels of the sessions that opened one. The views in them stay drawn, whichever session is open. */
 	panels: Accessor<SessionPanel[]>;
 
-	/** The panel of the open session. There is none without a session, or without a view to open in it. */
+	/**
+	 * The panel of the open session. There is none without a session, or without a tab in it and a view to open. The tabs of
+	 * a view that goes away stay, also when no other view is left.
+	 */
 	panel: Accessor<SessionPanel | undefined>;
 
 	/** Whether the window shows that panel. */
@@ -106,7 +109,11 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 	const panel = () => {
 		const identifier = session();
 
-		return identifier === undefined || views().length === 0 ? undefined : panels.find(identifier);
+		if (identifier === undefined) return undefined;
+
+		const found = panels.find(identifier);
+
+		return views().length === 0 && found.tabs.length === 0 ? undefined : found;
 	};
 
 	// Both sides can be open in a window without the room for them. The one that opened last shows then, and the other

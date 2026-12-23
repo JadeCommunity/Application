@@ -24,7 +24,7 @@ export type SessionView = {
 
 	/**
 	 * Draws the view for a session. It runs once for each tab, so two tabs of one view have a state each. What it draws
-	 * stays until the tab closes or the view goes away, also while another tab or another session is in front.
+	 * stays until the tab closes or the view goes away, also while another tab, another session or a new one is in front.
 	 */
 	readonly content: (properties: SessionViewProperties) => JSX.Element;
 };
