@@ -1,24 +1,30 @@
 # Sessions
 
-The sidebar lists the sessions of the profile in three groups, and the panel shows the transcript of the open one. The search narrows the list.
+The sidebar lists the sessions of the profile in three groups, and the panel shows the transcript of the open one. The search narrows the list, and a new session starts from the button beside it.
 
 ## Sub-features
 
-- `sessions-groups` puts each session under waiting, working or settled, with its project, host, lines and age.
-- `sessions-open` shows the transcript of a session and marks its row.
+- `sessions-groups` puts each session under waiting, working or settled, with its project, host, lines and agent. A waiting or settled one also has its age, which is a date after a week.
+- `sessions-open` shows the transcript of a session and gives its row a mint fill.
 - `sessions-place` opens a transcript at its end, or where the person left it.
 - `sessions-pages` turns the pages of the transcript with Page Up and Page Down, wherever the focus is.
 - `sessions-answer` draws the parts of an answer: headings, lists, code, tables, alerts, and links that open in the browser.
-- `sessions-none` says that there are no sessions and that none is open, for a profile without sessions.
-- `sessions-search` keeps the sessions whose title or project holds the text.
-- `sessions-search-empty` says that no session has that name.
+- `sessions-names` shows a tooltip with the names in full where the row or the header cuts one.
+- `sessions-none` says that there are no sessions and that none can start yet, for a profile without sessions.
+- `sessions-new` starts an empty session in the project of the open one, with the caret in its composer. One with a text waits as it is.
+- `sessions-search` keeps the sessions whose title, project or host holds every word, in any order and without accents.
+- `sessions-search-empty` names what was searched when nothing is found.
+- `sessions-search-clear` empties the search and keeps the caret in it.
+- `sessions-less-motion` draws a closed ring that stands still for a working session.
 
 ## How to get to it (user POV)
 
 - Press a session in the sidebar, or choose it in the [command center](command-center.md).
 - Scroll the transcript, or press Page Up and Page Down.
 - Press a link in an answer. Drag over a message to select its text.
-- Press the search field at the top of the sidebar and type.
+- Press the plus beside the search, press Command+N, or choose New session in the [command center](command-center.md).
+- Press the search field at the top of the sidebar and type. Press Escape or the cross in the field to clear it.
+- Rest the pointer on a row or on the header.
 
 ## Driving it with verify.ts
 
@@ -84,36 +90,74 @@ Preconditions: the sidebar is open.
   STEPS
   ```
 
+- `sessions-names`. `crowded.tsx` has long names, old ages and more sessions than the list shows.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-names" --everywhere --size 720x480 --entry application/test/sessions/crowded.tsx <<'STEPS'
+  const project = "customer-identity-and-access-management";
+  await application.hover("text:build-server-for-continuous-integration.internal.example.com");
+  await application.waitUntil(() => application.texts().some((text) => text.includes(`${project} · `)));
+  await shot("row");
+  await application.hover("text:/");
+  await application.waitUntil(() => application.texts().some((text) => text.startsWith(`${project} / `)));
+  await shot("header");
+  STEPS
+  ```
+
 - `sessions-none`. The test entry opens the application without sessions.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sessions-none" --everywhere --entry application/test/without-sessions.tsx <<'STEPS'
   await application.waitFor(`text:${t("noSession.text")}`);
   expect(application.shows(`text:${t("sessionList.empty")}`)).toBe(true);
+  expect(application.enabled(label("sessionList.newSession"))).toBe(false);
   expect(application.count(label("composer.prompt.label"))).toBe(0);
   await shot("none");
   STEPS
   ```
 
-- `sessions-search` and `sessions-search-empty`. The list narrows, empties with a message, and returns when the field is cleared.
+- `sessions-new`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-new" --everywhere <<'STEPS'
+  await application.press("text:Run plugins in JavaScript");
+  await application.press(label("sessionList.newSession"));
+  await application.waitFor(`text:${t("newSession.title")}`);
+  await application.keyboard.press("a");
+  expect(application.value(label("composer.prompt.label"))).toBe("a");
+  await shot("new");
+  await application.keyboard.press("enter");
+  await application.waitUntil(() => application.count(`text:${t("newSession.title")}`) === 0);
+  await shot("started");
+  STEPS
+  ```
+
+- `sessions-search`, `sessions-search-empty` and `sessions-search-clear`.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sessions-search" --everywhere <<'STEPS'
   const search = label("sessionList.search.label");
-  await application.type(search, "threat");
-  expect([application.shows("Update the threat model"), application.shows("Replay the recordings of Pi")]).toEqual([true, false]);
+  await application.type(search, "server pi");
+  expect([application.shows("Replay the recordings of Pi"), application.shows("Update the threat model")]).toEqual([true, false]);
   await shot("found");
-  await application.clear(search);
-  await application.type(search, "volcano");
-  await application.waitFor(`text:${t("sessionList.search.empty")}`);
+  await application.press(label("sessionList.search.clear"));
+  await application.keyboard.press("z");
+  await application.waitFor(`text:${t("sessionList.search.empty").replace("%{search}", "z")}`);
   await shot("empty");
-  await application.clear(search);
-  expect(application.shows("Replay the recordings of Pi")).toBe(true);
+  await application.keyboard.press("escape");
+  expect([application.value(search), application.shows("Update the threat model")]).toEqual(["", true]);
   STEPS
+  ```
+
+- `sessions-less-motion`. The ring is whole and mint. `application/test/window.test.tsx` proves that it stands still.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-less-motion" --less-motion <<<'await shot("ring");'
   ```
 
 ## Gotchas
 
 - The title of the open session is in its row and in the top row of the panel, so `text:Draw the shell on NSH` matches twice. Add ` >> nth=0` for the row.
-- The spinner of a working session always moves. `compare` leaves it out.
-- The button for a new session does nothing yet, unless the text of a link waits: see [Links](links.md). Its tooltip works.
+- The spinner of a working session always moves, unless the person asked for less motion. `compare` leaves it out.
+- Only a real window tells that a text is cut, so `--quick` never shows the tooltip of `sessions-names`.
+- On macOS a tooltip opens for the pointer alone. The keyboard gets none, and screen readers read the whole names from the row.

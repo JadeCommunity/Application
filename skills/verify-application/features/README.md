@@ -32,5 +32,5 @@ Add it in the pull request that builds it:
 1. Write `<feature>.md` with a title, one paragraph on what the person gets, and four sections: `Sub-features`, `How to get to it (user POV)`, `Driving it with verify.ts` and `Gotchas`. A new behavior of a feature that is here goes into its file.
 2. Give each behavior an identifier. List every way a person has to reach it, keys and links included.
 3. Give each recipe an `expect` on what the person would notice, and run it in the real window.
-4. When a view moves without anyone touching it, add the key of its label to `ALWAYS_MOVING` in `scripts/harness.ts`.
+4. When a view moves without anyone touching it, give it a `testID` and add its selector to `ALWAYS_MOVING` in `scripts/harness.ts`.
 5. Add the file to the list above.
