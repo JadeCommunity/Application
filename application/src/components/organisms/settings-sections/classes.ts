@@ -14,7 +14,7 @@ export const settingsSectionsClasses = tv({
 			false: {
 				// On the line of the texts in the card: its border and the padding of a row.
 				title: "mx-[17px] text-[13px]",
-				card: "border-border bg-card corner-squircle rounded-xl border",
+				card: "border-border bg-card corner-squircle @container rounded-xl border",
 			},
 		},
 	},

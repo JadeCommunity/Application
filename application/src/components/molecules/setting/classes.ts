@@ -9,13 +9,18 @@ export const settingClasses = tv({
 	},
 	variants: {
 		touch: {
-			true: { base: "py-4", title: "text-base", description: "text-sm" },
-			false: { base: "px-4 py-3", title: "text-[13px] font-medium", description: "text-xs" },
+			true: { base: "gap-3 py-4", title: "text-base", description: "text-sm" },
+			false: {
+				base: "items-start gap-2 px-4 py-3",
+				title: "text-[13px] font-medium",
+				description: "text-xs/[17px]",
+			},
 		},
-		// Where the control stands: beside the texts, or under them with the space of its sides below it.
-		beside: {
-			true: { base: "flex-row items-center gap-4", texts: "min-w-0 flex-1" },
-			false: { base: "gap-3 pb-4" },
+		// The control stands under the texts. One that is not wide goes beside them where the card, which is the container, has
+		// room for both. A phone has no such container.
+		wide: {
+			true: { base: "items-stretch" },
+			false: { base: "@md:flex-row @md:items-center @md:gap-4", texts: "min-w-0 @md:flex-1" },
 		},
 	},
 });
