@@ -1,6 +1,6 @@
 import { SessionPanel } from "./components/organisms/session-panel";
-import { Shell } from "./components/organisms/shell";
 import { Sidebar } from "./components/organisms/sidebar";
+import { Shell } from "./components/templates/shell";
 import { sessions as fixtures, profile } from "./sessions/fixtures";
 import { createSessions } from "./sessions/state";
 
