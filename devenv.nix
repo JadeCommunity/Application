@@ -9,7 +9,7 @@ let
   checkApplication = pkgs.writeShellScript "check-application" ''
     export PATH="${lib.makeBinPath [ config.languages.javascript.bun.package config.languages.javascript.package config.nsh.package ]}:$PATH"
     bun run build || exit
-    exec nsh check application
+    exec nsh check
   '';
 in
 {
@@ -25,7 +25,7 @@ in
   tasks."application:lint".cwd = toString ./.;
   tasks."application:lint".after = [ "application:build" ];
 
-  tasks."application:check".exec = "nsh check application";
+  tasks."application:check".exec = "nsh check";
   tasks."application:check".cwd = toString ./.;
   tasks."application:check".after = [ "application:build" ];
 
@@ -57,7 +57,7 @@ in
     nsh-check.enable = true;
     nsh-check.name = "nsh check";
     nsh-check.entry = "${checkApplication}";
-    nsh-check.files = "\\.(ts|tsx)$|^application/nsh\\.json$|^application/theme\\.json$";
+    nsh-check.files = "\\.(ts|tsx)$|^nsh\\.json$|^application/theme\\.json$";
     nsh-check.pass_filenames = false;
   };
 
