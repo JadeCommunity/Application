@@ -1,6 +1,7 @@
 import { tv } from "tailwind-variants/lite";
 
 import { focusRing } from "../../focus-ring";
+import { pressScale } from "../../press-scale";
 
 export const segmentedControlClasses = tv({
 	slots: {
@@ -8,6 +9,7 @@ export const segmentedControlClasses = tv({
 		base: "border-border corner-squircle flex-row rounded-lg border p-px",
 		segment: [
 			focusRing,
+			pressScale,
 			// The fill has the contrast of a text with the surface around it, so the checked one stands out without its color.
 			"group checked:bg-foreground corner-squircle flex-row items-center justify-center gap-1.5 rounded-md",
 		],
