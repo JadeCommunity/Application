@@ -72,7 +72,10 @@ in
 
   # The jade program that the application starts when no host runs. The setting names it, and devenv.local.nix or the
   # environment can name another, such as one from a checkout of Host.
-  env.JADE_HOST_PROGRAM = lib.mkIf isRepository (lib.mkDefault "${toString ./.}/target/host/debug/jade");
+  # The condition is around the whole set, because a variable without a value fails every shell, as in the Jade workspace.
+  env = lib.mkIf isRepository {
+    JADE_HOST_PROGRAM = lib.mkDefault "${toString ./.}/target/host/debug/jade";
+  };
 
   # Builds that program. Its build embeds the components of the default plugins, so they come first, as in host:plugins.
   tasks."application:host".exec = ''
