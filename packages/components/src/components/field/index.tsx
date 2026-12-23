@@ -1,6 +1,6 @@
 import type { InputRef, JSX, LayoutAnimationAnimation, ViewRef, ViewStyle } from "nsh";
 
-import { cleanup, effect, keymap, signal, View } from "nsh";
+import { cleanup, effect, keymap, platform, signal, View } from "nsh";
 import { Input } from "nsh/base";
 
 import { createCaretFollower } from "./caret";
@@ -59,7 +59,10 @@ type FieldProperties = {
 	/** An input method started to compose text, which is not in the value yet, or ended. */
 	onComposingChange?: (composing: boolean) => void;
 
-	/** The person pressed Return, which leaves the focus in the field. */
+	/**
+	 * The person pressed Return, which leaves the focus in the field. On a desktop only a new press counts: the Return that
+	 * brought the person to the field can still be held, and its repeats do nothing here.
+	 */
 	onSubmit?: () => void;
 
 	/**
@@ -91,14 +94,17 @@ export function Field(properties: FieldProperties) {
 	};
 
 	effect(() => {
-		const { onEscape, onDown } = properties;
+		const { onEscape, onDown, onSubmit, returnStartsLine } = properties;
 
-		// While an input method composes, Escape ends that and Down goes through what it offers.
+		// While an input method composes, Return and Escape end that and Down goes through what it offers.
 		if (!focused() || composing()) return;
 
 		if (onEscape) cleanup(keymap.bind("escape", onEscape, { when: "always" }));
 
 		if (onDown) cleanup(keymap.bind("down", onDown, { when: "always" }));
+
+		// NSH takes every repeat of a key that is bound, and calls the binding only for a new press.
+		if (onSubmit && !returnStartsLine) cleanup(keymap.bind("enter", onSubmit, { when: "always" }));
 	});
 
 	return (
@@ -129,7 +135,11 @@ export function Field(properties: FieldProperties) {
 					composing.set(composition.composing);
 					properties.onComposingChange?.(composition.composing);
 				}}
-				onSubmit={() => properties.onSubmit?.()}
+				onSubmit={() => {
+					// The input of a desktop also reports the repeats that come before the key is bound. A keyboard on the screen
+					// has no key to bind and none to hold.
+					if (!platform.desktop) properties.onSubmit?.();
+				}}
 				onSelectionChange={(selection) => caret?.select(selection)}
 				onCaretMove={({ bounds }) => caret?.move(bounds)}
 				onLayout={({ bounds }) => caret?.setInput(bounds)}
