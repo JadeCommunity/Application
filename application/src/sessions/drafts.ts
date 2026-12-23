@@ -23,6 +23,9 @@ export type Drafts = {
 	has: (session: string) => boolean;
 
 	newSession: Signal<NewSession | undefined>;
+
+	/** Forgets the new session when its text says nothing. */
+	forgetEmpty: () => void;
 };
 
 /** Whether a draft says something. Blanks alone do not, and cannot be sent. */
@@ -38,10 +41,15 @@ export function createDrafts(): Drafts {
 		{ equals: (previous, next) => previous.size === next.size && [...next].every((session) => previous.has(session)) },
 	);
 
+	const newSession = signal<NewSession>();
+
 	return {
 		read: (session) => drafts().get(session) ?? "",
 		write: (session, text) => drafts.update((current) => new Map(current).set(session, text)),
 		has: (session) => written().has(session),
-		newSession: signal<NewSession>(),
+		newSession,
+		forgetEmpty: () => {
+			if (!isWritten(newSession()?.prompt ?? "")) newSession.set(undefined);
+		},
 	};
 }
