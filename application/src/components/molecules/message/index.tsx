@@ -3,6 +3,7 @@ import type { Message as MessageContent } from "../../../sessions/session";
 import { Text, View } from "nsh";
 import { TextView } from "nsh/base";
 
+import { openWebPage } from "../../../links/web";
 import { messageClasses } from "./classes";
 
 type MessageProperties = {
@@ -26,6 +27,7 @@ export function Message(properties: MessageProperties) {
 				<TextView
 					markdown={properties.message.text}
 					selectable
+					onLinkPress={({ url }) => openWebPage(url)}
 					class={classes().text()}
 					classes={{
 						codeBlock: classes().box(),
