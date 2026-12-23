@@ -30,10 +30,11 @@ const long: Session = {
 
 const old: Session = { ...example, state: "settled", linesAdded: 0, linesRemoved: 3 };
 
-// More sessions than the list has room for, with names longer than their room, one that adds without removing and ages
-// on both sides of the week after which a date shows.
+// More sessions than the list has room for, with names longer than their room, one that adds without removing, ages on
+// both sides of the week after which a date shows, and the longest wait after a shorter one.
 const crowd: Session[] = [
 	long,
+	{ ...example, identifier: "waits", title: "Waiting since yesterday", ageMinutes: MINUTES_PER_DAY },
 	{ ...example, identifier: "working", title: "Short", state: "working", agent: "pi" },
 	{ ...old, identifier: "week", title: "A week ago", ageMinutes: 7 * MINUTES_PER_DAY },
 	{ ...old, identifier: "date", title: "More than a week ago", ageMinutes: 8 * MINUTES_PER_DAY },
