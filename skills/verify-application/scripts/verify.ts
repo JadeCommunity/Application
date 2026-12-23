@@ -10,7 +10,7 @@ import { text } from "node:stream/consumers";
 import { parseArgs } from "node:util";
 
 import { fail, Failure, output, readTexts, root, say } from "./checkout";
-import { build, film, pictures } from "./pictures";
+import { build, film, pictures, stopFilming } from "./pictures";
 import { copySlowed, run, withScratch } from "./run";
 import { currentSession, listSessions, start, stop } from "./session";
 
@@ -161,7 +161,7 @@ async function motion(folder: string) {
 			},
 		);
 
-		recorder?.stdin?.end();
+		if (recorder) await stopFilming(recorder);
 
 		if (!succeeded) process.exitCode = 1;
 

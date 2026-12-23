@@ -59,7 +59,12 @@ async function openVariant(settings: Settings, variant: Variant): Promise<App> {
 		localeSettings: { languages: [variant.language] },
 	};
 
-	return open(settings.entry, options);
+	const application = await open(settings.entry, options);
+
+	// A real window opens at the size that the application gives it, whatever the options say.
+	await application.setViewport(settings.width, settings.height);
+
+	return application;
 }
 
 function createTools(application: App, settings: Settings, variant: Variant): Tools {

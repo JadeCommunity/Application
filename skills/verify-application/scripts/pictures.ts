@@ -3,13 +3,18 @@ import type { ChildProcess } from "node:child_process";
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import * as files from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { fail } from "./checkout";
 
 const SOURCE = join(import.meta.dirname, "pictures.swift");
+
+/** How long a recorder may take to write its last frames. */
+const LAST_FRAMES_MILLISECONDS = 5000;
 
 /** The program, compiled when this version of it was not yet, which takes some seconds. */
 export function build(): string {
@@ -42,4 +47,15 @@ export function pictures(...parameters: string[]): string {
 /** Films the window of a process until its standard input ends. */
 export function film(host: string, folder: string, region: string, scale: number): ChildProcess {
 	return spawn(build(), ["record", host, folder, region, String(scale)], { stdio: ["pipe", "ignore", "inherit"] });
+}
+
+/** Ends a recorder, and waits for its last frames. */
+export async function stopFilming(recorder: ChildProcess) {
+	recorder.stdin?.end();
+
+	// macOS may never answer a recorder whose window is gone, and this process cannot end before the recorder does.
+	if (recorder.exitCode === null)
+		await Promise.race([once(recorder, "exit"), sleep(LAST_FRAMES_MILLISECONDS, undefined, { ref: false })]);
+
+	recorder.kill("SIGKILL");
 }
