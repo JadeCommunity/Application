@@ -82,14 +82,23 @@ export function sessionResults(
 	});
 }
 
-/** Whether the name of a command holds the words of `query`. Its other words do not count, because no row shows them. */
-export function namesCommand(query: string): boolean {
-	return commandRegistry.entries().some((command) => holdsWords(searchable(command.label()), query));
+function isNamed(command: Command, query: string): boolean {
+	return holdsWords(searchable(command.label()), query);
 }
 
-/** The commands that hold the words of `query`, those of Jade first and then those of each plugin. */
+/** Whether the name of a command holds the words of `query`. Its other words do not count, because no row shows them. */
+export function namesCommand(query: string): boolean {
+	return commandRegistry.entries().some((command) => isNamed(command, query));
+}
+
+/**
+ * The commands that hold the words of `query`, those of Jade first and then those of each plugin. In each group, those
+ * whose name holds the words come before those that only match by their other words.
+ */
 export function commandResults(query: string, choose: (command: Command) => void): Result[] {
-	const commands = commandRegistry.entries();
+	const commands = commandRegistry
+		.entries()
+		.toSorted((first, second) => Number(isNamed(second, query)) - Number(isNamed(first, query)));
 	const groups = new Set([undefined, ...commands.map((command) => command.group)]);
 
 	return [...groups].flatMap((group) =>
