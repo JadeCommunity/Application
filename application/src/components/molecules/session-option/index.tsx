@@ -1,12 +1,17 @@
 import type { Session } from "../../../sessions/session";
 
-import { Text, View } from "nsh";
+import { SingleLine } from "@jade/components/single-line";
+import { Tooltip } from "@jade/components/tooltip";
+import { signal, Text, View } from "nsh";
 
 import { ProjectMark } from "../../atoms/project-mark";
 import { sessionOptionClasses } from "./classes";
 
 type SessionOptionProperties = {
 	session: Session;
+
+	/** Its host, while the search found the session by it. */
+	host?: string;
 
 	/** Its state in words. */
 	state: string;
@@ -15,16 +20,52 @@ type SessionOptionProperties = {
 	waiting: boolean;
 };
 
-/** What the row of a session holds in the command center, in one line: its project's mark, its title and its state. */
+/**
+ * What the row of a session holds in the command center, in one line: its project's mark, its title and its state. A
+ * tooltip shows its names in full when one is cut.
+ */
 export function SessionOption(properties: SessionOptionProperties) {
+	const cutTitle = signal(false);
+	const cutProject = signal(false);
+	const cutHost = signal(false);
+	const place = () => [properties.session.project, properties.host].filter(Boolean).join(" · ");
 	const classes = () => sessionOptionClasses();
 
 	return (
-		<View class={classes().base()}>
+		<View
+			class={classes().base()}
+			tooltip={
+				<Tooltip
+					align="start"
+					label={`${properties.session.title}\n${place()}`}
+					disabled={!cutTitle() && !cutProject() && !cutHost()}
+					class={classes().whole()}
+				/>
+			}
+		>
 			<ProjectMark project={properties.session.project} />
 			<View class={classes().name()}>
-				<Text class={classes().title()}>{properties.session.title}</Text>
-				<Text class={classes().project()}>{properties.session.project}</Text>
+				<SingleLine
+					text={properties.session.title}
+					class={classes().title()}
+					onCutChange={(isCut) => cutTitle.set(isCut)}
+				/>
+				<View class={classes().place()}>
+					<SingleLine
+						text={properties.session.project}
+						class={classes().placeName()}
+						onCutChange={(isCut) => cutProject.set(isCut)}
+					/>
+					<If when={properties.host}>
+						{(host) => (
+							<SingleLine
+								text={`· ${host()}`}
+								class={classes().placeName()}
+								onCutChange={(isCut) => cutHost.set(isCut)}
+							/>
+						)}
+					</If>
+				</View>
 			</View>
 			<If when={properties.waiting}>
 				<View class={classes().mark()} />

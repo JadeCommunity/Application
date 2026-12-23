@@ -60,6 +60,35 @@ test("shows the names of a session in full only where one is cut", async () => {
 	expect(application.count("text:Application / Short")).toBe(0);
 });
 
+test("shows the names of a session of the command center in full only where one is cut", async () => {
+	const application = await open("./sessions/crowded.tsx", { localeSettings: { languages: ["en-US"] } });
+
+	const title = "Corrigir a sessão que expira enquanto a pessoa ainda escreve uma mensagem longa";
+	const project = "customer-identity-and-access-management";
+	const host = "build-server-for-continuous-integration.internal.example.com";
+
+	for (const [search, tooltip] of [
+		["corrigir", `${title}\n${project}`],
+		["internal.example", `${title}\n${project} · ${host}`],
+	]) {
+		await application.keyboard.press("mod+k");
+		await application.type("Search sessions and commands", search);
+		await application.hover("role:option");
+		await application.waitFor(`text:${tooltip}`);
+		expect(application.layout(`text:${tooltip}`)).toMatchObject({ clipped: false });
+		await application.keyboard.press("mod+k");
+	}
+
+	await application.keyboard.press("mod+k");
+	await application.type("Search sessions and commands", "short");
+	await application.hover("role:option");
+	await application.wait(1000);
+	expect(application.count("text:Short\nApplication")).toBe(0);
+
+	await application.press("role:option");
+	expect(application.count("label:Command center")).toBe(0);
+});
+
 test("shows the title of a tab in full only where it is cut", async () => {
 	const application = await open("./views/window.tsx", { localeSettings: { languages: ["en-US"] } });
 

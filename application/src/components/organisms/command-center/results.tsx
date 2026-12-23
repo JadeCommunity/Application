@@ -58,14 +58,20 @@ export function sessionResults(
 		const isOpen = session.identifier === selected;
 		const state = isOpen ? t("commandCenter.openSession") : formatState(session);
 
+		// The row shows its host only when nothing else in it says why the search found it.
+		const host = holdsWords(searchable(`${session.project} ${session.title}`), query) ? undefined : session.host;
+		const place = host === undefined ? session.project : `${session.project} · ${host}`;
+
 		return {
 			item: {
 				id: `session/${session.identifier}`,
 				// Screen readers read this and nothing that the row draws.
-				label: `${session.title}, ${session.project}, ${state}`,
+				label: `${session.title}, ${place}, ${state}`,
 				group,
 			},
-			draw: () => <SessionOption session={session} state={state} waiting={session.state === "waiting" && !isOpen} />,
+			draw: () => (
+				<SessionOption session={session} host={host} state={state} waiting={session.state === "waiting" && !isOpen} />
+			),
 			choose: () => choose(session),
 		};
 	});
