@@ -4,7 +4,7 @@ import type { CommandRef } from "nsh/base";
 
 import { Icon } from "@jade/components/icon";
 import { searchIcon } from "@jade/icons";
-import { announce, computed, effect, keymap, signal, Text, untracked } from "nsh";
+import { announce, computed, effect, keymap, signal, Text, untracked, View } from "nsh";
 import { Command as CommandList, Dialog } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -31,10 +31,32 @@ export function CommandCenter(properties: CommandCenterProperties) {
 
 	const open = signal(false);
 	const query = signal("");
-	const classes = () => commandCenterClasses();
+
+	// Whether the keyboard moved the highlight last. The rows never have the focus, so `focus-visible` cannot tell.
+	const movedByKeys = signal(false);
+	const classes = () => commandCenterClasses({ movedByKeys: movedByKeys() });
+
+	let highlighted: string | null = null;
+	let pointed: string | undefined;
+	let searches = false;
+
+	// NSH keeps the keys that move the highlight to itself, so a move is theirs when nothing else made it: the list that
+	// opens, which had no highlight before, the search or the pointer.
+	const followHighlight = (row: string | null) => {
+		movedByKeys.set(highlighted !== null && !searches && row !== pointed);
+		highlighted = row;
+
+		if (row !== pointed) pointed = undefined;
+	};
+
+	const point = (row: string) => {
+		pointed = row;
+		movedByKeys.set(false);
+	};
 
 	const toggle = () => {
 		query.set("");
+		highlighted = null;
 		open.set(!open());
 	};
 
@@ -81,6 +103,12 @@ export function CommandCenter(properties: CommandCenterProperties) {
 		const rows = untracked(items);
 		const first = rows.find((item) => !item.disabled);
 
+		// NSH tells of the moves of a search after this, in the same turn.
+		searches = true;
+		pointed = undefined;
+		movedByKeys.set(false);
+		setTimeout(() => (searches = false), 0);
+
 		if (first) list?.highlight(first.id);
 
 		if (rows.length === 0) announce(t("commandCenter.empty"));
@@ -116,7 +144,12 @@ export function CommandCenter(properties: CommandCenterProperties) {
 				itemClass={classes().row()}
 				searchPrefix={<Icon glyph={searchIcon} class={classes().searchIcon()} />}
 				empty={<Text class={classes().empty()}>{t("commandCenter.empty")}</Text>}
-				renderItem={(entry) => results().get(entry.id)?.draw(entry)}
+				renderItem={(entry) => (
+					<View class={classes().rowContent()} onMouseMove={() => point(entry.id)}>
+						{results().get(entry.id)?.draw(entry)}
+					</View>
+				)}
+				onHighlightChange={(change) => followHighlight(change.highlighted)}
 				onQueryChange={(change) => query.set(change.query)}
 				onCancel={() => open.set(false)}
 				onSelect={({ id }) => results().get(id)?.choose()}
