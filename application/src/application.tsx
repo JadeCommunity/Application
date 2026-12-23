@@ -63,7 +63,12 @@ export function Application(properties: ApplicationProperties) {
 
 	const session = () => sessions.find(navigation.session());
 	const newSession = () => (navigation.newSession() ? drafts.newSession() : undefined);
-	const hasViewPanel = computed(() => navigation.panel() !== undefined);
+	const canShowViewPanel = computed(() => navigation.panel() !== undefined);
+
+	// The views of every session stay drawn in it, also while none of those sessions is open.
+	const hasViewPanel = computed(
+		() => viewRegistry.entries().length > 0 || navigation.panels().some((panel) => panel.tabs.length > 0),
+	);
 
 	/** The input of the composer that shows. */
 	let composerInput: InputRef | undefined;
@@ -146,7 +151,7 @@ export function Application(properties: ApplicationProperties) {
 	);
 
 	effect(() => {
-		if (hasViewPanel())
+		if (canShowViewPanel())
 			cleanup(
 				commandRegistry.register({
 					identifier: "viewPanel.toggle",
@@ -269,6 +274,7 @@ export function Application(properties: ApplicationProperties) {
 					</>
 				}
 				hasViewPanel={hasViewPanel()}
+				canShowViewPanel={canShowViewPanel()}
 				viewPanelOpen={navigation.panelOpen()}
 				onViewPanelOpenChange={navigation.setPanelOpen}
 				viewPanelTitle={

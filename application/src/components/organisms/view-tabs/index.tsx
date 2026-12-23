@@ -151,7 +151,9 @@ export function ViewTabs(properties: ViewTabsProperties) {
 			</Scroll>
 			<View class={viewTabsClasses({ hides: hidden().after }).edge()} />
 			<View class={classes().space()} />
-			<OpenView views={properties.views} onOpen={properties.onOpen} />
+			<If when={properties.views.length > 0}>
+				<OpenView views={properties.views} onOpen={properties.onOpen} />
+			</If>
 		</View>
 	);
 }

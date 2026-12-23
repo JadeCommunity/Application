@@ -163,6 +163,56 @@ test("keeps the panel and the tabs of each session, and one width for all", asyn
 	expect(application.value("Find a file")).toBe("shell");
 });
 
+test("keeps the views of every session while a new session is in front, without a panel for that", async () => {
+	const application = await openWith("Files");
+
+	await application.type("Find a file", "shell");
+	await application.press("Run plugins in JavaScript");
+	await application.press("Show the panel");
+	await application.press("Files >> nth=0");
+	await application.type("Find a file", "runner");
+
+	await application.keyboard.press("mod+n");
+	expect(sides(application)).toEqual([true, false]);
+	expect(application.count("label:Show the panel")).toBe(0);
+	expect(names(application)).not.toContain("Find a file");
+
+	// The keyboard was in the view, and is now in the composer of the new session.
+	await application.keyboard.press("a");
+	expect(application.value("Prompt")).toBe("a");
+
+	await application.keyboard.press("mod+alt+b");
+	expect(sides(application)).toEqual([true, false]);
+
+	for (const [session, search] of [
+		["Run plugins in JavaScript", "runner"],
+		["Draw the shell on NSH", "shell"],
+	]) {
+		await application.press(`text:${session}`);
+		expect([sides(application), application.value("Find a file")]).toEqual([[true, true], search]);
+	}
+});
+
+test("keeps the panel and its tab while the only view is away, and says so", async () => {
+	const application = await open("./restarting-view.tsx", WINDOW);
+
+	await application.press("Show the panel");
+	await application.press("Restart the notes");
+	expect([tabs(application), sides(application)]).toEqual([["Notes *"], [true, true]]);
+	expect(application.shows("This view is not available. It comes back when its plugin runs again.")).toBe(true);
+	expect(application.count("label:Open a view")).toBe(0);
+
+	await application.waitFor("text:Restart the notes");
+	expect([tabs(application), application.count("label:Open a view")]).toEqual([["Notes *"], 1]);
+
+	// Without a tab to keep, the panel goes with the view.
+	await application.press("Restart the notes");
+	await application.press("label:Close Notes");
+	expect([sides(application), application.count("label:Show the panel")]).toEqual([[true, false], 0]);
+
+	await application.waitFor("label:Show the panel");
+});
+
 test("says that a view went away, and shows it again when it comes back", async () => {
 	const application = await openWith("Browser", "Simulators and connected devices");
 
