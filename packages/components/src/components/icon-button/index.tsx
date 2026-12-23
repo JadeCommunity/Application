@@ -19,6 +19,9 @@ type IconButtonProperties = {
 	variant?: "ghost" | "primary";
 	disabled?: boolean;
 
+	/** Whether Tab stops at it. Without that, the keyboard needs another way to do the same. */
+	focusable?: boolean;
+
 	/** Whether the menu that it opens is open. Its tooltip would cover that. */
 	expanded?: boolean;
 
@@ -52,6 +55,7 @@ export function IconButton(properties: IconButtonProperties) {
 				/>
 			}
 			disabled={properties.disabled}
+			focusable={properties.focusable}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}
 		>

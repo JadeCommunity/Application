@@ -1,0 +1,36 @@
+import "@jade/icons/lucide.woff2";
+
+import { host, mount, signal } from "nsh";
+import { Window } from "nsh/desktop";
+
+import { SessionList } from "../../src/components/organisms/session-list";
+import { sessions as samples } from "../../src/sessions/fixtures";
+import { createSessions } from "../../src/sessions/state";
+
+const sessions = createSessions(samples);
+const selected = signal("runner");
+const settledOpen = signal(false);
+
+// The test ends a turn in the running window, in the place of a host.
+host.on<string>("endTurn", sessions.endTurn);
+
+mount(() => (
+	<Window id="main" title="Jade">
+		<SessionList
+			sessions={sessions.found()}
+			selected={selected()}
+			hasDraft={() => false}
+			newSessionOpen={false}
+			onSelectNewSession={() => {}}
+			search={sessions.search()}
+			onSearch={(text) => sessions.search.set(text)}
+			onSelect={(identifier) => selected.set(identifier)}
+			settledOpen={settledOpen()}
+			onSettledOpenChange={(open) => settledOpen.set(open)}
+			onSettling={(identifier, settling) => sessions[settling](identifier)}
+			canStartSession={false}
+			onNewSession={() => {}}
+			onOpenSettings={() => {}}
+		/>
+	</Window>
+));

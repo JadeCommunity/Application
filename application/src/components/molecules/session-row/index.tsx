@@ -28,8 +28,13 @@ type SessionRowProperties = {
 	/** Whether the session went to another group. The row says to which, and its button takes the session back. */
 	left?: boolean;
 
-	/** Takes the element of the row, such as to bring it in sight. */
+	/** Whether Tab stops at the row, and at the button in it. */
+	focusable: boolean;
+	buttonFocusable?: boolean;
+
+	/** Takes the element of the row, such as to bring it in sight, and that of its button. */
 	ref?: (element: ViewRef) => void;
+	buttonRef?: (element: ViewRef) => void;
 
 	onPress: () => void;
 
@@ -144,6 +149,7 @@ export function SessionRow(properties: SessionRowProperties) {
 			<Button
 				ref={properties.ref}
 				selected={properties.selected}
+				focusable={properties.focusable}
 				accessibilityLabel={label()}
 				accessibilityDescription={changes()}
 				accessibilityActions={settling() && [{ name: "settling", label: settlingLabel() }]}
@@ -203,8 +209,8 @@ export function SessionRow(properties: SessionRowProperties) {
 			<If when={shownSettling()}>
 				{(name) => (
 					<Button
-						// The keyboard settles the open session with its command.
-						focusable={false}
+						ref={properties.buttonRef}
+						focusable={properties.buttonFocusable}
 						accessibilityLabel={settlingLabel()}
 						tooltip={<Tooltip placement="right" label={settlingLabel() ?? ""} />}
 						class={classes().button()}

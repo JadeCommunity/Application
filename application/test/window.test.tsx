@@ -113,6 +113,22 @@ test("shows the title of a tab in full only where it is cut", async () => {
 	}
 });
 
+// macOS orders the stops of Tab by their place on the screen, and the engine of NSH by the tree.
+test("goes from the search into 23 sessions with one Tab, through them with the arrows, and out with another", async () => {
+	const application = await open("./sessions/crowded.tsx", { localeSettings: { languages: ["en-US"] } });
+	const press = async (...keys: string[]) => {
+		for (const key of keys) await application.keyboard.press(key);
+	};
+
+	await application.press("label:Search sessions");
+	await press("tab", "down", "down", "enter");
+	await application.waitUntil(() => application.count("text:Answered 1") === 2);
+
+	await application.press("label:Search sessions");
+	await press("tab", "end", "tab", "tab", "a");
+	expect(application.value("label:Prompt")).toBe("a");
+});
+
 // The engine of NSH has no Command+W, and does not keep the focus of a window behind another.
 test("closes the settings with Command+W and with their button, and gives the caret back to the composer", async () => {
 	const application = await open("../src/index.tsx", { localeSettings: { languages: ["en-US"] } });
@@ -145,9 +161,9 @@ test("leaves the keyboard on the button of the settings that opened them", async
 	const application = await open("../src/index.tsx", { localeSettings: { languages: ["en-US"] } });
 	const settings = application.window("settings");
 
-	// From the search back to the last stop of the sidebar, past the button of a new session and the four sessions.
+	// From the search to the last stop of the sidebar, past the list of the sessions.
 	await application.press("label:Search sessions");
-	for (let stop = 0; stop < 6; stop += 1) await application.keyboard.press("tab");
+	for (let stop = 0; stop < 2; stop += 1) await application.keyboard.press("tab");
 
 	for (let time = 0; time < 2; time += 1) {
 		await application.keyboard.press("space");
@@ -237,15 +253,15 @@ for (const { locale, ...texts } of LANGUAGES)
 			await application.wait(300);
 			await capture("tooltip");
 
-			// The composer has the pointer and the search the focus, then the keyboard goes on to the button and to a session.
+			// The composer has the pointer and the search the focus, then the keyboard goes on to the list and in it.
 			await application.press(`label:${texts.search}`);
 			await application.hover(`label:${texts.prompt}`);
 			await application.wait(300);
 			await capture("fields");
 
-			for (const stop of ["button", "session"]) {
-				await application.keyboard.press("tab");
-				await capture(`keyboard-${stop}`);
+			for (const key of ["tab", "down"]) {
+				await application.keyboard.press(key);
+				await capture(`keyboard-${key}`);
 			}
 
 			await application.drag(`label:${texts.resize}`, { x: -40 });

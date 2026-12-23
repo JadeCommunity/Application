@@ -28,8 +28,11 @@ export const sessionRowClasses = tv({
 		age: "text-tertiary shrink-0 text-xs tabular-nums",
 		// The button stands over the end of the first line, with the 4 points around it that make its corners share their
 		// center with those of the row.
-		button:
+		button: [
+			focusRing,
+			"focus-visible:-outline-offset-2",
 			"hover:bg-foreground/10 active:bg-foreground/15 corner-squircle absolute top-1 right-1 h-6 w-6 cursor-default items-center justify-center rounded-lg",
+		],
 		title: "text-foreground text-[13px]",
 		details: "flex-row items-baseline gap-2",
 		host: "text-tertiary flex-1 text-xs",

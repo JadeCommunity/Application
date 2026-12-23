@@ -84,6 +84,30 @@ test("offers to settle what is active and to bring back what is settled, and not
 	expect(settlingOf(undefined)).toBeUndefined();
 });
 
+test("shows a session whose turn ended among the active ones, and the keyboard goes with its row", async () => {
+	const application = await open("./changing.tsx", WINDOW);
+
+	await application.press("label:Search sessions");
+	await application.keyboard.press("tab");
+	expect(list(application).slice(-3)).toEqual(["# Working", "Run plugins in JavaScript: Working", "# Settled 1"]);
+
+	await application.host.send("endTurn", "runner");
+	expect(list(application).slice(2)).toEqual([
+		"# Active",
+		"Run plugins in JavaScript: Active",
+		"Update the threat model: Active",
+		"# Settled 1",
+	]);
+
+	expect(marked(application)).toHaveLength(1);
+
+	// The row that has the keyboard shows its button.
+	expect(application.count(SETTLE)).toBe(1);
+	await application.keyboard.press("right");
+	await application.keyboard.press("enter");
+	expect(list(application)).toContain("# Settled 2");
+});
+
 test("settles a session with a press, and takes it back with another in the same place", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);
 	const row = () => application.layout(THREAT_MODEL)?.y;
