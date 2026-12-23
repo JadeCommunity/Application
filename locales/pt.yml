@@ -71,17 +71,17 @@ newSession:
   discard: Descartar o texto
   fromLink:
     title: Este texto veio de um link
-    text: Outra pessoa pode ter escrito. Leia tudo antes de enviar.
+    text: Outra pessoa pode ter escrito. Leia tudo e depois envie pelo botão.
 links:
   close: Fechar
   # The answer to both questions that leaves the text of the new session as it is.
   keep: Manter meu texto
   messages:
     invalid: O Jade não consegue abrir este link. Ele está danificado ou precisa de outra versão do Jade.
-    promptTooLong: "O texto deste link tem mais de %{limit} caracteres, então o Jade não o abriu."
-    promptHidden: Este link tem texto que você não veria, então o Jade não o abriu.
+    promptTooLong: "O texto deste link tem mais de %{limit} caracteres, então o Jade não o abriu. Peça um mais curto a quem enviou."
+    promptHidden: Este link tem texto que você não veria, então o Jade não o abriu. Peça o texto simples a quem enviou.
     sessionMissing: A sessão deste link não está no Jade. Ela pode ter sido excluída.
-    projectMissing: O projeto deste link não está no Jade.
+    projectMissing: O Jade não tem nenhuma sessão no projeto deste link. Abra o link de novo quando o projeto tiver uma.
     pluginInstallation: Esta versão do Jade não instala plugins a partir de um link. Nada foi baixado.
     pairing: Esta versão do Jade não pareia com um host. Nada do link foi guardado.
     plugin: Esta versão do Jade não abre links de plugins.
