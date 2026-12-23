@@ -6,6 +6,7 @@ import { expect, open, test } from "nsh/test";
 import { sessions } from "../../src/sessions/fixtures";
 import { groupSessions } from "../../src/sessions/groups";
 import { defaultThemes } from "../../src/themes/theme";
+import { contrast, over } from "../colors";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
@@ -425,4 +426,35 @@ test("leaves half of the header to the title beside a long project, in the small
 	expect(title).toMatchObject({ clipped: false });
 	expect(title?.width).toBeGreaterThan(100);
 	expect(project?.width).toBeLessThan(160);
+});
+
+for (const colorScheme of ["light", "dark"] as const)
+	test(`keeps the mark of what waits at 3 to 1 or more on every row, in ${colorScheme}`, async () => {
+		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
+		const { sidebar } = defaultThemes[colorScheme].colors;
+		const row = "role:button[Draw the shell on NSH, Waiting for you, now. Application, Claude Code on MacBook Pro]";
+		const fill = (selector: string) => application.viewStyle(selector)?.backgroundColor ?? undefined;
+		const around = () => over(fill("id:waitingRing"), over(fill(row), sidebar));
+		const measure = () => contrast(fill("id:waitingMark") ?? "", around());
+
+		const opened = measure();
+		await application.hover("text:Draw the shell on NSH >> nth=0");
+		const openedUnderPointer = measure();
+
+		await application.press("text:Run plugins in JavaScript");
+		const hovered = measure();
+		await application.hover("label:Prompt");
+		const atRest = measure();
+
+		await application.touch([{ id: 1, actions: [{ type: "down", target: "text:Draw the shell on NSH >> nth=0" }] }]);
+		const pressed = measure();
+
+		for (const measured of [opened, openedUnderPointer, hovered, atRest, pressed]) expect(measured).toBeGreaterThan(3);
+	});
+
+test("writes the letter of a project as a capital", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+
+	await application.type("Search sessions", "customer");
+	expect([application.shows("text:C"), application.shows("text:c")]).toEqual([true, false]);
 });
