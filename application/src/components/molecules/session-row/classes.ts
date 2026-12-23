@@ -15,6 +15,8 @@ export const sessionRowClasses = tv({
 		],
 		heading: "h-4 flex-row items-baseline gap-2",
 		project: "text-muted-foreground flex-1 text-xs",
+		// Gray, because the mint is what is alive and the amber is what waits for the person.
+		draft: "text-tertiary shrink-0 self-center",
 		waiting: "bg-attention h-2 w-2 shrink-0 self-center rounded-full",
 		// With less motion a closed ring stands still, since an arc that stands still looks stuck.
 		working:

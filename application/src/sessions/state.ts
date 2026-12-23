@@ -29,7 +29,7 @@ export type Sessions = {
 };
 
 /** What a search finds a session by: its project, its title and its host. */
-export function sessionText(session: Session): string {
+export function sessionText(session: Pick<Session, "project" | "title" | "host">): string {
 	return searchable(`${session.project} ${session.title} ${session.host}`);
 }
 

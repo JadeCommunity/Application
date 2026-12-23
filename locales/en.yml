@@ -25,9 +25,12 @@ sessionRow:
   waiting: Waiting for you
   working: Working
   settled: Settled
+  # The pencil in the row of a session with a text that the person wrote and did not send.
+  draft: Text not sent
   # What a screen reader says of a row. The age is such as "now", "2 hours ago" or "November 12".
   since: "%{state}, %{age}"
-  label: "%{title}, %{state}. %{project}, %{agent} on %{host}"
+  withState: "%{name}, %{state}"
+  label: "%{name}. %{project}, %{agent} on %{host}"
   changes: "Lines added: %{added}, removed: %{removed}"
 commandCenter:
   label: Command center

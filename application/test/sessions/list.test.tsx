@@ -1,6 +1,6 @@
 import type { AccessibilityNode, App } from "nsh/test";
 
-import { xIcon } from "@jade/icons";
+import { pencilIcon, xIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
 import { sessions } from "../../src/sessions/fixtures";
@@ -62,6 +62,56 @@ test("lists the longest wait above a shorter one", async () => {
 		"# Waiting for you",
 		"Waiting since yesterday, Waiting for you, yesterday. Application, Claude Code on MacBook Pro",
 	]);
+});
+
+for (const { locale, prompt, resize, draft, name } of [
+	{
+		locale: "en-US",
+		prompt: "Prompt",
+		resize: "Resize the sidebar",
+		draft: "Text not sent",
+		name: "Waiting for you, 12 minutes ago, Text not sent. ",
+	},
+	{
+		locale: "pt-BR",
+		prompt: "Prompt",
+		resize: "Redimensionar a barra lateral",
+		draft: "Texto não enviado",
+		name: "Aguardando você, há 12 minutos, Texto não enviado. ",
+	},
+])
+	test(`marks a session with a text that was not sent, in the narrowest sidebar and in ${locale}`, async () => {
+		const application = await open("./crowded.tsx", { ...WINDOW, locale });
+		const mark = `text:${pencilIcon}`;
+
+		await application.drag(`label:${resize}`, { x: -40 });
+		await application.type(prompt, "Half a sentence");
+		expect(application.count(mark)).toBe(0);
+
+		await application.press("text:Short >> nth=0");
+		expect(application.count(mark)).toBe(1);
+		expect(application.layout(mark)).toMatchObject({ width: 12, clipped: false });
+		expect(rows(application).filter((row) => row.includes(name))).toHaveLength(1);
+
+		await application.hover(mark);
+		await application.waitUntil(() => application.texts().some((text) => text.endsWith(draft)));
+
+		// In sight again, it needs no mark. Blanks alone are no text.
+		await application.press("text:/^Corrigir a sessão/ >> nth=0");
+		expect(application.count(mark)).toBe(0);
+		await application.clear(prompt);
+		await application.type(prompt, "  ");
+		await application.press("text:Short >> nth=0");
+		expect(application.count(mark)).toBe(0);
+	});
+
+test("takes the mark away with the message that was sent", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	await application.type("Prompt", "Go on");
+	await application.press("Send");
+	await application.press("Run plugins in JavaScript");
+	expect(application.count(`text:${pencilIcon}`)).toBe(0);
 });
 
 for (const key of ["enter", "space"])

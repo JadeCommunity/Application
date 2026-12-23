@@ -40,3 +40,6 @@ export type Session = {
 
 /** What a session runs with, and where. A session that has not started yet has only this. */
 export type SessionSettings = Pick<Session, "project" | "host" | "agent" | "model" | "effort">;
+
+/** A session that waits for its first message, as the list names it. */
+export type UnstartedSession = SessionSettings & { title: string; state?: undefined };

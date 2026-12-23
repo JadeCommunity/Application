@@ -1,7 +1,7 @@
 import type { SessionSettings } from "./session";
 import type { Signal } from "nsh";
 
-import { signal } from "nsh";
+import { computed, signal } from "nsh";
 
 /** A session that waits for the person to send its first prompt. */
 export type NewSession = {
@@ -19,15 +19,29 @@ export type Drafts = {
 
 	write: (session: string, text: string) => void;
 
+	/** Whether the draft of a session says something. It tells of a change of that alone, and not of each key. */
+	has: (session: string) => boolean;
+
 	newSession: Signal<NewSession | undefined>;
 };
+
+/** Whether a draft says something. Blanks alone do not, and cannot be sent. */
+export function isWritten(draft: string): boolean {
+	return draft.trim() !== "";
+}
 
 export function createDrafts(): Drafts {
 	const drafts = signal<ReadonlyMap<string, string>>(new Map());
 
+	const written = computed(
+		() => new Set([...drafts()].flatMap(([session, text]) => (isWritten(text) ? [session] : []))),
+		{ equals: (previous, next) => previous.size === next.size && [...next].every((session) => previous.has(session)) },
+	);
+
 	return {
 		read: (session) => drafts().get(session) ?? "",
 		write: (session, text) => drafts.update((current) => new Map(current).set(session, text)),
+		has: (session) => written().has(session),
 		newSession: signal<NewSession>(),
 	};
 }
