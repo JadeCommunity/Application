@@ -2,9 +2,13 @@ import type { AccessibilityNode, App, LayoutTreeNode } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
-/** The names that screen readers find, in the order they read them. */
+/** The views that screen readers find, in the order they read them. */
+function readable(node: AccessibilityNode | null): AccessibilityNode[] {
+	return node === null ? [] : [node, ...node.children.flatMap(readable)];
+}
+
 function names(node: AccessibilityNode | null): string[] {
-	return node === null ? [] : [node.label ?? node.name, ...node.children.flatMap(names)];
+	return readable(node).map((view) => view.label ?? view.name);
 }
 
 /** The region that holds the sidebar, whose width moves as it opens and closes. */
@@ -31,6 +35,10 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 		await application.press("Run plugins in JavaScript");
 		expect(application.shows("Start with the runner.")).toBe(true);
+
+		const selected = readable(application.accessibility()).filter((view) => view.selected);
+		expect(selected).toHaveLength(1);
+		expect(selected[0].name).toMatch("Run plugins in JavaScript");
 
 		await expect(application.press("Send")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
 		await application.type("Prompt", "Go on");
