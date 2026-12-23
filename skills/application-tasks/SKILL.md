@@ -19,7 +19,7 @@ The tasks of `devenv.nix` run from the root of the repository:
 
 `devenv tasks run application:format application:lint application:check application:test application:packages-check application:packages-test` runs every check.
 
-`nsh run --target macos` opens the window and reloads it on each change.
+`nsh run --target macos` opens the window for a person and reloads it on each change. It never exits, so an agent uses `verify-application` to open the application, use it and take pictures.
 
 ## Git hooks
 

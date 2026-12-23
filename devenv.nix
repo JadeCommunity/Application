@@ -76,6 +76,7 @@ in
   pi.skills = lib.mkIf isRepository {
     application-nsh = ./skills/application-nsh;
     application-tasks = ./skills/application-tasks;
+    verify-application = ./skills/verify-application;
   };
 
   # The documentation of NSH through its MCP server, which needs no account (https://nsh.dev/docs/mcp.md). It is outside
