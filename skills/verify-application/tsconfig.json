@@ -1,0 +1,7 @@
+{
+	"extends": "../../application/src/.nsh/tsconfig.json",
+	"compilerOptions": {
+		"types": ["../../packages/icons/node_modules/@types/bun"]
+	},
+	"include": ["scripts"]
+}
