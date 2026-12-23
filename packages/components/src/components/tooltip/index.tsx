@@ -7,6 +7,9 @@ type TooltipProperties = {
 	/** What the trigger does. */
 	label: string;
 
+	/** Keeps it away, such as while a menu of the trigger is open. */
+	disabled?: boolean;
+
 	/** Changes to the bubble, as classes. */
 	class?: string;
 };
@@ -21,6 +24,7 @@ export function Tooltip(properties: TooltipProperties) {
 	return (
 		<BaseTooltip
 			placement="bottom"
+			disabled={properties.disabled}
 			accessibilityElementsHidden
 			class={classes().base({ class: properties.class })}
 			startingClass={classes().starting()}

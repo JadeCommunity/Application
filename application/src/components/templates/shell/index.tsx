@@ -1,15 +1,23 @@
 import type { Side } from "./side";
-import type { JSX } from "nsh";
+import type { GestureResponderEvent, JSX } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
-import { panelLeftIcon } from "@jade/icons";
+import { panelLeftIcon, panelRightIcon } from "@jade/icons";
 import { Text, View } from "nsh";
 import { ResizablePanel, ResizablePanelGroup, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { shellClasses } from "./classes";
 import { createSide, moveSide } from "./side";
-import { SIDEBAR_MAXIMUM_WIDTH, SIDEBAR_MINIMUM_WIDTH, SIDEBAR_WIDTH } from "./widths";
+import {
+	HANDLE_WIDTH,
+	PANEL_MINIMUM_WIDTH,
+	SIDEBAR_MAXIMUM_WIDTH,
+	SIDEBAR_MINIMUM_WIDTH,
+	SIDEBAR_WIDTH,
+	VIEW_PANEL_MINIMUM_WIDTH,
+	VIEW_PANEL_WIDTH,
+} from "./widths";
 
 type ShellProperties = {
 	sidebarOpen: boolean;
@@ -28,6 +36,20 @@ type ShellProperties = {
 
 	/** The screen in the panel beside the sidebar. */
 	panel: JSX.Element;
+
+	/** Whether there is something to show in the view panel. Without it, neither the panel nor its buttons exist. */
+	hasViewPanel: boolean;
+
+	viewPanelOpen: boolean;
+
+	/** The person opens or closes the view panel, as with the sidebar. */
+	onViewPanelOpenChange: (open: boolean) => void;
+
+	/** What the title bar of the view panel holds. */
+	viewPanelTitle: JSX.Element;
+
+	/** The screen in the view panel, at the right. */
+	viewPanel: JSX.Element;
 };
 
 type SideRegionProperties = {
@@ -41,6 +63,8 @@ type SideRegionProperties = {
 
 	onHide: () => void;
 };
+
+const SIDE_ICONS = { left: panelLeftIcon, right: panelRightIcon };
 
 /** A side of the window, as a panel of the group that resizes it. */
 function SideRegion(properties: SideRegionProperties) {
@@ -66,8 +90,8 @@ function SideRegion(properties: SideRegionProperties) {
 					{properties.title}
 					<IconButton
 						ref={side.setHideButton}
-						icon={panelLeftIcon}
-						label={t("sidebar.hide")}
+						icon={SIDE_ICONS[side.edge]}
+						label={t(`${side.name}.hide`)}
 						class={classes().hideSide()}
 						onPress={properties.onHide}
 					/>
@@ -81,13 +105,16 @@ function SideRegion(properties: SideRegionProperties) {
 type ShowSideProperties = {
 	side: Side;
 
+	/** Whether there is a side to show. */
+	exists: boolean;
+
 	onShow: () => void;
 };
 
 /** The button in the title bar of the panel that shows a side, while that is closed. */
 function ShowSide(properties: ShowSideProperties) {
 	const { side } = properties;
-	const classes = () => shellClasses({ edge: side.edge, canShow: !side.takesRoom() });
+	const classes = () => shellClasses({ edge: side.edge, canShow: properties.exists && !side.takesRoom() });
 
 	return (
 		<View
@@ -98,14 +125,22 @@ function ShowSide(properties: ShowSideProperties) {
 			onFocusIn={() => side.setKeyboard("showButton")}
 			onFocusOut={() => side.setKeyboard(undefined)}
 		>
-			<IconButton ref={side.setShowButton} icon={panelLeftIcon} label={t("sidebar.show")} onPress={properties.onShow} />
+			<If when={properties.exists}>
+				<IconButton
+					ref={side.setShowButton}
+					icon={SIDE_ICONS[side.edge]}
+					label={t(`${side.name}.show`)}
+					onPress={properties.onShow}
+				/>
+			</If>
 		</View>
 	);
 }
 
 /**
- * The layout of a desktop window: a sidebar the person resizes, hides and shows, and the panel beside it. It draws all
- * that belongs to the window, such as the title bars, so that a screen also fits a layout where the system draws them.
+ * The layout of a desktop window: a sidebar at the left and a view panel at the right, which the person resizes, hides
+ * and shows, and the panel between them. It draws all that belongs to the window, such as the title bars, so that a
+ * screen also fits a layout where the system draws them.
  */
 export function Shell(properties: ShellProperties) {
 	const sidebar = createSide({
@@ -118,16 +153,47 @@ export function Shell(properties: ShellProperties) {
 		onOpenChange: (open) => properties.onSidebarOpenChange(open),
 	});
 
-	const move = (open: boolean) => moveSide(sidebar, open, [sidebar]);
-	const classes = () => shellClasses({ leftFrame: !sidebar.takesRoom() });
+	const viewPanel = createSide({
+		name: "viewPanel",
+		edge: "right",
+		firstWidth: VIEW_PANEL_WIDTH,
+		minimumWidth: VIEW_PANEL_MINIMUM_WIDTH,
+
+		// The group stops it where the panel is at its narrowest.
+		maximumWidth: Number.MAX_SAFE_INTEGER,
+		open: () => properties.viewPanelOpen,
+		onOpenChange: (open) => properties.onViewPanelOpenChange(open),
+	});
+
+	const move = (side: Side, open: boolean) => moveSide(side, open, [sidebar, viewPanel]);
+
+	const press = (touch: GestureResponderEvent) => {
+		sidebar.press(touch);
+		viewPanel.press(touch);
+	};
+	const drag = (touch: GestureResponderEvent) => {
+		sidebar.drag(touch);
+		viewPanel.drag(touch);
+	};
+	const release = () => {
+		sidebar.release();
+		viewPanel.release();
+	};
+
+	const rightFrame = () => {
+		if (!properties.hasViewPanel) return "window";
+
+		return viewPanel.takesRoom() ? "none" : "handle";
+	};
+	const classes = () => shellClasses({ leftFrame: !sidebar.takesRoom(), rightFrame: rightFrame() });
 
 	return (
 		<View
 			class={classes().base()}
-			onTouchStartCapture={sidebar.press}
-			onTouchMoveCapture={sidebar.drag}
-			onTouchEndCapture={sidebar.release}
-			onTouchCancelCapture={sidebar.release}
+			onTouchStartCapture={press}
+			onTouchMoveCapture={drag}
+			onTouchEndCapture={release}
+			onTouchCancelCapture={release}
 		>
 			<ResizablePanelGroup
 				handleClass={classes().handle()}
@@ -136,23 +202,48 @@ export function Shell(properties: ShellProperties) {
 			>
 				<SideRegion
 					side={sidebar}
-					onHide={() => move(false)}
+					onHide={() => move(sidebar, false)}
 					title={<Text class={classes().sidebarTitle()}>{properties.sidebarTitle}</Text>}
 				>
 					{properties.sidebar}
 				</SideRegion>
-				<ResizablePanel class={classes().panelRegion()}>
-					<View class={classes().panel()}>
-						<View class={classes().panelHeader()}>
-							<TitleBar class={classes().panelTitleBar()}>
-								<View class={classes().panelHeading()}>
-									<ShowSide side={sidebar} onShow={() => move(true)} />
-									{properties.panelTitle}
+				<ResizablePanel
+					minSize={PANEL_MINIMUM_WIDTH + (properties.hasViewPanel ? HANDLE_WIDTH : 0) + viewPanel.layout().minSize}
+				>
+					{/* A group names all its handles alike, so each side has a group of its own. */}
+					<ResizablePanelGroup
+						handleClass={classes().handle()}
+						handleThumbClass={shellClasses({ state: viewPanel.state() }).handleGrip()}
+						handleAccessibilityLabel={t("viewPanel.resize")}
+					>
+						<ResizablePanel minSize={PANEL_MINIMUM_WIDTH} class={classes().panelRegion()}>
+							<View class={classes().panel()}>
+								<View class={classes().panelHeader()}>
+									<TitleBar class={classes().panelTitleBar()}>
+										<View class={classes().panelHeading()}>
+											<ShowSide side={sidebar} exists onShow={() => move(sidebar, true)} />
+											{properties.panelTitle}
+											<ShowSide
+												side={viewPanel}
+												exists={properties.hasViewPanel}
+												onShow={() => move(viewPanel, true)}
+											/>
+										</View>
+									</TitleBar>
 								</View>
-							</TitleBar>
-						</View>
-						{properties.panel}
-					</View>
+								{properties.panel}
+							</View>
+						</ResizablePanel>
+						<If when={properties.hasViewPanel}>
+							<SideRegion
+								side={viewPanel}
+								onHide={() => move(viewPanel, false)}
+								title={<View class={classes().viewPanelTitle()}>{properties.viewPanelTitle}</View>}
+							>
+								{properties.viewPanel}
+							</SideRegion>
+						</If>
+					</ResizablePanelGroup>
 				</ResizablePanel>
 			</ResizablePanelGroup>
 		</View>

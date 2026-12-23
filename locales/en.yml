@@ -75,6 +75,20 @@ settings:
     label: Application language
     system: System
     name: English
+viewPanel:
+  show: Show the panel
+  hide: Hide the panel
+  resize: Resize the panel
+  # The command center also finds the command by these. Nobody reads them.
+  words: toggle hide show right panel views tabs
+  tabs: Views
+  open: Open a view
+  choose: Choose a view to open.
+  missing: This view is not available. It comes back when its plugin runs again.
+viewTab:
+  close: Close %{title}
+  closeAction: Close
+  description: Press Delete to close.
 composer:
   prompt:
     label: Prompt

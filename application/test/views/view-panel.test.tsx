@@ -1,0 +1,272 @@
+import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+const WINDOW: OpenOptions = { platform: "macos", width: 1200, height: 780 };
+
+function readable(node: AccessibilityNode | null): AccessibilityNode[] {
+	return node === null ? [] : [node, ...node.children.flatMap(readable)];
+}
+
+function names(application: App): string[] {
+	return readable(application.accessibility()).map((view) => view.label ?? view.name);
+}
+
+/** The tabs in their order, with a mark on the one in front. */
+function tabs(application: App): string[] {
+	return readable(application.accessibility()).flatMap((view) => {
+		if (view.role !== "tab") return [];
+
+		return [view.selected ? `${view.name} *` : view.name];
+	});
+}
+
+function width(application: App, region: string): number | undefined {
+	return application.layout(`id:${region}`)?.width;
+}
+
+/** Whether the window shows the sidebar and the panel. */
+function sides(application: App): [boolean, boolean] {
+	return [names(application).includes("Hide the sidebar"), names(application).includes("Hide the panel")];
+}
+
+async function openView(application: App, name: string) {
+	await application.press("label:Open a view");
+	await application.press(`role:menuitem[${name}]`);
+}
+
+/** Opens the panel with these views, each in a tab. */
+async function openWith(first: string, ...others: string[]): Promise<App> {
+	const application = await open("./window.tsx", WINDOW);
+
+	await application.press("Show the panel");
+	await application.press(first);
+	for (const name of others) await openView(application, name);
+
+	return application;
+}
+
+async function pressKeys(application: App, ...keys: string[]) {
+	for (const key of keys) await application.keyboard.press(key);
+}
+
+test("has no panel, no button and no command for it while no view is registered", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	expect([application.count("id:viewPanel"), application.count("label:Show the panel")]).toEqual([0, 0]);
+
+	await application.keyboard.press("mod+alt+b");
+	expect(application.count("id:viewPanel")).toBe(0);
+
+	await application.keyboard.press("mod+k");
+	await application.type("Search sessions and commands", "panel");
+	expect(application.count("text:Hide the sidebar")).toBe(1);
+	expect(application.count("text:Show the panel")).toBe(0);
+});
+
+test("opens the only view at once, with the button of the panel and with the +", async () => {
+	const application = await open("./one-view.tsx", WINDOW);
+
+	await application.press("Show the panel");
+	expect(tabs(application)).toEqual(["Files *"]);
+
+	await application.press("label:Open a view");
+	expect(tabs(application)).toEqual(["Files", "Files 2 *"]);
+});
+
+test("lists the views in an empty panel and under the +, and gives each tab of one view a state of its own", async () => {
+	const application = await open("./window.tsx", WINDOW);
+
+	await application.press("Show the panel");
+	expect(tabs(application)).toEqual([]);
+
+	for (const name of ["Files", "Browser", "Simulators and connected devices"])
+		expect(application.shows(`text:${name}`)).toBe(true);
+
+	await application.press("Files");
+	await application.type("Find a file", "first");
+	await openView(application, "Files");
+	expect(tabs(application)).toEqual(["Files", "Files 2 *"]);
+	expect(application.value("Find a file")).toBe("");
+
+	await application.press("role:tab[Files]");
+	expect(tabs(application)).toEqual(["Files *", "Files 2"]);
+	expect(names(application).filter((name) => name === "Find a file")).toHaveLength(1);
+	expect(application.value("Find a file")).toBe("first");
+
+	// From the field of one view, Tab leaves the panel, past the field of the other.
+	await application.press("label:Prompt");
+	await pressKeys(application, "tab", "tab", "tab", "tab", "a", "tab", "tab", "b");
+	expect(application.value("Find a file")).toBe("firsta");
+	await application.press("role:tab[Files 2]");
+	expect(application.value("Find a file")).toBe("");
+});
+
+test("closes a tab and brings the next one to the front, and closes the panel with the last", async () => {
+	const application = await openWith("Files", "Browser", "Files");
+
+	await application.press("role:tab[Browser]");
+	await application.press("label:Close Browser");
+	expect(tabs(application)).toEqual(["Files", "Files 2 *"]);
+
+	await application.press("label:Close Files");
+	expect(tabs(application)).toEqual(["Files 2 *"]);
+
+	await application.press("label:Close Files 2");
+	expect([sides(application), width(application, "viewPanel")]).toEqual([[true, false], undefined]);
+
+	await application.press("Show the panel");
+	expect(application.shows("Choose a view to open.")).toBe(true);
+});
+
+test("keeps the panel and the tabs of each session, and one width for all", async () => {
+	const application = await openWith("Files", "Browser");
+
+	await application.press("role:tab[Files]");
+	await application.type("Find a file", "shell");
+	await application.drag("label:Resize the panel", { x: -60 });
+
+	await application.press("Run plugins in JavaScript");
+	expect(sides(application)).toEqual([true, false]);
+	expect(names(application)).not.toContain("Find a file");
+
+	await application.press("Show the panel");
+	await application.press("Files >> nth=0");
+	expect(application.shows("Files of Run plugins in JavaScript")).toBe(true);
+	expect([tabs(application), width(application, "viewPanel")]).toEqual([["Files *"], 500]);
+
+	await application.type("Prompt", "Go on");
+	await application.press("Send");
+	expect(application.shows("3 messages")).toBe(true);
+
+	await application.press("text:Draw the shell on NSH");
+	expect([tabs(application), width(application, "viewPanel")]).toEqual([["Files *", "Browser"], 500]);
+	expect(application.shows("Files of Draw the shell on NSH")).toBe(true);
+	expect(application.value("Find a file")).toBe("shell");
+});
+
+test("says that a view went away, and shows it again when it comes back", async () => {
+	const application = await openWith("Browser", "Simulators and connected devices");
+
+	await application.press("Stop the browser");
+	await application.press("role:tab[Browser]");
+	expect(application.shows("This view is not available. It comes back when its plugin runs again.")).toBe(true);
+	expect(application.shows("A page")).toBe(false);
+
+	await application.press("role:tab[Simulators and connected devices]");
+	await application.press("Run the browser");
+	await application.press("role:tab[Browser]");
+	expect(application.shows("A page")).toBe(true);
+});
+
+test("opens, chooses and closes tabs by keyboard, which never loses its place", async () => {
+	const application = await open("./window.tsx", WINDOW);
+
+	// From the prompt, the stops are the +, the button that hides the panel and the first view.
+	await application.press("Show the panel");
+	await application.press("label:Prompt");
+	await pressKeys(application, "tab", "tab", "tab", "enter");
+	expect(tabs(application)).toEqual(["Files *"]);
+
+	// The keyboard is on the new tab, and the + is the next stop.
+	await pressKeys(application, "tab", "space", "down", "enter");
+	expect(tabs(application)).toEqual(["Files", "Browser *"]);
+
+	await pressKeys(application, "left");
+	expect(tabs(application)).toEqual(["Files *", "Browser"]);
+
+	await pressKeys(application, "end", "backspace");
+	expect(tabs(application)).toEqual(["Files *"]);
+
+	await pressKeys(application, "delete");
+	expect(sides(application)).toEqual([true, false]);
+
+	// Now it is on the button that shows the panel, then on the one that hides it, and back.
+	await pressKeys(application, "space");
+	expect(sides(application)).toEqual([true, true]);
+	await pressKeys(application, "space");
+	expect(sides(application)).toEqual([true, false]);
+});
+
+test("closes no tab with a Delete that belongs to a text", async () => {
+	const application = await openWith("Files");
+
+	await application.type("Find a file", "ab");
+	await application.keyboard.press("backspace");
+	expect([application.value("Find a file"), tabs(application)]).toEqual(["a", ["Files *"]]);
+});
+
+for (const panelWidth of [320, 440])
+	test(`scrolls the tabs that do not fit in ${panelWidth} points, beside buttons that stay`, async () => {
+		const names = Array.from({ length: 11 }, (_, index) => (index % 2 === 0 ? "Browser" : "Files"));
+		const application = await openWith("Simulators and connected devices", ...names);
+		const inView = (selector: string) => {
+			const frame = application.layout(selector);
+
+			return frame !== null && frame.x >= 1200 - panelWidth && frame.x + frame.width <= plus().x;
+		};
+		const plus = () => application.layout("label:Open a view") ?? { x: 0, width: 0 };
+		const long = "role:tab[Simulators and connected devices]";
+
+		await application.drag("label:Resize the panel", { x: 440 - panelWidth });
+		await application.waitUntil(() => inView("role:tab[Browser 6]"));
+		expect(width(application, "viewPanel")).toBe(panelWidth);
+		expect([plus().x, application.layout("label:Hide the panel")?.x]).toEqual([1132, 1164]);
+		expect(inView(long)).toBe(false);
+
+		await application.press("role:tab[Browser 6]");
+		await application.keyboard.press("mod+k");
+		await application.keyboard.press("escape");
+		await application.wheel("role:tab[Browser 6]", { x: -4000 });
+		await application.waitUntil(() => inView(long));
+
+		await application.press(long);
+		expect(application.layout(long)).toMatchObject({ width: 160 });
+		await application.hover(long);
+		await application.waitFor("text:Simulators and connected devices >> nth=1");
+	});
+
+test("shows only the side that opened last in a window without room for both, and both again with room", async () => {
+	const application = await openWith("Files");
+
+	await application.setViewport(860, 600);
+	expect([sides(application), width(application, "sidebar"), width(application, "viewPanel")]).toEqual([
+		[true, true],
+		220,
+		320,
+	]);
+
+	await application.setViewport(720, 480);
+	expect(sides(application)).toEqual([false, true]);
+	expect(application.layout("label:Prompt")).toMatchObject({ clipped: false });
+
+	await application.press("Show the sidebar");
+	expect(sides(application)).toEqual([true, false]);
+	await application.press("Show the panel");
+	expect(sides(application)).toEqual([false, true]);
+
+	await application.keyboard.press("mod+b");
+	expect(sides(application)).toEqual([true, false]);
+	await application.keyboard.press("mod+alt+b");
+	expect(sides(application)).toEqual([false, true]);
+	await application.keyboard.press("mod+alt+b");
+	expect(sides(application)).toEqual([true, false]);
+
+	await application.keyboard.press("mod+alt+b");
+	await application.setViewport(1200, 780);
+	expect([sides(application), width(application, "sidebar"), width(application, "viewPanel")]).toEqual([
+		[true, true],
+		260,
+		440,
+	]);
+});
+
+test("speaks Portuguese", async () => {
+	const application = await open("./window.tsx", { ...WINDOW, locale: "pt-BR" });
+
+	await application.press("Mostrar o painel");
+	expect(application.shows("Escolha uma visualização para abrir.")).toBe(true);
+
+	for (const name of ["Ocultar o painel", "Redimensionar o painel", "Abrir uma visualização"])
+		expect(names(application)).toContain(name);
+});
