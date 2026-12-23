@@ -4,6 +4,7 @@
 	"type": "module",
 	"sideEffects": false,
 	"exports": {
+		"./focus-ring": "./src/focus-ring.ts",
 		"./*": "./src/components/*/index.tsx"
 	},
 	"dependencies": {

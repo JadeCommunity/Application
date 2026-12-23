@@ -1,8 +1,10 @@
 import { tv } from "tailwind-variants/lite";
 
+import { focusRing } from "../../focus-ring";
+
 export const iconButtonClasses = tv({
 	slots: {
-		base: "h-7 w-7 shrink-0 items-center justify-center",
+		base: [focusRing, "h-7 w-7 shrink-0 items-center justify-center"],
 		icon: "",
 	},
 	variants: {
