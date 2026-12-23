@@ -244,7 +244,7 @@ test("leaves room for the conversation in the smallest window with the widest si
 	await application.drag("label:Resize the sidebar", { x: 200 });
 	expect(sidebar(application).frame.width).toBe(400);
 
-	for (const selector of ["text:/", "text:The window has two parts:", "label:Prompt", "label:Settings"])
+	for (const selector of ["text:/", "text:/^Should the sidebar/", "label:Prompt", "label:Settings"])
 		expect(application.layout(selector)).toMatchObject({ clipped: false });
 
 	await application.type("Prompt", "Go on");

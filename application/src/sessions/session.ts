@@ -9,6 +9,12 @@ export type Message = {
 	text: string;
 };
 
+/** Where the person reads in a transcript: the message at the top, and how many points of it are above the edge. */
+export type ReadingPlace = {
+	message: number;
+	offset: number;
+};
+
 export type Session = {
 	identifier: string;
 	project: string;

@@ -1,6 +1,6 @@
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { PreferencesState } from "./preferences/state";
-import type { Session } from "./sessions/session";
+import type { ReadingPlace, Session } from "./sessions/session";
 import type { SessionView } from "./views/registry";
 
 import { Toast } from "@jade/components/toast";
@@ -46,6 +46,7 @@ type ApplicationProperties = {
 export function Application(properties: ApplicationProperties) {
 	const sessions = createSessions(properties.sessions);
 	const drafts = createDrafts();
+	const places = new Map<string, ReadingPlace | undefined>();
 	const navigation = createNavigation({
 		views: viewRegistry.entries,
 		narrow: () => windowSize().width < BOTH_SIDES_WIDTH,
@@ -164,6 +165,8 @@ export function Application(properties: ApplicationProperties) {
 										{(shown) => (
 											<Conversation
 												session={shown()}
+												place={places.get(shown().identifier)}
+												onPlaceChange={(place) => places.set(shown().identifier, place)}
 												draft={drafts.read(shown().identifier)}
 												autoFocus={navigation.focusesComposer()}
 												onDraftChange={(text) => drafts.write(shown().identifier, text)}

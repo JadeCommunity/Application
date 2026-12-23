@@ -56,3 +56,56 @@ test("starts a line with Shift+Return and sends all of them with Return", async 
 	await application.keyboard.press("enter");
 	expect([application.value("Prompt"), application.shows("a\nb")]).toEqual(["", true]);
 });
+
+/** Where a text of the transcript is drawn, or nothing while it is out of sight. */
+function seen(application: App, text: string): number | undefined {
+	const edge = application.layout("id:transcript");
+	const frame = application.layout(`text:${text}`);
+
+	if (!edge || !frame || frame.y < edge.y || frame.y + frame.height > edge.y + edge.height) return undefined;
+
+	return frame.y;
+}
+
+test("opens a session at its end, and shows each message that is sent", async () => {
+	const application = await openWindow();
+	expect(seen(application, "Question number 12")).toBeDefined();
+
+	await application.scroll("id:transcript", -600);
+	expect(seen(application, "Question number 12")).toBeUndefined();
+
+	await application.type("Prompt", "Go on");
+	await application.submit("Prompt");
+	expect(seen(application, "Go on")).toBeDefined();
+});
+
+test("keeps the last message in sight while the composer grows, and a short transcript at the top", async () => {
+	const application = await openWindow();
+
+	await application.type("Prompt", "Go on");
+	await application.submit("Prompt");
+	await application.paste("Prompt", { text: "1\n2\n3\n4\n5\n6" });
+	expect(seen(application, "Go on")).toBeDefined();
+
+	await application.press("text:Long names >> nth=0");
+	expect(application.layout("text:Go.")?.y).toBeLessThan(120);
+});
+
+test("comes back to where the person was reading, or to the end that they had reached", async () => {
+	const application = await openWindow();
+	const visit = async () => {
+		await application.press("text:Rich answer >> nth=0");
+		await application.press("text:Many turns >> nth=0");
+	};
+
+	await application.scroll("id:transcript", -600);
+	const place = seen(application, "Question number 8");
+	expect(place).toBeDefined();
+
+	await visit();
+	expect(seen(application, "Question number 8")).toBe(place);
+
+	await application.scroll("id:transcript", 600);
+	await visit();
+	expect(seen(application, "Question number 12")).toBeDefined();
+});
