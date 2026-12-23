@@ -10,7 +10,7 @@ The sidebar lists the sessions beside the open one. The person hides and shows i
 - `sidebar-reset` returns it to 260 points.
 - `sidebar-drag-close` closes it when its edge passes 110 points, at once.
 - `sidebar-edge` shows a grip under the pointer.
-- `sidebar-keyboard` moves the focus from the button that hides it to the one that shows it, and back.
+- `sidebar-keyboard` moves the focus from the button that hides it to the one that shows it, and back. After a press of the pointer the composer has the caret, also when the sidebar had it.
 - `sidebar-less-motion` fades it in place of the movement.
 
 ## How to get to it (user POV)

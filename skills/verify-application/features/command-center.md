@@ -7,7 +7,7 @@ Command+K opens one list over the window, where the person finds a session or a 
 - `center-open` opens the list with its search ready to type in, and closes it with the same keys.
 - `center-suggest` lists up to five sessions before anything is typed, without the open one, then the commands, with New session first. The sessions that wait for the person come first, from the longest wait (D-0136), and their rows say for how long.
 - `center-more` ends the list in the middle of a row when more follow, at any height of the window. `height.ts` repeats the heights that the classes give.
-- `center-search` keeps what holds every word that was typed, in any order and without accents. The commands go first when the name of one holds the words. Otherwise the sessions do, up to 50 of them, before the commands that match only by their hidden words. A session is also found by its host, which its row then names.
+- `center-search` keeps what holds every word that was typed, in any order and without accents. The commands go first when the name of one holds the words, and that one before those that match by their hidden words. Otherwise the sessions do, up to 50 of them, before the commands that match only by their hidden words. A session is also found by its host, which its row then names.
 - `center-names` shows the title and the project whole in a tooltip when one of them is cut.
 - `center-session` opens a session, and its composer takes the focus. `center-command` runs a command. Both close the list.
 - `center-new-session` starts a session, or goes back to one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions.
