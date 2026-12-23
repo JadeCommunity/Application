@@ -26,6 +26,11 @@ sessionList:
     settled: Settled
   # What a screen reader says of a folded group with the open session in it.
   holdsOpen: "%{group} %{count}, with the open session"
+session:
+  settle: Settle the session
+  bringBack: Bring the session back
+  # The command center also finds both by these. Nobody reads them.
+  words: archive done restore reopen undo settle bring back
 sessionRow:
   waiting: Waiting for you
   active: Active

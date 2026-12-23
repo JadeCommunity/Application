@@ -1,4 +1,4 @@
-import type { Message, Session, SessionSettings } from "./session";
+import type { Message, Session, SessionSettings, SessionState } from "./session";
 import type { Accessor, Signal } from "nsh";
 
 import { signal } from "nsh";
@@ -29,6 +29,12 @@ export type Sessions = {
 
 	/** The turn of a session ended. It is active until the person settles it. */
 	endTurn: (identifier: string) => void;
+
+	/** Puts an active session out of the way, as `session/settle` of a host does. */
+	settle: (identifier: string) => void;
+
+	/** Makes a settled session active again. A host does that only with a prompt, because it has no method for it. */
+	bringBack: (identifier: string) => void;
 };
 
 /** What a search finds a session by: its project, its title and its host. */
@@ -55,8 +61,8 @@ export function createSessions(initial: Session[]): Sessions {
 		);
 	};
 
-	const endTurn = (identifier: string) => {
-		change(identifier, (session) => (session.state === "working" ? { ...session, state: "active" } : session));
+	const changeState = (identifier: string, from: SessionState, to: SessionState) => {
+		change(identifier, (session) => (session.state === from ? { ...session, state: to } : session));
 	};
 
 	const send = (identifier: string, text: string) => {
@@ -84,5 +90,16 @@ export function createSessions(initial: Session[]): Sessions {
 		all.update((sessions) => [session, ...sessions]);
 	};
 
-	return { all, found, search, find, settingsOf, send, start, endTurn };
+	return {
+		all,
+		found,
+		search,
+		find,
+		settingsOf,
+		send,
+		start,
+		endTurn: (identifier) => changeState(identifier, "working", "active"),
+		settle: (identifier) => changeState(identifier, "active", "settled"),
+		bringBack: (identifier) => changeState(identifier, "settled", "active"),
+	};
 }

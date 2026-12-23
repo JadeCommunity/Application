@@ -4,10 +4,15 @@ import { expect, open, test } from "nsh/test";
 
 import { sessions as samples } from "../../src/sessions/fixtures";
 import { groupSessions } from "../../src/sessions/groups";
+import { settlingOf } from "../../src/sessions/session";
 import { createSessions } from "../../src/sessions/state";
 import { defaultThemes } from "../../src/themes/theme";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+
+const SETTLE = "label:Settle the session";
+const BRING_BACK = "label:Bring the session back";
+const THREAT_MODEL = "text:Update the threat model >> nth=0";
 
 function readable(node: AccessibilityNode | null): AccessibilityNode[] {
 	return node === null ? [] : [node, ...node.children.flatMap(readable)];
@@ -33,25 +38,192 @@ function marked(application: App, colorScheme: "light" | "dark" = "light"): stri
 	);
 }
 
-test("moves a session between the states as its turns do", () => {
+/** Settles or brings back the open session with its command. */
+async function runCommand(application: App, name: string) {
+	await application.keyboard.press("mod+k");
+	await application.press(`role:option[${name}]`);
+}
+
+test("moves a session between the states only as the person and its turns do", () => {
 	const sessions = createSessions(samples);
 	const stateOf = (identifier: string) => sessions.find(identifier)?.state;
 
+	// The turn ends.
+	sessions.settle("runner");
+	expect(stateOf("runner")).toBe("working");
 	sessions.endTurn("runner");
 	expect(stateOf("runner")).toBe("active");
-	expect(groupSessions(sessions.all()).map(({ state, sessions: members }) => [state, members.length])).toEqual([
+	expect(groupSessions(sessions.all()).map(({ state, count }) => [state, count])).toEqual([
 		["waiting", 1],
 		["active", 2],
 		["settled", 1],
 	]);
 
-	// An answer to what waits for the person keeps its wait.
+	// Settle and bring back.
+	sessions.settle("runner");
+	expect(stateOf("runner")).toBe("settled");
+	sessions.bringBack("runner");
+	expect(stateOf("runner")).toBe("active");
+
+	// What waits for the person is not out of the way, and an answer to it keeps its wait.
+	sessions.settle("shell");
 	sessions.send("shell", "Yes");
 	expect(stateOf("shell")).toBe("waiting");
 
 	// A prompt clears the mark of a settled one (D-0041).
 	sessions.send("recordings", "Once more");
 	expect(sessions.find("recordings")).toMatchObject({ state: "working", ageMinutes: 0 });
+});
+
+test("offers to settle what is active and to bring back what is settled, and nothing for the others", () => {
+	const offers = (["waiting", "active", "working", "settled", undefined] as const).map((state) =>
+		settlingOf({ state }),
+	);
+
+	expect(offers).toEqual([undefined, "settle", undefined, "bringBack", undefined]);
+	expect(settlingOf(undefined)).toBeUndefined();
+});
+
+test("settles a session with a press, and takes it back with another in the same place", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+	const row = () => application.layout(THREAT_MODEL)?.y;
+	const before = list(application);
+	const place = row();
+
+	expect([application.count(SETTLE), application.shows("1d")]).toEqual([0, true]);
+
+	await application.type("Prompt", "a");
+	await application.hover(THREAT_MODEL);
+	const button = application.layout(SETTLE);
+	expect(button).toMatchObject({ width: 24, height: 24, clipped: false });
+
+	await application.press(SETTLE);
+	expect(list(application)).toContain("# Settled 2");
+	expect(list(application)).toContain("Update the threat model: Settled");
+	expect(row()).toBe(place);
+	expect(application.layout(BRING_BACK)).toEqual(button);
+
+	await application.press(BRING_BACK);
+	expect(list(application)).toEqual(before);
+	expect(application.layout(SETTLE)).toEqual(button);
+
+	// The rows close the gap once the pointer is away from the list.
+	await application.press(SETTLE);
+	await application.hover("label:Prompt");
+	expect(list(application)).toEqual([
+		before[0],
+		before[1],
+		"# Working",
+		"Run plugins in JavaScript: Working",
+		"# Settled 2",
+	]);
+
+	// The press took nothing from the composer, and opened nothing.
+	await application.keyboard.press("b");
+	expect(application.value("Prompt")).toBe("ab");
+	expect(application.shows("The window has two parts:")).toBe(true);
+});
+
+test("brings a session back from its group, and offers nothing for one that waits or works", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	await application.press("text:Settled");
+	await application.hover("text:Replay the recordings of Pi");
+	expect(application.count(SETTLE)).toBe(0);
+	await application.press(BRING_BACK);
+	await application.hover("label:Prompt");
+	expect(list(application).slice(2)).toEqual([
+		"# Active",
+		"Replay the recordings of Pi: Active",
+		"Update the threat model: Active",
+		"# Working",
+		"Run plugins in JavaScript: Working",
+	]);
+
+	for (const title of ["Draw the shell on NSH", "Run plugins in JavaScript"]) {
+		await application.hover(`text:${title} >> nth=0`);
+		expect([title, application.count(SETTLE), application.count(BRING_BACK)]).toEqual([title, 0, 0]);
+	}
+});
+
+test("settles several sessions in a row without moving the next one under the pointer", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+	const third = "text:Answered 3 >> nth=0";
+	const place = application.layout(third)?.y;
+
+	for (const title of ["Answered 1", "Answered 2"]) {
+		await application.hover(`text:${title} >> nth=0`);
+		await application.press(SETTLE);
+	}
+
+	expect([application.layout(third)?.y, application.count(BRING_BACK)]).toEqual([place, 2]);
+
+	await application.hover("label:Prompt");
+	expect(application.count("text:Answered 1")).toBe(0);
+	expect(list(application)).toContain("# Settled 14");
+});
+
+for (const colorScheme of ["light", "dark"] as const)
+	test(`keeps the open session open and marked when it is settled, in ${colorScheme}`, async () => {
+		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
+		const active = "Update the threat model, Active, yesterday. Documentation, Claude Code on MacBook Pro";
+		const settled = active.replace("Active", "Settled");
+		const isOpen = () => application.shows("Name the new repositories in the threat model.");
+
+		await application.press(THREAT_MODEL);
+		await application.type("Prompt", "a");
+		await runCommand(application, "Settle the session");
+		expect([marked(application, colorScheme), isOpen()]).toEqual([["Settled 2, with the open session"], true]);
+
+		await application.press("text:Settled");
+		expect(marked(application, colorScheme)).toEqual([settled]);
+
+		await application.press("text:Settled");
+		expect(marked(application, colorScheme)).toEqual(["Settled 2, with the open session"]);
+
+		await runCommand(application, "Bring the session back");
+		expect([marked(application, colorScheme), isOpen()]).toEqual([[active], true]);
+
+		await application.keyboard.press("b");
+		expect(application.value("Prompt")).toBe("ab");
+	});
+
+test("names the command by what it does to the open session, and dims it where there is nothing to do", async () => {
+	const application = await open("../../src/index.tsx", { ...WINDOW, locale: "pt-BR" });
+	const command = async (search: string, name: string) => {
+		await application.keyboard.press("mod+k");
+		await application.type("Buscar sessões e comandos", search);
+
+		const enabled = application.enabled(`role:option[${name}]`);
+		await application.keyboard.press("mod+k");
+
+		return enabled;
+	};
+
+	expect(await command("arquivar", "Encerrar a sessão")).toBe(false);
+	await application.press(THREAT_MODEL);
+	expect(await command("archive", "Encerrar a sessão")).toBe(true);
+
+	await runCommand(application, "Encerrar a sessão");
+	expect(await command("restaurar", "Reabrir a sessão")).toBe(true);
+
+	await application.keyboard.press("mod+n");
+	expect(await command("encerrar", "Encerrar a sessão")).toBe(false);
+});
+
+test("makes a settled session work again with a prompt", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	await application.openWithUrl("jade://session/recordings");
+	expect(list(application)).toContain("Replay the recordings of Pi: Settled");
+
+	await application.type("Prompt", "Once more");
+	await application.press("Send");
+	expect(list(application).slice(-3)).toEqual([
+		"# Working",
+		"Replay the recordings of Pi: Working",
+		"Run plugins in JavaScript: Working",
+	]);
 });
 
 test("opens the first session of the list, whatever comes first in the data", async () => {

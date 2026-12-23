@@ -72,6 +72,7 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"Replay the recordings of Pi, Plugins, Settled, 2h",
 		"# Commands",
 		"New session",
+		"Settle the session",
 		"Hide the sidebar",
 		"Open the settings",
 	]);
@@ -89,6 +90,7 @@ test("puts the commands first once the person types the name of one, and starts 
 	expect(rows(application)).toEqual([
 		"# Commands",
 		"New session",
+		"Settle the session",
 		"Hide the sidebar",
 		"Open the settings",
 		"# Sessions",
@@ -222,7 +224,7 @@ test("closes with the keys that open it and with a press beside it, and opens wi
 
 	await application.keyboard.press("mod+k");
 	expect(application.value("Search sessions and commands")).toBe("");
-	expect(rows(application)).toHaveLength(8);
+	expect(rows(application)).toHaveLength(9);
 
 	await application.press("id:commandCenterBackdrop", { position: { x: 20, y: 700 } });
 	expect(application.count("label:Command center")).toBe(0);
@@ -355,9 +357,16 @@ test("lists only the commands when there are no sessions", async () => {
 	const application = await open("../without-sessions.tsx", WINDOW);
 
 	await application.keyboard.press("mod+k");
-	expect(rows(application)).toEqual(["# Commands", "New session", "Hide the sidebar", "Open the settings"]);
+	expect(rows(application)).toEqual([
+		"# Commands",
+		"New session",
+		"Settle the session",
+		"Hide the sidebar",
+		"Open the settings",
+	]);
 
-	expect(application.enabled("role:option[New session]")).toBe(false);
+	for (const command of ["New session", "Settle the session"])
+		expect(application.enabled(`role:option[${command}]`)).toBe(false);
 });
 
 test("lists a registered command under its plugin, runs it by its row and its keys, and forgets it", async () => {
@@ -435,7 +444,12 @@ test("finds one session among 2,000, and says how many it does not show", async 
 		"Measure how long the window takes to open with every session of a year, and say what limits it, A project whose name is longer than its place, Active, 14m",
 	]);
 
-	expect(rows(application).slice(-4)).toEqual(["# Commands", "New session", "Hide the sidebar", "Open the settings"]);
+	expect(rows(application).slice(-4)).toEqual([
+		"New session",
+		"Settle the session",
+		"Hide the sidebar",
+		"Open the settings",
+	]);
 
 	await type(application, "review");
 	expect(application.shows("Sessions, 50 of 400")).toBe(true);

@@ -1,12 +1,12 @@
 import type { NewSession } from "../../../sessions/drafts";
 import type { SessionGroup } from "../../../sessions/groups";
-import type { Session, UnstartedSession } from "../../../sessions/session";
+import type { Session, SessionState, Settling, UnstartedSession } from "../../../sessions/session";
 import type { Accessor, ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
 import { plusIcon, settingsIcon } from "@jade/icons";
-import { cleanup, computed, effect, reduceMotion, Scroll, Text, untracked, View } from "nsh";
+import { announce, batch, cleanup, computed, effect, reduceMotion, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
@@ -44,6 +44,9 @@ type SessionListProperties = {
 	settledOpen: boolean;
 	onSettledOpenChange: (open: boolean) => void;
 
+	/** The person settles a session or brings it back. */
+	onSettling: (identifier: string, settling: Settling) => void;
+
 	/** Whether a new session can start now. */
 	canStartSession: boolean;
 
@@ -59,7 +62,13 @@ type SessionListProperties = {
  */
 export function SessionList(properties: SessionListProperties) {
 	const classes = () => sessionListClasses();
-	const groups = computed(() => groupSessions(properties.sessions));
+	/**
+	 * The group that each session was in when the person settled it or brought it back here. Its row stays there while the
+	 * pointer is in the list, so that the same press takes a wrong one back and no other row comes under it.
+	 */
+	const movedFrom = signal<ReadonlyMap<string, SessionState>>(new Map());
+
+	const groups = computed(() => groupSessions(properties.sessions, movedFrom()));
 	const isSearching = computed(() => properties.search.trim() !== "");
 
 	// They stay the same while the person writes the text.
@@ -72,6 +81,25 @@ export function SessionList(properties: SessionListProperties) {
 		const session = { ...settings, title: t("newSession.title") };
 
 		return holdsWords(sessionText(session), properties.search) ? session : undefined;
+	};
+
+	const hasPointer = signal(false);
+
+	const forgetMoves = () => {
+		if (untracked(movedFrom).size > 0) movedFrom.set(new Map());
+	};
+
+	effect(() => {
+		if (!hasPointer()) forgetMoves();
+	});
+
+	const changeSettling = (session: Session, group: SessionState, settling: Settling) => {
+		batch(() => {
+			movedFrom.update((moves) => new Map(moves).set(session.identifier, group));
+			properties.onSettling(session.identifier, settling);
+		});
+
+		announce(t(`sessionRow.${settling === "settle" ? "settled" : "active"}`));
 	};
 
 	const rows = new Map<string, ViewRef>();
@@ -99,6 +127,8 @@ export function SessionList(properties: SessionListProperties) {
 
 		if (!untracked(findsOpen)) properties.onSearch("");
 
+		if (!untracked(hasPointer)) forgetMoves();
+
 		// A row that the search or the folded group hid is there at the end of the turn.
 		queueMicrotask(() => openRow()?.reveal({ vertical: "nearest", animated: false }));
 	});
@@ -117,15 +147,21 @@ export function SessionList(properties: SessionListProperties) {
 
 	const rowsOf = (group: Accessor<SessionGroup>) => (
 		<Each of={group().sessions} key={(session) => session.identifier}>
-			{(session) => (
-				<SessionRow
-					ref={(row) => keepRow(session().identifier, row)}
-					session={session()}
-					selected={session().identifier === properties.selected}
-					hasDraft={properties.hasDraft(session().identifier)}
-					onPress={() => properties.onSelect(session().identifier)}
-				/>
-			)}
+			{(session) => {
+				const left = () => session().state !== group().state;
+
+				return (
+					<SessionRow
+						ref={(row) => keepRow(session().identifier, row)}
+						session={session()}
+						left={left()}
+						selected={session().identifier === properties.selected && !left()}
+						hasDraft={properties.hasDraft(session().identifier)}
+						onPress={() => properties.onSelect(session().identifier)}
+						onSettling={(settling) => changeSettling(session(), group().state, settling)}
+					/>
+				);
+			}}
 		</Each>
 	);
 
@@ -154,7 +190,13 @@ export function SessionList(properties: SessionListProperties) {
 					onPress={properties.onNewSession}
 				/>
 			</View>
-			<Scroll fadingEdgeLength={12} class={classes().sessions()} contentClass={classes().sessionsContent()}>
+			<Scroll
+				fadingEdgeLength={12}
+				class={classes().sessions()}
+				contentClass={classes().sessionsContent()}
+				onMouseEnter={() => hasPointer.set(true)}
+				onMouseLeave={() => hasPointer.set(false)}
+			>
 				<If when={unstarted()}>
 					{(session) => (
 						// With the space above it, so that the list scrolls to its top and the row is clear of the fade.
@@ -183,7 +225,7 @@ export function SessionList(properties: SessionListProperties) {
 						>
 							<FoldingGroup
 								label={t("sessionList.groups.settled")}
-								count={group().sessions.length}
+								count={group().count}
 								open={properties.settledOpen}
 								fixed={isSearching()}
 								holdsOpen={openSession()?.state === "settled"}
