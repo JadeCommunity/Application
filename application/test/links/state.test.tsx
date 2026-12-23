@@ -153,6 +153,83 @@ test("drops the links that come while a question waits", async () => {
 	expect(navigation.session()).toBe("runner");
 });
 
+test("drops a link that comes while the person decides about the text that they changed", async () => {
+	const drafts = createDrafts();
+	const navigation = createNavigation();
+	const answers: ((loses: boolean) => void)[] = [];
+
+	const links = createLinks(
+		createSessions(sessions),
+		drafts,
+		navigation,
+		() => new Promise((resolve) => answers.push(resolve)),
+	);
+
+	await links.open(newSession(TEXT));
+	drafts.newSession.update((draft) => draft && { ...draft, prompt: "My own words" });
+
+	const question = links.discard();
+	await links.open(newSession("Another text"));
+	expect([answers.length, drafts.newSession()?.prompt]).toEqual([1, "My own words"]);
+
+	answers[0](true);
+	await question;
+	expect([drafts.newSession(), navigation.newSession()]).toEqual([undefined, false]);
+});
+
+for (const { locale, prompt, discard, notice, title, keep, confirm } of [
+	{
+		locale: "en-US",
+		prompt: "Prompt",
+		discard: "Discard the text",
+		notice: NOTICE,
+		title: "Discard the text of the new session?",
+		keep: "Keep my text",
+		confirm: "Discard",
+	},
+	{
+		locale: "pt-BR",
+		prompt: "Prompt",
+		discard: "Descartar o texto",
+		notice: "Este texto veio de um link",
+		title: "Descartar o texto da nova sessão?",
+		keep: "Manter meu texto",
+		confirm: "Descartar",
+	},
+])
+	test(`asks before it discards what the person wrote after the text of a link, in ${locale}`, async () => {
+		const application = await openApplication({ locale, urlScheme: newSession(TEXT) });
+		await application.type(prompt, "\n\nMy own words");
+
+		application.onDialog(() => keep);
+		await application.press(discard);
+		expect(application.dialogs()).toMatchObject([{ title, buttons: [keep, confirm] }]);
+		expect([application.shows(notice), application.value(prompt)]).toEqual([true, `${TEXT}\n\nMy own words`]);
+
+		application.onDialog(() => confirm);
+		await application.press(discard);
+		expect([application.shows(notice), application.value(prompt)]).toEqual([false, ""]);
+	});
+
+test("discards the text of a link at once while it is as it came, or empty, and gives the keyboard to the composer", async () => {
+	const application = await openApplication();
+
+	for (const text of [TEXT, ""]) {
+		await application.openWithUrl(newSession(TEXT));
+
+		if (text === "") await application.clear("Prompt");
+
+		await application.press("Discard the text");
+		expect(application.shows(NOTICE)).toBe(false);
+
+		await application.keyboard.press("k");
+		expect(application.value("Prompt")).toBe("k");
+		await application.clear("Prompt");
+	}
+
+	expect(application.dialogs()).toEqual([]);
+});
+
 for (const { locale, close, messages } of [
 	{
 		locale: "en-US",

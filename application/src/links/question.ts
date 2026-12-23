@@ -1,16 +1,21 @@
 import { AlertDialog } from "nsh/base";
 import { t } from "nsh/i18n";
 
-/** Asks whether the text of a link replaces the one of the new session. It does not say what the link brings. */
-export async function confirmReplacement(): Promise<boolean> {
+/** What takes the text of a new session away: the text of another link, or the person who discards it. */
+export type Loss = "replace" | "discard";
+
+/** Asks before the person loses the text of a new session. It does not say what a link brings. */
+export async function confirmLoss(loss: Loss): Promise<boolean> {
 	const { action } = await AlertDialog.show({
-		title: t("links.replace.title"),
-		description: t("links.replace.text"),
+		title: t(`links.${loss}.title`),
+		description: t(`links.${loss}.text`),
+		// The question can come while the person types. On macOS Escape keeps the text, and Return presses nothing, because
+		// NSH gives it to no destructive action.
 		actions: [
-			{ id: "keep", label: t("links.replace.keep"), role: "cancel" },
-			{ id: "replace", label: t("links.replace.replace"), role: "destructive" },
+			{ id: "keep", label: t("links.keep"), role: "cancel" },
+			{ id: "lose", label: t(`links.${loss}.confirm`), role: "destructive" },
 		],
 	});
 
-	return action === "replace";
+	return action === "lose";
 }
