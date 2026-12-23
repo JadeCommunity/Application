@@ -13,7 +13,18 @@ function readable(node: AccessibilityNode | null): AccessibilityNode[] {
 	return node === null ? [] : [node, ...node.children.flatMap(readable)];
 }
 
-/** The name of what has the mark of the open session: its row. */
+/** The headings of the groups and the titles under them, with the state that each row says. */
+function list(application: App): string[] {
+	return readable(application.accessibility()).flatMap((view) => {
+		if (view.role === "header") return [`# ${view.name}`];
+
+		const [row, title, state] = /^(.+), (Waiting for you|Active|Working|Settled)[,.]/.exec(view.name) ?? [];
+
+		return view.role === "button" && row !== undefined ? [`${title}: ${state}`] : [];
+	});
+}
+
+/** The name of what has the mark of the open session: its row, or the heading of the group that hides it. */
 function marked(application: App, colorScheme: "light" | "dark" = "light"): string[] {
 	const mint = `${defaultThemes[colorScheme].colors.primary}14`;
 
@@ -49,4 +60,45 @@ test("opens the first session of the list, whatever comes first in the data", as
 	expect(marked(application)).toEqual([
 		"Waiting since yesterday, Waiting for you, yesterday. Application, Claude Code on MacBook Pro",
 	]);
+});
+
+test("folds the settled sessions under their count, and keeps the group as the person left it", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+	const rows = () => list(application).filter((row) => row.endsWith(": Settled")).length;
+	const isExpanded = () =>
+		readable(application.accessibility()).find(({ role, name }) => role === "button" && name === "Settled 12")
+			?.expanded;
+
+	expect([list(application).at(-1), rows(), isExpanded()]).toEqual(["# Settled 12", 0, false]);
+
+	await application.press("text:Settled");
+	expect([rows(), isExpanded()]).toEqual([12, true]);
+
+	for (let press = 0; press < 2; press += 1) await application.keyboard.press("mod+b");
+	expect(rows()).toBe(12);
+
+	await application.press("text:Settled");
+	for (let press = 0; press < 2; press += 1) await application.keyboard.press("mod+b");
+	expect(rows()).toBe(0);
+
+	// What opens comes in sight, and the person can fold the group over it.
+	await application.openWithUrl("jade://session/more-11");
+	expect(rows()).toBe(12);
+	await application.press("text:Settled");
+	expect(rows()).toBe(0);
+	for (let press = 0; press < 2; press += 1) await application.keyboard.press("mod+b");
+	expect(rows()).toBe(0);
+});
+
+test("shows what a search finds in the folded group, and folds it again after the search", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	await application.type("Search sessions", "recordings");
+	expect(list(application)).toEqual(["# Settled 1", "Replay the recordings of Pi: Settled"]);
+
+	// Nothing to fold: what the search found shows.
+	expect(readable(application.accessibility()).filter(({ expanded }) => expanded !== undefined)).toEqual([]);
+
+	await application.keyboard.press("escape");
+	expect(list(application).at(-1)).toBe("# Settled 1");
 });

@@ -173,6 +173,7 @@ async function openWithCommandCenter(application: App, words: string) {
 	await application.keyboard.press("enter");
 }
 
+/** The last session of the list. Its group is folded until it opens. */
 const LAST = "Session 12, Settled, now. Application, Claude Code on MacBook Pro";
 
 for (const [way, openLast] of [
@@ -312,7 +313,7 @@ for (const { locale, names, changes } of [
 			"Update the threat model, Active, yesterday. Documentation, Claude Code on MacBook Pro",
 			"# Working",
 			"Run plugins in JavaScript, Working. Host, Pi on MacBook Pro",
-			"# Settled",
+			"# Settled 1",
 			"Replay the recordings of Pi, Settled, 2 hours ago. Plugins, Pi on build-server",
 		],
 		changes: ["Lines added: 312, removed: 18", "Lines added: 24, removed: 9", "Lines added: 86, removed: 40"],
@@ -326,7 +327,7 @@ for (const { locale, names, changes } of [
 			"Update the threat model, Ativa, ontem. Documentation, Claude Code em MacBook Pro",
 			"# Em andamento",
 			"Run plugins in JavaScript, Em andamento. Host, Pi em MacBook Pro",
-			"# Encerradas",
+			"# Encerradas 1",
 			"Replay the recordings of Pi, Encerrada, há 2 horas. Plugins, Pi em build-server",
 		],
 		changes: [
@@ -339,6 +340,7 @@ for (const { locale, names, changes } of [
 	test(`reads each group as a heading and each row once, with its state and its agent, in ${locale}`, async () => {
 		const application = await open("../../src/index.tsx", { ...WINDOW, locale });
 
+		await application.press(names[6].replace("# ", "").replace(" 1", ""));
 		expect(rows(application)).toEqual(names);
 		expect(readable(application.accessibility()).flatMap((view) => view.description ?? [])).toEqual(changes);
 	});

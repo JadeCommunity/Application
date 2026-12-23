@@ -24,6 +24,8 @@ sessionList:
     active: Active
     working: Working
     settled: Settled
+  # What a screen reader says of a folded group with the open session in it.
+  holdsOpen: "%{group} %{count}, with the open session"
 sessionRow:
   waiting: Waiting for you
   active: Active

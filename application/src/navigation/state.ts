@@ -46,6 +46,11 @@ export type Navigation = {
 
 	setSidebarOpen: (open: boolean) => void;
 
+	/** Whether the list shows the settled sessions. Each start of the application folds them again (D-0069). */
+	settledOpen: Accessor<boolean>;
+
+	setSettledOpen: (open: boolean) => void;
+
 	settingsOpen: Accessor<boolean>;
 
 	/** The identifier of the page of the settings, which stays while they close. Without one, they open at their start. */
@@ -99,6 +104,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 	const focusesComposer = signal(false);
 	const startedFrom = signal<number>();
 	const sidebarOpen = signal(true);
+	const settledOpen = signal(false);
 
 	// It changes with each opening, also of what is open already, so that their window comes to the front again.
 	const settingsOpen = signal(false, { equals: false });
@@ -184,6 +190,8 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 				sidebarOpen.set(open);
 			});
 		},
+		settledOpen,
+		setSettledOpen: (open) => settledOpen.set(open),
 		panels: panels.all,
 		panel,
 		panelOpen: () => panel()?.open === true && shows("panel"),
