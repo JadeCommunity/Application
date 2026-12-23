@@ -19,6 +19,7 @@ Load a skill before the work it covers:
 | ------------------------ | ---------------------------------------------- |
 | `application-nsh`        | code in `application/` or `packages/`          |
 | `application-tasks`      | checks, tests, lint, format and hooks          |
+| `verify-application`     | opening, using or looking at the application   |
 | `better-*` of Interfaces | designing or changing a view                   |
 | `interface-review`       | the end of interface work, on the change       |
 | `jade-rust`              | Rust in `application/ext/`                     |
