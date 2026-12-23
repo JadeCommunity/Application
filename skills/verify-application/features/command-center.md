@@ -5,13 +5,15 @@ Command+K opens one list over the window, where the person finds a session or a 
 ## Sub-features
 
 - `center-open` opens the list with its search ready to type in, and closes it with the same keys.
-- `center-suggest` lists up to five sessions before anything is typed, those that wait for the person first and without the open one, then the commands.
-- `center-search` keeps what holds every word that was typed, in any order and without accents. A session is also found by its host. The commands go first, and up to 50 sessions follow.
+- `center-suggest` lists up to five sessions before anything is typed, without the open one, then the commands, with New session first. The sessions that wait for the person come first, from the longest wait (D-0136), and their rows say for how long.
+- `center-more` ends the list in the middle of a row when more follow, at any height of the window. `height.ts` repeats the heights that the classes give.
+- `center-search` keeps what holds every word that was typed, in any order and without accents. The commands go first when the name of one holds the words. Otherwise the sessions do, up to 50 of them, before the commands that match only by their hidden words. A session is also found by its host, which its row then names.
+- `center-names` shows the title and the project whole in a tooltip when one of them is cut.
 - `center-session` opens a session, and its composer takes the focus. `center-command` runs a command. Both close the list.
-- `center-new-session` starts a session, or goes back to one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions.
+- `center-new-session` starts a session, or goes back to one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions, as Open the settings is while they are open.
 - `center-highlight` fills the row that Return chooses in gray, with the corners of a session row. It has no edge, whether the keys or the pointer moved it (D-0135).
 - `center-escape` clears the search, then closes. The field that had the focus has it again.
-- `center-empty` says that nothing has that name.
+- `center-empty` says that nothing matches, with the words that were typed.
 - `center-shortcut` runs a command by its keys, from a field and over the open list too.
 - `center-plugins` lists the commands of each plugin under its name, and dims one that cannot run now. Only a test registers some.
 
@@ -25,7 +27,7 @@ Command+K opens one list over the window, where the person finds a session or a 
 
 ## Driving it with verify.ts
 
-Preconditions: none. The titles are also in the sidebar, so name a row by its role: its name is the title, the project and the state.
+Preconditions: none. The titles are also in the sidebar, so name a row by its role: its name is the title, the project and the state, such as `Update the threat model, Documentation, 1d`.
 
 - `center-open`, `center-suggest`, `center-search`, `center-empty` and `center-escape`, by keyboard alone.
 
@@ -40,7 +42,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   expect(application.layout(`role:header[${t("commandCenter.groups.commands")}]`).y).toBeLessThan(application.layout(`role:header[${t("commandCenter.groups.sessions")}]`).y);
   await shot("search");
   await type("zz");
-  await application.waitFor(`text:${t("commandCenter.empty")}`);
+  await application.waitFor(`text:${t("commandCenter.empty").replace("%{search}", "szz")}`);
   await shot("empty");
   await application.keyboard.press("escape");
   expect(application.count("role:option")).toBe(6);
@@ -111,13 +113,19 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   STEPS
   ```
 
-- `center-suggest` and `center-search` with 2,000 sessions, in the smallest window.
+- `center-suggest`, `center-more`, `center-names` and `center-search` with 2,000 sessions, in the smallest window. The end of the list cuts the row of the sidebar in half.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/center-many" --everywhere --size 720x480 --entry application/test/commands/many-sessions.tsx <<'STEPS'
   await application.keyboard.press("mod+k");
   expect(application.count("role:option")).toBe(8);
+  const list = application.layout("role:listbox");
+  const next = application.layout(`role:option[${t("sidebar.hide")}]`);
+  expect(next.y + next.height / 2).toBe(list.y + list.height);
   await shot("open");
+  await application.hover("role:option >> nth=3");
+  await application.waitFor("text:/A project whose name is longer than its place$/");
+  await shot("names");
   await application.keyboard.press("m");
   await application.keyboard.press("up");
   await shot("last");
@@ -143,4 +151,6 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
 - Home and End move the caret in the search, not the highlight.
 - The list opens and closes without a motion, so `motion` has nothing to show and less motion changes nothing.
 - `accessibility()` gives the rows in the order in which NSH made their views, which is not the one on the screen after a search. Compare `layout` for the order.
+- Only the real window cuts a text, so with `--quick` no tooltip shows.
+- The half row shows while the list is at its top. After Down or Page Down the list can end between two rows.
 - With 2,000 sessions each step takes up to 2 s, because the sidebar draws a row for every session.
