@@ -1,6 +1,6 @@
 ---
 name: application-nsh
-description: How the Jade application and its packages are built on NSH, with the MCP server of NSH, nsh/base, the Bun workspace, components and their classes, themes, icons and the future jade-client crate. Load before writing, changing or reviewing code in application/ or packages/.
+description: How the Jade application and its packages are built on NSH, with the MCP server of NSH, nsh/base, the Bun workspace, components and their classes, themes, icons and the future jade-client crate. Also how a feature adds a command or a keyboard shortcut. Load before writing, changing or reviewing code in application/ or packages/.
 ---
 
 # The application on NSH
@@ -30,6 +30,29 @@ description: How the Jade application and its packages are built on NSH, with th
 - A screen, such as the session list or the conversation, draws only its content. The title bar, the surface under it, the frame around it and the button of the sidebar belong to the layout, because a phone draws its own header (D-0124).
 - Name files and folders in lower case with hyphens, such as `session-row`.
 
+## Commands and shortcuts
+
+- What a person can do from anywhere is a command of `commandRegistry`, in `application/src/commands/registry.ts`. The command center lists the commands with the sessions, and gives them their keys (D-0126). A feature registers its own where its state is:
+
+  ```tsx
+  cleanup(
+  	commandRegistry.register({
+  		identifier: "sidebar.toggle",
+  		icon: panelLeftIcon,
+  		label: () => t(navigation.sidebarOpen() ? "sidebar.hide" : "sidebar.show"),
+  		words: () => t("sidebar.words"),
+  		shortcut: "mod+b",
+  		run: () => navigation.setSidebarOpen(!navigation.sidebarOpen()),
+  	}),
+  );
+  ```
+
+- Write the keys of a command only in its `shortcut`, and never bind them with `keymap.bind` too. The registry throws when another command has the identifier or the keys. Command+K belongs to the command center.
+- A command that does nothing yet is not registered. One that cannot run at the moment says so in `available`, and shows dimmed.
+- `label` is the text that the button of the same action has. `words` holds other names that a person may type, in one text of `locales/`, with the English ones in the other languages too.
+- A command of Jade has no `group`. The group is the name of a plugin, for the plugin runtime of M-0002, which adds and removes its commands in the same registry. Only tests register such commands today, in `application/test/commands/window.tsx`.
+- The command center closes before a command runs, so a command may open a dialog.
+
 ## Components
 
 - A component is a folder in kebab case with two files. `index.tsx` exports one named component. `classes.ts` exports `<component>Classes`, such as `iconButtonClasses`, made with `tv` from `tailwind-variants/lite`.
@@ -40,7 +63,7 @@ description: How the Jade application and its packages are built on NSH, with th
 - Every rounded corner is a squircle: `corner-squircle` stands in the same string as `rounded-*`, and the lint rule `require-squircle-corners` fails without it. A circle or a pill is `rounded-full`. The rule does not see a `borderRadius` in `style`, nor the boxes that a component of NSH draws, such as the code of a `TextView`, so give those the class too.
 - Where a surface has an even space of up to 24 points around another, its radius is the inner one plus the padding and the border.
 - The properties of a component have the type `<Name>Properties` and the parameter `properties`.
-- Generic components go in `packages/components/src/components/`. The application's own go in `application/src/components/`, sorted by size as in Atomic Design: `atoms` (the marks of a project and of an agent), `molecules` (a session row, the composer), `organisms` (the session list, the conversation) and `templates` (the shell). An organism uses molecules and atoms, and a molecule uses atoms. A template is a layout that receives its content, and a page fills a template with real data. `src/application.tsx` is the only page today, and the folder `pages` comes with the second screen.
+- Generic components go in `packages/components/src/components/`. The application's own go in `application/src/components/`, sorted by size as in Atomic Design: `atoms` (the marks of a project and of an agent), `molecules` (a session row, the composer), `organisms` (the session list, the conversation, the command center) and `templates` (the shell). An organism uses molecules and atoms, and a molecule uses atoms. A template is a layout that receives its content, and a page fills a template with real data. `src/application.tsx` is the only page today, and the folder `pages` comes with the second screen.
 
 ## Themes
 
