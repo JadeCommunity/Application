@@ -41,7 +41,7 @@ in
 
   # The tests that open no window. application/test/window.test.tsx writes captures of the real one, with --target macos
   # --headless.
-  tasks."application:test".exec = "nsh test application/test/application.test.tsx";
+  tasks."application:test".exec = "nsh test application/test/application.test.tsx && nsh test application/test/themes/apply.test.tsx";
   tasks."application:test".cwd = toString ./.;
   tasks."application:test".after = [ "application:build" ];
 
