@@ -42,6 +42,11 @@ sessionList:
 sessionRow:
   waiting: Aguardando você
   working: Em andamento
+  settled: Concluída
+  # What a screen reader says of a row. The age is such as "agora" or "há 2 horas".
+  since: "%{state}, %{age}"
+  label: "%{title}, %{state}. %{project}, %{agent} em %{host}"
+  changes: "Linhas adicionadas: %{added}, removidas: %{removed}"
 commandCenter:
   label: Central de comandos
   search: Buscar sessões e comandos

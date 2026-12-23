@@ -25,8 +25,8 @@ export type Tools = {
 	slower: number;
 };
 
-/** The keys of the labels of what moves while nothing happens, which a comparison leaves out. */
-const ALWAYS_MOVING = ["sessionRow.working"];
+/** The selectors of what moves while nothing happens, which a comparison leaves out. */
+const ALWAYS_MOVING = ["id:workingMark"];
 
 /** How long a recording takes to begin after the window opens. */
 const RECORDER_MILLISECONDS = 1500;
@@ -85,7 +85,7 @@ function createTools(application: App, settings: Settings, variant: Variant): To
 
 		const regions: Region[] = [];
 
-		for (const selector of ALWAYS_MOVING.map(label))
+		for (const selector of ALWAYS_MOVING)
 			for (let index = 0; index < application.count(selector); index += 1) {
 				const frame = application.layout(`${selector} >> nth=${index}`);
 
