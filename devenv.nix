@@ -53,6 +53,16 @@ in
   tasks."application:packages-test".cwd = toString ./.;
   tasks."application:packages-test".after = [ "application:build" ];
 
+  # The Rust of the application, in application/ext/.
+  tasks."application:rust-format".exec = "cargo fmt --check";
+  tasks."application:rust-format".cwd = toString ./.;
+
+  tasks."application:rust-lint".exec = "cargo gc clippy --workspace --all-targets -- -D warnings";
+  tasks."application:rust-lint".cwd = toString ./.;
+
+  tasks."application:rust-test".exec = "cargo gc test --workspace";
+  tasks."application:rust-test".cwd = toString ./.;
+
   # A new worktree has no dist/ and no application/theme.json yet, and a pull can leave old ones, so a shell builds them
   # when one is missing or older than its sources. The default themes come with bun.lock.
   tasks."application:prepare" = lib.mkIf isRepository {

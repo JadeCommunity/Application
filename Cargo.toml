@@ -1,0 +1,28 @@
+[workspace]
+members = ["application/ext/jade-client"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT"
+
+# The crates of Host are the ones that this application was tested with. Both take the same revision, which moves together
+# with a change of the protocol (D-0110).
+[workspace.dependencies]
+jade-host = { git = "https://github.com/JadeCommunity/Host", rev = "b78ecec2a301c9be29f665c1bc337c9328c15a5e" }
+jade-protocol = { git = "https://github.com/JadeCommunity/Host", rev = "b78ecec2a301c9be29f665c1bc337c9328c15a5e" }
+serde = "1"
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+tokio = "1"
+
+[workspace.lints.clippy]
+needless_return = "allow"
+
+nursery = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
