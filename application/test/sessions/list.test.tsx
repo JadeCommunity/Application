@@ -59,16 +59,18 @@ test("says what was searched when nothing is found", async () => {
 	expect(application.shows("No session matches “volcano”.")).toBe(true);
 });
 
-for (const { language, count, week } of [
-	{ language: "en-US", count: "+12,480", week: "7d" },
-	{ language: "pt-BR", count: "+12.480", week: "7 dias" },
-	{ language: "pt-PT", count: "+12.480", week: "7 dias" },
-	{ language: "fr-FR", count: "+12,480", week: "7d" },
+for (const { language, count, now, week } of [
+	{ language: "en-US", count: "+12,480", now: "now", week: "7d" },
+	{ language: "pt-BR", count: "+12.480", now: "agora", week: "7 dias" },
+	{ language: "pt-PT", count: "+12.480", now: "agora", week: "7 dias" },
+	{ language: "fr-FR", count: "+12,480", now: "now", week: "7d" },
 ])
 	test(`writes ages and counts in the language of the texts for a person of ${language}`, async () => {
 		const application = await open("./crowded.tsx", { ...WINDOW, height: 2000, locale: language });
 
-		for (const text of [count, week]) expect([text, application.shows(text)]).toEqual([text, true]);
+		for (const text of [count, now, week]) expect([text, application.shows(text)]).toEqual([text, true]);
+
+		expect([application.shows("+0"), application.shows("−0"), application.shows("−3")]).toEqual([false, false, true]);
 	});
 
 test("follows the second language of a person whose first one the application lacks", async () => {

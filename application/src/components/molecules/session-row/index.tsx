@@ -67,8 +67,10 @@ export function SessionRow(properties: SessionRowProperties) {
 					class={classes().host()}
 					onCutChange={(isCut) => cutHost.set(isCut)}
 				/>
-				<If when={properties.session.linesAdded + properties.session.linesRemoved > 0}>
+				<If when={properties.session.linesAdded > 0}>
 					<Text class={classes().added()}>{`+${formatCount(properties.session.linesAdded)}`}</Text>
+				</If>
+				<If when={properties.session.linesRemoved > 0}>
 					<Text class={classes().removed()}>{`−${formatCount(properties.session.linesRemoved)}`}</Text>
 				</If>
 				<AgentMark agent={properties.session.agent} />
