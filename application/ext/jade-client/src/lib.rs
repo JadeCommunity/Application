@@ -66,6 +66,7 @@ mod configuration;
 mod connection;
 mod error;
 mod lists;
+pub mod local_host;
 mod session;
 mod state;
 mod subscription;
