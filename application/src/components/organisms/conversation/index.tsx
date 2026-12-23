@@ -1,13 +1,23 @@
-import type { Session } from "../../../sessions/session";
+import type { ReadingPlace, Session } from "../../../sessions/session";
+import type { ListRef, ScrollEvent } from "nsh";
 
-import { Scroll, Text, View } from "nsh";
+import { effect, List, Text, View } from "nsh";
 import { TextView } from "nsh/base";
 
 import { Composer } from "../../molecules/composer";
 import { conversationClasses } from "./classes";
 
+/** How close to the end of the transcript, in points, still counts as its end. */
+const END_REACH = 24;
+
 type ConversationProperties = {
 	session: Session;
+
+	/** Where the person left the transcript. Without one it opens at its end. */
+	place?: ReadingPlace;
+
+	/** The person scrolled to a place, or to the end when there is none. */
+	onPlaceChange: (place: ReadingPlace | undefined) => void;
 
 	/** What the person wrote in the composer and did not send. */
 	draft: string;
@@ -21,40 +31,75 @@ type ConversationProperties = {
 
 /** The screen of an open session. The layout that shows it draws the title above it and the surface under it. */
 export function Conversation(properties: ConversationProperties) {
+	let transcript: ListRef | undefined;
+	let position: ScrollEvent | undefined;
+
 	const classes = () => conversationClasses();
+	const { place } = properties;
+
+	effect(() => {
+		if (place) transcript?.scrollToIndex({ index: place.message, viewOffset: -place.offset, animated: false });
+	});
+
+	const follow = async (event: ScrollEvent) => {
+		position = event;
+
+		if (event.contentSize.height - event.size.height - event.offset.y <= END_REACH) {
+			properties.onPlaceChange(undefined);
+
+			return;
+		}
+
+		const top = await transcript?.measureScrollPosition();
+
+		// The transcript may have moved on while it was measured.
+		if (top && position === event) properties.onPlaceChange({ message: top.index, offset: top.offset });
+	};
+
+	const send = (text: string) => {
+		properties.onSend(text);
+		transcript?.scrollToEnd({ animated: false });
+	};
 
 	return (
 		<View class={classes().base()}>
-			<Scroll class={classes().transcript()} contentClass={classes().transcriptContent()}>
-				<View class={classes().messages()}>
-					<Each
-						of={properties.session.transcript}
-						key={(message) => `${properties.session.identifier}/${message.identifier}`}
-					>
-						{(message) => (
-							<If
-								when={message().role === "agent"}
-								else={
-									<View class={classes().personMessage()}>
-										<Text class={classes().messageText()}>{message().text}</Text>
-									</View>
-								}
-							>
-								<TextView
-									markdown={message().text}
-									selectable
-									class={classes().messageText()}
-									classes={{
-										codeBlock: classes().messageBox(),
-										alert: classes().messageBox(),
-										mathBlock: classes().messageBox(),
-									}}
-								/>
-							</If>
-						)}
-					</Each>
-				</View>
-			</Scroll>
+			<List
+				ref={(element) => (transcript = element)}
+				each={properties.session.transcript}
+				keyExtractor={(message) => message.identifier}
+				estimatedItemSize={80}
+				initialScrollAtEnd={place === undefined}
+				initialScrollIndex={place?.message}
+				maintainVisibleContentPosition={{ autoscrollToBottomThreshold: END_REACH }}
+				testID="transcript"
+				class={classes().transcript()}
+				contentClass={classes().transcriptContent()}
+				onScroll={(event) => void follow(event)}
+			>
+				{(message) => (
+					<View class={classes().message()}>
+						<If
+							when={message().role === "agent"}
+							else={
+								<View class={classes().personMessage()}>
+									<Text class={classes().messageText()}>{message().text}</Text>
+								</View>
+							}
+						>
+							<TextView
+								markdown={message().text}
+								selectable
+								class={classes().messageText()}
+								classes={{
+									codeBlock: classes().messageBox(),
+									alert: classes().messageBox(),
+									mathBlock: classes().messageBox(),
+								}}
+							/>
+						</If>
+					</View>
+				)}
+			</List>
 			<View class={classes().composer()}>
 				<Composer
 					model={properties.session.model}
@@ -62,7 +107,7 @@ export function Conversation(properties: ConversationProperties) {
 					draft={properties.draft}
 					autoFocus={properties.autoFocus}
 					onDraftChange={properties.onDraftChange}
-					onSend={properties.onSend}
+					onSend={send}
 				/>
 			</View>
 		</View>
