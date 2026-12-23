@@ -26,6 +26,63 @@ const LANGUAGES = [
 	},
 ];
 
+// Without a window NSH does not tell that a text is cut.
+test("shows the names of a session in full only where one is cut", async () => {
+	const application = await open("./sessions/crowded.tsx", {
+		width: 720,
+		height: 480,
+		localeSettings: { languages: ["en-US"] },
+	});
+
+	await application.setViewport(720, 480);
+
+	const title = "Corrigir a sessão que expira enquanto a pessoa ainda escreve uma mensagem longa";
+	const project = "customer-identity-and-access-management";
+	const host = "build-server-for-continuous-integration.internal.example.com";
+	const row = `text:${title}\n${project} · ${host}`;
+	const path = `text:${project} / ${title}`;
+
+	await application.hover(`text:${host}`);
+	await application.waitFor(row);
+	expect(application.layout(row)).toMatchObject({ clipped: false });
+
+	await application.hover("text:/");
+	await application.waitFor(path);
+	expect([application.count(row), application.layout(path)?.clipped]).toEqual([0, false]);
+
+	await application.hover("text:Short");
+	await application.wait(1000);
+	expect(application.count("text:Short\nApplication · MacBook Pro")).toBe(0);
+
+	await application.press("text:Short");
+	await application.hover("text:/");
+	await application.wait(1000);
+	expect(application.count("text:Application / Short")).toBe(0);
+});
+
+test("shows the title of a tab in full only where it is cut", async () => {
+	const application = await open("./views/window.tsx", { localeSettings: { languages: ["en-US"] } });
+
+	await application.press("label:Show the panel");
+
+	for (const [title, tooltips] of [
+		["Files", 0],
+		["Simulators and connected devices", 1],
+	] as const) {
+		if (application.count("role:tab") > 0) await application.press("label:Open a view");
+
+		await application.press(`text:${title}`);
+		await application.waitFor(`role:tab[${title}]`);
+
+		// The pointer comes from elsewhere, so that no tooltip shows without its wait.
+		await application.hover("label:Prompt");
+		await application.wait(500);
+		await application.hover(`role:tab[${title}]`);
+		await application.wait(1000);
+		expect(application.count(`text:${title}`)).toBe(1 + tooltips);
+	}
+});
+
 // Run it with `--target macos --headless` to look at the window in both languages and appearances.
 for (const { locale, ...texts } of LANGUAGES)
 	for (const colorScheme of ["light", "dark"] as const) {

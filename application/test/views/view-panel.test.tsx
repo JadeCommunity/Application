@@ -222,8 +222,6 @@ for (const panelWidth of [320, 440])
 
 		await application.press(long);
 		expect(application.layout(long)).toMatchObject({ width: 160 });
-		await application.hover(long);
-		await application.waitFor("text:Simulators and connected devices >> nth=1");
 	});
 
 test("shows only the side that opened last in a window without room for both, and both again with room", async () => {

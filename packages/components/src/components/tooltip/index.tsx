@@ -4,17 +4,17 @@ import { Tooltip as BaseTooltip } from "nsh/base";
 import { tooltipClasses } from "./classes";
 
 type TooltipProperties = {
-	/** What the trigger does. */
+	/** What the trigger does, or the whole of a text that is cut in it. */
 	label: string;
 
-	/** Keeps it away, such as while a menu of the trigger is open. */
+	/** Keeps it away, such as while a menu of the trigger is open or nothing is cut. */
 	disabled?: boolean;
 
 	/**
 	 * The side of the trigger it goes on, and which of its edges lines up with that of the trigger. A trigger at an edge of
 	 * the window says where the room is: macOS draws the hint in a window of its own and would let it hang outside.
 	 */
-	placement?: "top" | "bottom";
+	placement?: "top" | "bottom" | "right";
 	align?: "start" | "center" | "end";
 
 	/** Changes to the bubble, as classes. */

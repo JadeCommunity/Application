@@ -1,4 +1,4 @@
-import { Text, View } from "nsh";
+import { Path } from "@jade/components/path";
 
 import { ProjectMark } from "../../atoms/project-mark";
 import { sessionPathClasses } from "./classes";
@@ -8,16 +8,16 @@ type SessionPathProperties = {
 	title: string;
 };
 
-/** Where a session is: its project, then its title. */
+/** Where a session is: its project with its mark, then its title. */
 export function SessionPath(properties: SessionPathProperties) {
 	const classes = () => sessionPathClasses();
 
 	return (
-		<View class={classes().base()}>
-			<ProjectMark project={properties.project} />
-			<Text class={classes().project()}>{properties.project}</Text>
-			<Text class={classes().separator()}>/</Text>
-			<Text class={classes().title()}>{properties.title}</Text>
-		</View>
+		<Path
+			start={<ProjectMark project={properties.project} />}
+			parent={properties.project}
+			title={properties.title}
+			class={classes().base()}
+		/>
 	);
 }

@@ -80,3 +80,18 @@ test("follows the second language of a person whose first one the application la
 
 	expect([application.shows("Aguardando você"), application.shows("+12.480")]).toEqual([true, true]);
 });
+
+test("leaves half of the header to the title beside a long project, in the smallest window", async () => {
+	const application = await open("./crowded.tsx", { platform: "macos", width: 720, height: 480 });
+
+	await application.drag("label:Resize the sidebar", { x: 200 });
+
+	const project = application.layout("text:customer-identity-and-access-management >> nth=1");
+	const title = application.layout(
+		"text:Corrigir a sessão que expira enquanto a pessoa ainda escreve uma mensagem longa >> nth=1",
+	);
+
+	expect(title).toMatchObject({ clipped: false });
+	expect(title?.width).toBeGreaterThan(100);
+	expect(project?.width).toBeLessThan(160);
+});

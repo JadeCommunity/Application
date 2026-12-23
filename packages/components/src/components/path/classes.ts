@@ -3,8 +3,10 @@ import { tv } from "tailwind-variants/lite";
 export const pathClasses = tv({
 	slots: {
 		base: "min-w-0 flex-row items-center gap-2",
-		parent: "text-muted-foreground text-[13px]",
-		separator: "text-tertiary text-[13px]",
-		title: "text-foreground min-w-0 shrink truncate text-[13px] font-medium",
+		// The title says more than its parent, so it gets at least the other half of the room.
+		parent: "text-muted-foreground max-w-[50%] shrink text-[13px]",
+		separator: "text-tertiary shrink-0 text-[13px]",
+		title: "text-foreground shrink text-[13px] font-medium",
+		whole: "max-w-[360px]",
 	},
 });
