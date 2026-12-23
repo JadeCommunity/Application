@@ -5,7 +5,7 @@ import type { SessionView } from "./views/registry";
 import type { InputRef } from "nsh";
 
 import { Toast } from "@jade/components/toast";
-import { panelLeftIcon, panelRightIcon, plusIcon, settings2Icon } from "@jade/icons";
+import { panelLeftIcon, panelRightIcon, plusIcon, settingsIcon } from "@jade/icons";
 import { cleanup, computed, effect, inputModality, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 
@@ -99,7 +99,7 @@ export function Application(properties: ApplicationProperties) {
 	cleanup(
 		commandRegistry.register({
 			identifier: "settings.open",
-			icon: settings2Icon,
+			icon: settingsIcon,
 			label: () => t("settings.open"),
 			words: () => t("settings.words"),
 			shortcut: "mod+,",
