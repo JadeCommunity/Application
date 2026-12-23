@@ -161,6 +161,52 @@ test("hides and shows the sidebar with its keys, from a field and over the open 
 	expect([application.count("label:Command center"), application.count("label:Hide the sidebar")]).toEqual([0, 1]);
 });
 
+for (const colorScheme of ["light", "dark"] as const)
+	test(`draws the edge of the highlighted row only after a key moved it, in ${colorScheme}`, async () => {
+		const application = await open("../../src/index.tsx", { ...WINDOW, colorScheme });
+		const style = (row: string) => application.viewStyle(`role:option[${row}]`);
+		const highlighted = (): [string, boolean] | undefined => {
+			const [row] = rows(application).filter((name) => !name.startsWith("#") && style(name)?.backgroundColor);
+
+			return row === undefined ? undefined : [row, style(row)?.borderColors?.[0] !== "#00000000"];
+		};
+
+		await application.keyboard.press("mod+k");
+		expect(highlighted()).toEqual(["Run plugins in JavaScript, Host, Working", false]);
+
+		await type(application, "s");
+		expect(highlighted()).toEqual(["Hide the sidebar", false]);
+
+		for (const [key, row] of [
+			["down", "Open the settings"],
+			["up", "Hide the sidebar"],
+			["pagedown", "Replay the recordings of Pi, Plugins, 2h"],
+			["pageup", "Hide the sidebar"],
+		]) {
+			await application.keyboard.press(key);
+			expect(highlighted()).toEqual([row, true]);
+		}
+
+		// The pointer takes the edge away also from the row that has the highlight.
+		await application.hover("text:Hide the sidebar");
+		expect(highlighted()).toEqual(["Hide the sidebar", false]);
+
+		await application.hover("text:New session");
+		expect(highlighted()).toEqual(["New session", false]);
+
+		// It stays there while the keys go away and come back.
+		for (const [key, row] of [
+			["up", "Open the settings"],
+			["down", "New session"],
+		]) {
+			await application.keyboard.press(key);
+			expect(highlighted()).toEqual([row, true]);
+		}
+
+		await type(application, "e");
+		expect(highlighted()?.[1]).toBe(false);
+	});
+
 test("finds a session by its host", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);
 
