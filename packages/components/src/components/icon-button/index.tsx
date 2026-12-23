@@ -22,6 +22,10 @@ type IconButtonProperties = {
 	/** Takes the element of the button, such as to focus it. */
 	ref?: (element: ViewRef) => void;
 
+	/** Where its tooltip goes, as in `Tooltip`. */
+	tooltipPlacement?: "top" | "bottom";
+	tooltipAlign?: "start" | "center" | "end";
+
 	/** Where the button sits in its parent, as classes of layout. */
 	class?: string;
 
@@ -35,7 +39,14 @@ export function IconButton(properties: IconButtonProperties) {
 		<Button
 			ref={properties.ref}
 			accessibilityLabel={properties.label}
-			tooltip={<Tooltip label={properties.label} disabled={properties.expanded} />}
+			tooltip={
+				<Tooltip
+					label={properties.label}
+					placement={properties.tooltipPlacement}
+					align={properties.tooltipAlign}
+					disabled={properties.expanded}
+				/>
+			}
 			disabled={properties.disabled}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}

@@ -70,7 +70,13 @@ export function SessionList(properties: SessionListProperties) {
 				</If>
 			</Scroll>
 			<View class={classes().footer()}>
-				<IconButton icon={settings2Icon} label={t("sessionList.settings")} onPress={properties.onOpenSettings} />
+				<IconButton
+					icon={settings2Icon}
+					label={t("sessionList.settings")}
+					tooltipPlacement="top"
+					tooltipAlign="start"
+					onPress={properties.onOpenSettings}
+				/>
 			</View>
 		</View>
 	);

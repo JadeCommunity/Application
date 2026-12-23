@@ -74,3 +74,16 @@ for (const { locale, ...texts } of LANGUAGES)
 			await capture("closed");
 		});
 	}
+
+// Without a real window NSH keeps a tooltip inside the viewport. macOS lets it hang outside, where the screen has room.
+test("keeps the tooltip of the settings inside the window, in the corner where their button is", async () => {
+	const application = await open("../src/index.tsx", { width: 1200, height: 780 });
+
+	await application.hover("label:Settings");
+	await application.waitFor("text:Settings");
+
+	const button = application.layout("label:Settings");
+	const tooltip = application.layout("text:Settings");
+	expect(tooltip?.y).toBeLessThan(button?.y ?? 0);
+	expect(tooltip?.x).toBeGreaterThan(button?.x ?? 0);
+});
