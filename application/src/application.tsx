@@ -7,6 +7,7 @@ import type { InputRef } from "nsh";
 import { Banner } from "@jade/components/banner";
 import { panelLeftIcon, panelRightIcon, plusIcon, settingsIcon } from "@jade/icons";
 import { cleanup, computed, effect, inputModality, windowSize } from "nsh";
+import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { commandRegistry } from "./commands/registry";
@@ -67,7 +68,13 @@ export function Application(properties: ApplicationProperties) {
 
 	if (first) navigation.openSession(first.identifier);
 
-	properties.listenToLinks((link) => void links.open(link));
+	const window = currentWindow();
+
+	properties.listenToLinks((link) => {
+		// What a link opens shows here, and the window of the settings may be in front.
+		window.focus();
+		void links.open(link);
+	});
 
 	// The project comes from another session until the person can choose it (R-0055), so the first one cannot start here.
 	const canStartSession = () => sessions.all().length > 0;
@@ -85,7 +92,6 @@ export function Application(properties: ApplicationProperties) {
 	// A press of the pointer on a button takes the caret out of the composer and gives it to nothing, so what the press did
 	// gives it back. The keyboard stays on the button that it pressed.
 	const pointerPressed = () => inputModality() === "pointer";
-	let settingsTookCaret = false;
 
 	/** Shows the new session, which starts in the project of the open one. One with a text waits for the person as it is. */
 	const showNewSession = () => {
@@ -130,7 +136,6 @@ export function Application(properties: ApplicationProperties) {
 			label: () => t("settings.open"),
 			words: () => t("settings.words"),
 			shortcut: "mod+,",
-			available: () => !navigation.settingsOpen(),
 			run: () => navigation.openSettings(),
 		}),
 	);
@@ -179,7 +184,9 @@ export function Application(properties: ApplicationProperties) {
 						newSessionOpen={navigation.newSession()}
 						onSelectNewSession={openNewSession}
 						onOpenSettings={() => {
-							settingsTookCaret = pointerPressed();
+							// The composer has the caret when the window of the settings closes.
+							if (pointerPressed()) composerInput?.focus();
+
 							navigation.openSettings();
 						}}
 						canStartSession={canStartSession()}
@@ -220,7 +227,6 @@ export function Application(properties: ApplicationProperties) {
 											{(shown) => (
 												<Conversation
 													session={shown()}
-													covered={navigation.settingsOpen()}
 													place={places.get(shown().identifier)}
 													onPlaceChange={(place) => places.set(shown().identifier, place)}
 													draft={drafts.read(shown().identifier)}
@@ -241,7 +247,6 @@ export function Application(properties: ApplicationProperties) {
 							{(draft) => (
 								<NewSession
 									draft={draft()}
-									covered={navigation.settingsOpen()}
 									autoFocus={navigation.focusesComposer()}
 									inputRef={(input) => (composerInput = input)}
 									onPromptChange={(prompt) => drafts.newSession.set({ ...draft(), prompt })}
@@ -293,14 +298,8 @@ export function Application(properties: ApplicationProperties) {
 				open={navigation.settingsOpen()}
 				page={navigation.settingsPage()}
 				preferences={properties.preferences}
-				onPageChange={navigation.openSettings}
-				onClose={() => {
-					navigation.closeSettings();
-
-					if (settingsTookCaret) composerInput?.focus();
-
-					settingsTookCaret = false;
-				}}
+				onPageChange={navigation.showSettingsPage}
+				onClose={navigation.closeSettings}
 			/>
 		</>
 	);

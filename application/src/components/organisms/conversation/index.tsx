@@ -20,9 +20,6 @@ type ConversationProperties = {
 	/** The person scrolled to a place, or to the end when there is none. */
 	onPlaceChange: (place: ReadingPlace | undefined) => void;
 
-	/** Whether a dialog is over the window, which then takes the keys. */
-	covered?: boolean;
-
 	/** What the person wrote in the composer and did not send. */
 	draft: string;
 	onDraftChange: (text: string) => void;
@@ -76,7 +73,7 @@ export function Conversation(properties: ConversationProperties) {
 		transcript?.scrollTo({ y: Math.min(end, Math.max(0, top)), animated: false });
 	};
 
-	bindPageKeys({ covered: () => properties.covered === true, turnPage });
+	bindPageKeys(turnPage);
 
 	const send = (text: string) => {
 		properties.onSend(text);

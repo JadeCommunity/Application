@@ -1,6 +1,6 @@
 # Links
 
-A `jade://` link opens a session, or a new session with a text that waits for the person to send it. For any other link a message at the top of the panel says why nothing opened. [The page of the links](../../../application/src/links/README.md) has their forms.
+A `jade://` link opens a session, or a new session with a text that waits for the person to send it. For any other link a message at the top of the panel says why nothing opened. A link brings the main window to the front, also when the settings are over it. [The page of the links](../../../application/src/links/README.md) has their forms.
 
 ## Sub-features
 

@@ -113,6 +113,7 @@ The owner often has a window open from the main checkout, on port 8790, and othe
 - `nsh run` never exits, also with `--headless`. Use `start`. macOS has no `timeout` command, so give the tool that runs a command its limit.
 - After a pull, an old `dist/` or `application/theme.json` shows an old application. `doctor` says so, and `bun run build` fixes it.
 - `screencapture` fails until the window exists, and takes up to 0.6 s for each picture after that. Use `shot`, or `motion` for frames.
+- A press of a person's mouse anywhere on the screen closes a list that a test has open, as it closes one of any application. When an open list goes away for no reason, run the steps again.
 - In a contact sheet, a purple badge covers the window's buttons. macOS draws it while a window is filmed. `shot` has no badge.
 
 ## Cleanup

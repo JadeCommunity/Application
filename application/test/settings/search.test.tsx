@@ -10,7 +10,6 @@ import { declaredSettings, settingOf } from "./declared";
 const DESKTOP: OpenOptions = { platform: "macos", width: 1200, height: 780 };
 
 const FIELD = "label:Search settings";
-const CLOSE = "label:Close the settings";
 
 /** The pages in the list, in their order. */
 function listed(application: App): string[] {
@@ -21,7 +20,7 @@ function listed(application: App): string[] {
 
 const shows = (application: App, page: string) => application.count(`role:tabpanel[${page}]`) === 1;
 
-const isOpen = (application: App) => application.count(CLOSE) === 1;
+const isOpen = (application: App) => application.windowIds().includes("settings");
 
 async function search(application: App, words: string) {
 	await application.press(FIELD);
@@ -180,7 +179,7 @@ for (const [place, leaveField] of [
 	["the list", (application: App) => application.keyboard.press("down")],
 	["the page", (application: App) => application.press("text:Dark")],
 ] as const)
-	test(`clears the words with Escape in ${place} before it closes the settings`, async () => {
+	test(`clears the words with Escape in ${place}, and never closes the settings`, async () => {
 		const application = await openSettings();
 
 		await search(application, "theme");
@@ -190,7 +189,7 @@ for (const [place, leaveField] of [
 		expect([application.value(FIELD), listed(application)]).toEqual(["", ["Appearance", "Language"]]);
 
 		await application.keyboard.press("escape");
-		await application.waitUntil(() => !isOpen(application));
+		expect(isOpen(application)).toBe(true);
 	});
 
 test("closes an open list of options with Escape and keeps the words", async () => {
@@ -215,8 +214,7 @@ test("forgets the words when the settings close", async () => {
 	const application = await openSettings();
 
 	await search(application, "language");
-	await application.press(CLOSE);
-	await application.waitUntil(() => !isOpen(application));
+	await application.window("settings").pressClose();
 
 	await application.keyboard.press("mod+,");
 	expect([application.value(FIELD), listed(application)]).toEqual(["", ["Appearance", "Language"]]);

@@ -254,14 +254,14 @@ test("sends the word that an input method still composes with the button, and on
 	expect([application.value("Prompt"), application.shows("defhao")]).toEqual(["", true]);
 });
 
-test("leaves the transcript where it is while the settings are over it", async () => {
+test("leaves the transcript where it is while the keyboard is in the settings", async () => {
 	const application = await openWindow();
 
 	await application.press("label:Settings");
 	await application.keyboard.press("pageup");
 	expect(seen(application, "Question number 12")).toBeDefined();
 
-	await application.keyboard.press("escape");
+	await application.window("settings").pressClose();
 	await application.keyboard.press("pageup");
 	expect(seen(application, "Question number 12")).toBeUndefined();
 });

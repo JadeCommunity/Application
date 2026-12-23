@@ -1,5 +1,6 @@
 import type { Preferences } from "../../src/preferences/preferences";
-import type { ThemeKind } from "../../src/themes/theme";
+import type { Theme, ThemeKind } from "../../src/themes/theme";
+import type { Bounds } from "nsh";
 import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -53,10 +54,11 @@ function look(application: App) {
 /** What screen readers find in the settings. */
 function nodes(application: App): AccessibilityNode[] {
 	const list = (node: AccessibilityNode): AccessibilityNode[] => [node, ...node.children.flatMap(list)];
-	const root = application.accessibility();
-	const dialog = root && list(root).find((node) => node.role === "dialog");
 
-	return (dialog?.children ?? []).flatMap(list);
+	// A window of a desktop has no role, and the dialog of a phone has.
+	const settings = application.accessibility("id:settings") ?? application.accessibility("role:dialog");
+
+	return (settings?.children ?? []).flatMap(list);
 }
 
 /** The same as a line for each control, with its state. */
@@ -74,64 +76,160 @@ function place(application: App, selector: string) {
 	return layout;
 }
 
-const isOpen = (application: App) => application.count("label:Close the settings") === 1;
+const isOpen = (application: App) => application.windowIds().includes("settings");
 
-const EXITS = {
-	Escape: (application: App) => application.keyboard.press("escape"),
-	"the close button": (application: App) => application.press("label:Close the settings"),
-	"the backdrop": (application: App) => application.press("id:settingsBackdrop", { position: { x: 20, y: 20 } }),
-};
+/** Whether the keyboard is in the window of the settings. */
+const isInFront = (application: App) => application.window("settings").state()?.focused === true;
 
-for (const [exit, close] of Object.entries(EXITS)) {
-	test(`opens with the shortcut, closes with ${exit} and gives the focus back to the field`, async () => {
-		const application = await open("./window.tsx", DESKTOP);
-		await application.press("label:Prompt");
+function boundsOf(application: App, window: string): Bounds {
+	const state = application.window(window).state();
 
-		await application.keyboard.press("mod+,");
-		expect(isOpen(application)).toBe(true);
-		await application.keyboard.press("a");
+	if (!state) throw new Error(`The window ${window} is not open.`);
 
-		await close(application);
-		await application.waitUntil(() => !isOpen(application));
-		await application.keyboard.press("b");
-		expect(application.value("label:Prompt")).toBe("b");
-	});
-
-	test(`opens with the button, closes with ${exit} and gives the focus back to the button`, async () => {
-		const application = await open("./window.tsx", DESKTOP);
-		await application.press("label:Prompt");
-		await application.keyboard.press("shift+tab");
-
-		await application.keyboard.press("space");
-		expect(isOpen(application)).toBe(true);
-
-		await close(application);
-		await application.waitUntil(() => !isOpen(application));
-		await application.keyboard.press("space");
-		expect(isOpen(application)).toBe(true);
-	});
+	return state.bounds;
 }
 
-test("opens with a press on the button", async () => {
+/** Opens the application as after its windows were left at these places. */
+function openAt(places: Partial<Record<"main" | "settings", Bounds>>): Promise<App> {
+	const storage = Object.fromEntries(
+		Object.entries(places).map(([window, bounds]) => [
+			`nsh.window:${window}`,
+			JSON.stringify({ mode: "normal", bounds }),
+		]),
+	);
+
+	return open("./window.tsx", { platform: "macos", storage });
+}
+
+/** The middle of a window on the screen, twice, so that it is a whole number. */
+function middle({ origin, size }: Bounds) {
+	return { left: 2 * origin.x + size.width, top: 2 * origin.y + size.height };
+}
+
+for (const [entry, ask] of Object.entries({
+	"the shortcut": (application: App) => application.keyboard.press("mod+,"),
+	"the button": (application: App) => application.press("label:Settings"),
+	"the command center": async (application: App) => {
+		await application.keyboard.press("mod+k");
+		await application.type("Search sessions and commands", "theme");
+		await application.keyboard.press("enter");
+	},
+}))
+	test(`opens one window with ${entry}, and brings it back to the front on its page`, async () => {
+		const application = await open("./window.tsx", DESKTOP);
+
+		await ask(application);
+		expect([application.windowIds(), isInFront(application)]).toEqual([["main", "settings"], true]);
+		expect(application.count("label:Search sessions and commands")).toBe(0);
+
+		await application.press("role:tab[Language]");
+		await application.press("label:Prompt");
+		expect(isInFront(application)).toBe(false);
+
+		await ask(application);
+		expect([application.windowIds(), isInFront(application)]).toEqual([["main", "settings"], true]);
+		expect(application.count("role:tabpanel[Language]")).toBe(1);
+	});
+
+test("gives the keyboard back to the main window when it closes, and opens at its first page again", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 
-	await application.press("label:Settings");
-	expect(isOpen(application)).toBe(true);
+	await application.keyboard.press("mod+,");
+	await application.keyboard.press("down");
+	await application.window("settings").pressClose();
+	expect([isOpen(application), application.window("main").state()?.focused]).toEqual([false, true]);
+
+	await application.keyboard.press("mod+,");
+	expect([isInFront(application), application.count("role:tabpanel[Appearance]")]).toEqual([true, 1]);
 });
 
-test("names every control, and leaves the page where it is when the shortcut is pressed again", async () => {
+test("closes with the main window, which ends the application", async () => {
+	const application = await open("../../src/index.tsx", DESKTOP);
+
+	await application.keyboard.press("mod+,");
+	await application.window("main").pressClose();
+	expect([application.windowIds(), application.quit()]).toEqual([[], true]);
+});
+
+test("keeps its keys to itself, and leaves the main window as it is", async () => {
+	const application = await open("../views/window.tsx", DESKTOP);
+	const main = () => application.texts().filter((text) => text !== "Settings");
+	const before = main();
+
+	await application.press("label:Settings");
+	const opened = main();
+
+	for (const keys of ["mod+k", "mod+b", "mod+alt+b", "mod+n", "pageup", "escape"])
+		await application.keyboard.press(keys);
+
+	expect([main(), isInFront(application)]).toEqual([opened, true]);
+
+	await application.window("settings").pressClose();
+	expect(main()).toEqual(before);
+
+	await application.keyboard.press("mod+b");
+	expect(application.count("label:Show the sidebar")).toBe(1);
+});
+
+test("leaves the main window usable, and stays open for a session, a new one and a link", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.press("label:Settings");
+
+	await application.press("text:Run plugins in JavaScript");
+	await application.keyboard.press("mod+n");
+	expect(application.shows("text:New session")).toBe(true);
+
+	await application.keyboard.press("mod+,");
+	await application.openWithUrl("jade://session/runner");
+	expect([isOpen(application), application.shows("text:Start with the runner.")]).toEqual([true, true]);
+
+	// What the link opened is in front.
+	expect(isInFront(application)).toBe(false);
+});
+
+for (const [left, top, width, height] of [
+	[0, 0, 1200, 780],
+	[60, 40, 720, 480],
+	[200, 100, 905, 705],
+] as const)
+	test(`opens over the middle of a main window of ${width} by ${height}, at 80% of its size`, async () => {
+		const main = { origin: { x: left, y: top }, size: { width, height } };
+		const application = await openAt({ main });
+		await application.press("label:Settings");
+
+		const settings = boundsOf(application, "settings");
+		expect(settings.size).toEqual({ width: 0.8 * width, height: 0.8 * height });
+
+		// A window stands on whole points.
+		expect(Math.abs(middle(settings).left - middle(main).left)).toBeLessThanOrEqual(1);
+		expect(Math.abs(middle(settings).top - middle(main).top)).toBeLessThanOrEqual(1);
+	});
+
+test("opens again where the person left it, also after the application closed", async () => {
+	const settings = { origin: { x: 300, y: 200 }, size: { width: 700, height: 500 } };
+	const application = await openAt({ settings });
+
+	await application.press("label:Settings");
+	expect(boundsOf(application, "settings")).toEqual(settings);
+
+	await application.setViewport(800, 600);
+	await application.waitUntil(() => application.storage()["nsh.window:settings"].includes("800"));
+	await application.window("settings").pressClose();
+	await application.keyboard.press("mod+,");
+	expect(boundsOf(application, "settings").size).toEqual({ width: 800, height: 600 });
+});
+
+test("names every control", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 
 	await application.keyboard.press("mod+,");
 	expect(controls(application)).toEqual([
-		"header Settings",
 		"Search settings",
 		"tablist Settings",
 		"tab Appearance on",
 		"tab Language",
 		"tabpanel Appearance",
 		"header Appearance",
-		"button Close the settings",
 		"header Colors",
 		"radiogroup Mode",
 		"radio System on",
@@ -140,13 +238,11 @@ test("names every control, and leaves the page where it is when the shortcut is 
 	]);
 
 	await application.keyboard.press("down");
-	await application.keyboard.press("mod+,");
-	expect(controls(application).slice(3)).toEqual([
+	expect(controls(application).slice(2)).toEqual([
 		"tab Appearance",
 		"tab Language on",
 		"tabpanel Language",
 		"header Language",
-		"button Close the settings",
 		"header Interface",
 		"combobox Application language System",
 	]);
@@ -295,37 +391,19 @@ test("names the only theme of a kind in its row, and offers a list while there i
 	expect([lists(), names()]).toEqual([[], [1, 1]]);
 });
 
-test("opens from the command center", async () => {
-	const application = await open("./window.tsx", DESKTOP);
-
-	await application.keyboard.press("mod+k");
-	await application.type("Search sessions and commands", "theme");
-	await application.keyboard.press("enter");
-	expect(isOpen(application)).toBe(true);
-	expect(application.count("label:Search sessions and commands")).toBe(0);
-});
-
-test("closes for the session that a link opens", async () => {
-	const application = await open("./window.tsx", DESKTOP);
-
-	await application.press("label:Settings");
-	await application.openWithUrl("jade://session/runner");
-	await application.waitUntil(() => !isOpen(application));
-});
-
 test("shows a registered page after its own, and the first one when it goes", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.press("label:Settings");
 	expect(application.count("text:Plugins >> nth=1")).toBe(0);
 
 	await application.host.send("page");
-	expect(controls(application).slice(3, 6)).toEqual(["tab Appearance on", "tab Language", "tab Plugins"]);
+	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tab Plugins"]);
 	await application.keyboard.press("up");
 	expect(application.shows("text:Claude Code")).toBe(true);
 
 	await application.host.send("remove");
 	expect(application.shows("text:Claude Code")).toBe(false);
-	expect(controls(application).slice(3, 6)).toEqual(["tab Appearance on", "tab Language", "tabpanel Appearance"]);
+	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tabpanel Appearance"]);
 });
 
 test("draws the settings that a page gives, with a control for each type that a plugin can declare", async () => {
@@ -334,7 +412,7 @@ test("draws the settings that a page gives, with a control for each type that a 
 	await application.host.send("page");
 	await application.keyboard.press("up");
 
-	expect(controls(application).slice(9)).toEqual([
+	expect(controls(application).slice(7)).toEqual([
 		"header Claude Code",
 		"Program",
 		"combobox Permissions Ask first",
@@ -418,7 +496,6 @@ const MODES = ["System", "Light", "Dark"];
 /** Opens the settings with the keyboard on the picked mode. */
 async function openAtModes(application: App) {
 	await application.keyboard.press("mod+,");
-	await application.keyboard.press("tab");
 	await application.keyboard.press("tab");
 }
 
@@ -547,31 +624,23 @@ for (const [width, height] of [
 		}
 	});
 
-for (const [locale, close, search, page, language, controlsOfPages] of [
-	[
-		"en-US",
-		"Close the settings",
-		"Search settings",
-		"Language",
-		"Application language",
-		["label:Mode", "text:Jade Light", "text:Jade Dark"],
-	],
+for (const [locale, search, page, language, controlsOfPages] of [
+	["en-US", "Search settings", "Language", "Application language", ["label:Mode", "text:Jade Light", "text:Jade Dark"]],
 	[
 		"pt-BR",
-		"Fechar as configurações",
 		"Buscar configurações",
 		"Idioma",
 		"Idioma do aplicativo",
 		["label:Modo", "text:Jade Light", "text:Jade Dark"],
 	],
 ] as const)
-	test(`fits the smallest window in ${locale}`, async () => {
+	test(`fits its smallest window in ${locale}`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, width: 720, height: 480, locale });
 
 		await application.keyboard.press("mod+,");
 
-		for (const control of [`label:${close}`, `label:${search}`, ...controlsOfPages]) {
-			// The page is longer than the modal, so the last control is a scroll away.
+		for (const control of [`label:${search}`, ...controlsOfPages]) {
+			// The page is longer than the window, so the last control is a scroll away.
 			if (control === controlsOfPages.at(-1)) await application.scroll(control, 200);
 
 			expect(application.layout(control)).toMatchObject({ clipped: false });
@@ -581,32 +650,35 @@ for (const [locale, close, search, page, language, controlsOfPages] of [
 		expect(application.layout(`label:${language}`)).toMatchObject({ clipped: false });
 	});
 
-for (const [width, height, side] of [
-	// Up to 90% of the width below 900 points, so that a row has room for its texts beside its control.
-	[720, 480, 36],
-	[800, 600, 40],
-	[900, 700, 90],
-	[1200, 780, 120],
-	[1920, 1200, 192],
+for (const [width, height] of [
+	[720, 480],
+	[1200, 780],
+	[1920, 1200],
 ] as const)
-	test(`leaves ${side} points beside it in a window of ${width} by ${height}, with every control near its title`, async () => {
+	test(`keeps every control near its title in the window that opens over one of ${width} by ${height}`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
 		await application.press("label:Settings");
 
-		// The modal ends 8 points of padding and its border after the page.
-		const page = place(application, "role:tabpanel[Appearance]");
-		const above = page.y - 9;
-		expect([width - (page.x + page.width + 9), above, height - (page.y + page.height + 9)]).toEqual([
-			side,
-			height / 10,
-			height / 10,
-		]);
-
 		// The pictures of the modes take the whole row, which has 17 points before and after them.
+		const page = place(application, "role:tabpanel[Appearance]");
 		const modes = place(application, "label:Mode");
 		const row = { start: modes.x - 17, end: modes.x + modes.width + 17 };
 		expect(row.end - row.start).toBeLessThanOrEqual(720);
 		expect(row.start - page.x).toBe(page.x + page.width - row.end);
+	});
+
+for (const kind of ["light", "dark"] as const)
+	test(`draws both windows in the ${kind} theme, and changes both at once`, async () => {
+		const application = await withPreferences("{}", kind);
+		const other = kind === "light" ? "dark" : "light";
+		await application.press("label:Settings");
+
+		const looks = () => [application.viewStyle("id:settings")?.backgroundColor, look(application)];
+		const looksOf = ({ colors }: Theme) => [`${colors.sidebar}ff`, `${colors.tertiary}ff`];
+		expect(looks()).toEqual(looksOf(defaultThemes[kind]));
+
+		await application.press(`role:radio[${other === "dark" ? "Dark" : "Light"}]`);
+		expect(looks()).toEqual(looksOf(defaultThemes[other]));
 	});
 
 for (const platform of ["ios", "android"] as const) {

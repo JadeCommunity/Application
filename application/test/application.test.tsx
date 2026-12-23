@@ -90,42 +90,11 @@ test("keeps the caret in the composer after a press on a button of the sidebar",
 
 	await application.press("Prompt");
 
-	const presses = [
-		() => application.press("label:Hide the sidebar"),
-		() => application.press("label:Show the sidebar"),
-		async () => {
-			await application.press("label:Settings");
-			await application.keyboard.press("escape");
-		},
-		async () => {
-			await application.press("label:Settings");
-			await application.press("label:Close the settings");
-		},
-	];
-
-	for (const [index, press] of presses.entries()) {
-		await press();
+	for (const [index, button] of ["label:Hide the sidebar", "label:Show the sidebar"].entries()) {
+		await application.press(button);
 		await application.keyboard.press("a");
 		expect(application.value("Prompt")).toBe("a".repeat(index + 1));
 	}
-});
-
-test("leaves the keyboard on the button of the settings that opened them", async () => {
-	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
-
-	// From the search back to the last stop of the sidebar, past the button of a new session and the four sessions.
-	await application.press("Search sessions");
-	for (let stop = 0; stop < 6; stop += 1) await application.keyboard.press("tab");
-
-	for (let time = 0; time < 2; time += 1) {
-		await application.keyboard.press("space");
-		expect(application.count("label:Close the settings")).toBe(1);
-
-		await application.keyboard.press("escape");
-		expect(application.count("label:Close the settings")).toBe(0);
-	}
-
-	expect(application.value("Prompt")).toBe("");
 });
 
 test("starts with the first session open, and keeps each session's messages as others open", async () => {

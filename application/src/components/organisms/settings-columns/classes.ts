@@ -2,7 +2,7 @@ import { tv } from "tailwind-variants/lite";
 
 export const settingsColumnsClasses = tv({
 	slots: {
-		base: "flex-1 flex-row",
+		base: "bg-sidebar flex-1 flex-row",
 		panelRegion: "min-w-0 flex-1 py-2 pr-2",
 		panel: "border-border bg-background corner-squircle min-w-0 flex-1 overflow-hidden rounded-xl border",
 		path: "min-w-0 flex-1 pl-2",

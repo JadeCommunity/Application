@@ -4,11 +4,11 @@ import type { ViewRef } from "nsh";
 import { Icon } from "@jade/components/icon";
 import { SearchField } from "@jade/components/search-field";
 import { cleanup, computed, effect, keymap, Scroll, signal, Text, View } from "nsh";
-import { Tab, Tabs } from "nsh/base";
+import { Tab, Tabs, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { findPages } from "../../../settings/search";
-import { PANEL_HEADER_HEIGHT } from "../../molecules/panel-header/measures";
+import { SIDE_TITLE_BAR_HEIGHT } from "../../molecules/panel-header/measures";
 import { settingsNavigationClasses } from "./classes";
 
 type SettingsNavigationProperties = {
@@ -44,32 +44,25 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 		elements.get(page.identifier)?.focus();
 	};
 
-	// Escape clears the words before it closes the settings, wherever the focus is in them.
+	// Escape clears the words, wherever the focus is in the window.
 	const isSearching = computed(() => search() !== "");
 
 	effect(() => {
 		if (isSearching()) cleanup(keymap.bind("escape", () => search.set(""), { when: "always" }));
 	});
 
-	// NSH gives the focus to the first control of a dialog, which is the field. The open page takes it before it shows, so
-	// that no field lights up unasked.
+	// The keys start at the open page, as a field would light up unasked.
 	queueMicrotask(() => elements.get(properties.selected)?.focus());
 
 	return (
 		<View class={classes().base()}>
-			<Text
-				role="header"
-				class={classes().title()}
-				style={{ height: PANEL_HEADER_HEIGHT, lineHeight: PANEL_HEADER_HEIGHT }}
-			>
-				{t("settings.title")}
-			</Text>
+			{/* The window's buttons stand here. In full screen it has no title bar to give the row its height. */}
+			<TitleBar style={{ height: SIDE_TITLE_BAR_HEIGHT }} />
 			<SearchField
 				value={search()}
 				label={t("settings.search.label")}
 				placeholder={t("settings.search.placeholder")}
 				clearLabel={t("settings.search.clear")}
-				class={classes().search()}
 				onChange={(text) => search.set(text)}
 				onSubmit={openFirst}
 				onDown={goToList}
