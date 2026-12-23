@@ -6,8 +6,9 @@ import type { CommandEntry, CommandItem } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { commandRegistry } from "../../../commands/registry";
-import { holdsWords, searchable } from "../../../commands/search";
+import { holdsWords, searchable } from "../../../search";
 import { formatCount, formatState } from "../../../sessions/format";
+import { sessionText } from "../../../sessions/state";
 import { CommandOption } from "../../molecules/command-option";
 import { SessionOption } from "../../molecules/session-option";
 
@@ -32,7 +33,7 @@ export function orderSessions(sessions: Session[]): SearchableSession[] {
 
 	return [...sessions]
 		.sort((first, second) => isWaiting(second) - isWaiting(first) || first.ageMinutes - second.ageMinutes)
-		.map((session) => ({ session, text: searchable(`${session.project} ${session.title}`) }));
+		.map((session) => ({ session, text: sessionText(session) }));
 }
 
 /** The sessions that hold the words of `query`. Without a query, the first ones where the person is not already. */

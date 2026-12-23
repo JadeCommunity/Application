@@ -34,7 +34,11 @@ export function SessionList(properties: SessionListProperties) {
 			return sessions.length === 0 ? [] : [{ state, sessions }];
 		});
 
-	const emptyText = () => (properties.search.trim() === "" ? t("sessionList.empty") : t("sessionList.search.empty"));
+	const emptyText = () => {
+		const search = properties.search.trim();
+
+		return search === "" ? t("sessionList.empty") : t("sessionList.search.empty", { search });
+	};
 
 	return (
 		<View class={classes().base()}>
@@ -43,6 +47,7 @@ export function SessionList(properties: SessionListProperties) {
 					value={properties.search}
 					label={t("sessionList.search.label")}
 					placeholder={t("sessionList.search.placeholder")}
+					clearLabel={t("sessionList.search.clear")}
 					class={classes().search()}
 					onChange={properties.onSearch}
 				/>
@@ -65,9 +70,12 @@ export function SessionList(properties: SessionListProperties) {
 						</View>
 					)}
 				</Each>
-				<If when={groups().length === 0}>
-					<Text class={classes().empty()}>{emptyText()}</Text>
-				</If>
+				{/* A screen reader announces what changes in a region that was there before. */}
+				<View accessibilityLiveRegion="polite">
+					<If when={groups().length === 0}>
+						<Text class={classes().empty()}>{emptyText()}</Text>
+					</If>
+				</View>
 			</Scroll>
 			<View class={classes().footer()}>
 				<IconButton

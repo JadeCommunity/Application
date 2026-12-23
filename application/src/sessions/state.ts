@@ -3,12 +3,14 @@ import type { Accessor, Signal } from "nsh";
 
 import { signal } from "nsh";
 
+import { holdsWords, searchable } from "../search";
+
 /** The sessions of the profile, and the search over them. */
 export type Sessions = {
 	/** Every session, whatever the search. */
 	all: Accessor<Session[]>;
 
-	/** The sessions whose project or title holds the search. */
+	/** The sessions that hold every word of the search. */
 	found: Accessor<Session[]>;
 
 	search: Signal<string>;
@@ -26,16 +28,17 @@ export type Sessions = {
 	start: (settings: SessionSettings, text: string) => string;
 };
 
+/** What a search finds a session by: its project, its title and its host. */
+export function sessionText(session: Session): string {
+	return searchable(`${session.project} ${session.title} ${session.host}`);
+}
+
 export function createSessions(initial: Session[]): Sessions {
 	const all = signal(initial);
 	const search = signal("");
 
 	const find = (identifier: string | undefined) => all().find((candidate) => candidate.identifier === identifier);
-	const found = () => {
-		const text = search().trim().toLowerCase();
-
-		return all().filter((candidate) => `${candidate.project} ${candidate.title}`.toLowerCase().includes(text));
-	};
+	const found = () => all().filter((candidate) => holdsWords(sessionText(candidate), search()));
 
 	const settingsOf = (project: string) => {
 		const last = all().find((candidate) => candidate.project === project);
