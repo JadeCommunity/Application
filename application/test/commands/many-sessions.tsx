@@ -7,6 +7,7 @@ import { Window } from "nsh/desktop";
 
 import { Application } from "../../src/application";
 import { listenToLinks } from "../../src/links/system";
+import { openPreferences } from "../../src/preferences/state";
 
 const PROJECTS = ["Application", "Host", "Plugins", "Documentation"];
 const WORK = ["Review", "Fix", "Measure", "Write", "Draw"];
@@ -41,8 +42,10 @@ const sessions = Array.from({ length: 2000 }, (_, index): Session => {
 sessions[2].project = "A project whose name is longer than its place";
 sessions[2].title = "Measure how long the window takes to open with every session of a year, and say what limits it";
 
+const preferences = await openPreferences("Default");
+
 mount(() => (
 	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: { x: 16, y: 19 } }}>
-		<Application profile="Default" sessions={sessions} listenToLinks={listenToLinks} />
+		<Application profile="Default" sessions={sessions} preferences={preferences} listenToLinks={listenToLinks} />
 	</Window>
 ));

@@ -8,6 +8,7 @@
 #   agent     agente         show      mostrar
 #   link      link           discard   descartar
 #   command   comando        command center  central de comandos
+#   theme     tema           mode      modo
 #
 # The states of a session: waiting is "aguardando você", working is "em andamento" and settled is "concluída". A button
 # says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models, stay as they are.
@@ -68,6 +69,26 @@ links:
     text: Você abriu um link que traz outro texto. O que está aí agora será perdido.
     keep: Manter meu texto
     replace: Substituir
+settings:
+  title: Configurações
+  open: Abrir as configurações
+  words: preferências opções ajustes aparência modo claro escuro tema idioma língua
+  close: Fechar as configurações
+  appearance:
+    title: Aparência
+    mode:
+      label: Modo
+      system: Sistema
+      light: Claro
+      dark: Escuro
+    themes:
+      light: Tema claro
+      dark: Tema escuro
+  language:
+    title: Idioma
+    label: Idioma do aplicativo
+    system: Sistema
+    name: Português (Brasil)
 composer:
   prompt:
     label: Prompt

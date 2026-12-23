@@ -1,7 +1,8 @@
+import type { PreferencesState } from "./preferences/state";
 import type { Session } from "./sessions/session";
 
 import { Toast } from "@jade/components/toast";
-import { panelLeftIcon, plusIcon } from "@jade/icons";
+import { panelLeftIcon, plusIcon, settings2Icon } from "@jade/icons";
 import { cleanup, computed, effect } from "nsh";
 import { t } from "nsh/i18n";
 
@@ -12,6 +13,7 @@ import { CommandCenter } from "./components/organisms/command-center";
 import { Conversation } from "./components/organisms/conversation";
 import { NewSession } from "./components/organisms/new-session";
 import { SessionList } from "./components/organisms/session-list";
+import { Settings } from "./components/organisms/settings";
 import { Shell } from "./components/templates/shell";
 import { confirmReplacement } from "./links/question";
 import { PROMPT_LIMIT } from "./links/route";
@@ -27,6 +29,8 @@ type ApplicationProperties = {
 
 	/** The sessions at the start. */
 	sessions: Session[];
+
+	preferences: PreferencesState;
 
 	/** Calls `open` with each link that opens the application, the one that started it included. */
 	listenToLinks: (open: (link: string) => void) => void;
@@ -61,6 +65,20 @@ export function Application(properties: ApplicationProperties) {
 		}),
 	);
 
+	cleanup(
+		commandRegistry.register({
+			identifier: "settings.open",
+			icon: settings2Icon,
+			label: () => t("settings.open"),
+			words: () => t("settings.words"),
+			shortcut: "mod+,",
+			run: () => {
+				// While they are open, the keys leave the page as it is.
+				if (!navigation.settingsOpen()) navigation.openSettings();
+			},
+		}),
+	);
+
 	// Only a link starts a new session today (R-0055), so the command is there while one waits behind another session.
 	effect(() => {
 		if (newSessionWaits())
@@ -87,6 +105,7 @@ export function Application(properties: ApplicationProperties) {
 						search={sessions.search()}
 						onSearch={(text) => sessions.search.set(text)}
 						onSelect={navigation.openSession}
+						onOpenSettings={() => navigation.openSettings()}
 						onNewSession={() => {
 							// Only a link starts a new session today (R-0055), so the button goes back to the one that waits.
 							if (drafts.newSession()) navigation.openNewSession();
@@ -147,6 +166,13 @@ export function Application(properties: ApplicationProperties) {
 				sessions={sessions.all()}
 				selected={navigation.session()}
 				onSelect={(identifier) => navigation.openSession(identifier, true)}
+			/>
+			<Settings
+				open={navigation.settingsOpen()}
+				page={navigation.settingsPage()}
+				preferences={properties.preferences}
+				onPageChange={navigation.openSettings}
+				onClose={navigation.closeSettings}
 			/>
 			<If when={links.message()}>
 				{(message) => (

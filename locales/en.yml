@@ -55,6 +55,26 @@ links:
     text: You opened a link that brings another text. The one you have now will be lost.
     keep: Keep my text
     replace: Replace
+settings:
+  title: Settings
+  open: Open the settings
+  words: preferences options appearance mode light dark theme language
+  close: Close the settings
+  appearance:
+    title: Appearance
+    mode:
+      label: Mode
+      system: System
+      light: Light
+      dark: Dark
+    themes:
+      light: Light theme
+      dark: Dark theme
+  language:
+    title: Language
+    label: Application language
+    system: System
+    name: English
 composer:
   prompt:
     label: Prompt

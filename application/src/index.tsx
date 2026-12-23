@@ -11,7 +11,7 @@ import { openPreferences } from "./preferences/state";
 import { profile, sessions } from "./sessions/fixtures";
 
 // The window has to open in the look and the language that the person chose, so it waits for them.
-await openPreferences(profile);
+const preferences = await openPreferences(profile);
 
 mount(() => (
 	<Window
@@ -24,6 +24,6 @@ mount(() => (
 		// As in the application on Rune. With the sidebar at its widest, the panel keeps 311 points.
 		minSize={{ width: 720, height: 480 }}
 	>
-		<Application profile={profile} sessions={sessions} listenToLinks={listenToLinks} />
+		<Application profile={profile} sessions={sessions} preferences={preferences} listenToLinks={listenToLinks} />
 	</Window>
 ));
