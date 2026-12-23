@@ -95,6 +95,12 @@ test("keeps the caret in the composer after a press on a button of the sidebar",
 		await application.keyboard.press("a");
 		expect(application.value("Prompt")).toBe("a".repeat(index + 1));
 	}
+
+	// Also when the sidebar that closes had it.
+	await application.press("label:Search sessions");
+	await application.press("label:Hide the sidebar");
+	await application.keyboard.press("b");
+	expect(application.value("Prompt")).toBe("aab");
 });
 
 test("starts with the first session open, and keeps each session's messages as others open", async () => {

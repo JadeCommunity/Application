@@ -1,6 +1,6 @@
 import type { Accessor, GestureResponderEvent, ViewRef } from "nsh";
 
-import { batch, effect, LayoutAnimation, reduceMotion, signal, windowSize } from "nsh";
+import { batch, effect, inputModality, LayoutAnimation, reduceMotion, signal, untracked, windowSize } from "nsh";
 
 import { spring } from "../../motion";
 import { CLOSING_SECONDS, fadeMilliseconds, OPENING_SECONDS } from "./motion";
@@ -205,7 +205,8 @@ export function createSide(options: SideOptions): Side {
 	let keyboard: "side" | "showButton" | undefined;
 	let wasOpen = options.open();
 
-	// Where the keyboard was goes away with the change, so it moves to the button that turns the change back.
+	// Where the keyboard was goes away with the change, so it moves to the button that turns the change back. After a press
+	// of the pointer the caret goes to the composer instead, which the owner of the side does.
 	effect(() => {
 		const open = options.open();
 
@@ -213,7 +214,8 @@ export function createSide(options: SideOptions): Side {
 
 		wasOpen = open;
 
-		if (keyboard === (open ? "showButton" : "side")) queueMicrotask(() => (open ? hideButton : showButton)?.focus());
+		if (keyboard === (open ? "showButton" : "side") && untracked(inputModality) !== "pointer")
+			queueMicrotask(() => (open ? hideButton : showButton)?.focus());
 
 		keyboard = undefined;
 	});

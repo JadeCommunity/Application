@@ -311,7 +311,11 @@ export function Application(properties: ApplicationProperties) {
 				hasViewPanel={hasViewPanel()}
 				canShowViewPanel={canShowViewPanel()}
 				viewPanelOpen={navigation.panelOpen()}
-				onViewPanelOpenChange={navigation.setPanelOpen}
+				onViewPanelOpenChange={(open) => {
+					navigation.setPanelOpen(open);
+
+					if (pointerPressed()) composerInput?.focus();
+				}}
 				onFocusIn={(part) => (keyboardPart = part)}
 				viewPanelTitle={
 					<ViewTabs
@@ -321,7 +325,12 @@ export function Application(properties: ApplicationProperties) {
 						views={viewRegistry.entries()}
 						onOpen={openView}
 						onSelect={navigation.selectTab}
-						onClose={navigation.closeTab}
+						onClose={(tab) => {
+							navigation.closeTab(tab);
+
+							// The panel closes with its last tab.
+							if (pointerPressed() && !navigation.panelOpen()) composerInput?.focus();
+						}}
 					/>
 				}
 				viewPanel={
