@@ -11,13 +11,20 @@ export function formatCount(count: number): string {
 	return count.toLocaleString(shownLocale());
 }
 
-/** The largest whole unit of an age in minutes, such as `2h`. */
+/** An age in minutes, as short as it can be: `now`, or its largest whole unit, such as `2h`. */
 export function formatAge(minutes: number): string {
-	if (minutes >= MINUTES_PER_DAY) return formatDuration(minutes / MINUTES_PER_DAY, "day");
+	if (minutes < 1) return describeAge(minutes);
 
-	if (minutes >= MINUTES_PER_HOUR) return formatDuration(minutes / MINUTES_PER_HOUR, "hour");
+	const { duration, unit } = measureAge(minutes);
 
-	return formatDuration(minutes, "minute");
+	return duration.toLocaleString(shownLocale(), { style: "unit", unit, unitDisplay: "narrow" });
+}
+
+/** An age in minutes in whole words, for screen readers: `now` or `2 hours ago`. */
+export function describeAge(minutes: number): string {
+	const { duration, unit } = measureAge(minutes);
+
+	return new Intl.RelativeTimeFormat(shownLocale(), { numeric: "auto" }).format(-duration, unit);
 }
 
 /** The state of a session in words. A settled one says how long ago it last changed, such as `2h`. */
@@ -35,6 +42,12 @@ function shownLocale(): string {
 	return locale().startsWith(`${language}-`) ? locale() : language;
 }
 
-function formatDuration(duration: number, unit: "minute" | "hour" | "day"): string {
-	return Math.floor(duration).toLocaleString(shownLocale(), { style: "unit", unit, unitDisplay: "narrow" });
+function measureAge(minutes: number): { duration: number; unit: "second" | "minute" | "hour" | "day" } {
+	if (minutes >= MINUTES_PER_DAY) return { duration: Math.floor(minutes / MINUTES_PER_DAY), unit: "day" };
+
+	if (minutes >= MINUTES_PER_HOUR) return { duration: Math.floor(minutes / MINUTES_PER_HOUR), unit: "hour" };
+
+	if (minutes >= 1) return { duration: Math.floor(minutes), unit: "minute" };
+
+	return { duration: 0, unit: "second" };
 }
