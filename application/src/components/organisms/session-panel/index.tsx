@@ -5,7 +5,6 @@ import { panelLeftIcon } from "@jade/icons";
 import { Scroll, Text, View } from "nsh";
 import { TextView, TitleBar } from "nsh/base";
 
-import { sidebarFadeMilliseconds } from "../../../motion";
 import { ProjectMark } from "../../atoms/project-mark";
 import { Composer } from "../../molecules/composer";
 import { classes } from "./classes";
@@ -13,6 +12,10 @@ import { classes } from "./classes";
 type SessionPanelProperties = {
 	session: Session;
 	sidebarHidden: boolean;
+
+	/** How long the button that shows the sidebar fades as the sidebar moves. */
+	sidebarFadeMilliseconds: number;
+
 	onShowSidebar: () => void;
 	onSend: (text: string) => void;
 };
@@ -29,7 +32,7 @@ export function SessionPanel(properties: SessionPanelProperties) {
 							disabled={!properties.sidebarHidden}
 							accessibilityElementsHidden={!properties.sidebarHidden}
 							class={styles.showSidebar({ sidebarHidden: properties.sidebarHidden })}
-							style={{ transitionDuration: sidebarFadeMilliseconds(!properties.sidebarHidden) }}
+							style={{ transitionDuration: properties.sidebarFadeMilliseconds }}
 						>
 							<IconButton icon={panelLeftIcon} label="Show the sidebar" onPress={properties.onShowSidebar} />
 						</View>
