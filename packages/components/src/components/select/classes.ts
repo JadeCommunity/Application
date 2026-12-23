@@ -1,12 +1,14 @@
 import { tv } from "tailwind-variants/lite";
 
 import { focusRing } from "../../focus-ring";
+import { pressScale } from "../../press-scale";
 
 export const selectClasses = tv({
 	slots: {
 		base: "",
 		trigger: [
 			focusRing,
+			pressScale,
 			// The list is as wide as the button, so the button has room for the longest option and not only for the chosen one.
 			"border-border hover:bg-muted active:bg-tertiary/25 corner-squircle h-7 w-48 flex-row items-center justify-between gap-2 rounded-lg border px-2",
 		],

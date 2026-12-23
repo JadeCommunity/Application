@@ -1,11 +1,12 @@
 import { tv } from "tailwind-variants/lite";
 
 import { focusRing } from "../../focus-ring";
+import { pressScale } from "../../press-scale";
 
 export const iconButtonClasses = tv({
 	slots: {
 		// A field shows the pointer of its text over all of itself, and a button in it does not.
-		base: [focusRing, "h-7 w-7 shrink-0 cursor-default items-center justify-center"],
+		base: [focusRing, pressScale, "h-7 w-7 shrink-0 cursor-default items-center justify-center"],
 		icon: "",
 	},
 	variants: {
