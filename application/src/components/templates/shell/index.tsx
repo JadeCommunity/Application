@@ -2,7 +2,7 @@ import type { GestureResponderEvent, JSX } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { panelLeftIcon } from "@jade/icons";
-import { LayoutAnimation, reduceMotion, signal, Text, View } from "nsh";
+import { batch, LayoutAnimation, reduceMotion, signal, Text, View } from "nsh";
 import { ResizablePanel, ResizablePanelGroup, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -16,6 +16,11 @@ import {
 } from "./motion";
 
 type ShellProperties = {
+	sidebarOpen: boolean;
+
+	/** The person opens or closes the sidebar. The shell plays the motion here, so a change from elsewhere has none. */
+	onSidebarOpenChange: (open: boolean) => void;
+
 	/** The text of the sidebar's title bar. */
 	sidebarTitle: string;
 
@@ -54,7 +59,12 @@ const EDGE_REACH = 4.5;
  * that belongs to the window, such as the title bars, so that a screen also fits a layout where the system draws them.
  */
 export function Shell(properties: ShellProperties) {
-	const state = signal<SidebarState>("open");
+	const closing = signal(false);
+	const state = (): SidebarState => {
+		if (properties.sidebarOpen) return "open";
+
+		return closing() ? "closing" : "closed";
+	};
 
 	// The width of the open sidebar, as the group last reported it.
 	const width = signal(SIDEBAR_WIDTH);
@@ -85,11 +95,17 @@ export function Shell(properties: ShellProperties) {
 
 		const motion = motions;
 		const finish = () => {
-			if (motion === motions && state() === "closing") state.set("closed");
+			if (motion === motions) closing.set(false);
+		};
+		const change = () => {
+			batch(() => {
+				closing.set(!open);
+				properties.onSidebarOpenChange(open);
+			});
 		};
 
 		if (reduceMotion()) {
-			state.set(open ? "open" : "closing");
+			change();
 
 			if (!open) setTimeout(finish, REDUCED_FADE_MILLISECONDS);
 
@@ -99,7 +115,7 @@ export function Shell(properties: ShellProperties) {
 		const seconds = open ? SIDEBAR_OPENING_SECONDS : SIDEBAR_CLOSING_SECONDS;
 
 		LayoutAnimation.configureNext({ duration: seconds * 1000, update: spring(seconds) }, finish);
-		state.set(open ? "open" : "closing");
+		change();
 	};
 
 	const press = (touch: GestureResponderEvent) => {
