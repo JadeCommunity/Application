@@ -175,6 +175,19 @@ test("follows the appearance of the system until the person picks one", async ()
 	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
 });
 
+test("keeps a language that the person chose, whatever the one of the system", async () => {
+	const chosen = await withPreferences(JSON.stringify({ language: "pt-BR" }));
+	expect(firstFrame(chosen)).toEqual(["light", "Ocultar a barra lateral"]);
+
+	const european = await open("./window.tsx", {
+		...DESKTOP,
+		locale: "pt-PT",
+		storage: { "preferences/Default": JSON.stringify({ language: "en" }) },
+	});
+
+	expect(firstFrame(european)).toEqual(["light", "Hide the sidebar"]);
+});
+
 test("changes every text at once with the language, which has its own name, and speaks it again", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 

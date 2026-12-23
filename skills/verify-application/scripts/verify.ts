@@ -51,14 +51,16 @@ const SHEET_FRAME_WIDTH = 400;
 
 function variants(language: string): Variant[] {
 	const texts = readTexts();
-	const chosen = texts.get(language);
+
+	// As NSH does: the texts of a region that has none are those of its language.
+	const chosen = texts.get(language) ?? texts.get(language.split("-")[0]);
 
 	if (chosen === undefined) fail(`locales/ has ${[...texts.keys()].join(" and ")}, not ${language}.`);
 
 	if (!options.everywhere) return [{ language, appearance: options.dark ? "dark" : "light", texts: chosen }];
 
-	return [...texts].flatMap(([each, itsTexts]) =>
-		(["light", "dark"] as const).map((appearance) => ({ language: each, appearance, texts: itsTexts })),
+	return [...texts.values()].flatMap((each) =>
+		(["light", "dark"] as const).map((appearance) => ({ language: each.language, appearance, texts: each })),
 	);
 }
 

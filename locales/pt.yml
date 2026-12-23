@@ -1,4 +1,5 @@
-# The Portuguese of a Brazilian developer. Use the same word for the same thing in every text:
+# The Portuguese of a Brazilian developer, which every region that speaks it gets. Use the same word for the same thing in
+# every text:
 #
 #   session   sessão         settings  configurações
 #   plugin    plugin         sidebar   barra lateral
@@ -14,6 +15,9 @@
 #
 # The states of a session: waiting is "aguardando você", working is "em andamento" and settled is "concluída". A button
 # says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models, stay as they are.
+
+# The language of these texts, for the numbers and the dates beside them.
+language: pt-BR
 window:
   title: Jade
 sidebar:

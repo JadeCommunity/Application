@@ -27,7 +27,8 @@ export function readPreferences(saved: string | null, languages: readonly string
 	return {
 		mode: appearanceModes.find((mode) => mode === values.mode) ?? "system",
 		themes: { dark: values.themes?.dark, light: values.themes?.light },
-		language: languages.find((language) => language === values.language) ?? "system",
+		// A choice of a region, such as pt-BR, keeps its language when the texts are for every region.
+		language: languages.find((language) => `${values.language}-`.startsWith(`${language}-`)) ?? "system",
 	};
 }
 
