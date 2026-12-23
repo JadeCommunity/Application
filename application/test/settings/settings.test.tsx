@@ -307,6 +307,17 @@ test("follows the system after the person goes back to it, also when it changed 
 	expect(look(application)).toBe(tertiary(dark));
 });
 
+test("asks the system for its appearance when the person goes back to it", async () => {
+	const application = await open("./dark-system.tsx", {
+		...DESKTOP,
+		storage: { "preferences/Default": JSON.stringify({ mode: "light" }) },
+	});
+
+	await application.press("label:Settings");
+	await application.press("text:System");
+	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
+});
+
 test("keeps the title of a choice in its place as the list opens over it", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.press("label:Settings");

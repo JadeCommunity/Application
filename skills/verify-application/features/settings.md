@@ -198,6 +198,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
 
 ## Gotchas
 
+- System shows the appearance that macOS really has, for the first second also when `--dark` or `setColorScheme` plays another one. Pick Light or Dark in a recipe.
 - `text:` also finds a part of a text, and a sentence of a setting can hold the name of an option. A press takes the whole text first, but `spanStyle` fails when two match, so give it `>> nth=`.
 - The application that `nsh run` or `verify.ts start` opens reads and changes the real preferences, in `~/Library/Application Support/community.jade.application`, which the owner's window uses too. Use `drive` without `--attach` to change a setting.
 - With an appearance picked, `setColorScheme` and `--dark` change only the system, and the window keeps the look that was picked.

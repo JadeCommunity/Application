@@ -8,6 +8,12 @@
 	"theme": "application/theme.json",
 	"appearance": "system",
 	"schemes": ["jade"],
+	"capabilities": {
+		"application": true,
+		"windows": { "kinds": ["normal"] },
+		"openUrl": { "schemes": ["http", "https"] },
+		"process": { "execute": ["/usr/bin/defaults"] }
+	},
 	"application": {
 		"quitMode": "lastWindowClosed"
 	}

@@ -10,9 +10,10 @@ import { WINDOW_BUTTONS_OFFSET } from "./components/molecules/panel-header/measu
 import { listenToLinks } from "./links/system";
 import { openPreferences } from "./preferences/state";
 import { profile, sessions } from "./sessions/fixtures";
+import { readSystemAppearance } from "./themes/system-appearance";
 
 // The window has to open in the look and the language that the person chose, so it waits for them.
-const preferences = await openPreferences(profile);
+const preferences = await openPreferences(profile, readSystemAppearance);
 
 mount(() => (
 	<Window
