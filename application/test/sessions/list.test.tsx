@@ -3,6 +3,8 @@ import type { AccessibilityNode, App } from "nsh/test";
 import { xIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
+import { sessions } from "../../src/sessions/fixtures";
+import { groupSessions } from "../../src/sessions/groups";
 import { defaultThemes } from "../../src/themes/theme";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
@@ -27,6 +29,40 @@ function rows(application: App): string[] {
 function dateBefore(days: number, language: string, options: Intl.DateTimeFormatOptions): string {
 	return new Date(Date.now() - days * MINUTES_PER_DAY * 60_000).toLocaleDateString(language, options);
 }
+
+test("puts the session that waits the longest first, and keeps the order of the others", () => {
+	const [example] = sessions;
+	const session = (identifier: string, state: typeof example.state, ageMinutes: number) => ({
+		...example,
+		identifier,
+		state,
+		ageMinutes,
+	});
+
+	const data = [
+		session("settled 5", "settled", 5),
+		session("waits 1", "waiting", 1),
+		session("works 3", "working", 3),
+		session("waits 90", "waiting", 90),
+		session("settled 40", "settled", 40),
+		session("waits 7", "waiting", 7),
+		session("also waits 7", "waiting", 7),
+	];
+
+	const order = groupSessions(data).flatMap((group) => group.sessions.map(({ identifier }) => identifier));
+	expect(order).toEqual(["waits 90", "waits 7", "also waits 7", "waits 1", "works 3", "settled 5", "settled 40"]);
+	expect(data[0].identifier).toBe("settled 5");
+	expect(groupSessions([data[2]]).map(({ state }) => state)).toEqual(["working"]);
+});
+
+test("lists the longest wait above a shorter one", async () => {
+	const application = await open("./crowded.tsx", WINDOW);
+
+	expect(rows(application).slice(0, 2)).toEqual([
+		"# Waiting for you",
+		"Waiting since yesterday, Waiting for you, yesterday. Application, Claude Code on MacBook Pro",
+	]);
+});
 
 test("finds a session by words of its project, its title and its host, in any order and without accents", async () => {
 	const application = await open("../../src/index.tsx", WINDOW);

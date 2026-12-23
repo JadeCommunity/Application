@@ -1,4 +1,4 @@
-import type { Session, SessionState } from "../../../sessions/session";
+import type { Session } from "../../../sessions/session";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
@@ -6,6 +6,7 @@ import { plusIcon, settingsIcon } from "@jade/icons";
 import { Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { groupSessions } from "../../../sessions/groups";
 import { SessionRow } from "../../molecules/session-row";
 import { sessionListClasses } from "./classes";
 
@@ -26,17 +27,10 @@ type SessionListProperties = {
 	onOpenSettings: () => void;
 };
 
-const GROUPS: SessionState[] = ["waiting", "working", "settled"];
-
 /** The screen of the sessions. The layout that shows it draws the title above it. */
 export function SessionList(properties: SessionListProperties) {
 	const classes = () => sessionListClasses();
-	const groups = () =>
-		GROUPS.flatMap((state) => {
-			const sessions = properties.sessions.filter((session) => session.state === state);
-
-			return sessions.length === 0 ? [] : [{ state, sessions }];
-		});
+	const groups = () => groupSessions(properties.sessions);
 
 	const emptyText = () => {
 		const search = properties.search.trim();
