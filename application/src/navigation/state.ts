@@ -1,6 +1,10 @@
+import type { SessionView } from "../views/registry";
+import type { SessionPanel } from "./panels";
 import type { Accessor } from "nsh";
 
 import { batch, signal } from "nsh";
+
+import { createPanels } from "./panels";
 
 /** Where the person is in the application. The layouts of a desktop and of a phone read the same one. */
 export type Navigation = {
@@ -26,8 +30,8 @@ export type Navigation = {
 	closeNewSession: () => void;
 
 	/**
-	 * Whether a wide window shows its sidebar. The column in front on a phone is another fact, and gets its own value here
-	 * with the layout that reads it.
+	 * Whether the window of a desktop shows its sidebar. The column in front on a phone is another fact, and gets its own
+	 * value here with the layout that reads it.
 	 */
 	sidebarOpen: Accessor<boolean>;
 
@@ -42,23 +46,78 @@ export type Navigation = {
 	openSettings: (page?: string) => void;
 
 	closeSettings: () => void;
+
+	/** The panels of the sessions that opened one. The views in them stay drawn, whichever session is open. */
+	panels: Accessor<SessionPanel[]>;
+
+	/** The panel of the open session. There is none without a session, or without a view to open in it. */
+	panel: Accessor<SessionPanel | undefined>;
+
+	/** Whether the window shows that panel. */
+	panelOpen: Accessor<boolean>;
+
+	/** Opens or closes that panel. A panel without tabs opens its view with it when there is only one to choose. */
+	setPanelOpen: (open: boolean) => void;
+
+	/** Opens a view in a new tab of that panel, in front of the others, and the panel with it. */
+	openView: (view: SessionView) => void;
+
+	selectTab: (tab: string) => void;
+
+	/** Closes a tab. The one after it comes to the front, or the last one. Without tabs left the panel closes. */
+	closeTab: (tab: string) => void;
 };
 
-/** A navigation with no open session, and with the sidebar open. */
-export function createNavigation(): Navigation {
-	const session = signal<string>();
+type NavigationOptions = {
+	/** The views that a panel can open. */
+	views?: Accessor<readonly SessionView[]>;
+
+	/** Whether the window has room for only one of the sidebar and the panel. */
+	narrow?: Accessor<boolean>;
+};
+
+/** A navigation with no open session, the sidebar open and every panel closed. */
+export function createNavigation({ views = () => [], narrow = () => false }: NavigationOptions = {}): Navigation {
+	const chosenSession = signal<string>();
 	const focusesComposer = signal(false);
 	const newSession = signal(false);
 	const sidebarOpen = signal(true);
 	const settingsOpen = signal(false);
 	const settingsPage = signal<string>();
+	const panels = createPanels();
+
+	const session = () => (newSession() ? undefined : chosenSession());
+	const panel = () => {
+		const identifier = session();
+
+		return identifier === undefined || views().length === 0 ? undefined : panels.find(identifier);
+	};
+
+	// Both sides can be open in a window without the room for them. The one that opened last shows then, and the other
+	// comes back when that one closes or the window grows.
+	const front = signal<"sidebar" | "panel">("panel");
+	const shows = (side: "sidebar" | "panel") =>
+		front() === side || !narrow() || !sidebarOpen() || panel()?.open !== true;
+
+	const change = (action: (session: string) => void) => {
+		const identifier = session();
+
+		if (identifier !== undefined) action(identifier);
+	};
+
+	const openView = (view: SessionView) => {
+		batch(() => {
+			front.set("panel");
+			change((identifier) => panels.openView(identifier, view));
+		});
+	};
 
 	return {
-		session: () => (newSession() ? undefined : session()),
+		session,
 		openSession: (identifier, focusComposer = false) => {
 			batch(() => {
 				focusesComposer.set(focusComposer);
-				session.set(identifier);
+				chosenSession.set(identifier);
 				newSession.set(false);
 				settingsOpen.set(false);
 			});
@@ -72,8 +131,6 @@ export function createNavigation(): Navigation {
 			});
 		},
 		closeNewSession: () => newSession.set(false),
-		sidebarOpen,
-		setSidebarOpen: (open) => sidebarOpen.set(open),
 		settingsOpen,
 		settingsPage,
 		openSettings: (page) => {
@@ -83,5 +140,30 @@ export function createNavigation(): Navigation {
 			});
 		},
 		closeSettings: () => settingsOpen.set(false),
+		sidebarOpen: () => sidebarOpen() && shows("sidebar"),
+		setSidebarOpen: (open) => {
+			batch(() => {
+				if (open) front.set("sidebar");
+
+				sidebarOpen.set(open);
+			});
+		},
+		panels: panels.all,
+		panel,
+		panelOpen: () => panel()?.open === true && shows("panel"),
+		setPanelOpen: (open) => {
+			const [view, ...others] = views();
+
+			if (open && view && others.length === 0 && panel()?.tabs.length === 0) return openView(view);
+
+			batch(() => {
+				if (open) front.set("panel");
+
+				change((identifier) => panels.setOpen(identifier, open));
+			});
+		},
+		openView,
+		selectTab: (tab) => change((identifier) => panels.selectTab(identifier, tab)),
+		closeTab: (tab) => change((identifier) => panels.closeTab(identifier, tab)),
 	};
 }
