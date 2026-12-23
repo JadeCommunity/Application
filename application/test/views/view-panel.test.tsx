@@ -102,6 +102,24 @@ test("lists the views in an empty panel and under the +, and gives each tab of o
 	expect(application.value("Find a file")).toBe("");
 });
 
+test("shows the keys of the panel on both of its buttons, and none on the button that has no command", async () => {
+	const application = await open("./window.tsx", WINDOW);
+	const keysOf = async (label: string) => {
+		await application.hover("label:Prompt");
+		await application.waitUntil(() => !application.texts().includes("⌥⌘B"));
+		await application.hover(`label:${label}`);
+		await application.waitFor(`text:${label}`);
+
+		return application.texts().filter((text) => text.includes("⌘"));
+	};
+
+	expect(await keysOf("Show the panel")).toEqual(["⌥⌘B"]);
+
+	await application.press("Show the panel");
+	expect(await keysOf("Hide the panel")).toEqual(["⌥⌘B"]);
+	expect(await keysOf("Open a view")).toEqual([]);
+});
+
 test("closes a tab and brings the next one to the front, and closes the panel with the last", async () => {
 	const application = await openWith("Files", "Browser", "Files");
 

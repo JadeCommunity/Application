@@ -8,6 +8,7 @@ import { plusIcon, settingsIcon } from "@jade/icons";
 import { cleanup, computed, effect, Scroll, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { commandKeys } from "../../../commands/registry";
 import { holdsWords } from "../../../search";
 import { isWritten } from "../../../sessions/drafts";
 import { groupSessions } from "../../../sessions/groups";
@@ -116,6 +117,7 @@ export function SessionList(properties: SessionListProperties) {
 				<IconButton
 					icon={plusIcon}
 					label={t("sessionList.newSession")}
+					keys={commandKeys("session.new")}
 					disabled={!properties.canStartSession}
 					onPress={properties.onNewSession}
 				/>
@@ -165,6 +167,7 @@ export function SessionList(properties: SessionListProperties) {
 				<IconButton
 					icon={settingsIcon}
 					label={t("sessionList.settings")}
+					keys={commandKeys("settings.open")}
 					tooltipPlacement="top"
 					tooltipAlign="start"
 					onPress={properties.onOpenSettings}

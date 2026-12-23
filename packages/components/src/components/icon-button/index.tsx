@@ -13,6 +13,9 @@ type IconButtonProperties = {
 	/** What the button does, for screen readers and in its tooltip. */
 	label: string;
 
+	/** The keys that do the same, for its tooltip, as in `Tooltip`. */
+	keys?: string;
+
 	variant?: "ghost" | "primary";
 	disabled?: boolean;
 
@@ -42,6 +45,7 @@ export function IconButton(properties: IconButtonProperties) {
 			tooltip={
 				<Tooltip
 					label={properties.label}
+					keys={properties.keys}
 					placement={properties.tooltipPlacement}
 					align={properties.tooltipAlign}
 					disabled={properties.expanded}

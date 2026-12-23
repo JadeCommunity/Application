@@ -7,6 +7,7 @@ import { Text, View } from "nsh";
 import { ResizablePanel, ResizablePanelGroup, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { commandKeys } from "../../../commands/registry";
 import { PanelHeader } from "../../molecules/panel-header";
 import { SIDE_TITLE_BAR_HEIGHT } from "../../molecules/panel-header/measures";
 import { shellClasses } from "./classes";
@@ -95,6 +96,8 @@ function SideRegion(properties: SideRegionProperties) {
 						ref={side.setHideButton}
 						icon={SIDE_ICONS[side.edge]}
 						label={t(`${side.name}.hide`)}
+						keys={commandKeys(`${side.name}.toggle`)}
+						tooltipAlign={side.edge === "right" ? "end" : "center"}
 						class={classes().hideSide()}
 						onPress={properties.onHide}
 					/>
@@ -133,6 +136,8 @@ function ShowSide(properties: ShowSideProperties) {
 					ref={side.setShowButton}
 					icon={SIDE_ICONS[side.edge]}
 					label={t(`${side.name}.show`)}
+					keys={commandKeys(`${side.name}.toggle`)}
+					tooltipAlign={side.edge === "right" ? "end" : "center"}
 					onPress={properties.onShow}
 				/>
 			</If>
