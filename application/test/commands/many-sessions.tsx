@@ -6,6 +6,7 @@ import { mount } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { Application } from "../../src/application";
+import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
 import { listenToLinks } from "../../src/links/system";
 import { openPreferences } from "../../src/preferences/state";
 
@@ -45,7 +46,7 @@ sessions[2].title = "Measure how long the window takes to open with every sessio
 const preferences = await openPreferences("Default");
 
 mount(() => (
-	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: { x: 16, y: 19 } }}>
+	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}>
 		<Application profile="Default" sessions={sessions} preferences={preferences} listenToLinks={listenToLinks} />
 	</Window>
 ));

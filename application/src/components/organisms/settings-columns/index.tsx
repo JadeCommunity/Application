@@ -6,6 +6,7 @@ import { xIcon } from "@jade/icons";
 import { Scroll, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { PanelHeader } from "../../molecules/panel-header";
 import { SettingsNavigation } from "../settings-navigation";
 import { SettingsSections } from "../settings-sections";
 import { settingsColumnsClasses } from "./classes";
@@ -30,17 +31,12 @@ export function SettingsColumns(properties: SettingsColumnsProperties) {
 			<SettingsNavigation pages={properties.pages} selected={open().identifier} onSelect={properties.onPageChange} />
 			<View class={classes().panelRegion()}>
 				<View role="tabpanel" accessibilityLabel={open().title()} class={classes().panel()}>
-					<View class={classes().header()}>
+					<PanelHeader>
 						<View accessible role="header" accessibilityLabel={open().title()} class={classes().path()}>
 							<Path parent={t("settings.title")} title={open().title()} />
 						</View>
-						<IconButton
-							icon={xIcon}
-							label={t("settings.close")}
-							class={classes().close()}
-							onPress={properties.onClose}
-						/>
-					</View>
+						<IconButton icon={xIcon} label={t("settings.close")} onPress={properties.onClose} />
+					</PanelHeader>
 					<Each of={[open()]} key={(page) => page.identifier}>
 						{(page) => (
 							<Scroll class={classes().content()} contentClass={classes().contentInside()}>
