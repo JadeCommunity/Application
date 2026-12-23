@@ -4,6 +4,7 @@ export const fieldClasses = tv({
 	slots: {
 		// Only the ring fades. A fade of the colors would also run when the person picks another theme, behind the rest.
 		base: "cursor-text border transition-shadow duration-150 ease-out",
+		caret: "pointer-events-none absolute left-0 w-px",
 		input: "text-foreground placeholder:text-tertiary",
 	},
 	variants: {

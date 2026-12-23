@@ -8,8 +8,8 @@ export type NewSession = {
 	settings: SessionSettings;
 	prompt: string;
 
-	/** Whether the prompt came with a link, so that someone else may have written it. */
-	fromLink: boolean;
+	/** The prompt that a link brought, which someone else may have written. The person can have changed `prompt` since. */
+	linkPrompt?: string;
 };
 
 /** What the person wrote and did not send. */

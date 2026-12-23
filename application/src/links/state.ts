@@ -65,7 +65,7 @@ export function createLinks(
 			if (!replaces) return undefined;
 		}
 
-		drafts.newSession.set({ settings, prompt, fromLink: true });
+		drafts.newSession.set({ settings, prompt, linkPrompt: prompt });
 
 		return undefined;
 	};

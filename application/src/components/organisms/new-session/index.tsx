@@ -1,17 +1,21 @@
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
-import type { InputRef } from "nsh";
+import type { InputRef, ScrollRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { linkIcon, trash2Icon } from "@jade/icons";
-import { Scroll, Text, View } from "nsh";
+import { computed, effect, Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { Composer } from "../../molecules/composer";
+import { bindPageKeys, PAGE } from "../../page-keys";
 import { newSessionClasses } from "./classes";
 
 type NewSessionProperties = {
 	draft: NewSessionDraft;
+
+	/** Whether a dialog is over the window, which then takes the keys. */
+	covered?: boolean;
 
 	/** The composer takes the focus as the screen shows. */
 	autoFocus?: boolean;
@@ -29,12 +33,33 @@ type NewSessionProperties = {
  * its text and only the button under it sends, so whoever sends the prompt has had all of it on the screen.
  */
 export function NewSession(properties: NewSessionProperties) {
+	let scroll: ScrollRef | undefined;
+	let height = 0;
+	let top = 0;
+
 	const classes = () => newSessionClasses();
+	const linkPrompt = computed(() => properties.draft.linkPrompt);
+
+	// Another link can bring its text while the person is at the end of the last one.
+	effect(() => {
+		if (linkPrompt() !== undefined) scroll?.scrollTo({ y: 0, animated: false });
+	});
+
+	bindPageKeys({
+		covered: () => properties.covered === true,
+		turnPage: (direction) => scroll?.scrollTo({ y: Math.max(0, top + direction * PAGE * height), animated: false }),
+	});
 
 	return (
-		<Scroll class={classes().base()} contentClass={classes().content()}>
+		<Scroll
+			ref={(element) => (scroll = element)}
+			onLayout={({ bounds }) => (height = bounds.size.height)}
+			onScroll={({ offset }) => (top = offset.y)}
+			class={classes().base()}
+			contentClass={classes().content()}
+		>
 			<View class={classes().column()}>
-				<If when={properties.draft.fromLink}>
+				<If when={linkPrompt() !== undefined}>
 					<View class={classes().notice()} accessibilityLiveRegion="polite">
 						<Icon glyph={linkIcon} class={classes().noticeIcon()} />
 						<View class={classes().noticeTexts()}>
@@ -51,7 +76,7 @@ export function NewSession(properties: NewSessionProperties) {
 					onDraftChange={properties.onPromptChange}
 					autoFocus={properties.autoFocus}
 					inputRef={properties.inputRef}
-					wholeDraft={properties.draft.fromLink}
+					wholeDraft={linkPrompt() !== undefined}
 					onSend={properties.onSend}
 				/>
 			</View>
