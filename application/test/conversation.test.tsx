@@ -232,3 +232,20 @@ for (const colorScheme of ["light", "dark"] as const)
 
 		expect(application.spanStyle("text:!").color).toBe(`${negative}ff`);
 	});
+
+test("sends the word that an input method still composes with the button, and only ends it with Return", async () => {
+	const application = await openWindow();
+
+	await application.type("Prompt", "abc");
+	await application.compose("Prompt", "hao");
+	await application.press("Send");
+	expect([application.value("Prompt"), application.shows("abchao")]).toEqual(["", true]);
+
+	await application.type("Prompt", "def");
+	await application.compose("Prompt", "hao");
+	await application.keyboard.press("enter");
+	expect(application.value("Prompt")).toBe("defhao");
+
+	await application.keyboard.press("enter");
+	expect([application.value("Prompt"), application.shows("defhao")]).toEqual(["", true]);
+});
