@@ -18,6 +18,8 @@ sessionList:
 sessionRow:
   waiting: Waiting for you
   working: Working
+noSession:
+  text: No session is open.
 composer:
   prompt:
     label: Prompt

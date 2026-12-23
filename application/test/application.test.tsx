@@ -81,6 +81,57 @@ for (const colorScheme of ["light", "dark"] as const) {
 	});
 }
 
+test("starts with the first session open, and keeps each session's messages as others open", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+	const selected = () => readable(application.accessibility()).flatMap((view) => (view.selected ? [view.name] : []));
+
+	expect(selected()).toHaveLength(1);
+	expect(selected()[0]).toMatch("Draw the shell on NSH");
+	expect(application.shows("The window has two parts:")).toBe(true);
+
+	await application.press("Run plugins in JavaScript");
+	await application.type("Prompt", "Go on");
+	await application.press("Send");
+	expect(application.shows("Go on")).toBe(true);
+
+	await application.press("Draw the shell on NSH");
+	expect([application.shows("The window has two parts:"), application.shows("Go on")]).toEqual([true, false]);
+
+	await application.press("Run plugins in JavaScript");
+	expect(application.shows("Go on")).toBe(true);
+});
+
+for (const { locale, ...texts } of [
+	{
+		locale: "en-US",
+		empty: "No session is open.",
+		hide: "Hide the sidebar",
+		show: "Show the sidebar",
+		newSession: "New session",
+	},
+	{
+		locale: "pt-BR",
+		empty: "Nenhuma sessão está aberta.",
+		hide: "Ocultar a barra lateral",
+		show: "Mostrar a barra lateral",
+		newSession: "Nova sessão",
+	},
+])
+	test(`says that no session is open, and keeps the sidebar working, in ${locale}`, async () => {
+		const application = await open("./without-sessions.tsx", { platform: "macos", width: 1200, height: 780, locale });
+
+		expect(application.layout(`text:${texts.empty}`)).toMatchObject({ clipped: false });
+		expect(names(application.accessibility())).not.toContain("Prompt");
+
+		await application.press(texts.hide);
+		await application.waitUntil(() => sidebar(application).hidden);
+		expect(names(application.accessibility())).not.toContain(texts.newSession);
+		expect(application.shows(texts.empty)).toBe(true);
+
+		await application.press(texts.show);
+		expect(names(application.accessibility())).toContain(texts.newSession);
+	});
+
 test("draws the search field as high as the button beside it, on the same line", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 	const fields = (nodes: LayoutTreeNode[]): LayoutTreeNode[] =>

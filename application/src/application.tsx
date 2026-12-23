@@ -1,28 +1,52 @@
+import type { Session } from "./sessions/session";
+
+import { NoSession } from "./components/atoms/no-session";
 import { SessionPath } from "./components/molecules/session-path";
 import { Conversation } from "./components/organisms/conversation";
 import { SessionList } from "./components/organisms/session-list";
 import { Shell } from "./components/templates/shell";
-import { sessions as fixtures, profile } from "./sessions/fixtures";
+import { createNavigation } from "./navigation/state";
 import { createSessions } from "./sessions/state";
 
-/** The sessions, listed in the sidebar of the shell and open in its panel. */
-export function Application() {
-	const sessions = createSessions(fixtures);
+type ApplicationProperties = {
+	/** The name of the profile that the sessions belong to. */
+	profile: string;
+
+	/** The sessions at the start. */
+	sessions: Session[];
+};
+
+/** The sessions, listed in the sidebar of the shell, and the open one in its panel. */
+export function Application(properties: ApplicationProperties) {
+	const sessions = createSessions(properties.sessions);
+	const navigation = createNavigation();
+	const session = () => sessions.find(navigation.session());
+
+	// A desktop has room for a session beside the list, so it starts with the first one open.
+	const [first] = sessions.found();
+
+	if (first) navigation.openSession(first.identifier);
 
 	return (
 		<Shell
-			sidebarTitle={profile}
+			sidebarOpen={navigation.sidebarOpen()}
+			onSidebarOpenChange={navigation.setSidebarOpen}
+			sidebarTitle={properties.profile}
 			sidebar={
 				<SessionList
 					sessions={sessions.found()}
-					selected={sessions.open().identifier}
+					selected={navigation.session()}
 					search={sessions.search()}
 					onSearch={(text) => sessions.search.set(text)}
-					onSelect={sessions.select}
+					onSelect={navigation.openSession}
 				/>
 			}
-			panelTitle={<SessionPath session={sessions.open()} />}
-			panel={<Conversation session={sessions.open()} onSend={sessions.send} />}
+			panelTitle={<If when={session()}>{(open) => <SessionPath session={open()} />}</If>}
+			panel={
+				<If when={session()} else={<NoSession />}>
+					{(open) => <Conversation session={open()} onSend={(text) => sessions.send(open().identifier, text)} />}
+				</If>
+			}
 		/>
 	);
 }

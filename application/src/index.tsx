@@ -6,6 +6,7 @@ import { Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { Application } from "./application";
+import { profile, sessions } from "./sessions/fixtures";
 import { applyTheme } from "./themes/apply";
 import { defaultThemes } from "./themes/theme";
 
@@ -21,6 +22,6 @@ mount(() => (
 		titleBar={{ style: "hidden", controlsOffset: { x: 16, y: 19 } }}
 		defaultSize={{ width: 1200, height: 780 }}
 	>
-		<Application />
+		<Application profile={profile} sessions={sessions} />
 	</Window>
 ));

@@ -29,6 +29,8 @@ sessionList:
 sessionRow:
   waiting: Aguardando você
   working: Em andamento
+noSession:
+  text: Nenhuma sessão está aberta.
 composer:
   prompt:
     label: Prompt

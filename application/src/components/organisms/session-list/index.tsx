@@ -11,7 +11,10 @@ import { sessionListClasses } from "./classes";
 
 type SessionListProperties = {
 	sessions: Session[];
-	selected: string;
+
+	/** The identifier of the open session, if one is open. */
+	selected?: string;
+
 	search: string;
 	onSearch: (text: string) => void;
 	onSelect: (identifier: string) => void;
