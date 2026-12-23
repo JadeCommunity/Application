@@ -7,9 +7,9 @@ export const iconButtonClasses = tv({
 	},
 	variants: {
 		variant: {
-			ghost: { base: "hover:bg-muted active:bg-muted/70 rounded-md" },
+			ghost: { base: "hover:bg-muted active:bg-muted/70 corner-squircle rounded-md" },
 			primary: {
-				base: "group bg-primary active:bg-primary/85 disabled:bg-muted rounded-lg",
+				base: "group bg-primary active:bg-primary/85 disabled:bg-muted corner-squircle rounded-lg",
 				icon: "text-primary-foreground group-disabled:text-tertiary",
 			},
 		},

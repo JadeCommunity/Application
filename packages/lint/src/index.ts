@@ -30,8 +30,12 @@ import { requireBlankLineBeforeReturn } from "./rules/require-blank-line-before-
 import { requireBlankLineBetweenMethods } from "./rules/require-blank-line-between-methods.ts";
 import { requireBlankLineBetweenTopLevelDeclarations } from "./rules/require-blank-line-between-top-level-declarations.ts";
 import { requireLintSuppressionReason } from "./rules/require-lint-suppression-reason.ts";
+import { requireSquircleCorners } from "./rules/require-squircle-corners.ts";
 
-/** slopblock's TypeScript rules (https://github.com/ceopaludetto/slopblock) that oxlint and oxfmt do not cover natively. */
+/**
+ * slopblock's TypeScript rules (https://github.com/ceopaludetto/slopblock) that oxlint and oxfmt do not cover natively,
+ * and `require-squircle-corners`, which is Jade's own (D-0125).
+ */
 export const plugin = definePlugin({
 	meta: { name: "slopblock" },
 	rules: {
@@ -65,6 +69,7 @@ export const plugin = definePlugin({
 		"require-blank-line-between-methods": requireBlankLineBetweenMethods,
 		"require-blank-line-between-top-level-declarations": requireBlankLineBetweenTopLevelDeclarations,
 		"require-lint-suppression-reason": requireLintSuppressionReason,
+		"require-squircle-corners": requireSquircleCorners,
 	},
 });
 
