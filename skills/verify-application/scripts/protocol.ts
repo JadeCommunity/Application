@@ -1,7 +1,7 @@
 // What verify.ts and the harness that runs inside the test tell each other.
 
 export type Variant = {
-	/** The name of a file of `locales/`, such as `pt-BR`. */
+	/** The language of the person, such as `pt-BR`, whose texts `locales/` may have under a shorter name. */
 	language: string;
 
 	appearance: "light" | "dark";

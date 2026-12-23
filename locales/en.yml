@@ -1,3 +1,5 @@
+# The language of these texts, for the numbers and the dates beside them.
+language: en
 window:
   title: Jade
 sidebar:
