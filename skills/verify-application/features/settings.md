@@ -8,7 +8,7 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 - `settings-open` opens the settings, and `settings-close` closes them and gives the focus back.
 - `settings-search` leaves in the list the pages that hold the words of the field above it, in their titles, sentences and options.
 - `settings-appearance` shows the window dark, light or as the system is, picked from a small picture of the window in each. The pictures have the colors of the picked themes.
-- `settings-theme` picks the theme of each appearance. A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
+- `settings-theme` picks the theme of each appearance. While only one theme of a kind is installed, its row shows the name and no list (D-0136). A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
 - `settings-language` shows every text in the language of the system, in English or in Brazilian Portuguese.
 - `settings-kept` opens the application in the look and the language that were picked, from the first frame.
 - `settings-phone` shows the list of the pages, a page over it and the way back.
@@ -57,8 +57,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await shot("open");
   await application.keyboard.press("down");
   await shot("page");
-  await application.keyboard.press("up");
-  for (const stop of ["close", "mode", "light-theme", "dark-theme"]) {
+  for (const stop of ["close", "language"]) {
     await application.keyboard.press("tab");
     await shot(stop);
   }
@@ -68,6 +67,10 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await application.keyboard.press("escape");
   await application.keyboard.press("shift+tab");
   await application.keyboard.press("shift+tab");
+  await application.keyboard.press("up");
+  await application.keyboard.press("tab");
+  await application.keyboard.press("tab");
+  await shot("mode");
   const before = application.viewStyle("id:composer").backgroundColor;
   await application.keyboard.press("left");
   await shot("dark");
@@ -176,5 +179,5 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
 - The application that `nsh run` or `verify.ts start` opens reads and changes the real preferences, in `~/Library/Application Support/community.jade.application`, which the owner's window uses too. Use `drive` without `--attach` to change a setting.
 - With an appearance picked, `setColorScheme` and `--dark` change only the system, and the window keeps the look that was picked.
 - A press of the mouse on any button takes the focus out of a field before the settings open. The focus comes back to the field only with the shortcut.
-- With one theme of each kind, each list has one entry.
+- A list of themes needs a second theme of its kind, such as the one that `settings-theme` registers.
 - The phone form is not finished and has no recipe (E-0009). On iOS it was seen once in the simulator, and on Android only in the test engine.
