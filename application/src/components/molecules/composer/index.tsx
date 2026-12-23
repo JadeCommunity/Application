@@ -33,19 +33,39 @@ type ComposerProperties = {
 
 export function Composer(properties: ComposerProperties) {
 	let input: InputRef | undefined;
+	let composing = false;
+	let sendsComposed = false;
 
 	const classes = () => composerClasses({ wholeDraft: properties.wholeDraft });
 	const isEmpty = () => properties.draft.trim() === "";
 
 	const send = () => {
-		if (isEmpty()) return;
-
-		// An input method may still compose the last word, and would write it again into the empty field.
-		input?.commitComposition();
-
 		// The button is disabled once the draft is empty, and would take the focus of the keyboard with it.
 		input?.focus();
 		properties.onSend(properties.draft.trim());
+	};
+
+	const submit = () => {
+		if (isEmpty()) return;
+
+		// The draft lacks the word that an input method still composes, so the message waits until the word is in it.
+		if (composing) {
+			sendsComposed = true;
+			input?.commitComposition();
+
+			return;
+		}
+
+		send();
+	};
+
+	const change = (text: string) => {
+		properties.onDraftChange(text);
+
+		if (!sendsComposed) return;
+
+		sendsComposed = false;
+		send();
 	};
 
 	return (
@@ -64,7 +84,7 @@ export function Composer(properties: ComposerProperties) {
 						label={t("composer.send")}
 						variant="primary"
 						disabled={isEmpty()}
-						onPress={send}
+						onPress={submit}
 					/>
 				</View>
 			}
@@ -75,8 +95,9 @@ export function Composer(properties: ComposerProperties) {
 			ref={(element) => (input = element)}
 			multiline
 			returnStartsLine={properties.wholeDraft}
-			onChange={properties.onDraftChange}
-			onSubmit={send}
+			onChange={change}
+			onComposingChange={(isComposing) => (composing = isComposing)}
+			onSubmit={submit}
 		/>
 	);
 }

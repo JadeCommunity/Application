@@ -42,6 +42,9 @@ type FieldProperties = {
 
 	onChange: (text: string) => void;
 
+	/** An input method started to compose text, which is not in the value yet, or ended. */
+	onComposingChange?: (composing: boolean) => void;
+
 	/** The person pressed Return, which leaves the focus in the field. */
 	onSubmit?: () => void;
 };
@@ -76,6 +79,7 @@ export function Field(properties: FieldProperties) {
 				autoFocus={properties.autoFocus}
 				submitBehavior={properties.returnStartsLine ? "newline" : "submit"}
 				onChange={({ value }) => properties.onChange(value)}
+				onCompositionChange={({ composing }) => properties.onComposingChange?.(composing)}
 				onSubmit={() => properties.onSubmit?.()}
 				onFocus={() => focused.set(true)}
 				onBlur={() => focused.set(false)}
