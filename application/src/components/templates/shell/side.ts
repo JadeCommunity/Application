@@ -217,6 +217,10 @@ export function moveSide(side: Side, open: boolean, sides: Side[]) {
 	batch(() => {
 		side.onOpenChange(open);
 
-		for (const each of sides) if (each.open() !== openBefore.includes(each)) each.play();
+		const changed = sides.filter((each) => each.open() !== openBefore.includes(each));
+
+		// With less motion a side keeps its room while it fades. One that makes room for another gives it at once, or the
+		// panel would stand between both for that time.
+		for (const each of changed) if (each === side || !reduceMotion()) each.play();
 	});
 }
