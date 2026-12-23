@@ -15,6 +15,7 @@ export function languagePage({ preferences, change }: PreferencesState): Setting
 	const language: Setting = {
 		title: () => t("settings.language.label"),
 		description: () => t("settings.language.description"),
+		options: () => options().map((option) => option.title),
 		control: (properties) => (
 			<Select
 				label={properties.label}
@@ -30,6 +31,7 @@ export function languagePage({ preferences, change }: PreferencesState): Setting
 		identifier: "language",
 		icon: languagesIcon,
 		title: () => t("settings.language.title"),
+		words: () => t("settings.language.words"),
 		sections: [{ title: () => t("settings.language.interface"), settings: [language] }],
 	};
 }

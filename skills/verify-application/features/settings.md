@@ -6,6 +6,7 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 
 - `settings-sections` shows the settings of a page under headings, each one in a row that says what it does, and the path of the page above them.
 - `settings-open` opens the settings, and `settings-close` closes them and gives the focus back.
+- `settings-search` leaves in the list the pages that hold the words of the field above it, in their titles, sentences and options.
 - `settings-appearance` shows the window dark, light or as the system is.
 - `settings-theme` picks the theme of each appearance. A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
 - `settings-language` shows every text in the language of the system, in English or in Brazilian Portuguese.
@@ -16,7 +17,8 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 
 - Press the button at the bottom left of the sidebar, press Command and comma, or run "Open the settings" from the command center.
 - Close with Escape, the cross or a press outside. A session that opens, such as from a link, closes them too.
-- Inside, Tab goes from the pages to the cross and to each control. The arrows change the page and the mode.
+- Inside, the focus starts on the open page. Tab goes from there to the cross and to each control, and Shift+Tab to the search. The arrows change the page and the mode.
+- In the search, Return opens the first result and Down goes to the list. Escape clears the words, and closes the settings when there are none.
 
 ## Driving it with verify.ts
 
@@ -74,6 +76,34 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await application.waitFor(label("settings.close"), { state: "gone" });
   await application.keyboard.press("g");
   expect(application.value(prompt)).toBe("g");
+  STEPS
+  ```
+
+- `settings-search`. The page in front stays while the words leave it out of the list, and Down opens the one that they found.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-search" --everywhere <<'STEPS'
+  const search = label("settings.search.label");
+  const front = (page) => application.count(`role:tabpanel[${t(page)}]`);
+  await application.press(label("sessionList.settings"));
+  await application.waitFor(label("settings.close"));
+  await application.keyboard.press("a");
+  expect(application.value(search)).toBe("");
+  await application.press(search);
+  for (const key of "idioma") await application.keyboard.press(key);
+  await shot("found");
+  expect([application.count("role:tab"), front("settings.appearance.title")]).toEqual([1, 1]);
+  await application.keyboard.press("down");
+  await shot("list");
+  expect(front("settings.language.title")).toBe(1);
+  await application.keyboard.press("escape");
+  expect([application.value(search), application.count("role:tab")]).toEqual(["", 2]);
+  await application.press(search);
+  for (const key of "volcano") await application.keyboard.press(key);
+  await shot("empty");
+  await application.keyboard.press("escape");
+  await application.keyboard.press("escape");
+  await application.waitFor(label("settings.close"), { state: "gone" });
   STEPS
   ```
 

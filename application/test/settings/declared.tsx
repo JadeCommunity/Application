@@ -35,6 +35,7 @@ export function settingOf(declared: DeclaredSetting): Setting {
 	return {
 		title: () => declared.title,
 		description: () => declared.description,
+		options: () => (declared.type === "text" ? (declared.choices ?? []).map((choice) => choice.label) : []),
 		control: (properties) => drawControl(declared, properties),
 	};
 }

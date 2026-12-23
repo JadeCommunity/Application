@@ -86,8 +86,15 @@ settings:
   open: Abrir as configurações
   words: preferências opções ajustes aparência modo claro escuro tema idioma língua
   close: Fechar as configurações
+  search:
+    label: Buscar configurações
+    placeholder: Buscar
+    clear: Limpar a busca
+    empty: Nenhuma configuração corresponde a “%{search}”.
   appearance:
     title: Aparência
+    # Outros nomes da página para a busca das configurações, nas duas línguas.
+    words: esquema visual noite dia appearance colors scheme mode system light dark theme
     colors: Cores
     mode:
       label: Modo
@@ -104,6 +111,7 @@ settings:
         description: Usado enquanto o Jade está escuro.
   language:
     title: Idioma
+    words: língua tradução language translation english portuguese interface system
     interface: Interface
     label: Idioma do aplicativo
     description: Muda o texto do Jade. As sessões continuam no idioma em que foram escritas.

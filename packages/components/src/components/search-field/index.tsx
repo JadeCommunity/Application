@@ -19,6 +19,12 @@ type SearchFieldProperties = {
 	class?: string;
 
 	onChange: (text: string) => void;
+
+	/** The person pressed Return, which leaves the focus in the field. */
+	onSubmit?: () => void;
+
+	/** The person pressed Down, which goes on to the results. */
+	onDown?: () => void;
 };
 
 export function SearchField(properties: SearchFieldProperties) {
@@ -48,6 +54,8 @@ export function SearchField(properties: SearchFieldProperties) {
 			class={classes().base({ class: properties.class })}
 			inputClass={classes().input()}
 			onChange={properties.onChange}
+			onSubmit={properties.onSubmit}
+			onDown={properties.onDown}
 			onEscape={properties.value === "" ? undefined : clear}
 		/>
 	);
