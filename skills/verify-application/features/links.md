@@ -5,8 +5,8 @@ A `jade://` link opens a session, or a new session with a text that waits for th
 ## Sub-features
 
 - `link-session` opens the session that a link names. What was being written stays with its own session.
-- `link-new-session` shows the text of a link under a notice, in a composer where only the button sends.
-- `link-long-text` follows the caret through a text that is longer than the window, and turns its pages with Page Up and Page Down.
+- `link-new-session` shows the text of a link under a notice, in a composer where only the button sends. Both are in the middle of the panel.
+- `link-long-text` shows a text that is longer than the window from its start, follows the caret through it, and turns its pages with Page Up and Page Down.
 - `link-replace` asks before a link replaces the text of a new session.
 - `link-discard` throws the text away with the bin, and asks first when the person changed it. The composer behind it has the caret.
 - `link-message` says why a link opened nothing, until the person closes it. It stands above what is open and covers nothing. Its X leaves the caret in the composer.
