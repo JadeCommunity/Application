@@ -24,8 +24,9 @@ description: How the Jade application and its packages are built on NSH, with th
 
 ## Application
 
-- `application/src/index.tsx` mounts the window. The shell of the window, with its layout, title bars, the sidebar and its motion, is the template `shell`. `src/application.tsx` does the work of a page: it fills the shell with the session list and the conversation, and gives them the sessions. The sessions' data, state and types are in `src/sessions/`.
-- `src/navigation/state.ts` holds where the person is: the open session, which may be none, and whether the sidebar is open. A row, a notification or a link opens a session with its `openSession`.
+- `application/src/index.tsx` mounts the window. The shell of the window, with its layout, title bars, the sidebar and its motion, is the template `shell`. `src/application.tsx` does the work of a page: it fills the shell with the session list and the conversation, and gives them the sessions. The sessions' data, state and types are in `src/sessions/`, with what the person wrote and did not send in `drafts.ts`. A session keeps its own composer, so the focus does not follow to the next one.
+- `src/navigation/state.ts` holds where the person is: the open session, which may be none, whether a new one is in front of it, and whether the sidebar is open. A row, a notification or a link opens a session with its `openSession`.
+- `src/links/` opens what a `jade://` link names. Read its `README.md` before you change it: a link is input from anyone, so it never sends, saves or fetches, and `createLinks` is the one place that acts on it.
 - A screen, such as the session list or the conversation, draws only its content. The title bar, the surface under it, the frame around it and the button of the sidebar belong to the layout, because a phone draws its own header (D-0124).
 - Name files and folders in lower case with hyphens, such as `session-row`.
 
