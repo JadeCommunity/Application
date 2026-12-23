@@ -1,0 +1,114 @@
+import type { AccessibilityNode, App, LayoutTreeNode } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+/** The names that screen readers find, in the order they read them. */
+function names(node: AccessibilityNode | null): string[] {
+	return node === null ? [] : [node.label ?? node.name, ...node.children.flatMap(names)];
+}
+
+/** The region that holds the sidebar, whose width moves as it opens and closes. */
+function sidebar(application: App): LayoutTreeNode {
+	const find = (nodes: LayoutTreeNode[]): LayoutTreeNode[] =>
+		nodes.flatMap((node) => (node.testID === "sidebar" ? [node] : find(node.children)));
+	const [region] = find(application.layoutTree());
+
+	return region;
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+	test(`shows a session, answers it and hides the sidebar in ${colorScheme}`, async () => {
+		const application = await open("../src/application.tsx", {
+			platform: "macos",
+			width: 1200,
+			height: 780,
+			colorScheme,
+		});
+
+		expect(application.shows("Waiting for you")).toBe(true);
+		expect(application.layout("text:Waiting for you")).toMatchObject({ clipped: false });
+		expect(application.layout("label:Settings")).toMatchObject({ y: 744 });
+
+		await application.press("Run plugins in JavaScript");
+		expect(application.shows("Start with the runner.")).toBe(true);
+
+		await expect(application.press("Send")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
+		await application.type("Prompt", "Go on");
+		await application.press("Send");
+		expect(application.shows("Go on")).toBe(true);
+
+		await application.type("Search sessions", "threat");
+		expect(application.shows("Replay the recordings of Pi")).toBe(false);
+
+		expect(names(application.accessibility())).not.toContain("Show the sidebar");
+		await application.press("Hide the sidebar");
+		expect(application.shows("Waiting for you")).toBe(false);
+		expect(names(application.accessibility())).toContain("Show the sidebar");
+		expect(names(application.accessibility())).not.toContain("Search sessions");
+		await expect(application.press("New session")).rejects.toMatchObject({ code: "ERR_NSH_TEST_NOT_FOUND" });
+		await expect(application.type("Search sessions", "plugins")).rejects.toMatchObject({
+			code: "ERR_NSH_TEST_NOT_FOUND",
+		});
+
+		await application.press("Show the sidebar");
+		expect(application.shows("Update the threat model")).toBe(true);
+		expect(application.layout("text:Update the threat model")).toMatchObject({ clipped: false });
+		expect(names(application.accessibility())).toContain("Search sessions");
+		expect(names(application.accessibility())).not.toContain("Show the sidebar");
+	});
+}
+
+test("draws the closing sidebar until its motion ends, then hides it", async () => {
+	const application = await open("../src/application.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.press("Hide the sidebar");
+	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([0, false]);
+
+	await application.waitUntil(() => sidebar(application).hidden);
+	await application.press("Show the sidebar");
+	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([260, false]);
+});
+
+test("turns the sidebar back when it is shown again while it closes", async () => {
+	const application = await open("../src/application.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.press("Hide the sidebar");
+	await application.press("Show the sidebar");
+	await application.wait(1000);
+	expect([sidebar(application).frame.width, sidebar(application).hidden]).toEqual([260, false]);
+});
+
+test("fades the sidebar where it is, then closes it, when the person asks for less motion", async () => {
+	const application = await open("../src/application.tsx", {
+		platform: "macos",
+		width: 1200,
+		height: 780,
+		reducedMotion: true,
+	});
+
+	await application.press("Hide the sidebar");
+	expect([sidebar(application).frame.width, application.viewStyle("id:sidebar")?.opacity]).toEqual([260, 0]);
+
+	await application.waitUntil(() => sidebar(application).hidden);
+	expect(sidebar(application).frame.width).toBe(0);
+});
+
+test("keeps the width the person drags the sidebar to, within its limits, as it closes and opens", async () => {
+	const application = await open("../src/application.tsx", { platform: "macos", width: 1200, height: 780 });
+	const widths = () => [sidebar(application).frame.width, application.layout("label:Search sessions")?.width];
+
+	for (const [by, width] of [
+		[200, 400],
+		[-300, 220],
+		[60, 280],
+	]) {
+		await application.drag("label:Resize the sidebar", { x: by });
+		expect(widths()).toEqual([width, width - 94]);
+	}
+
+	await application.press("Hide the sidebar");
+	expect(names(application.accessibility())).not.toContain("Resize the sidebar");
+
+	await application.press("Show the sidebar");
+	expect(widths()).toEqual([280, 186]);
+});
