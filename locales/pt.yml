@@ -43,7 +43,7 @@ sessionRow:
   waiting: Aguardando você
   working: Em andamento
   settled: Concluída
-  # What a screen reader says of a row. The age is such as "agora" or "há 2 horas".
+  # What a screen reader says of a row. The age is such as "agora", "há 2 horas" or "12 de novembro".
   since: "%{state}, %{age}"
   label: "%{title}, %{state}. %{project}, %{agent} em %{host}"
   changes: "Linhas adicionadas: %{added}, removidas: %{removed}"

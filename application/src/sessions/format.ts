@@ -5,14 +5,18 @@ import { t } from "nsh/i18n";
 
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
+const MILLISECONDS_PER_MINUTE = 60_000;
 
 /** A count with the separators of the language that shows. */
 export function formatCount(count: number): string {
 	return count.toLocaleString(shownLocale());
 }
 
-/** An age in minutes, as short as it can be: `now`, or its largest whole unit, such as `2h`. */
+/** An age in minutes, as short as it can be: `now`, its largest whole unit, such as `2h`, or its date after a week. */
 export function formatAge(minutes: number): string {
+	if (minutes > MINUTES_PER_WEEK) return formatDate(minutes, "short");
+
 	if (minutes < 1) return describeAge(minutes);
 
 	const { duration, unit } = measureAge(minutes);
@@ -20,8 +24,10 @@ export function formatAge(minutes: number): string {
 	return duration.toLocaleString(shownLocale(), { style: "unit", unit, unitDisplay: "narrow" });
 }
 
-/** An age in minutes in whole words, for screen readers: `now` or `2 hours ago`. */
+/** An age in minutes in whole words, for screen readers: `now`, `2 hours ago`, or its date after a week. */
 export function describeAge(minutes: number): string {
+	if (minutes > MINUTES_PER_WEEK) return formatDate(minutes, "long");
+
 	const { duration, unit } = measureAge(minutes);
 
 	return new Intl.RelativeTimeFormat(shownLocale(), { numeric: "auto" }).format(-duration, unit);
@@ -50,4 +56,12 @@ function measureAge(minutes: number): { duration: number; unit: "second" | "minu
 	if (minutes >= 1) return { duration: Math.floor(minutes), unit: "minute" };
 
 	return { duration: 0, unit: "second" };
+}
+
+function formatDate(minutes: number, month: "short" | "long"): string {
+	const today = new Date();
+	const date = new Date(today.getTime() - minutes * MILLISECONDS_PER_MINUTE);
+	const year = date.getFullYear() === today.getFullYear() ? undefined : "numeric";
+
+	return date.toLocaleDateString(shownLocale(), { day: "numeric", month, year });
 }

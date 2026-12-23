@@ -25,7 +25,7 @@ sessionRow:
   waiting: Waiting for you
   working: Working
   settled: Settled
-  # What a screen reader says of a row. The age is such as "now" or "2 hours ago".
+  # What a screen reader says of a row. The age is such as "now", "2 hours ago" or "November 12".
   since: "%{state}, %{age}"
   label: "%{title}, %{state}. %{project}, %{agent} on %{host}"
   changes: "Lines added: %{added}, removed: %{removed}"
