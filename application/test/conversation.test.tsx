@@ -191,3 +191,23 @@ test("shortens a long name of a model inside the composer, and shows it whole in
 	await application.hover(model);
 	await application.waitUntil(() => application.count(model) === 2);
 });
+
+test("keeps the lines of text as wide as the composer, and gives code and tables more room", async () => {
+	const application = await openWindow();
+	const sides = (selector: string) => {
+		const frame = application.layout(selector);
+
+		return frame && [frame.x, frame.x + frame.width];
+	};
+
+	await application.press("text:Rich answer >> nth=0");
+
+	const composer = application.layout("id:composer");
+	expect(composer?.width).toBe(560);
+	expect(sides("text:/^A paragraph after them/")).toEqual(sides("id:composer"));
+	expect(application.layout("text:Show me every part")?.x).toBeGreaterThan(composer?.x ?? 0);
+	expect(application.layout("text:/^application.src/")?.x).toBeLessThan(composer?.x ?? 0);
+
+	await application.setViewport(720, 480);
+	expect(sides("text:/^A paragraph after them/")).toEqual(sides("id:composer"));
+});

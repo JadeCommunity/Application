@@ -38,7 +38,14 @@ See the [guide](https://example.com/guide), the [session](jade://session/many) a
 \`\`\`ts
 // The comment of a person
 const answer = "forty two";
+const selected = sessions.filter((session) => session.state === "waiting").map((session) => session.title);
 \`\`\`
+
+| File | Added | Removed | What changed |
+| --- | --- | --- | --- |
+| application/src/components/organisms/conversation/index.tsx | 312 | 18 | Opens at its end |
+
+A paragraph after them that is long enough to wrap, so that the width of a line of text can be read against that of the code and of the table above it, and against the composer below.
 
 > [!CAUTION]
 > This removes the file.

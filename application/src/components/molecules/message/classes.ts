@@ -2,7 +2,9 @@ import { tv } from "tailwind-variants/lite";
 
 export const messageClasses = tv({
 	slots: {
+		// Code and tables take all of it. What a person reads as text is narrower, so that its lines are easy to follow.
 		base: "w-full max-w-[680px] self-center",
+		prose: "w-full max-w-[560px] self-center",
 		person: "bg-muted corner-squircle max-w-[520px] self-end rounded-xl px-4 py-2.5",
 		// The boxes that TextView draws around parts of a message have round corners of their own.
 		box: "corner-squircle",
