@@ -1,6 +1,6 @@
 # Settings
 
-A person picks the appearance, a theme for each appearance and the language. Each choice shows at once and is there when the application opens again. The settings are a modal over a desktop window, the sheet of the system on iOS and a full screen on Android.
+A person picks the appearance, a theme for each appearance and the language. Each choice shows at once and is there when the application opens again. The settings are a modal over 80% of a desktop window, or up to 90% of one narrower than 900 points, the sheet of the system on iOS and a full screen on Android.
 
 ## Sub-features
 

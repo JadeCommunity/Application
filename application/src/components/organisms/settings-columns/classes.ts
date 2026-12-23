@@ -24,6 +24,7 @@ export const settingsColumnsClasses = tv({
 		// The button almost fills the row, so its ring goes inside.
 		close: "focus-visible:-outline-offset-2",
 		content: "flex-1",
-		contentInside: "p-4",
+		// The rows are at most 720 points wide, so that a control stays near its title in a large window.
+		contentInside: "mx-auto w-full max-w-[752px] p-4",
 	},
 });

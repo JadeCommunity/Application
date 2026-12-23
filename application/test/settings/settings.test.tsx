@@ -378,6 +378,43 @@ for (const [locale, close, page, language, controlsOfPages] of [
 		expect(application.layout(`label:${language}`)).toMatchObject({ clipped: false });
 	});
 
+for (const [width, height, side] of [
+	// Up to 90% of the width below 900 points, so that a row has room for its texts beside its control.
+	[720, 480, 36],
+	[800, 600, 40],
+	[900, 700, 90],
+	[1200, 780, 120],
+	[1920, 1200, 192],
+] as const)
+	test(`leaves ${side} points beside it in a window of ${width} by ${height}, with every control near its title`, async () => {
+		const application = await open("./window.tsx", { ...DESKTOP, width, height });
+		await application.press("label:Settings");
+
+		const place = (selector: string) => {
+			const layout = application.layout(selector);
+
+			if (!layout) throw new Error(`${selector} is not on screen.`);
+
+			return layout;
+		};
+
+		// The modal ends 8 points of padding and its border after the page.
+		const page = place("role:tabpanel[Appearance]");
+		const above = page.y - 9;
+		expect([width - (page.x + page.width + 9), above, height - (page.y + page.height + 9)]).toEqual([
+			side,
+			height / 10,
+			height / 10,
+		]);
+
+		// The row has 17 points before the title and after the control.
+		const title = place("text:Dark theme");
+		const control = place("label:Dark theme");
+		const row = { start: title.x - 17, end: control.x + control.width + 17 };
+		expect(row.end - row.start).toBeLessThanOrEqual(720);
+		expect(row.start - page.x).toBe(page.x + page.width - row.end);
+	});
+
 for (const platform of ["ios", "android"] as const) {
 	const openPhone = async () => {
 		const application = await open("./window.tsx", { platform, width: 390, height: 844 });
