@@ -1,6 +1,6 @@
 import type { InputRef, JSX } from "nsh";
 
-import { signal, View } from "nsh";
+import { cleanup, effect, keymap, signal, View } from "nsh";
 import { Input } from "nsh/base";
 
 import { fieldClasses } from "./classes";
@@ -47,6 +47,9 @@ type FieldProperties = {
 
 	/** The person pressed Return, which leaves the focus in the field. */
 	onSubmit?: () => void;
+
+	/** The person pressed Escape in the input. Without it, Escape takes the focus from the input. */
+	onEscape?: () => void;
 };
 
 /**
@@ -58,6 +61,12 @@ export function Field(properties: FieldProperties) {
 
 	const focused = signal(false);
 	const classes = () => fieldClasses({ focused: focused() });
+
+	effect(() => {
+		const { onEscape } = properties;
+
+		if (focused() && onEscape) cleanup(keymap.bind("escape", onEscape, { when: "always" }));
+	});
 
 	return (
 		<View

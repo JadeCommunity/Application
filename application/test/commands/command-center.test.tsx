@@ -157,6 +157,14 @@ test("hides and shows the sidebar with its keys, from a field and over the open 
 	expect([application.count("label:Command center"), application.count("label:Hide the sidebar")]).toEqual([0, 1]);
 });
 
+test("finds a session by its host", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	await application.keyboard.press("mod+k");
+	await type(application, "build-server");
+	expect(rows(application)).toEqual(["# Sessions", "Replay the recordings of Pi, Plugins, 2h"]);
+});
+
 test("finds the words in any order and without accents, and follows the language", async () => {
 	const application = await open("../../src/index.tsx", { ...WINDOW, locale: "pt-BR" });
 

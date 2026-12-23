@@ -15,7 +15,8 @@ sessionList:
   search:
     label: Search sessions
     placeholder: Search
-    empty: No session has that name.
+    clear: Clear the search
+    empty: No session matches “%{search}”.
   groups:
     waiting: Waiting for you
     working: Working

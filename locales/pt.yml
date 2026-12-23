@@ -33,7 +33,8 @@ sessionList:
   search:
     label: Buscar sessões
     placeholder: Buscar
-    empty: Nenhuma sessão tem esse nome.
+    clear: Limpar a busca
+    empty: Nenhuma sessão corresponde a “%{search}”.
   groups:
     waiting: Aguardando você
     working: Em andamento

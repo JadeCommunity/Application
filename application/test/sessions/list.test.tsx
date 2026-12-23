@@ -1,6 +1,63 @@
+import type { App } from "nsh/test";
+
+import { xIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+
+test("finds a session by words of its project, its title and its host, in any order and without accents", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	for (const [search, title] of [
+		["javascript host", "Run plugins in JavaScript"],
+		["build-server", "Replay the recordings of Pi"],
+		["  MODEL   docum ", "Update the threat model"],
+	]) {
+		await application.type("Search sessions", search);
+		expect(application.shows(title)).toBe(true);
+		await application.clear("Search sessions");
+	}
+
+	const crowded = await open("./crowded.tsx", WINDOW);
+	await crowded.type("Search sessions", "pessoa sessao");
+	expect([crowded.shows("Waiting for you"), crowded.shows("Settled")]).toEqual([true, false]);
+});
+
+for (const [way, clear] of [
+	["Escape", (application: App) => application.keyboard.press("escape")],
+	["its button", (application: App) => application.press("Clear the search")],
+	[
+		"its button and the keyboard",
+		async (application: App) => {
+			await application.keyboard.press("tab");
+			await application.keyboard.press("space");
+		},
+	],
+] as const)
+	test(`clears the search with ${way}, and keeps the focus in it`, async () => {
+		const application = await open("../../src/index.tsx", WINDOW);
+
+		await application.press("label:Search sessions");
+		expect(application.count(`text:${xIcon}`)).toBe(0);
+
+		for (const key of "threat") await application.keyboard.press(key);
+
+		expect(application.shows("Replay the recordings of Pi")).toBe(false);
+
+		await clear(application);
+		expect([application.value("Search sessions"), application.count(`text:${xIcon}`)]).toEqual(["", 0]);
+		expect(application.shows("Replay the recordings of Pi")).toBe(true);
+
+		await application.keyboard.press("a");
+		expect(application.value("Search sessions")).toBe("a");
+	});
+
+test("says what was searched when nothing is found", async () => {
+	const application = await open("../../src/index.tsx", WINDOW);
+
+	await application.type("Search sessions", " volcano ");
+	expect(application.shows("No session matches “volcano”.")).toBe(true);
+});
 
 for (const { language, count, week } of [
 	{ language: "en-US", count: "+12,480", week: "7d" },
