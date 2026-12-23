@@ -1,5 +1,6 @@
 import type { AccessibilityNode, App, LayoutTreeNode } from "nsh/test";
 
+import { searchIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
 /** The views that screen readers find, in the order they read them. */
@@ -152,6 +153,67 @@ test("draws the search field as high as the button beside it, on the same line",
 
 	expect(application.layout("label:New session")).toMatchObject({ y: search.frame.y, height: 28 });
 	expect(search.frame.height).toBe(28);
+});
+
+for (const colorScheme of ["light", "dark"] as const)
+	test(`shows the pointer over a field and the focus of its input, and moves nothing, in ${colorScheme}`, async () => {
+		const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780, colorScheme });
+
+		for (const [field, input] of [
+			["id:searchField", "label:Search sessions"],
+			["id:composer", "label:Prompt"],
+		]) {
+			const style = () => application.viewStyle(field);
+			const frames = () => [application.layout(field), application.layout(input)];
+			const rest = style();
+			const restFrames = frames();
+
+			await application.hover(input);
+			const hovered = style();
+			expect(hovered?.borderColors).not.toEqual(rest?.borderColors);
+			expect(frames()).toEqual(restFrames);
+
+			// The pointer stays over the field, whose focus shows over it.
+			await application.press(input);
+			const focused = style();
+			expect(focused?.borderColors).not.toEqual(rest?.borderColors);
+			expect(focused?.borderColors).not.toEqual(hovered?.borderColors);
+			expect(focused?.borderWidths).toEqual(rest?.borderWidths);
+			expect(frames()).toEqual(restFrames);
+
+			await application.hover("text:/");
+			expect(style()).toEqual(focused);
+
+			await application.keyboard.press("tab");
+			expect(style()).toEqual(rest);
+		}
+	});
+
+test("types in a field after a press on its icon or its empty part, and sends a message once", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.press(`text:${searchIcon}`);
+	for (const key of "threat") await application.keyboard.press(key);
+	expect(application.value("Search sessions")).toBe("threat");
+	expect(application.shows("Replay the recordings of Pi")).toBe(false);
+
+	await application.press("id:composer", { position: { x: 20, y: 60 } });
+	for (const key of "hello") await application.keyboard.press(key);
+	expect([application.value("Search sessions"), application.value("Prompt")]).toEqual(["threat", "hello"]);
+
+	await application.press("Send");
+	expect([application.count("text:hello"), application.value("Prompt")]).toEqual([1, ""]);
+});
+
+test("reaches each control with Tab once, and no field besides its input", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	// From one input to the other: the button of a new session, the four sessions and the settings.
+	await application.press("label:Search sessions");
+	for (let stop = 0; stop < 7; stop += 1) await application.keyboard.press("tab");
+
+	await application.keyboard.press("a");
+	expect([application.value("Search sessions"), application.value("Prompt")]).toEqual(["", "a"]);
 });
 
 test("shows the label of an icon button while the pointer rests on it, and names it once", async () => {

@@ -11,6 +11,8 @@ const LANGUAGES = [
 		show: "Show the sidebar",
 		resize: "Resize the sidebar",
 		newSession: "New session",
+		search: "Search sessions",
+		prompt: "Prompt",
 	},
 	{
 		locale: "pt-BR",
@@ -19,13 +21,15 @@ const LANGUAGES = [
 		show: "Mostrar a barra lateral",
 		resize: "Redimensionar a barra lateral",
 		newSession: "Nova sessão",
+		search: "Buscar sessões",
+		prompt: "Prompt",
 	},
 ];
 
 // Run it with `--target macos --headless` to look at the window in both languages and appearances.
 for (const { locale, ...texts } of LANGUAGES)
 	for (const colorScheme of ["light", "dark"] as const) {
-		test(`draws the window in ${locale} and ${colorScheme}: open, with a tooltip, at its narrowest and closed`, async () => {
+		test(`draws the window in ${locale} and ${colorScheme}: open, with a tooltip, in use, at its narrowest and closed`, async () => {
 			const application = await open("../src/index.tsx", {
 				width: 1200,
 				height: 780,
@@ -49,6 +53,17 @@ for (const { locale, ...texts } of LANGUAGES)
 			await application.waitFor(`text:${texts.newSession}`);
 			await application.wait(300);
 			await capture("tooltip");
+
+			// The composer has the pointer and the search the focus, then the keyboard goes on to the button and to a session.
+			await application.press(`label:${texts.search}`);
+			await application.hover(`label:${texts.prompt}`);
+			await application.wait(300);
+			await capture("fields");
+
+			for (const stop of ["button", "session"]) {
+				await application.keyboard.press("tab");
+				await capture(`keyboard-${stop}`);
+			}
 
 			await application.drag(`label:${texts.resize}`, { x: -40 });
 			await application.wait(300);

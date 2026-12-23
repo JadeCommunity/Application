@@ -1,7 +1,7 @@
+import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
 import { arrowUpIcon } from "@jade/icons";
 import { signal, Text, View } from "nsh";
-import { Input } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { composerClasses } from "./classes";
@@ -27,26 +27,28 @@ export function Composer(properties: ComposerProperties) {
 	};
 
 	return (
-		<View class={classes().base()}>
-			<Input
-				value={draft()}
-				onChange={({ value }) => draft.set(value)}
-				onSubmit={send}
-				placeholder={t("composer.prompt.placeholder")}
-				accessibilityLabel={t("composer.prompt.label")}
-				class={classes().prompt()}
-			/>
-			<View class={classes().controls()}>
-				<Text class={classes().model()}>{properties.model}</Text>
-				<Text class={classes().effort()}>{properties.effort}</Text>
-				<IconButton
-					icon={arrowUpIcon}
-					label={t("composer.send")}
-					variant="primary"
-					disabled={isEmpty()}
-					onPress={send}
-				/>
-			</View>
-		</View>
+		<Field
+			value={draft()}
+			label={t("composer.prompt.label")}
+			placeholder={t("composer.prompt.placeholder")}
+			end={
+				<View class={classes().controls()}>
+					<Text class={classes().model()}>{properties.model}</Text>
+					<Text class={classes().effort()}>{properties.effort}</Text>
+					<IconButton
+						icon={arrowUpIcon}
+						label={t("composer.send")}
+						variant="primary"
+						disabled={isEmpty()}
+						onPress={send}
+					/>
+				</View>
+			}
+			testID="composer"
+			class={classes().base()}
+			inputClass={classes().prompt()}
+			onChange={(text) => draft.set(text)}
+			onSubmit={send}
+		/>
 	);
 }
