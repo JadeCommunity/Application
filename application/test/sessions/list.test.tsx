@@ -7,6 +7,8 @@ import { defaultThemes } from "../../src/themes/theme";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
+const MINUTES_PER_DAY = 24 * 60;
+
 function readable(node: AccessibilityNode | null): AccessibilityNode[] {
 	return node === null ? [] : [node, ...node.children.flatMap(readable)];
 }
@@ -19,6 +21,11 @@ function rows(application: App): string[] {
 		// Only a row says whether it is the open one and is a sentence.
 		return view.role === "button" && view.name.includes(". ") ? [view.name] : [];
 	});
+}
+
+/** The date of so many days ago, as `language` writes it. */
+function dateBefore(days: number, language: string, options: Intl.DateTimeFormatOptions): string {
+	return new Date(Date.now() - days * MINUTES_PER_DAY * 60_000).toLocaleDateString(language, options);
 }
 
 test("finds a session by words of its project, its title and its host, in any order and without accents", async () => {
@@ -154,6 +161,24 @@ for (const { language, count, now, week } of [
 		for (const text of [count, now, week]) expect([text, application.shows(text)]).toEqual([text, true]);
 
 		expect([application.shows("+0"), application.shows("−0"), application.shows("−3")]).toEqual([false, false, true]);
+	});
+
+for (const [language, dates] of [
+	["en-US", "en-US"],
+	["en-GB", "en-GB"],
+	["pt-BR", "pt-BR"],
+	["pt-PT", "pt-BR"],
+	["fr-FR", "en-US"],
+])
+	test(`writes an age of more than a week as a date for a person of ${language}`, async () => {
+		const application = await open("./crowded.tsx", { ...WINDOW, height: 2000, locale: language });
+
+		// In the first week of a year, 8 days ago was in another one, and the date has its year too.
+		const lately = dateBefore(8, dates, { day: "numeric", month: "short" });
+		expect(application.texts().some((text) => text.startsWith(lately))).toBe(true);
+
+		const old = dateBefore(400, dates, { day: "numeric", month: "short", year: "numeric" });
+		expect(application.shows(old)).toBe(true);
 	});
 
 test("follows the second language of a person whose first one the application lacks", async () => {
