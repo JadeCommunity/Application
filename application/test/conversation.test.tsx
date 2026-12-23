@@ -109,3 +109,24 @@ test("comes back to where the person was reading, or to the end that they had re
 	await visit();
 	expect(seen(application, "Question number 12")).toBeDefined();
 });
+
+test("turns the pages of the transcript from the composer, a button and a session, and keeps the draft", async () => {
+	const application = await openWindow();
+
+	await application.type("Prompt", "Half a sentence");
+
+	for (const stop of ["composer", "send", "sidebar"]) {
+		await application.keyboard.press("pageup");
+		expect([stop, seen(application, "Question number 12")]).toEqual([stop, undefined]);
+
+		await application.keyboard.press("pagedown");
+		expect(seen(application, "Question number 12")).toBeDefined();
+
+		await application.keyboard.press("tab");
+	}
+
+	for (let page = 0; page < 5; page += 1) await application.keyboard.press("pageup");
+
+	expect(seen(application, "Question number 1")).toBeDefined();
+	expect(application.value("Prompt")).toBe("Half a sentence");
+});

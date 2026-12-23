@@ -1,7 +1,7 @@
 import type { ReadingPlace, Session } from "../../../sessions/session";
 import type { ListRef, ScrollEvent } from "nsh";
 
-import { effect, List, Text, View } from "nsh";
+import { effect, keymap, List, Text, View } from "nsh";
 import { TextView } from "nsh/base";
 
 import { Composer } from "../../molecules/composer";
@@ -9,6 +9,9 @@ import { conversationClasses } from "./classes";
 
 /** How close to the end of the transcript, in points, still counts as its end. */
 const END_REACH = 24;
+
+/** How much of the transcript a page key moves over. The rest stays in sight, so that the person finds the line again. */
+const PAGE = 0.9;
 
 type ConversationProperties = {
 	session: Session;
@@ -55,6 +58,18 @@ export function Conversation(properties: ConversationProperties) {
 		// The transcript may have moved on while it was measured.
 		if (top && position === event) properties.onPlaceChange({ message: top.index, offset: top.offset });
 	};
+
+	const turnPage = (direction: 1 | -1) => {
+		if (!position) return;
+
+		const end = Math.max(0, position.contentSize.height - position.size.height);
+		const top = position.offset.y + direction * PAGE * position.size.height;
+
+		transcript?.scrollTo({ y: Math.min(end, Math.max(0, top)), animated: false });
+	};
+
+	// Tab does not stop at the transcript, so its keys work from wherever the focus is, the composer included.
+	keymap.bind({ pagedown: () => turnPage(1), pageup: () => turnPage(-1) }, { when: "always", repeat: true });
 
 	const send = (text: string) => {
 		properties.onSend(text);
