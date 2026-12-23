@@ -75,4 +75,4 @@ Preconditions: the sidebar is open.
 
 - The title of the open session is in its row and in the top row of the panel, so `text:Draw the shell on NSH` matches twice. Add ` >> nth=0` for the row.
 - The spinner of a working session always moves. `compare` leaves it out.
-- The button for a new session does nothing yet. Its tooltip works.
+- The button for a new session does nothing yet, unless the text of a link waits: see [Links](links.md). Its tooltip works.
