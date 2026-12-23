@@ -124,11 +124,6 @@ test("gives a new session the first row until its first message, when the sessio
 	expect(rows(application).filter((row) => row.startsWith("> "))).toEqual(["> New session. Host, Pi on MacBook Pro"]);
 	expect(rows(application)[0]).toBe("> New session. Host, Pi on MacBook Pro");
 
-	// Without a text there is nothing to go back for, and the row still leads to it.
-	await application.press("Update the threat model");
-	expect(rows(application)[0]).toBe("New session. Host, Pi on MacBook Pro");
-
-	await application.press("text:New session");
 	await type(application, "half");
 	expect(rows(application)[0]).toBe("> New session. Host, Pi on MacBook Pro");
 
@@ -216,6 +211,51 @@ test("does not offer a new session without another to take the project from", as
 	await application.keyboard.press("mod+n");
 	expect(application.count("label:Prompt")).toBe(0);
 	expect(application.shows("This version of Jade can only start a session from another one.")).toBe(true);
+});
+
+const LEAVING: [string, (application: App) => Promise<void>][] = [
+	["another session", (application) => application.press("Update the threat model")],
+	["Escape", (application) => application.keyboard.press("escape")],
+	["the link of a session", (application) => application.openWithUrl("jade://session/runner")],
+];
+
+for (const [way, leave] of LEAVING)
+	for (const { text, stays } of [
+		{ text: "", stays: false },
+		{ text: "  \n ", stays: false },
+		{ text: "half", stays: true },
+	])
+		test(`${stays ? "keeps" : "forgets"} a new session with ${JSON.stringify(text)} when the person leaves it with ${way}`, async () => {
+			const application = await open("../../src/index.tsx", WINDOW);
+
+			await application.press("label:New session");
+			await application.paste("Prompt", { text });
+			expect(rows(application)[0]).toMatch("> New session");
+
+			await leave(application);
+			expect(application.count("text:New session")).toBe(stays ? 1 : 0);
+			expect(application.shows("label:Text not sent")).toBe(false);
+
+			// It comes back with its text, or as another one that is empty.
+			await application.press("label:New session");
+			expect(application.value("Prompt")).toBe(stays ? text : "");
+		});
+
+test("keeps the row of the text of a link, and forgets it once the person took the text away", async () => {
+	const application = await open("../../src/index.tsx", { ...WINDOW, urlScheme: linkTo("Fix it") });
+
+	await application.press("Update the threat model");
+	expect(rows(application)[0]).toBe("New session, Text not sent. Host, Pi on MacBook Pro");
+
+	await application.press("text:New session");
+	await application.clear("Prompt");
+	expect(rows(application)[0]).toBe("> New session. Host, Pi on MacBook Pro");
+
+	await application.press("Update the threat model");
+	expect(application.count("text:New session")).toBe(0);
+
+	await application.press("label:New session");
+	expect(application.shows("This text came from a link")).toBe(false);
 });
 
 for (const [width, height] of [

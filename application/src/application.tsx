@@ -6,7 +6,7 @@ import type { InputRef } from "nsh";
 
 import { Banner } from "@jade/components/banner";
 import { panelLeftIcon, panelRightIcon, plusIcon, settingsIcon } from "@jade/icons";
-import { cleanup, computed, effect, inputModality, windowSize } from "nsh";
+import { cleanup, computed, effect, inputModality, untracked, windowSize } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -26,7 +26,7 @@ import { confirmLoss } from "./links/question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
 import { createNavigation } from "./navigation/state";
-import { createDrafts, isWritten } from "./sessions/drafts";
+import { createDrafts } from "./sessions/drafts";
 import { formatCount } from "./sessions/format";
 import { createSessions } from "./sessions/state";
 import { viewRegistry } from "./views/registry";
@@ -55,6 +55,11 @@ export function Application(properties: ApplicationProperties) {
 	});
 
 	const links = createLinks(sessions, drafts, navigation, confirmLoss);
+
+	// The person left the new session, so an empty one has nothing to come back for.
+	effect(() => {
+		if (!navigation.newSession()) untracked(drafts.forgetEmpty);
+	});
 
 	const session = () => sessions.find(navigation.session());
 	const newSession = () => (navigation.newSession() ? drafts.newSession() : undefined);
@@ -98,9 +103,8 @@ export function Application(properties: ApplicationProperties) {
 		const [last] = sessions.all();
 		const { project } = session() ?? last;
 		const settings = sessions.settingsOf(project);
-		const waits = isWritten(drafts.newSession()?.prompt ?? "");
 
-		if (settings && !navigation.newSession() && !waits) drafts.newSession.set({ settings, prompt: "" });
+		if (settings && !drafts.newSession()) drafts.newSession.set({ settings, prompt: "" });
 
 		openNewSession();
 	};
