@@ -327,6 +327,22 @@ test("shows only the side that opened last in a window without room for both, an
 	]);
 });
 
+for (const reducedMotion of [false, true])
+	test(`gives the small window to one side at a time, ${reducedMotion ? "with less" : "with"} motion`, async () => {
+		const application = await open("./window.tsx", { ...WINDOW, width: 720, height: 480, reducedMotion });
+		const columns = () => ["sidebar", "panelHeader", "viewPanel"].map((region) => width(application, region));
+
+		await application.press("Show the panel");
+		await application.press("Files");
+		await application.press("Show the sidebar");
+		await application.wait(20);
+
+		// The side that makes room leaves it at once. A fade in its place would squeeze the conversation between both.
+		const [, during] = columns();
+		await application.wait(1000);
+		expect([during, columns()]).toEqual([449, [260, 449, undefined]]);
+	});
+
 test("speaks Portuguese", async () => {
 	const application = await open("./window.tsx", { ...WINDOW, locale: "pt-BR" });
 
