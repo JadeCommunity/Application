@@ -14,6 +14,7 @@ The sidebar lists the sessions beside the open one. The person hides and shows i
 ## How to get to it (user POV)
 
 - Press the button at the top right of the sidebar to hide it, and the one beside the window's buttons to show it.
+- Press Command+B, or choose the command in the [command center](command-center.md), for both. The sidebar then changes at once, without its motion.
 - Drag the edge between the sidebar and the panel.
 - Click the edge twice to reset it.
 - Turn on Reduce motion in System Settings for the fade.

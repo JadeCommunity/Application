@@ -12,7 +12,7 @@ The sidebar lists the sessions of the profile in three groups, and the panel sho
 
 ## How to get to it (user POV)
 
-- Press a session in the sidebar.
+- Press a session in the sidebar, or choose it in the [command center](command-center.md).
 - Press the search field at the top of the sidebar and type.
 
 ## Driving it with verify.ts
