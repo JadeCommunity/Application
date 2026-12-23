@@ -1,0 +1,118 @@
+---
+name: verify-application
+description: Opens the Jade application on macOS, uses it as a person would and brings back evidence, such as pictures in both appearances and languages, a slowed motion as a contact sheet or a comparison before and after a change. Load before claiming that a view, a motion or an interaction of the application works, when reproducing a fault in it, and when a screen has to be looked at.
+---
+
+# Verify the application
+
+`skills/verify-application/scripts/verify.ts` runs steps in an application that it opens itself and closes afterwards. Read [the feature map](features/README.md) for how to reach and prove each feature.
+
+## Launch
+
+From the root of a worktree of Application, in bash:
+
+```sh
+export PATH="$PWD/.devenv/profile/bin:$PATH"
+evidence=/tmp/jade-evidence/T-0000
+skills/verify-application/scripts/verify.ts doctor
+```
+
+Nothing has to be started: `drive` and `motion` open the application, wait until it is usable and close it. The data is `application/src/sessions/fixtures.ts`, so every run starts from the same four sessions.
+
+## Doctor
+
+`doctor` changes nothing. It checks nsh, the age of the build and the permission to film windows, and lists every nsh session on the machine with whose it is. Run it first, and again when a result looks wrong.
+
+## Drive
+
+```sh
+skills/verify-application/scripts/verify.ts drive "$evidence/sidebar" --everywhere <<'STEPS'
+await shot("open");
+await application.press(label("sidebar.hide"));
+await shot("closed");
+STEPS
+```
+
+It writes `open-en-light.png`, `open-en-dark.png`, `open-pt-BR-light.png` and so on. Without `--everywhere` it runs once, in English and light, unless `--dark` or `--language pt-BR` says otherwise. `--size 900x600` and `--less-motion` set the window and the preference of the person. `--entry` opens another entry than `application/src/index.tsx`, such as one of `application/test/` with other data.
+
+The steps are the body of a test, so they can go into `application/test/` later:
+
+| Name                              | What it is                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `application`                     | The `App` of `nsh/test`: `press`, `type`, `hover`, `drag`, `keyboard.press`, `waitFor`, `layout`, `count`, `texts`. |
+| `label("sidebar.hide")`           | The selector of the view with that text of `locales/` as its label, in the language of the run.                     |
+| `t("sessionList.groups.working")` | The text itself. Use it in `text:` selectors, never an English literal.                                             |
+| `shot("open")`                    | A picture of the window, once it is quiet.                                                                          |
+| `expect`                          | A failed one fails the run, with the line of the step.                                                              |
+
+`console.log` prints. For a selector, prefer `label(...)`, then `id:` with a `testID`, then a text of the fixtures.
+
+### Which way is enough
+
+| Way               | Takes                                     | Enough for                                                                                                                                                       |
+| ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--quick`         | 0.2 s                                     | State, texts, layout and what screen readers hear. It draws nothing and uses approximate text sizes.                                                             |
+| Without an option | 1 to 3 s for each language and appearance | Everything a person sees or touches, in a real AppKit window off the screen: drag, hover, tooltips, native menus, the window's buttons, fonts and every picture. |
+| `--attach`        | 0.5 s                                     | Many short looks at one application while you edit it.                                                                                                           |
+
+Use `--quick` while you search for the steps, and run the same steps without it before you claim anything. A list once collapsed only in the real window while every test passed.
+
+`application.touch`, `dragAndHold`, `wheel`, `layoutTree`, `setLocaleSettings` and `keyboard.down` work only with `--quick`, because NSH does not have them for macOS. A drag in the real window goes in one straight line and ends, so a drag that comes back needs `touch`. Say so in the report.
+
+### A session that stays open
+
+```sh
+skills/verify-application/scripts/verify.ts start --language en
+skills/verify-application/scripts/verify.ts drive "$evidence/look" --attach <<<'await shot("now");'
+skills/verify-application/scripts/verify.ts stop
+```
+
+It keeps its state between runs and reloads when a file changes.
+
+## A slowed motion
+
+```sh
+skills/verify-application/scripts/verify.ts motion "$evidence/motion" --region 0,0,420,300 <<'STEPS'
+await record("close", 250, () => application.press(label("sidebar.hide")));
+await record("open", 350, () => application.press(label("sidebar.show")));
+STEPS
+```
+
+Each `record(name, milliseconds, action)` becomes a contact sheet of up to 20 frames with their times. Give the length of the motion at its normal speed. The motions run 10 times slower in a copy of the application, so the checkout never changes, and the first line of the output lists what was slowed. `--slower 1` films the application as it is. `--region` is in points of the window. One motion takes 4 to 10 s.
+
+NSH waits up to 2 s for a motion around each press. To turn a motion back halfway, use `--slower 40` and press twice in one `record`.
+
+## Before and after a change
+
+```sh
+skills/verify-application/scripts/verify.ts compare "$evidence/before" "$evidence/after"
+```
+
+Drive the same steps into both folders, the first before the change. It prints `same`, or how many pixels changed and where, and writes them in red to `after/differences/`. It exits with 1 when something changed. It leaves out what always moves, which `ALWAYS_MOVING` in `scripts/harness.ts` lists.
+
+## Evidence
+
+- Take a picture before and after the action, and print or `expect` the value that proves the result.
+- Act as a person does, with presses, keys and drags. Do not call the state of the application.
+- Look at the pictures before you say what they show.
+- Report the command, the way it ran and the folder. Say what you did not run.
+
+## Other sessions
+
+The owner often has a window open from the main checkout, on port 8790, and other agents have theirs.
+
+- Never run `nsh test --attach` without a port: it takes any session that runs. `drive --attach` uses the one that `start` opened.
+- Never give `nsh run` a port that `doctor` lists: it replaces the session there.
+- Never stop anything by name, with `pkill` or `killall`. `stop` ends the process that `start` opened, and nothing else.
+- Never capture a window by its title. Every one is called Jade.
+
+## Traps
+
+- `nsh run` never exits, also with `--headless`. Use `start`. macOS has no `timeout` command, so give the tool that runs a command its limit.
+- After a pull, an old `dist/` or `application/theme.json` shows an old application. `doctor` says so, and `bun run build` fixes it.
+- `screencapture` fails until the window exists, and takes up to 0.6 s for each picture after that. Use `shot`, or `motion` for frames.
+- In a contact sheet, a purple badge covers the window's buttons. macOS draws it while a window is filmed. `shot` has no badge.
+
+## Cleanup
+
+`drive` and `motion` clean up after themselves. Run `verify.ts stop` at the end when you used `start` or a run was killed. The evidence stays in its folder.

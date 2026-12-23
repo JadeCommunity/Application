@@ -1,0 +1,72 @@
+# Window
+
+The window follows the language and the appearance of the system. Its own content goes up to the top edge, around the buttons of macOS.
+
+## Sub-features
+
+- `window-buttons` shows close, minimize and zoom on the line of the top row, with nothing under them.
+- `window-tooltips` names an icon button while the pointer rests on it.
+- `window-appearance` changes every color with the appearance of the system.
+- `window-language` shows every text in English or Brazilian Portuguese.
+- `window-size` keeps the layout whole down to 720 by 480 points, the smallest window.
+
+## How to get to it (user POV)
+
+- Look at the top left corner, with the sidebar open and closed.
+- Rest the pointer on an icon button.
+- Change the appearance or the language in System Settings.
+- Drag a corner of the window.
+
+## Driving it with verify.ts
+
+Preconditions: none. The buttons and the tooltips need the real window.
+
+- `window-buttons`, `window-appearance` and `window-language`. The middle of the row is 26 points from the top, with the sidebar open and closed.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/window" --everywhere <<'STEPS'
+  const middle = (selector) => {
+    const frame = application.layout(selector);
+    return frame.y + frame.height / 2;
+  };
+  expect([middle(label("sidebar.hide")), middle("text:/")]).toEqual([26, 26]);
+  await shot("open");
+  await application.press(label("sidebar.hide"));
+  expect([middle(label("sidebar.show")), middle("text:/")]).toEqual([26, 26]);
+  await shot("closed");
+  STEPS
+  ```
+
+- `window-tooltips`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/window-tooltips" --everywhere <<'STEPS'
+  for (const key of ["sidebar.hide", "sessionList.newSession", "sessionList.settings", "composer.send"]) {
+    await application.hover(label(key));
+    await application.waitFor(`text:${t(key)}`);
+    await shot(key);
+    await application.hover(label("composer.prompt.label"));
+    await application.waitFor(`text:${t(key)}`, { state: "gone" });
+  }
+  STEPS
+  ```
+
+- `window-size`, with the sidebar at its widest. Look for text that is cut and controls that overlap.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/window-size" <<'STEPS'
+  await application.drag(label("sidebar.resize"), { x: 200 });
+  for (const [width, height] of [[1440, 900], [720, 480]]) {
+    await application.setViewport(width, height);
+    expect(application.layout(label("composer.prompt.label"))).toMatchObject({ clipped: false });
+    await shot(`${width}x${height}`);
+  }
+  STEPS
+  ```
+
+## Gotchas
+
+- The buttons are gray because the window is never the active one, so that it leaves the keyboard to the person.
+- `--quick` has no window buttons and approximate text sizes, so it cannot prove this file.
+- The title of the window is Jade, but nothing shows it.
+- `nsh run` follows the languages of the machine. `drive` sets them.
