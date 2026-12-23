@@ -3,7 +3,7 @@ import type { GestureResponderEvent, JSX } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { panelLeftIcon, panelRightIcon } from "@jade/icons";
-import { Text, View } from "nsh";
+import { Text, View, windowSize } from "nsh";
 import { ResizablePanel, ResizablePanelGroup, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -172,6 +172,7 @@ export function Shell(properties: ShellProperties) {
 
 		// The group stops it where the panel is at its narrowest.
 		maximumWidth: Number.MAX_SAFE_INTEGER,
+		sharedWidth: () => windowSize().width - sidebar.takenWidth() - 2 * HANDLE_WIDTH,
 		open: () => properties.viewPanelOpen,
 		onOpenChange: (open) => properties.onViewPanelOpenChange(open),
 	});

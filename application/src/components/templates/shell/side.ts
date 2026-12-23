@@ -4,6 +4,7 @@ import { batch, effect, LayoutAnimation, reduceMotion, signal, windowSize } from
 
 import { spring } from "../../motion";
 import { CLOSING_SECONDS, fadeMilliseconds, OPENING_SECONDS } from "./motion";
+import { PANEL_KEPT_WIDTH } from "./widths";
 
 /**
  * How a side stands. A side that one of its buttons closes stays drawn while it goes: the panel moves over it, or with
@@ -25,6 +26,12 @@ type SideOptions = {
 	minimumWidth: number;
 	maximumWidth: number;
 
+	/**
+	 * The width that the window leaves to it and the panel together, for a side that gets narrower before the panel does.
+	 * Without it, the side keeps its width until the panel is at its narrowest.
+	 */
+	sharedWidth?: Accessor<number>;
+
 	open: Accessor<boolean>;
 
 	/** The person opens or closes it. */
@@ -40,6 +47,9 @@ export type Side = SideOptions & {
 
 	/** Its width and the limits of that, for the group that lays it out. */
 	layout: Accessor<{ size: number; minSize: number; maxSize: number }>;
+
+	/** The width that it takes from the rest of the window, also during a drag. */
+	takenWidth: Accessor<number>;
 
 	/** The least width of its content. */
 	contentWidth: Accessor<number>;
@@ -96,12 +106,27 @@ export function createSide(options: SideOptions): Side {
 	// With less motion a closing side keeps its room until its fade ends, so that the fade can be seen.
 	const takesRoom = () => state() === "open" || (state() === "closing" && reduceMotion());
 
+	const takenWidth = () => {
+		if (!takesRoom()) return 0;
+
+		return dragsEdge() ? measuredWidth() : width();
+	};
+
+	// What the panel keeps of the shared width. A drag that left it less than that chose so.
+	const panelWidth = signal(PANEL_KEPT_WIDTH);
+
+	const shownWidth = () => {
+		if (!options.sharedWidth) return width();
+
+		return Math.min(width(), Math.max(options.minimumWidth, options.sharedWidth() - panelWidth()));
+	};
+
 	// The group keeps the width of its own drags, and takes another one from here only as it changes. So a closed side has
 	// none, and gets the width of the person as it opens.
 	const layout = () => {
-		if (takesRoom()) return { size: width(), minSize: options.minimumWidth, maxSize: options.maximumWidth };
+		if (takesRoom()) return { size: shownWidth(), minSize: options.minimumWidth, maxSize: options.maximumWidth };
 
-		return dragsEdge() ? { size: width(), minSize: 0, maxSize: HELD_WIDTH } : { size: 0, minSize: 0, maxSize: 0 };
+		return dragsEdge() ? { size: shownWidth(), minSize: 0, maxSize: HELD_WIDTH } : { size: 0, minSize: 0, maxSize: 0 };
 	};
 
 	// Unless the side is open, its content keeps its width, so that nothing in it wraps or loses its place.
@@ -124,7 +149,19 @@ export function createSide(options: SideOptions): Side {
 	};
 
 	const resize = (resized: number) => {
-		if (state() === "open") width.set(resized);
+		if (state() !== "open") return;
+
+		width.set(resized);
+
+		if (options.sharedWidth)
+			panelWidth.set(
+				resized > options.minimumWidth ? Math.min(PANEL_KEPT_WIDTH, options.sharedWidth() - resized) : PANEL_KEPT_WIDTH,
+			);
+	};
+
+	const reset = () => {
+		width.set(options.firstWidth);
+		panelWidth.set(PANEL_KEPT_WIDTH);
 	};
 
 	const measure = (measured: number) => {
@@ -144,7 +181,7 @@ export function createSide(options: SideOptions): Side {
 
 		dragsEdge.set(takesEdge);
 
-		if (takesEdge && click && touch.timestamp - click.time <= DOUBLE_CLICK_MILLISECONDS) width.set(options.firstWidth);
+		if (takesEdge && click && touch.timestamp - click.time <= DOUBLE_CLICK_MILLISECONDS) reset();
 
 		click = takesEdge ? { time: touch.timestamp, distance: place } : undefined;
 	};
@@ -185,6 +222,7 @@ export function createSide(options: SideOptions): Side {
 		...options,
 		state,
 		takesRoom,
+		takenWidth,
 		layout,
 		contentWidth,
 		fade,
