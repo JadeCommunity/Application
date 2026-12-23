@@ -165,6 +165,7 @@ export function Application(properties: ApplicationProperties) {
 										{(shown) => (
 											<Conversation
 												session={shown()}
+												covered={navigation.settingsOpen()}
 												place={places.get(shown().identifier)}
 												onPlaceChange={(place) => places.set(shown().identifier, place)}
 												draft={drafts.read(shown().identifier)}

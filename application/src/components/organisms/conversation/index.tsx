@@ -22,6 +22,9 @@ type ConversationProperties = {
 	/** The person scrolled to a place, or to the end when there is none. */
 	onPlaceChange: (place: ReadingPlace | undefined) => void;
 
+	/** Whether a dialog is over the window, which then takes the keys. */
+	covered?: boolean;
+
 	/** What the person wrote in the composer and did not send. */
 	draft: string;
 	onDraftChange: (text: string) => void;
@@ -69,7 +72,10 @@ export function Conversation(properties: ConversationProperties) {
 	};
 
 	// Tab does not stop at the transcript, so its keys work from wherever the focus is, the composer included.
-	keymap.bind({ pagedown: () => turnPage(1), pageup: () => turnPage(-1) }, { when: "always", repeat: true });
+	effect(() => {
+		if (!properties.covered)
+			keymap.bind({ pagedown: () => turnPage(1), pageup: () => turnPage(-1) }, { when: "always", repeat: true });
+	});
 
 	const send = (text: string) => {
 		properties.onSend(text);
