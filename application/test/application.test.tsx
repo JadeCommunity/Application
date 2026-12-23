@@ -76,6 +76,20 @@ test("draws the search field as high as the button beside it, on the same line",
 	expect(search.frame.height).toBe(28);
 });
 
+test("shows the label of an icon button while the pointer rests on it, and names it once", async () => {
+	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	for (const label of ["Hide the sidebar", "New session", "Settings", "Send"]) {
+		await application.hover(`label:${label}`);
+		await application.waitFor(`text:${label}`);
+		expect(application.layout(`text:${label}`)).toMatchObject({ clipped: false });
+		expect(names(application.accessibility()).filter((name) => name === label)).toHaveLength(1);
+
+		await application.hover("label:Prompt");
+		await application.waitUntil(() => application.count(`text:${label}`) === 0);
+	}
+});
+
 test("restyles a view whose variant changes after it is drawn", async () => {
 	const application = await open("../src/index.tsx", { platform: "macos", width: 1200, height: 780 });
 
