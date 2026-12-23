@@ -1,0 +1,7 @@
+{
+	"extends": "@total-typescript/tsconfig/bundler/no-dom/library",
+	"compilerOptions": {
+		"types": ["bun"]
+	},
+	"include": ["src", "scripts", "test", "tsdown.config.ts"]
+}

@@ -1,0 +1,21 @@
+{
+	"name": "@jade/lint",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"check": "tsc --noEmit",
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@oxlint/plugins": "catalog:"
+	},
+	"devDependencies": {
+		"@total-typescript/tsconfig": "catalog:",
+		"@types/bun": "catalog:",
+		"oxlint": "catalog:",
+		"typescript": "catalog:"
+	}
+}

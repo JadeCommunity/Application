@@ -1,36 +1,65 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
-  # The nsh command of Native Shell, from the archives of its release. Each archive holds the CLI and the runtime of its
-  # own platform. nixpkgs has another program with this name. The nsh crates that ext/ will hold keep the same version.
-  nshVersion = "0.10.1";
-  nshArchives = {
-    aarch64-darwin.name = "nsh-macos-arm64";
-    aarch64-darwin.hash = "sha256:cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678";
-    x86_64-darwin.name = "nsh-macos-x86_64";
-    x86_64-darwin.hash = "sha256:c30785be36c32b79ab788fd0aa60a2b316a4bb188a43daf3311490b36f7835e3";
-    aarch64-linux.name = "nsh-linux-arm64";
-    aarch64-linux.hash = "sha256:5930aa77a4ad1d809f06dabf4dafd65f474e6ac0e751d51923c14e68a4e3acbf";
-    x86_64-linux.name = "nsh-linux-x86_64";
-    x86_64-linux.hash = "sha256:2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6";
-  };
-  nshArchive = nshArchives.${pkgs.stdenv.hostPlatform.system};
-  nsh = pkgs.stdenvNoCC.mkDerivation {
-    pname = "nsh";
-    version = nshVersion;
-    src = pkgs.fetchurl {
-      url = "https://github.com/longbridge/nsh/releases/download/v${nshVersion}/${nshArchive.name}.tar.gz";
-      hash = nshArchive.hash;
-    };
-    # The runtimes are signed ad hoc, and changing them breaks the signature.
-    dontFixup = true;
-    installPhase = ''
-      mkdir -p $out
-      cp -R . $out/
-    '';
-  };
+  # The Jade workspace imports this file without the devenv.yaml beside it, so without the profiles and modules of the
+  # Nix repository. What needs them, and what the workspace must not run, applies only in this repository.
+  isRepository = config.devenv.root == toString ./.;
+
+  # application/ imports the packages from their dist/, so they are built before a check, and before the hook of nsh
+  # check, which runs outside the shell.
+  checkApplication = pkgs.writeShellScript "check-application" ''
+    export PATH="${lib.makeBinPath [ config.languages.javascript.bun.package config.languages.javascript.package config.nsh.package ]}:$PATH"
+    bun run build || exit
+    exec nsh check application
+  '';
 in
 {
-  packages = [ nsh ];
+  # Every check that a commit needs. toString keeps the path of this checkout, so the tasks also run when the Jade
+  # workspace imports this file.
+  tasks."application:build".exec = "bun run build";
+  tasks."application:build".cwd = toString ./.;
+
+  tasks."application:format".exec = "node_modules/.bin/oxfmt --check .";
+  tasks."application:format".cwd = toString ./.;
+
+  tasks."application:lint".exec = "node_modules/.bin/oxlint --deny-warnings";
+  tasks."application:lint".cwd = toString ./.;
+  tasks."application:lint".after = [ "application:build" ];
+
+  tasks."application:check".exec = "nsh check application";
+  tasks."application:check".cwd = toString ./.;
+  tasks."application:check".after = [ "application:build" ];
+
+  # The tests that open no window. application/test/window.test.tsx writes captures of the real one, with --target macos
+  # --headless.
+  tasks."application:test".exec = "nsh test application/test/application.test.tsx";
+  tasks."application:test".cwd = toString ./.;
+  tasks."application:test".after = [ "application:build" ];
+
+  tasks."application:packages-check".exec = "bun run check";
+  tasks."application:packages-check".cwd = toString ./.;
+  tasks."application:packages-check".after = [ "application:build" ];
+
+  tasks."application:packages-test".exec = "bun run test";
+  tasks."application:packages-test".cwd = toString ./.;
+  tasks."application:packages-test".after = [ "application:build" ];
+
+  # A new worktree has no dist/ yet, so its first shell builds the packages. Later shells keep what the checks built.
+  tasks."application:prepare" = lib.mkIf isRepository {
+    exec = "bun run build";
+    status = "test -d packages/icons/dist";
+    after = [ "javascript:install" ];
+    before = [ "devenv:enterShell" ];
+  };
+
+  # The type check reads the whole application, so it takes no file names. The workspace is not a Git repository and
+  # takes no hooks from here.
+  git-hooks.hooks = lib.mkIf isRepository {
+    nsh-check.enable = true;
+    nsh-check.name = "nsh check";
+    nsh-check.entry = "${checkApplication}";
+    nsh-check.files = "\\.(ts|tsx)$|^application/nsh\\.json$|^application/theme\\.json$";
+    nsh-check.pass_filenames = false;
+  };
 
   # The application links against the SDK of macOS 26 or later, so that macOS draws its window in the current style
   # (D-0109). The minimum macOS stays the 14.0 of nixpkgs, which is also the oldest that NSH runs on. It is a default
