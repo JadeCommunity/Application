@@ -61,6 +61,11 @@ in
     nsh-check.pass_filenames = false;
   };
 
+  # The documentation of NSH through its MCP server, which needs no account (https://nsh.dev/docs/mcp.md). It is outside
+  # the guard above so that the Jade workspace, which imports this file, gets the server too.
+  pi.mcpServers.nsh.url = "https://mcp.nsh.dev";
+  pi.mcpServers.nsh.description = "The documentation of NSH, the framework of the Jade application: elements, modules and guides.";
+
   # The application links against the SDK of macOS 26 or later, so that macOS draws its window in the current style
   # (D-0109). The minimum macOS stays the 14.0 of nixpkgs, which is also the oldest that NSH runs on. It is a default
   # because the Jade workspace imports this file beside Host's, which sets the same SDK.
