@@ -9,11 +9,11 @@ description: The devenv tasks, Git hooks, tests, lint and format of the Applicat
 
 The tasks of `devenv.nix` run from the root of the repository:
 
-- `application:build`: `bun run build`, which builds `@jade/icons`.
+- `application:build`: `bun run build`, which builds `@jade/icons` and writes `application/theme.json`.
 - `application:format`: `oxfmt --check .`
 - `application:lint`: `oxlint --deny-warnings`, after `application:check`, which writes the types that oxlint reads.
 - `application:check`: `nsh check`, after the build. `nsh check` succeeds with warnings, so the task and the hook fail on one, such as a text that one language of `locales/` lacks.
-- `application:test`: `nsh test application/test/application.test.tsx`, after the build.
+- `application:test`: `nsh test` on `application/test/application.test.tsx` and on `application/test/themes/apply.test.tsx`, after the build. `nsh test` takes one file, so a new test file is one more command.
 - `application:packages-check`: `bun run check`, which type checks each package, after the build.
 - `application:packages-test`: `bun run test`, which runs each package's tests, after the build.
 
