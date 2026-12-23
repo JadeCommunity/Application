@@ -68,8 +68,15 @@ settings:
   open: Open the settings
   words: preferences options appearance mode light dark theme language
   close: Close the settings
+  search:
+    label: Search settings
+    placeholder: Search
+    clear: Clear the search
+    empty: No setting matches “%{search}”.
   appearance:
     title: Appearance
+    # The search of the settings also finds the page by these, in both languages. Nobody reads them.
+    words: color scheme look night day tema aparência cores claro escuro
     colors: Colors
     mode:
       label: Mode
@@ -86,6 +93,7 @@ settings:
         description: Used while Jade is dark.
   language:
     title: Language
+    words: translation idioma língua
     interface: Interface
     label: Application language
     description: Changes the text of Jade. Sessions keep the language they were written in.

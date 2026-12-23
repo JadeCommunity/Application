@@ -13,6 +13,9 @@ export type SettingsPage = {
 	/** The title in the language that shows. It is called where it shows, so that it follows the language. */
 	readonly title: () => string;
 
+	/** Other names that a person may type to find the page, in one text. Nobody reads them. */
+	readonly words?: () => string;
+
 	readonly sections: readonly SettingsSection[];
 };
 
@@ -31,6 +34,9 @@ export type Setting = {
 
 	/** What changes with it, in a sentence. */
 	readonly description: () => string;
+
+	/** The names of its options, when it has some, so that a search finds the setting by them. */
+	readonly options?: () => readonly string[];
 
 	readonly control: Component<SettingControlProperties>;
 };

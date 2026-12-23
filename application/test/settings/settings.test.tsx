@@ -116,6 +116,7 @@ test("names every control, and leaves the page where it is when the shortcut is 
 	await application.keyboard.press("mod+,");
 	expect(controls(application)).toEqual([
 		"header Settings",
+		"Search settings",
 		"tablist Settings",
 		"tab Appearance on",
 		"tab Language",
@@ -133,7 +134,7 @@ test("names every control, and leaves the page where it is when the shortcut is 
 
 	await application.keyboard.press("down");
 	await application.keyboard.press("mod+,");
-	expect(controls(application).slice(2)).toEqual([
+	expect(controls(application).slice(3)).toEqual([
 		"tab Appearance",
 		"tab Language on",
 		"tabpanel Language",
@@ -284,13 +285,13 @@ test("shows a registered page after its own, and the first one when it goes", as
 	expect(application.count("text:Plugins >> nth=1")).toBe(0);
 
 	await application.host.send("page");
-	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tab Plugins"]);
+	expect(controls(application).slice(3, 6)).toEqual(["tab Appearance on", "tab Language", "tab Plugins"]);
 	await application.keyboard.press("up");
 	expect(application.shows("text:Claude Code")).toBe(true);
 
 	await application.host.send("remove");
 	expect(application.shows("text:Claude Code")).toBe(false);
-	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tabpanel Appearance"]);
+	expect(controls(application).slice(3, 6)).toEqual(["tab Appearance on", "tab Language", "tabpanel Appearance"]);
 });
 
 test("draws the settings that a page gives, with a control for each type that a plugin can declare", async () => {
@@ -299,7 +300,7 @@ test("draws the settings that a page gives, with a control for each type that a 
 	await application.host.send("page");
 	await application.keyboard.press("up");
 
-	expect(controls(application).slice(8)).toEqual([
+	expect(controls(application).slice(9)).toEqual([
 		"header Claude Code",
 		"Program",
 		"combobox Permissions Ask first",
@@ -378,16 +379,30 @@ test("keeps the picked mode readable under the pointer", async () => {
 	expect(color).not.toBe(application.viewStyle("role:radio[Dark]")?.backgroundColor);
 });
 
-for (const [locale, close, page, language, controlsOfPages] of [
-	["en-US", "Close the settings", "Language", "Application language", ["Mode", "Light theme", "Dark theme"]],
-	["pt-BR", "Fechar as configurações", "Idioma", "Idioma do aplicativo", ["Modo", "Tema claro", "Tema escuro"]],
+for (const [locale, close, search, page, language, controlsOfPages] of [
+	[
+		"en-US",
+		"Close the settings",
+		"Search settings",
+		"Language",
+		"Application language",
+		["Mode", "Light theme", "Dark theme"],
+	],
+	[
+		"pt-BR",
+		"Fechar as configurações",
+		"Buscar configurações",
+		"Idioma",
+		"Idioma do aplicativo",
+		["Modo", "Tema claro", "Tema escuro"],
+	],
 ] as const)
 	test(`fits the smallest window in ${locale}`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, width: 720, height: 480, locale });
 
 		await application.keyboard.press("mod+,");
 
-		for (const control of [close, ...controlsOfPages])
+		for (const control of [close, search, ...controlsOfPages])
 			expect(application.layout(`label:${control}`)).toMatchObject({ clipped: false });
 
 		await application.press(`text:${page}`);

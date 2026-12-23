@@ -18,6 +18,7 @@ export function appearancePage({ preferences, change }: PreferencesState): Setti
 	const mode: Setting = {
 		title: () => t("settings.appearance.mode.label"),
 		description: () => t("settings.appearance.mode.description"),
+		options: () => appearanceModes.map((value) => t(`settings.appearance.mode.${value}`)),
 		control: (properties) => (
 			<SegmentedControl
 				label={properties.label}
@@ -36,6 +37,7 @@ export function appearancePage({ preferences, change }: PreferencesState): Setti
 	const theme = (kind: ThemeKind): Setting => ({
 		title: () => t(`settings.appearance.themes.${kind}.label`),
 		description: () => t(`settings.appearance.themes.${kind}.description`),
+		options: () => installedThemes(kind).map((installed) => installed.theme.name),
 		control: (properties) => (
 			<Select
 				label={properties.label}
@@ -54,6 +56,7 @@ export function appearancePage({ preferences, change }: PreferencesState): Setti
 		identifier: "appearance",
 		icon: sunMoonIcon,
 		title: () => t("settings.appearance.title"),
+		words: () => t("settings.appearance.words"),
 		sections: [{ title: () => t("settings.appearance.colors"), settings: [mode, theme("light"), theme("dark")] }],
 	};
 }

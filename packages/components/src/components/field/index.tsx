@@ -50,6 +50,9 @@ type FieldProperties = {
 
 	/** The person pressed Escape in the input. Without it, Escape takes the focus from the input. */
 	onEscape?: () => void;
+
+	/** The person pressed Down in a field of one line, such as to go on to its results. */
+	onDown?: () => void;
 };
 
 /**
@@ -60,12 +63,16 @@ export function Field(properties: FieldProperties) {
 	let input: InputRef | undefined;
 
 	const focused = signal(false);
+	const composing = signal(false);
 	const classes = () => fieldClasses({ focused: focused() });
 
 	effect(() => {
-		const { onEscape } = properties;
+		const { onEscape, onDown } = properties;
 
 		if (focused() && onEscape) cleanup(keymap.bind("escape", onEscape, { when: "always" }));
+
+		// While an input method composes, Down goes through what it offers.
+		if (focused() && onDown && !composing()) cleanup(keymap.bind("down", onDown, { when: "always" }));
 	});
 
 	return (
@@ -88,7 +95,10 @@ export function Field(properties: FieldProperties) {
 				autoFocus={properties.autoFocus}
 				submitBehavior={properties.returnStartsLine ? "newline" : "submit"}
 				onChange={({ value }) => properties.onChange(value)}
-				onCompositionChange={({ composing }) => properties.onComposingChange?.(composing)}
+				onCompositionChange={(change) => {
+					composing.set(change.composing);
+					properties.onComposingChange?.(change.composing);
+				}}
 				onSubmit={() => properties.onSubmit?.()}
 				onFocus={() => focused.set(true)}
 				onBlur={() => focused.set(false)}
