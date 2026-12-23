@@ -18,14 +18,16 @@ description: How the Jade application and its packages are built on NSH, with th
 - The repository is a Bun workspace: `application/` and the packages in `packages/`. The `catalog` of the root `package.json` holds the version of each shared dependency, and a package names it with `"catalog:"`. Add a dependency with `bun add` in the package that uses it, and keep its version in the catalog.
 - `nsh.json` is at the root of the repository. Its entry is `application/src/index.tsx`, and its theme `application/theme.json`, which the build writes.
 - `application/` (`@jade/application`) is the application.
-- `packages/components` (`@jade/components`) holds the generic components, such as `Icon`, `IconButton`, `Field`, `SearchField` and `Tooltip`, which know nothing of sessions or hosts. NSH compiles the TSX it exports from `src/`, so it has no build. Import a component as `@jade/components/<name>`.
+- `packages/components` (`@jade/components`) holds the generic components, such as `Icon`, `IconButton`, `Field`, `SearchField`, `Select`, `SegmentedControl` and `Tooltip`, which know nothing of sessions or hosts. NSH compiles the TSX it exports from `src/`, so it has no build. Import a component as `@jade/components/<name>`.
 - `packages/icons` (`@jade/icons`) exports each Lucide icon as a character of the Lucide font, such as `squarePenIcon`, and the font itself as `@jade/icons/lucide.woff2`. It builds to `dist/`.
 - `packages/lint` (`@jade/lint`) is the oxlint plugin `slopblock`, with the rules of the project that oxlint lacks, such as `no-abbreviations` and `require-squircle-corners`.
 
 ## Application
 
 - `application/src/index.tsx` mounts the window. The shell of the window, with its layout, title bars, the sidebar and its motion, is the template `shell`. `src/application.tsx` does the work of a page: it fills the shell with the session list and the conversation, and gives them the sessions. The sessions' data, state and types are in `src/sessions/`, with what the person wrote and did not send in `drafts.ts`. A session keeps its own composer, so the focus does not follow to the next one.
-- `src/navigation/state.ts` holds where the person is: the open session, which may be none, whether a new one is in front of it, and whether the sidebar is open. A row, a notification or a link opens a session with its `openSession`.
+- `src/navigation/state.ts` holds where the person is: the open session, which may be none, whether a new one is in front of it, whether the sidebar is open, and the settings with their page. A row, a notification or a link opens a session with its `openSession`.
+- `src/preferences/` holds what the person chose about the look and the language. `openPreferences` reads it before the window mounts and applies it, now and after each change, and is the only place that knows where it is kept. A value that cannot be used takes its default.
+- The settings are `organisms/settings`: two columns in a modal on a desktop, and a list with a page over it on a phone. The pages are the same views in both, and only that file knows the form. On a phone a sheet is always the system's, so never use the `Sheet` or the open list of `Select` of `nsh/base` there (D-0128). `settingsPageRegistry` in `src/settings/pages.ts` takes the pages that come from outside, and `themeRegistry` in `src/themes/installed.ts` the themes. Only tests register any today (M-0002).
 - `src/links/` opens what a `jade://` link names. Read its `README.md` before you change it: a link is input from anyone, so it never sends, saves or fetches, and `createLinks` is the one place that acts on it.
 - A screen, such as the session list or the conversation, draws only its content. The title bar, the surface under it, the frame around it and the button of the sidebar belong to the layout, because a phone draws its own header (D-0124).
 - Name files and folders in lower case with hyphens, such as `session-row`.
@@ -69,6 +71,7 @@ description: How the Jade application and its packages are built on NSH, with th
 
 - The look comes from a theme plugin (D-0122). The default one, with Jade Dark and Jade Light, and the contract of a theme are in the Plugins repository. The application takes them as `@jade/plugins`, at the commit that the catalog of the root `package.json` pins.
 - `applyTheme` in `application/src/themes/apply.ts` is the only way to change the look. It takes a theme of either kind, dark or light, and returns the tokens that it refused. With any, the look stays.
+- A person picks a theme for each kind in the settings, so any color can change while a view shows. Never put a transition on a fill or a text color that stays: it would run behind the rest of the window.
 - A view names a color as a token of the contract, such as `bg-card` or `text-tertiary`. The other tokens of NSH, such as `popover`, do not follow a theme.
 - To change a color or add a token, change Plugins first, then the pinned commit here.
 - `bun run build` writes `application/theme.json` from the default themes, and Git ignores it. NSH reads it to check classes and to write the types of `token()`.

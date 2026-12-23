@@ -1,0 +1,135 @@
+# Settings
+
+A person picks the appearance, a theme for each appearance and the language. Each choice shows at once and is there when the application opens again. The settings are a modal over a desktop window, the sheet of the system on iOS and a full screen on Android.
+
+## Sub-features
+
+- `settings-open` opens the settings, and `settings-close` closes them and gives the focus back.
+- `settings-appearance` shows the window dark, light or as the system is.
+- `settings-theme` picks the theme of each appearance. A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
+- `settings-language` shows every text in the language of the system, in English or in Brazilian Portuguese.
+- `settings-kept` opens the application in the look and the language that were picked, from the first frame.
+- `settings-phone` shows the list of the pages, a page over it and the way back.
+
+## How to get to it (user POV)
+
+- Press the button at the bottom left of the sidebar, press Command and comma, or run "Open the settings" from the command center.
+- Close with Escape, the cross or a press outside. A session that opens, such as from a link, closes them too.
+- Inside, Tab goes from the pages to the cross and to each control. The arrows change the page and the mode.
+
+## Driving it with verify.ts
+
+Preconditions: none. `drive` starts from the default preferences and keeps nothing.
+
+- `settings-open`, `settings-appearance` and `settings-language`, also in the smallest window. Look for text that is cut.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings" --everywhere <<'STEPS'
+  for (const [width, height] of [[1200, 780], [720, 480]]) {
+    await application.setViewport(width, height);
+    await application.press(label("sessionList.settings"));
+    await application.waitFor(label("settings.close"));
+    await shot(`appearance-${width}`);
+    await application.press(`text:${t("settings.language.title")}`);
+    await application.press(label("settings.language.label"));
+    await application.waitFor("text:Português (Brasil)");
+    await application.wait(300);
+    await shot(`language-${width}`);
+    await application.keyboard.press("escape");
+    await application.press(label("settings.close"));
+    await application.waitFor(label("settings.close"), { state: "gone" });
+  }
+  STEPS
+  ```
+
+- The same by keyboard alone, with `settings-close`. Look for one ring in each picture. The last key goes to the composer, which had the focus before.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-keyboard" <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  // The composer is the ninth stop.
+  for (let stop = 0; stop < 9; stop += 1) await application.keyboard.press("tab");
+  await application.keyboard.press("mod+,");
+  await application.waitFor(label("settings.close"));
+  await shot("open");
+  await application.keyboard.press("down");
+  await shot("page");
+  await application.keyboard.press("up");
+  for (const stop of ["close", "mode", "light-theme", "dark-theme"]) {
+    await application.keyboard.press("tab");
+    await shot(stop);
+  }
+  await application.keyboard.press("space");
+  await application.wait(300);
+  await shot("list");
+  await application.keyboard.press("escape");
+  await application.keyboard.press("shift+tab");
+  await application.keyboard.press("shift+tab");
+  const before = application.viewStyle("id:composer").backgroundColor;
+  await application.keyboard.press("left");
+  await shot("dark");
+  expect(application.viewStyle("id:composer").backgroundColor).not.toBe(before);
+  await application.keyboard.press("escape");
+  await application.waitFor(label("settings.close"), { state: "gone" });
+  await application.keyboard.press("g");
+  expect(application.value(prompt)).toBe("g");
+  STEPS
+  ```
+
+- From the command center. The focus comes back to the composer, which only the real window shows: the test engine of NSH loses it.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-command" <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  await application.press(prompt);
+  await application.keyboard.press("mod+k");
+  await application.type(label("commandCenter.search"), t("settings.open"));
+  await shot("command");
+  await application.keyboard.press("enter");
+  await application.waitFor(label("settings.close"));
+  await shot("settings");
+  await application.keyboard.press("escape");
+  await application.waitFor(label("settings.close"), { state: "gone" });
+  await application.keyboard.press("g");
+  expect(application.value(prompt)).toBe("g");
+  STEPS
+  ```
+
+- The change of the appearance. Every surface changes in the same frame.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts motion "$evidence/settings-dark" <<'STEPS'
+  await application.press(label("sessionList.settings"));
+  await application.wait(500);
+  await record("dark", 60, () => application.press(`text:${t("settings.appearance.mode.dark")}`));
+  STEPS
+  ```
+
+- `settings-theme`, with a theme that only this recipe registers.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-theme" --dark --entry application/test/settings/window.tsx <<'STEPS'
+  const colors = Object.fromEntries(["sidebar", "background", "card", "muted", "border"].map((token) => [token, "#241a10"]));
+  for (const token of ["foreground", "card-foreground", "muted-foreground", "tertiary", "primary", "positive", "negative", "attention"]) colors[token] = "#f0d8b0";
+  colors["primary-foreground"] = "#241a10";
+  await application.host.send("theme", { identifier: "night-themes/themes/night.json", theme: { name: "Night", kind: "dark", colors } });
+  await application.press(label("sessionList.settings"));
+  await application.press(label("settings.appearance.themes.dark"));
+  await application.press("text:Night");
+  await shot("picked");
+  expect(application.viewStyle("id:composer").backgroundColor).toBe("#241a10ff");
+  await application.host.send("remove");
+  await shot("gone");
+  expect(application.viewStyle("id:composer").backgroundColor).not.toBe("#241a10ff");
+  STEPS
+  ```
+
+- `settings-kept` and `settings-phone`: `nsh test application/test/settings/settings.test.tsx`. It opens the application again with what the first one kept, and runs the phone forms without drawing them.
+
+## Gotchas
+
+- The application that `nsh run` or `verify.ts start` opens reads and changes the real preferences, in `~/Library/Application Support/community.jade.application`, which the owner's window uses too. Use `drive` without `--attach` to change a setting.
+- With an appearance picked, `setColorScheme` and `--dark` change only the system, and the window keeps the look that was picked.
+- A press of the mouse on any button takes the focus out of a field before the settings open. The focus comes back to the field only with the shortcut.
+- With one theme of each kind, each list has one entry.
+- The phone form is not finished and has no recipe (E-0009). On iOS it was seen once in the simulator, and on Android only in the test engine.
