@@ -1,17 +1,19 @@
 # Sessions
 
-The sidebar lists the sessions of the profile in three groups, and the panel shows the transcript of the open one. The search narrows the list, and a new session starts from the button beside it.
+The sidebar lists the sessions of the profile in three groups, and the panel shows the transcript of the open one. The search narrows the list, and a new session starts from the button beside it. A session that opens has its row in sight.
 
 ## Sub-features
 
-- `sessions-groups` puts each session under waiting, working or settled, with its project, host, lines and agent. A waiting or settled one also has its age, which is a date after a week.
-- `sessions-open` shows the transcript of a session and gives its row a mint fill.
+- `sessions-groups` puts each session under waiting, working or settled, with its project, host, lines and agent. A waiting or settled one also has its age, which is a date after a week. Among the waiting ones, the longest wait comes first.
+- `sessions-open` shows the transcript of a session, gives its row a mint fill and puts the caret in its composer.
+- `sessions-draft` marks the row of a session with a text that was not sent with a gray pencil, except the open one. A tooltip and the name for screen readers say what it is.
+- `sessions-in-sight` scrolls the list to the row of what opened from elsewhere, and clears a search that hides it.
 - `sessions-place` opens a transcript at its end, or where the person left it.
 - `sessions-pages` turns the pages of the transcript with Page Up and Page Down, wherever the focus is.
 - `sessions-answer` draws the parts of an answer: headings, lists, code, tables, alerts, and links that open in the browser.
 - `sessions-names` shows a tooltip with the names in full where the row or the header cuts one.
 - `sessions-none` says that there are no sessions and that none can start yet, for a profile without sessions.
-- `sessions-new` starts an empty session in the project of the open one, with the caret in its composer. One with a text waits as it is.
+- `sessions-new` starts an empty session in the project of the open one, with the caret in its composer. One with a text waits as it is. Its row stands above the groups until its first message.
 - `sessions-search` keeps the sessions whose title, project or host holds every word, in any order and without accents.
 - `sessions-search-empty` names what was searched when nothing is found.
 - `sessions-search-clear` empties the search and keeps the caret in it.
@@ -19,10 +21,10 @@ The sidebar lists the sessions of the profile in three groups, and the panel sho
 
 ## How to get to it (user POV)
 
-- Press a session in the sidebar, or choose it in the [command center](command-center.md).
+- Press a session in the sidebar, press Return or Space on its row after Tab, or choose it in the [command center](command-center.md).
 - Scroll the transcript, or press Page Up and Page Down.
 - Press a link in an answer. Drag over a message to select its text.
-- Press the plus beside the search, press Command+N, or choose New session in the [command center](command-center.md).
+- Press the plus beside the search, press Command+N, or choose New session in the [command center](command-center.md). Press its row to come back to it.
 - Press the search field at the top of the sidebar and type. Press Escape or the cross in the field to clear it.
 - Rest the pointer on a row or on the header.
 
@@ -50,7 +52,41 @@ Preconditions: the sidebar is open.
   const rows = (view) => [view, ...view.children.flatMap(rows)];
   const selected = rows(application.accessibility()).filter((view) => view.selected);
   expect(selected.map((view) => view.name).join()).toMatch("Run plugins in JavaScript");
+  await application.keyboard.press("a");
+  expect(application.value(label("composer.prompt.label"))).toBe("a");
   await shot("after");
+  STEPS
+  ```
+
+- `sessions-draft`, in the narrowest sidebar and with names that are too long.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-draft" --everywhere --size 720x480 --entry application/test/sessions/crowded.tsx <<'STEPS'
+  await application.drag(label("sidebar.resize"), { x: -40 });
+  await application.type(label("composer.prompt.label"), "Half a sentence");
+  await application.press("text:Short >> nth=0");
+  await application.hover("text:/^Corrigir a sessão/ >> nth=0");
+  await application.waitUntil(() => application.texts().some((text) => text.endsWith(t("sessionRow.draft"))));
+  await shot("draft");
+  STEPS
+  ```
+
+- `sessions-in-sight`. The command center opens the last session of a long list, first without a search and then with one that hides it. [Links](links.md) and Command+N do the same.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-in-sight" --everywhere --entry application/test/sessions/crowded.tsx <<'STEPS'
+  const search = label("sessionList.search.label");
+  for (const words of ["", "week"]) {
+    if (words !== "") await application.type(search, words);
+    await application.keyboard.press("mod+k");
+    await application.type(label("commandCenter.search"), "session 12");
+    await application.keyboard.press("enter");
+    await application.waitUntil(() => application.count("text:Session 12") === 2);
+    expect(application.value(search)).toBe("");
+    const row = application.layout("text:Session 12 >> nth=0");
+    expect(row.y + row.height).toBeLessThan(application.layout(label("sessionList.settings")).y);
+    await shot(`in-sight-${words === "" ? "scrolled" : "searched"}`);
+  }
   STEPS
   ```
 
@@ -126,6 +162,10 @@ Preconditions: the sidebar is open.
   await application.keyboard.press("a");
   expect(application.value(label("composer.prompt.label"))).toBe("a");
   await shot("new");
+  await application.press("text:Update the threat model");
+  await shot("left");
+  await application.press(`text:${t("newSession.title")}`);
+  expect(application.value(label("composer.prompt.label"))).toBe("a");
   await application.keyboard.press("enter");
   await application.waitUntil(() => application.count(`text:${t("newSession.title")}`) === 0);
   await shot("started");
@@ -157,7 +197,7 @@ Preconditions: the sidebar is open.
 
 ## Gotchas
 
-- The title of the open session is in its row and in the top row of the panel, so `text:Draw the shell on NSH` matches twice. Add ` >> nth=0` for the row.
+- The title of the open session is in its row and in the top row of the panel, so `text:Draw the shell on NSH` matches twice. Add ` >> nth=0` for the row. A new session in front has its title in both places too.
 - The spinner of a working session always moves, unless the person asked for less motion. `compare` leaves it out.
 - Only a real window tells that a text is cut, so `--quick` never shows the tooltip of `sessions-names`.
 - On macOS a tooltip opens for the pointer alone. The keyboard gets none, and screen readers read the whole names from the row.
