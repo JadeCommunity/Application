@@ -13,8 +13,8 @@ let
     exit 1
   '';
 
-  # application/ imports the packages from their dist/, so they are built before a check, and before the hook of nsh
-  # check, which runs outside the shell.
+  # application/ imports the packages from their dist/, and the build writes application/theme.json, so it runs before a
+  # check, and before the hook of nsh check, which runs outside the shell.
   buildAndCheckApplication = pkgs.writeShellScript "build-and-check-application" ''
     export PATH="${lib.makeBinPath [ config.languages.javascript.bun.package config.languages.javascript.package config.nsh.package ]}:$PATH"
     bun run build || exit
@@ -53,11 +53,11 @@ in
   tasks."application:packages-test".cwd = toString ./.;
   tasks."application:packages-test".after = [ "application:build" ];
 
-  # A new worktree has no dist/ yet, and a pull can leave an old one, so a shell builds the packages when dist/ is
-  # missing or older than their sources.
+  # A new worktree has no dist/ and no application/theme.json yet, and a pull can leave old ones, so a shell builds them
+  # when one is missing or older than its sources. The default themes come with bun.lock.
   tasks."application:prepare" = lib.mkIf isRepository {
     exec = "bun run build";
-    status = ''test -z "$(find packages/icons/src packages/icons/scripts packages/icons/package.json packages/icons/tsdown.config.ts bun.lock -newer packages/icons/dist/index.js 2>&1 | head -n 1)"'';
+    status = ''test -f application/theme.json && test -z "$(find application/scripts application/src/themes/theme.ts packages/icons/src packages/icons/scripts packages/icons/package.json packages/icons/tsdown.config.ts bun.lock -newer packages/icons/dist/index.js 2>&1 | head -n 1)"'';
     after = [ "javascript:install" ];
     before = [ "devenv:enterShell" ];
   };
@@ -68,7 +68,7 @@ in
     nsh-check.enable = true;
     nsh-check.name = "nsh check";
     nsh-check.entry = "${buildAndCheckApplication}";
-    nsh-check.files = "\\.(ts|tsx)$|^nsh\\.json$|^application/theme\\.json$|^locales/";
+    nsh-check.files = "\\.(ts|tsx)$|^nsh\\.json$|^bun\\.lock$|^locales/";
     nsh-check.pass_filenames = false;
   };
 

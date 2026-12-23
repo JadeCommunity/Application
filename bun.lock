@@ -16,10 +16,12 @@
       "dependencies": {
         "@jade/components": "workspace:*",
         "@jade/icons": "workspace:*",
+        "@jade/plugins": "catalog:",
         "tailwind-variants": "catalog:",
       },
       "devDependencies": {
         "@total-typescript/tsconfig": "catalog:",
+        "@types/bun": "catalog:",
       },
     },
     "packages/components": {
@@ -53,6 +55,7 @@
     },
   },
   "catalog": {
+    "@jade/plugins": "github:JadeCommunity/Plugins#f66f7f658050008799c4d05a5f7d96761eb226ad",
     "@oxlint/plugins": "^1.99.0",
     "@total-typescript/tsconfig": "^1.0.4",
     "@types/bun": "^1.5.0",
@@ -72,6 +75,8 @@
     "@jade/icons": ["@jade/icons@workspace:packages/icons"],
 
     "@jade/lint": ["@jade/lint@workspace:packages/lint"],
+
+    "@jade/plugins": ["@jade/plugins@github:JadeCommunity/Plugins#f66f7f6", {}, "JadeCommunity-Plugins-f66f7f6", "sha512-ZIEPpZhxg+SomaaQCUysXGySw0yPeLZBqpbx28gonzOSm6A/xkK3x7JgJtgKb7Dy/kzEacNEsM5M2r5Gb7iUew=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
