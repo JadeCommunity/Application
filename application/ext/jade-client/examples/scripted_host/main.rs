@@ -72,6 +72,11 @@ async fn main() -> Result<(), Failure> {
 
 	while matches!(serve(&folder, &mut terminate).await?, Ending::Restart) {
 		sleep(RESTART_PAUSE).await;
+
+		// The test ended meanwhile, and another round would make the folder again.
+		if !folder.exists() {
+			break;
+		}
 	}
 
 	return Ok(());
