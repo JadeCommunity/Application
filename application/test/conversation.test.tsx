@@ -6,6 +6,7 @@ import { defaultThemes } from "../src/themes/theme";
 import { contrast } from "./colors";
 
 type WindowOptions = {
+	platform?: "macos" | "windows" | "linux" | "ios" | "android";
 	width?: number;
 	height?: number;
 	colorScheme?: "light" | "dark";
@@ -288,3 +289,18 @@ test("lets the transcript pass behind the composer, and takes the presses beside
 	await application.keyboard.press("a");
 	expect(application.value("Prompt")).toBe("a");
 });
+
+// Linux draws no blur, and a composer that lets the transcript through there could not be read. A test without a window
+// tells the fill of a view and not its glass or blur.
+for (const [platform, fill] of [
+	["macos", "80"],
+	["ios", "80"],
+	["windows", "cc"],
+	["android", "cc"],
+	["linux", "ff"],
+] as const)
+	test(`lets the transcript through the composer only as far as ${platform} blurs it`, async () => {
+		const application = await openWindow({ platform, colorScheme: "dark" });
+
+		expect(application.viewStyle("id:composer")?.backgroundColor).toBe(`${defaultThemes.dark.colors.card}${fill}`);
+	});

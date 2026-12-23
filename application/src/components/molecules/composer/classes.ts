@@ -10,15 +10,21 @@ export const composerClasses = tv({
 		effort: "shrink-0 text-[13px]",
 	},
 	variants: {
-		floating: {
-			// With this fill every text keeps 4.5 to 1 over a surface that is all white in dark or all black in light, measured
-			// in the pixels of the window. The third level of text would need a fill of 86, which hides what passes behind.
-			true: {
-				base: "bg-card/70 backdrop-blur-md",
+		surface: {
+			card: { base: "bg-card", effort: "text-tertiary" },
+			// The fill keeps every text at 4.5 to 1 over a transcript that is all white in dark or all black in light, measured in
+			// the pixels of the window. The blur is for the systems of Apple before their version 26, which have no glass.
+			glass: {
+				base: "bg-card/50 glass backdrop-blur-xl",
 				prompt: "placeholder:text-muted-foreground",
 				effort: "text-muted-foreground",
 			},
-			false: { base: "bg-card", effort: "text-tertiary" },
+			// A plain blur takes no color of its own, so more of the fill has to hide what passes behind.
+			frosted: {
+				base: "bg-card/80 backdrop-blur-xl",
+				prompt: "placeholder:text-muted-foreground",
+				effort: "text-muted-foreground",
+			},
 		},
 		wholeDraft: {
 			true: {},
@@ -26,5 +32,5 @@ export const composerClasses = tv({
 			false: { prompt: "max-h-[200px]" },
 		},
 	},
-	defaultVariants: { floating: false, wholeDraft: false },
+	defaultVariants: { surface: "card", wholeDraft: false },
 });
