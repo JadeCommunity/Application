@@ -3,6 +3,7 @@ import type { Session } from "../../../sessions/session";
 import { Text, View } from "nsh";
 import { Button } from "nsh/base";
 
+import { formatAge, formatCount } from "../../../sessions/format";
 import { AgentMark } from "../../atoms/agent-mark";
 import { ProjectMark } from "../../atoms/project-mark";
 import { sessionRowClasses } from "./classes";
@@ -28,15 +29,15 @@ export function SessionRow(properties: SessionRowProperties) {
 					<View accessibilityLabel="Working" class={classes().working()} />
 				</If>
 				<If when={properties.session.state === "settled"}>
-					<Text class={classes().age()}>{properties.session.age}</Text>
+					<Text class={classes().age()}>{formatAge(properties.session.ageMinutes)}</Text>
 				</If>
 			</View>
 			<Text class={classes().title()}>{properties.session.title}</Text>
 			<View class={classes().details()}>
 				<Text class={classes().host()}>{properties.session.host}</Text>
 				<If when={properties.session.linesAdded + properties.session.linesRemoved > 0}>
-					<Text class={classes().added()}>{`+${properties.session.linesAdded}`}</Text>
-					<Text class={classes().removed()}>{`−${properties.session.linesRemoved}`}</Text>
+					<Text class={classes().added()}>{`+${formatCount(properties.session.linesAdded)}`}</Text>
+					<Text class={classes().removed()}>{`−${formatCount(properties.session.linesRemoved)}`}</Text>
 				</If>
 				<AgentMark agent={properties.session.agent} />
 			</View>

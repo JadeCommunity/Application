@@ -6,6 +6,10 @@ import { Input } from "nsh/base";
 import { composerClasses } from "./classes";
 
 type ComposerProperties = {
+	/** The names of the model and of the effort that answer. */
+	model: string;
+	effort: string;
+
 	onSend: (text: string) => void;
 };
 
@@ -32,8 +36,8 @@ export function Composer(properties: ComposerProperties) {
 				class={classes().prompt()}
 			/>
 			<View class={classes().controls()}>
-				<Text class={classes().model()}>Opus 5.5</Text>
-				<Text class={classes().effort()}>High</Text>
+				<Text class={classes().model()}>{properties.model}</Text>
+				<Text class={classes().effort()}>{properties.effort}</Text>
 				<IconButton icon={arrowUpIcon} label="Send" variant="primary" disabled={isEmpty()} onPress={send} />
 			</View>
 		</View>

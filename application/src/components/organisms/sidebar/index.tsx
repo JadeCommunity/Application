@@ -10,6 +10,9 @@ import { SessionRow } from "../../molecules/session-row";
 import { sidebarClasses } from "./classes";
 
 type SidebarProperties = {
+	/** The name of the profile whose sessions the sidebar lists. */
+	profile: string;
+
 	sessions: Session[];
 	selected: string;
 	search: string;
@@ -36,7 +39,7 @@ export function Sidebar(properties: SidebarProperties) {
 	return (
 		<View class={classes().base()}>
 			<TitleBar class={classes().titleBar()}>
-				<Text class={classes().workspace()}>Default</Text>
+				<Text class={classes().profile()}>{properties.profile}</Text>
 				<IconButton
 					icon={panelLeftIcon}
 					label="Hide the sidebar"

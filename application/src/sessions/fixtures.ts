@@ -1,6 +1,8 @@
 import type { Session } from "./session";
 
-/** Stand-ins until `jade-client` gives the sessions of a host. */
+/** Stand-ins until `jade-client` gives the profile and the sessions of a host. */
+export const profile = "Default";
+
 export const sessions: Session[] = [
 	{
 		identifier: "shell",
@@ -8,8 +10,10 @@ export const sessions: Session[] = [
 		title: "Draw the shell on NSH",
 		host: "MacBook Pro",
 		agent: "claudeCode",
+		model: "Opus 5.5",
+		effort: "High",
 		state: "waiting",
-		age: "now",
+		ageMinutes: 0,
 		linesAdded: 312,
 		linesRemoved: 18,
 		transcript: [
@@ -31,8 +35,10 @@ export const sessions: Session[] = [
 		title: "Run plugins in JavaScript",
 		host: "MacBook Pro",
 		agent: "pi",
+		model: "Opus 5.5",
+		effort: "High",
 		state: "working",
-		age: "4m",
+		ageMinutes: 4,
 		linesAdded: 86,
 		linesRemoved: 40,
 		transcript: [
@@ -50,8 +56,10 @@ export const sessions: Session[] = [
 		title: "Replay the recordings of Pi",
 		host: "build-server",
 		agent: "pi",
+		model: "Opus 5.5",
+		effort: "High",
 		state: "settled",
-		age: "2h",
+		ageMinutes: 120,
 		linesAdded: 0,
 		linesRemoved: 0,
 		transcript: [
@@ -65,8 +73,10 @@ export const sessions: Session[] = [
 		title: "Update the threat model",
 		host: "MacBook Pro",
 		agent: "claudeCode",
+		model: "Opus 5.5",
+		effort: "High",
 		state: "settled",
-		age: "1d",
+		ageMinutes: 1440,
 		linesAdded: 24,
 		linesRemoved: 9,
 		transcript: [
