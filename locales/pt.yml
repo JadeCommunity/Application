@@ -22,6 +22,7 @@
 language: pt-BR
 window:
   title: Jade
+  development: Desenvolvimento
 sidebar:
   hide: Ocultar a barra lateral
   show: Mostrar a barra lateral
@@ -98,9 +99,10 @@ host:
   older:
     title: O host é mais antigo que o Jade
     text: "O Jade precisa da versão %{application} do protocolo, e o host tem a %{host}. Atualize e reinicie o host, depois tente de novo."
+    installed: "O Jade precisa da versão %{application} do protocolo, e o host em execução tem a %{host}, de antes da última atualização. Quando nenhuma sessão estiver em andamento, rode “devenv tasks run application:install” de novo, o que reinicia o host. Depois tente de novo."
   newer:
     title: O Jade é mais antigo que o host
-    text: "O host precisa da versão %{host} do protocolo, e o Jade tem a %{application}. Atualize o Jade."
+    text: "O host precisa da versão %{host} do protocolo, e o Jade tem a %{application}. Feche o Jade e abra de novo. Se não resolver, atualize o Jade."
 agent:
   unknown: Agente desconhecido
 conversation:

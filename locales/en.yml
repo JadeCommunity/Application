@@ -2,6 +2,8 @@
 language: en
 window:
   title: Jade
+  # Stands in the place of the name of the profile, in the copy of Jade that is being developed.
+  development: Development
 sidebar:
   hide: Hide the sidebar
   show: Show the sidebar
@@ -78,9 +80,11 @@ host:
   older:
     title: The host is older than Jade
     text: "Jade needs version %{application} of the protocol, and the host has %{host}. Update the host and restart it, then try again."
+    # In the installed application. The command is the one that a person types.
+    installed: "Jade needs version %{application} of the protocol, and the host that runs has %{host}, from before the last update. Once no session works, run “devenv tasks run application:install” again, which restarts the host. Then try again."
   newer:
     title: Jade is older than the host
-    text: "The host needs version %{host} of the protocol, and Jade has %{application}. Update Jade."
+    text: "The host needs version %{host} of the protocol, and Jade has %{application}. Close Jade and open it again. If that does not help, update Jade."
 agent:
   unknown: Unknown agent
 conversation:
