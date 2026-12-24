@@ -4,12 +4,9 @@ import type { ComposerArrival, Surface } from "./arrival";
 import type { InputRef, LayoutAnimationAnimation, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
-import { Tooltip } from "@jade/components/tooltip";
-import { computed, effect, platform, signal, Text, View } from "nsh";
+import { computed, effect, platform, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 
-import { nameProject } from "../../../sessions/state";
-import { ProjectMark } from "../../atoms/project-mark";
 import { ModePicker } from "../../molecules/mode-picker";
 import { ModelPicker } from "../../molecules/model-picker";
 import { ProjectPicker } from "../../molecules/project-picker";
@@ -165,8 +162,6 @@ export function Composer(properties: ComposerProperties) {
 		send();
 	};
 
-	const projectLabel = () => t("projectPicker.label", { project: nameProject(properties.choices.projectName) });
-
 	return (
 		// What passes beside a card, which is narrower, takes its presses and scrolls.
 		<View class={classes().base()} style={{ pointerEvents: "box-none" }}>
@@ -228,28 +223,8 @@ export function Composer(properties: ComposerProperties) {
 				sharedTransition={COMPOSER_MOVE}
 				class={classes().foot()}
 			>
-				<If
-					when={properties.choices.project}
-					else={
-						<View
-							accessible
-							accessibilityLabel={projectLabel()}
-							tooltip={<Tooltip label={projectLabel()} placement={placement()} align="start" />}
-							class={classes().project()}
-						>
-							<ProjectMark project={properties.choices.projectName} />
-							<Text class={classes().projectName()}>{nameProject(properties.choices.projectName)}</Text>
-						</View>
-					}
-				>
-					{(choice) => (
-						<ProjectPicker
-							choice={choice()}
-							name={properties.choices.projectName}
-							placement={placement()}
-							onPick={focus}
-						/>
-					)}
+				<If when={properties.choices.project}>
+					{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
 				</If>
 				<View class={classes().choices()}>
 					<If when={properties.choices.model}>

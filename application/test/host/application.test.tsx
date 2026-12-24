@@ -113,8 +113,7 @@ test("opens the first session of the list once the host gives them, with its mes
 
 	for (const text of ["Go", "I am on it."]) expect(application.shows(`text:${text}`)).toBe(true);
 
-	// Before its agent said what it offers there is only the project, which a session keeps.
-	expect(application.shows("label:Project: Application")).toBe(true);
+	// Its agent has not said what it offers yet, and the project cannot change.
 	for (const control of ["project", "model", "mode"]) expect(application.count(`id:${control}Picker`)).toBe(0);
 });
 
@@ -414,7 +413,7 @@ test("settles a session on the host, and brings it back", async () => {
 test("says that a session of the host has no project", async () => {
 	const application = await openConnected([session("Quiet", { project: undefined })]);
 
-	expect(application.shows("label:Project: No project")).toBe(true);
+	expect(application.shows("text:No project")).toBe(true);
 	expect(application.count("id:projectMark")).toBe(0);
 	expect(application.shows("text:/")).toBe(false);
 });

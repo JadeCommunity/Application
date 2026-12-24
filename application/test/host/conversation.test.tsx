@@ -85,7 +85,7 @@ test("starts a session without a project, sends its first message and answers a 
 	// The message, and the title of the session in the list and in the header.
 	await application.waitUntil(() => application.count("text:Which way?") === 3);
 	expect(application.value(COMPOSER)).toBe("");
-	expect(application.shows("label:Project: No project")).toBe(true);
+	expect(application.shows("text:No project")).toBe(true);
 
 	await application.waitFor("label:Dismiss the question");
 	await application.press("role:button[yes]");

@@ -20,9 +20,6 @@ export const composerClasses = tv({
 		send: "self-end",
 		// The controls are outside of the edge of the field (D-0142), with their texts where that of the field starts.
 		foot: "mt-1 h-7 flex-row items-center justify-between gap-2 px-2",
-		// The project of a session that started says something and opens nothing. It keeps the room of its mark.
-		project: "h-7 min-w-8 shrink-[5] flex-row items-center gap-1.5 px-2",
-		projectName: "text-muted-foreground min-w-0 shrink truncate text-[13px] @max-[340px]/composer:hidden",
 		choices: "ml-auto min-w-0 shrink flex-row items-center gap-2",
 	},
 	variants: {

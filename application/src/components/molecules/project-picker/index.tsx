@@ -23,9 +23,6 @@ const NEW = "new";
 type ProjectPickerProperties = {
 	choice: ProjectChoice;
 
-	/** The name of the project that is picked, if one is. */
-	name?: string;
-
 	/** The side of the button where the list opens. */
 	placement: "top" | "bottom";
 
@@ -41,7 +38,7 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 	const query = signal("");
 	const { room, place } = createPickerRoom();
 	const classes = () => projectPickerClasses();
-	const label = () => t("projectPicker.label", { project: nameProject(properties.name) });
+	const label = () => t("projectPicker.label", { project: nameProject(properties.choice.name) });
 
 	const found = computed(() =>
 		properties.choice.projects.filter(({ name, folder }) => holdsWords(searchable(`${name} ${folder}`), query())),
@@ -138,8 +135,8 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 					placement={properties.placement}
 					align="start"
 				>
-					<ProjectMark project={properties.name} />
-					<Text class={classes().name()}>{nameProject(properties.name)}</Text>
+					<ProjectMark project={properties.choice.name} />
+					<Text class={classes().name()}>{nameProject(properties.choice.name)}</Text>
 				</PickerButton>
 			}
 		>
