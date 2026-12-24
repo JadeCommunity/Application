@@ -1,3 +1,5 @@
+import type { ViewRef } from "nsh";
+
 import { Text } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 
@@ -9,6 +11,9 @@ type ButtonProperties = {
 
 	variant?: "secondary" | "primary";
 	disabled?: boolean;
+
+	/** Takes the element of the button, such as to focus it. */
+	ref?: (element: ViewRef) => void;
 
 	/** Where the button sits in its parent, as classes of layout. */
 	class?: string;
@@ -22,6 +27,7 @@ export function Button(properties: ButtonProperties) {
 
 	return (
 		<BaseButton
+			ref={properties.ref}
 			disabled={properties.disabled}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}

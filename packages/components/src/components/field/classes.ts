@@ -10,8 +10,17 @@ export const fieldClasses = tv({
 	variants: {
 		// Both states color a border that is always there and a ring that takes no room, so nothing moves.
 		focused: {
-			true: { base: "border-primary ring-primary/25 ring-2" },
-			false: { base: "border-border hover:border-tertiary/50" },
+			true: { base: "ring-primary/25 ring-2" },
+			false: {},
+		},
+		invalid: {
+			true: { base: "border-negative" },
+			false: {},
 		},
 	},
+	compoundVariants: [
+		{ focused: true, invalid: false, class: { base: "border-primary" } },
+		{ focused: false, invalid: false, class: { base: "border-border hover:border-tertiary/50" } },
+	],
+	defaultVariants: { invalid: false },
 });

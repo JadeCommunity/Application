@@ -48,6 +48,9 @@ type ItemContent = {
 	/** The name that tests find the item by. */
 	testID?: string;
 
+	/** Takes the element of an item with `onPress`, such as to focus it. */
+	ref?: (element: ViewRef) => void;
+
 	/** Changes to the item, as classes. */
 	class?: string;
 };
@@ -142,7 +145,7 @@ export function SegmentedListItem(properties: SegmentedListItemProperties) {
 			);
 		case "button":
 			return (
-				<Button testID={properties.testID} class={base()} onPress={() => properties.onPress?.()}>
+				<Button ref={properties.ref} testID={properties.testID} class={base()} onPress={() => properties.onPress?.()}>
 					{content()}
 				</Button>
 			);
