@@ -27,6 +27,13 @@ const call = (name: string) => {
 	return Promise.resolve();
 };
 
+/** What the test does not play. */
+const refuse = async (name: string) => {
+	await call(name);
+
+	return { kind: "failed" as const, failure: { kind: "other" as const, reason: "the test does not play this" } };
+};
+
 /** A host that the test plays: it says what its state is and what its lists hold, and the window shows what it was asked. */
 const connection: HostConnection = {
 	onState: (listener) => {
@@ -45,7 +52,17 @@ const connection: HostConnection = {
 
 		return () => {};
 	},
-	settleSession: (session) => call(`settle ${session}`),
+	createSession: () => refuse("create a session"),
+	sendPrompt: (session) => refuse(`send to ${session}`),
+	cancelTurn: (session) => refuse(`cancel ${session}`),
+	chooseOption: (session) => refuse(`choose for ${session}`),
+	answerPermission: (session) => refuse(`allow for ${session}`),
+	answerQuestion: (session) => refuse(`answer ${session}`),
+	settleSession: async (session) => {
+		await call(`settle ${session}`);
+
+		return { kind: "done" };
+	},
 	tryAgain: () => {
 		listeners.state({ kind: "connecting" });
 

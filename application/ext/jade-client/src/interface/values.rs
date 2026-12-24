@@ -86,8 +86,9 @@ pub struct HostSession {
 	/// The identifier of its agent, such as `claude-code`.
 	pub agent: String,
 
-	/// The identifier of its project.
-	pub project: String,
+	/// The identifier of its project. A session without one runs in a folder of its own (D-0143).
+	#[prop(skip_none)]
+	pub project: Option<String>,
 
 	/// The title, once the agent or the person gave one.
 	#[prop(skip_none)]
@@ -198,7 +199,7 @@ impl From<&Session> for HostSession {
 		return Self {
 			identifier: session.identifier.to_string(),
 			agent: session.agent.to_string(),
-			project: session.project.to_string(),
+			project: Some(session.project.to_string()),
 			title: session.title.clone(),
 			state: HostSessionState::from(&session.state),
 			waiting_for_person: session.waiting_for_person,

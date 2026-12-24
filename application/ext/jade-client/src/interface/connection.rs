@@ -1,8 +1,15 @@
 use super::claim::Claim;
 use super::feed::Feed;
+use super::request::HostAnswer;
+use super::request::HostNewSession;
+use super::request::RequestFailure;
+use super::request::RequestOutcome;
+use super::request::SessionOutcome;
+use super::request::send;
 use super::share::ProjectShare;
 use super::share::SessionShare;
 use super::share::StateShare;
+use super::values::HostSession;
 use super::values::HostState;
 use super::values::ProjectChanges;
 use super::values::SessionChanges;
@@ -14,8 +21,28 @@ use crate::local_host::LocalHost;
 use crate::local_host::LocalHostState;
 use crate::local_host::log_path;
 use crate::local_host::program_from_environment;
+use jade_protocol::ConfigurationOptionIdentifier;
+use jade_protocol::ConfigurationOptionValue;
+use jade_protocol::PermissionAnswerParameters;
+use jade_protocol::PermissionOptionIdentifier;
+use jade_protocol::PermissionRequestIdentifier;
+use jade_protocol::PromptContent;
+use jade_protocol::QuestionAnswerParameters;
+use jade_protocol::QuestionIdentifier;
+use jade_protocol::SelectValue;
+use jade_protocol::SessionCreateParameters;
 use jade_protocol::SessionIdentifier;
+use jade_protocol::SessionPromptParameters;
+use jade_protocol::SessionSetConfigurationOptionParameters;
+use jade_protocol::TextContent;
+use jade_protocol::method::Method;
+use jade_protocol::method::PermissionAnswer;
+use jade_protocol::method::QuestionAnswer;
+use jade_protocol::method::SessionCancel;
+use jade_protocol::method::SessionCreate;
 use jade_protocol::method::SessionParameters;
+use jade_protocol::method::SessionPrompt;
+use jade_protocol::method::SessionSetConfigurationOption;
 use jade_protocol::method::SessionSettle;
 use nsh_core::element::Spawned;
 use nsh_core::prelude::Callback;
@@ -142,19 +169,83 @@ impl HostConnection {
 		return self.connection.sessions.follow(listener);
 	}
 
-	/// Settles a session (D-0069). The change comes to `onSessions`. While the host is away the call waits for it.
-	///
-	/// # Errors
-	///
-	/// Rejects with the message of the host, as for a session that it does not have.
-	pub async fn settle_session(this: Instance<Self>, session: String) -> Result<(), String> {
-		let client = this.with(|held| return held.connection.client());
-		let parameters = SessionParameters { session: SessionIdentifier::new(session) };
+	/// Starts a session. Its agent runs when this resolves, and says what it offers a moment later.
+	pub async fn create_session(this: Instance<Self>, session: HostNewSession) -> SessionOutcome {
+		let client = client(&this);
 
-		return client
-			.request::<SessionSettle>(&parameters)
-			.await
-			.map_err(|error| return error.to_string());
+		let result = async {
+			let parameters = SessionCreateParameters::try_from(session)?;
+
+			return send::<SessionCreate>(&client, &parameters).await;
+		};
+
+		return result.await.map(|session| return HostSession::from(&session)).into();
+	}
+
+	/// Sends a prompt, which starts a turn. A settled session is active again. The agent starts first when none runs the
+	/// session.
+	pub async fn send_prompt(this: Instance<Self>, session: String, text: String) -> RequestOutcome {
+		let parameters = SessionPromptParameters {
+			session: SessionIdentifier::new(session),
+			prompt: vec![PromptContent::Text(TextContent::new(text))],
+		};
+
+		return send::<SessionPrompt>(&client(&this), &parameters).await.map(drop).into();
+	}
+
+	/// Asks the agent to stop the turn that runs, which ends when the agent says so. What waits for the person is cancelled
+	/// at once. Without a turn it does nothing.
+	pub async fn cancel_turn(this: Instance<Self>, session: String) -> RequestOutcome {
+		return request::<SessionCancel>(this, SessionParameters { session: SessionIdentifier::new(session) }).await;
+	}
+
+	/// Gives an option of a session, such as its model or its effort, another of its values. The agent starts first when
+	/// none runs the session.
+	pub async fn choose_option(this: Instance<Self>, session: String, option: String, value: String) -> RequestOutcome {
+		let parameters = SessionSetConfigurationOptionParameters {
+			session: SessionIdentifier::new(session),
+			option: ConfigurationOptionIdentifier::new(option),
+			value: ConfigurationOptionValue::Select(SelectValue { value }),
+		};
+
+		return request::<SessionSetConfigurationOption>(this, parameters).await;
+	}
+
+	/// Answers a permission request with one of its options. The first answer wins, whichever client it comes from.
+	pub async fn answer_permission(
+		this: Instance<Self>,
+		session: String,
+		permission_request: String,
+		option: String,
+	) -> RequestOutcome {
+		let parameters = PermissionAnswerParameters {
+			session: SessionIdentifier::new(session),
+			request: PermissionRequestIdentifier::new(permission_request),
+			option: PermissionOptionIdentifier::new(option),
+		};
+
+		return request::<PermissionAnswer>(this, parameters).await;
+	}
+
+	/// Answers a question of the agent, or dismisses it. The first answer wins, whichever client it comes from.
+	pub async fn answer_question(
+		this: Instance<Self>,
+		session: String,
+		question: String,
+		answer: HostAnswer,
+	) -> RequestOutcome {
+		let parameters = QuestionAnswerParameters {
+			session: SessionIdentifier::new(session),
+			question: QuestionIdentifier::new(question),
+			answer: answer.into(),
+		};
+
+		return request::<QuestionAnswer>(this, parameters).await;
+	}
+
+	/// Settles a session (D-0069). One that runs a turn settles when the turn ends.
+	pub async fn settle_session(this: Instance<Self>, session: String) -> RequestOutcome {
+		return request::<SessionSettle>(this, SessionParameters { session: SessionIdentifier::new(session) }).await;
 	}
 
 	/// Looks for a host again and starts one when none runs, after the state `notStarted` or `versionNotSupported`. In
@@ -179,4 +270,19 @@ impl HostConnection {
 	pub(super) const fn new(connection: Rc<Connection>) -> Self {
 		return Self { connection };
 	}
+}
+
+fn client(connection: &Instance<HostConnection>) -> Client {
+	return connection.with(|held| return held.connection.client());
+}
+
+/// Sends a request whose result is only that the host did it.
+// As above.
+#[allow(clippy::future_not_send)]
+async fn request<M>(connection: Instance<HostConnection>, parameters: M::Parameters) -> RequestOutcome
+where
+	M: Method<Parameters: Sync, Result = ()>,
+	RequestFailure: From<M::Error>,
+{
+	return send::<M>(&client(&connection), &parameters).await.into();
 }

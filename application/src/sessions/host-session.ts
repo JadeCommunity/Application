@@ -36,7 +36,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 
 	return {
 		identifier: session.identifier,
-		project: context.projects.get(session.project)?.name ?? session.project,
+		project: toProject(session, context),
 		title: session.title ?? context.untitled,
 		host: context.host,
 		agent: AGENTS.get(session.agent) ?? "unknown",
@@ -53,6 +53,13 @@ export function toSession(session: HostSession, context: HostContext): Session {
 		linesRemoved: session.linesRemoved,
 		transcript: [],
 	};
+}
+
+/** The name of the project of a session, which is empty for a session without one (D-0143). */
+function toProject(session: HostSession, context: HostContext): string {
+	const identifier = session.project ?? "";
+
+	return context.projects.get(identifier)?.name ?? identifier;
 }
 
 /**
