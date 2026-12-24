@@ -1,18 +1,18 @@
 import type { ModelChoice } from "../../../sessions/choices";
-import type { HostAgent } from "jade-client";
 import type { ViewRef } from "nsh";
 
 import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
 import { checkIcon, terminalIcon } from "@jade/icons";
 import { Scroll, signal, Text, View } from "nsh";
-import { Popover, Radio, RadioGroup, TextView } from "nsh/base";
+import { Popover, Radio, RadioGroup } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { findAgent } from "../../../sessions/agents";
 import { isReady } from "../../../sessions/starting";
 import { AgentMark } from "../../atoms/agent-mark";
 import { createPickerRoom, PICKER_MARGIN } from "../../picker-room";
+import { AgentNeed } from "../agent-need";
 import { PickerButton } from "../picker-button";
 import { modelPickerClasses } from "./classes";
 
@@ -133,31 +133,13 @@ function Models(properties: ModelsProperties) {
 							}}
 						</Each>
 						<If when={!isReady(agent())}>
-							<View class={classes().need()}>
-								<Text class={classes().state()}>{t(`modelPicker.states.${stateOf(agent())}`)}</Text>
-								<If when={agent().hint}>
-									{(hint) => (
-										// The commands in it are for a terminal, so the person can copy them.
-										<TextView
-											markdown={hint()}
-											selectable
-											class={classes().hint()}
-											classes={{ code: classes().code() }}
-										/>
-									)}
-								</If>
-							</View>
+							<AgentNeed agent={agent()} class={classes().need()} />
 						</If>
 					</View>
 				)}
 			</Each>
 		</RadioGroup>
 	);
-}
-
-/** Why an agent cannot start. */
-function stateOf({ state }: HostAgent): "missing" | "signInRequired" | "versionUnsupported" | "unknown" {
-	return state === "ready" ? "unknown" : state;
 }
 
 type EffortsProperties = {

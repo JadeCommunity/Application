@@ -137,6 +137,10 @@ turn:
   hostStopped: "O host parou enquanto %{agent} trabalhava. Envie uma mensagem para continuar."
 noSession:
   text: Nenhuma sessão está aberta.
+# Over the composer of a new session, when the host has agents and none of them can start. What each one needs follows.
+noAgent:
+  title: Nenhum agente consegue iniciar ainda
+  text: O Jade trabalha com agentes instalados no computador do host. Faça o que um destes precisa e depois procure de novo.
 project:
   # Stands in the place of the name of a project.
   none: Sem projeto

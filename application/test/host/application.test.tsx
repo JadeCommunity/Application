@@ -419,6 +419,36 @@ test("says that a session of the host has no project", async () => {
 	expect(application.shows("text:/")).toBe(false);
 });
 
+test("settles a session that works once its turn ends, and says so when it does not happen", async () => {
+	const application = await openConnected([session("Busy", { state: "working" })]);
+
+	await application.keyboard.press("mod+k");
+	await application.press("role:option[Settle the session when the agent is done]");
+	expect(asked(application).at(-1)).toBe("settle Busy");
+
+	await application.host.send("session", whole([personMessage("1", "Go")], { turn: RUNNING }));
+	const settling = session("Busy", { state: "working", settlesAfterTurn: true });
+	await application.host.send("lists", { projects: PROJECTS, sessions: [settling] });
+	expect(application.shows("text:Claude Code is working. The session settles when it finishes.")).toBe(true);
+
+	await application.keyboard.press("mod+k");
+	await application.press("role:option[Keep the session active]");
+	expect(asked(application).at(-1)).toBe("bring back Busy");
+});
+
+test("says that no session is open when the open one goes, and offers a new one", async () => {
+	const application = await openConnected([session("Quiet"), session("Other", { updatedAt: -1 })]);
+
+	await application.host.send("lists", { projects: PROJECTS, sessions: [], removed: ["Quiet"] });
+	expect(application.shows("text:No session is open.")).toBe(true);
+
+	// The other one is the button over the list.
+	await application.press("role:button[New session] >> nth=1");
+	expect(application.count("text:New session")).toBe(2);
+	await application.keyboard.press("a");
+	expect(application.value("label:Prompt")).toBe("a");
+});
+
 test("does not settle a session while the host is away", async () => {
 	const application = await openConnected([session("Quiet")]);
 

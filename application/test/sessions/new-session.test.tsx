@@ -249,6 +249,41 @@ test("sends the first message without any project, and says everywhere that the 
 	expect(readable(application.accessibility()).map((view) => view.name)).toContain("go, No project, Working");
 });
 
+for (const { locale, prompt, title, look, needs } of [
+	{
+		locale: "en-US",
+		prompt: "Prompt",
+		title: "No agent can start yet",
+		look: "Look again",
+		needs: ["Not installed", "Needs you to sign in"],
+	},
+	{
+		locale: "pt-BR",
+		prompt: "Prompt",
+		title: "Nenhum agente consegue iniciar ainda",
+		look: "Procurar de novo",
+		needs: ["Não instalado", "Precisa que você faça login"],
+	},
+])
+	test(`says what the agents need when none can start, and goes on once one can, in ${locale}`, async () => {
+		const application = await open("./without-agents.tsx", { ...WINDOW, locale });
+
+		for (const text of [title, "Claude Code", "Pi", ...needs])
+			expect([text, application.shows(`text:${text}`)]).toEqual([text, true]);
+
+		// The person can write all the same, and nothing goes before an agent can start.
+		await application.type(prompt, "go");
+		await application.keyboard.press("enter");
+		expect(application.value(prompt)).toBe("go");
+
+		await application.press(`role:button[${look}]`);
+		expect([application.count("id:noAgent"), application.value(prompt)]).toEqual([0, "go"]);
+
+		// The caret is back in the composer.
+		await application.keyboard.press("enter");
+		expect([application.value(prompt), application.count("text:go")]).toEqual(["", 3]);
+	});
+
 test("has a new session in front as long as there is no other, also after the text of a link is discarded", async () => {
 	const application = await open("../without-sessions.tsx", WINDOW);
 

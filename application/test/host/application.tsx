@@ -23,7 +23,13 @@ import { openPreferences } from "../../src/preferences/state";
 import { createHostSessions } from "../../src/sessions/host-source";
 
 /** What the test sends as the event `lists`. */
-type Lists = { agents?: HostAgent[]; projects: HostProject[]; sessions: HostSession[]; status?: ListState };
+type Lists = {
+	agents?: HostAgent[];
+	projects: HostProject[];
+	sessions: HostSession[];
+	removed?: string[];
+	status?: ListState;
+};
 
 const calls = signal<string[]>([]);
 const listeners: {
@@ -133,10 +139,10 @@ const connection: HostConnection = {
 };
 
 host.on<HostState>("state", (state) => listeners.state(state));
-host.on<Lists>("lists", ({ agents = [], projects, sessions, status = "ready" }) => {
+host.on<Lists>("lists", ({ agents = [], projects, sessions, removed = [], status = "ready" }) => {
 	listeners.agents({ changed: agents, removed: [], status });
 	listeners.projects({ changed: projects, removed: [], status });
-	listeners.sessions({ changed: sessions, removed: [], status });
+	listeners.sessions({ changed: sessions, removed, status });
 });
 
 host.on<OpenSessionChanges>("session", (changes) => listeners.session(changes));

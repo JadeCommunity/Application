@@ -15,6 +15,8 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-model` picks the model with its agent, and the effort, in one panel. A session that started has the models of its own agent. A long name is cut, and a tooltip has all of it.
 - `composer-mode` picks when the agent asks for permission. It shows only for an agent that has modes. A mode in which the agent never asks has a warning sign and says so, in the list and on the button.
 - `composer-agents` says of an agent that cannot start what it needs, with the commands to copy, and has the host look for the agents again.
+- `composer-last-model` starts a new session on the model used last, also after the application was closed.
+- `composer-without-agents` says over the composer that no agent can start, what each one needs, and looks for them again. The person can write meanwhile.
 - `composer-choices-fail` says over the conversation that a change did not happen, until the person closes that.
 - `composer-width` has the text, the code, the tables and the composer between the same two edges, 720 points apart or as far as the panel lets them.
 - `composer-empty` keeps Send disabled while the field has only spaces.
@@ -188,6 +190,17 @@ Preconditions: a session is open. The first one of the samples has a request ove
   await shot("modes");
   await application.press("role:menuitemradio[Plan]");
   expect(application.shows(label("modePicker.label").replace("%{mode}", "Plan"))).toBe(true);
+  STEPS
+  ```
+
+- `composer-without-agents`. In the entry the person signs in to Pi before the host looks again. Run it with `--size 720x480` too, where the notice scrolls with the composer.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-without-agents" --everywhere --entry application/test/sessions/without-agents.tsx <<'STEPS'
+  await shot("none");
+  await application.press(`role:button[${t("modelPicker.refresh")}]`);
+  await application.waitFor("id:noAgent", { state: "gone" });
+  await shot("found");
   STEPS
   ```
 
