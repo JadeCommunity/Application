@@ -7,7 +7,7 @@ The sidebar lists the sessions beside the open one. The person hides and shows i
 - `sidebar-hide` closes the sidebar, and the panel takes its room.
 - `sidebar-show` opens it at the width it had.
 - `sidebar-resize` follows the pointer between 220 and 400 points.
-- `sidebar-reset` returns it to 300 points.
+- `sidebar-reset` returns it to 300 points, and the line that resizes it goes with it.
 - `sidebar-drag-close` closes it when its edge passes 110 points, at once.
 - `sidebar-edge` shows a grip under the pointer.
 - `sidebar-keyboard` moves the focus from the button that hides it to the one that shows it, and back. After a press of the pointer the composer has the caret, also when the sidebar had it.
@@ -56,6 +56,24 @@ Preconditions: none.
   widths.push(width());
   console.log(widths.join(" "));
   expect(widths).toEqual([300, 340, 400, 220, 300]);
+  STEPS
+  ```
+
+- `sidebar-reset` with a hand that moves in the second click. The line stays at the edge of the sidebar, whose handle begins 4 points before it. A run without the 700 ms would take the drag for a part of the double click.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sidebar-reset" --everywhere <<'STEPS'
+  const edge = label("sidebar.resize");
+  for (const x of [1, 2]) {
+    await application.drag(edge, { x: 60 });
+    await application.wait(700);
+    await application.press(edge);
+    await application.drag(edge, { x });
+    await application.hover(edge);
+    await application.wait(700);
+    expect([application.layout("id:sidebar").width, application.layout(edge).x]).toEqual([300, 296]);
+  }
+  await shot("reset");
   STEPS
   ```
 

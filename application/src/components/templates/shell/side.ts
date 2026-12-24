@@ -66,6 +66,9 @@ export type Side = SideOptions & {
 	/** Takes the width that the layout gave it, which can be less in a narrow window. */
 	measure: (width: number) => void;
 
+	/** Whether the pointer holds the second press of a double click on its edge, so the group must not drag the edge. */
+	doubleClicked: Accessor<boolean>;
+
 	/** What the pointer does in the window. */
 	press: (touch: GestureResponderEvent) => void;
 	drag: (touch: GestureResponderEvent) => void;
@@ -175,14 +178,26 @@ export function createSide(options: SideOptions): Side {
 	/** When and where the last press took the edge, unless a drag followed. */
 	let click: { time: number; distance: number } | undefined;
 
+	// The group begins a drag with each press on its handle, from the width at that moment. After a reset, that drag would
+	// keep the handle at the old width, or bring that width back when the hand moves a little. So the group stops dragging
+	// until the person lets go.
+	const doubleClicked = signal(false);
+
 	const press = (touch: GestureResponderEvent) => {
 		const place = distance(touch);
 		const takesEdge = state() === "open" && Math.abs(place - measuredWidth()) <= EDGE_REACH;
 
+		if (takesEdge && click && touch.timestamp - click.time <= DOUBLE_CLICK_MILLISECONDS) {
+			click = undefined;
+			batch(() => {
+				doubleClicked.set(true);
+				reset();
+			});
+
+			return;
+		}
+
 		dragsEdge.set(takesEdge);
-
-		if (takesEdge && click && touch.timestamp - click.time <= DOUBLE_CLICK_MILLISECONDS) reset();
-
 		click = takesEdge ? { time: touch.timestamp, distance: place } : undefined;
 	};
 
@@ -198,6 +213,11 @@ export function createSide(options: SideOptions): Side {
 		if (click && Math.abs(place - click.distance) > EDGE_REACH) click = undefined;
 
 		if (open !== options.open()) options.onOpenChange(open);
+	};
+
+	const release = () => {
+		dragsEdge.set(false);
+		doubleClicked.set(false);
 	};
 
 	let hideButton: ViewRef | undefined;
@@ -231,9 +251,10 @@ export function createSide(options: SideOptions): Side {
 		play,
 		resize,
 		measure,
+		doubleClicked,
 		press,
 		drag,
-		release: () => dragsEdge.set(false),
+		release,
 		setHideButton: (element) => (hideButton = element),
 		setShowButton: (element) => (showButton = element),
 		setKeyboard: (place) => (keyboard = place),

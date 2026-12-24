@@ -11,6 +11,9 @@ const HANDLE_MIDDLE = 4.5;
 const CLOSING_MILLISECONDS = 250;
 const FADE_MILLISECONDS = 150;
 
+/** The longest that a double click takes. */
+const DOUBLE_CLICK_MILLISECONDS = 500;
+
 /** Both sides of the window do the same, so every test here runs for each of them, on its own edge and widths. */
 const SIDES = [
 	{
@@ -87,6 +90,14 @@ function stands(application: App, side: Side): [number, boolean] {
 	const { frame, hidden } = region(application, side);
 
 	return [frame.width, hidden];
+}
+
+/** How far the line that resizes the side is from the edge of the side. The group leaves half a point between them. */
+function lineOffset(application: App, side: Side): number {
+	const { frame } = region(application, side);
+	const line = (application.layout(`label:${side.resize}`)?.x ?? 0) + HANDLE_MIDDLE;
+
+	return Math.abs(line - (side.direction === 1 ? frame.x + frame.width : frame.x));
 }
 
 /** Whether screen readers find a view with that label. */
@@ -211,6 +222,30 @@ for (const side of SIDES) {
 		expect(region(application, side).frame.width).toBe(firstWidth);
 	});
 
+	for (const [moves, hand] of [
+		[[1], "moves"],
+		[[1, 0], "moves and comes back"],
+	] as const)
+		test(`keeps the line at the ${name} when the hand ${hand} in a double click`, async () => {
+			const application = await openWith(side);
+
+			await application.drag(edge, { x: side.direction * 60 });
+			expect(lineOffset(application, side)).toBeLessThan(1);
+
+			await application.press(edge);
+			const moveEdge = await holdEdge(application, side);
+			for (const move of moves) await moveEdge(firstWidth + 60 + move);
+			await releaseEdge(application);
+			expect(region(application, side).frame.width).toBe(firstWidth);
+			expect(lineOffset(application, side)).toBeLessThan(1);
+
+			// The next drag starts from there.
+			await application.wait(DOUBLE_CLICK_MILLISECONDS);
+			await application.drag(edge, { x: side.direction * 20 });
+			expect(region(application, side).frame.width).toBe(firstWidth + 20);
+			expect(lineOffset(application, side)).toBeLessThan(1);
+		});
+
 	test(`closes the ${name} at once while its edge is dragged past half of its minimum`, async () => {
 		const application = await openWith(side);
 
@@ -275,6 +310,7 @@ for (const side of SIDES) {
 			]) {
 				await moveEdge(pointer);
 				expect(stands(application, side)).toEqual([expected, false]);
+				expect(lineOffset(application, side)).toBeLessThan(1);
 				expect(application.viewStyle(`id:${side.region}`)?.opacity).toBe(1);
 			}
 		}
