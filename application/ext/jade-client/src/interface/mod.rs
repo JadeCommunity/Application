@@ -22,6 +22,7 @@ pub use self::open_session::HostClosedAsk;
 pub use self::open_session::HostCost;
 pub use self::open_session::HostEntry;
 pub use self::open_session::HostEntryChange;
+pub use self::open_session::HostMessageImage;
 pub use self::open_session::HostOption;
 pub use self::open_session::HostOptionCategory;
 pub use self::open_session::HostPermissionKind;

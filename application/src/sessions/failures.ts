@@ -2,6 +2,8 @@ import type { RequestFailure } from "jade-client";
 
 import { t } from "nsh/i18n";
 
+import { formatCount } from "./format";
+
 /** Something that the person asked for and that did not happen, and why. */
 export type Failure = {
 	action: "start" | "send" | "stop" | "option" | "project" | "settle" | "bringBack" | "refresh" | "setting";
@@ -22,6 +24,11 @@ export function explainReason(reason: RequestFailure): string {
 		case "projectFolderMissing":
 		case "folderNotFound":
 			return t(`failures.reasons.${reason.kind}`, { folder: reason.folder });
+		case "imageTypeNotTaken":
+		case "imageTooLarge":
+		case "imageInvalid":
+			// The images come first in a prompt, so its place there is the one that the person sees.
+			return t(`failures.reasons.${reason.kind}`, { number: formatCount(reason.position + 1) });
 		case "agentNotReady":
 			// The hint is of the plugin of the agent, in its words, with its commands between backquotes.
 			return reason.hint?.replaceAll("`", "") ?? t("failures.reasons.agentNotReady");

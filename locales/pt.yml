@@ -428,5 +428,13 @@ failures:
     settingSetInFile: O arquivo de configuração do host a define. Mude lá.
     # The problem is in the words of the host, which are in English.
     settingValueInvalid: "O host diz: %{problem}"
+    imagesNotTaken: Este modelo não aceita imagens. Escolha outro modelo ou remova as imagens.
+    # The number is the place of the image among those of the message, from 1.
+    imageTypeNotTaken: "Este modelo não aceita imagens do tipo da imagem %{number}. Escolha outro modelo ou remova a imagem."
+    imageTooLarge: "A imagem %{number} é grande demais. Remova-a ou adicione uma menor."
+    imageInvalid: "A imagem %{number} está danificada, ou o arquivo dela sumiu. Remova-a e adicione de novo."
+    promptTooLarge: O texto e as imagens são grandes demais juntos. Remova uma imagem ou encurte o texto.
+    imageNotFound: O host não tem mais esta imagem.
+    messageTooLong: É longo demais para enviar. Encurte.
     # The words of the host, which are in English.
     other: "O host diz: %{reason}"

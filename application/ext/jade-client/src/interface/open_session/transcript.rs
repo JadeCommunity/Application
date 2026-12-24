@@ -1,6 +1,7 @@
 use crate::EntryChange;
 use crate::TranscriptMarks;
 use jade_protocol::ContentBlock;
+use jade_protocol::ImageContent;
 use jade_protocol::MessageRole;
 use jade_protocol::ToolCallCategory;
 use jade_protocol::ToolCallStatus;
@@ -102,7 +103,26 @@ pub enum HostRole {
 #[derive(Debug, Clone, PartialEq, Eq, JsObject)]
 pub struct HostBlock {
 	pub kind: HostBlockKind,
+
+	/// The text of a `text` or a `thinking` block. Any other has an empty one.
 	pub text: String,
+
+	/// The image of an `image` block.
+	#[prop(skip_none)]
+	pub image: Option<HostMessageImage>,
+}
+
+/// An image that the person added to a prompt. `readImage` brings its bytes, which stay on the host until then.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+pub struct HostMessageImage {
+	/// What names it to the host, inside its session. The bytes of an image never change.
+	pub identifier: String,
+
+	/// The width in pixels, as a viewer shows it.
+	pub width: u32,
+
+	/// The height in pixels, as a viewer shows it.
+	pub height: u32,
 }
 
 /// What a block holds. `unknown` is a kind of a newer host, and has no text.
@@ -113,6 +133,8 @@ pub enum HostBlockKind {
 
 	/// What the agent shows of its reasoning.
 	Thinking,
+
+	Image,
 
 	#[default]
 	Unknown,
@@ -197,7 +219,8 @@ impl TranscriptShare {
 			let index = place(position);
 
 			match (change, entry) {
-				(EntryChange::Grown, TranscriptEntry::Message(message)) => {
+				// A piece is only text, so a message that got an image comes whole.
+				(EntryChange::Grown, TranscriptEntry::Message(message)) if !extent.lacks_image(&message.content) => {
 					pieces.extend(extent.pieces(index, &message.content));
 				}
 				_ => entries.push(HostEntryChange { index, entry: HostEntry::from(entry) }),
@@ -228,6 +251,14 @@ impl Extent {
 		return Self { blocks: message.content.len(), length: last.len() };
 	}
 
+	/// Whether `content` has an image after this much of it.
+	fn lacks_image(self, content: &[ContentBlock]) -> bool {
+		return content
+			.iter()
+			.skip(self.blocks)
+			.any(|block| return matches!(block, ContentBlock::Image(_)));
+	}
+
 	/// What `content` has after this much of it.
 	fn pieces(self, index: u32, content: &[ContentBlock]) -> impl Iterator<Item = HostPiece> {
 		let last = self.blocks.saturating_sub(1);
@@ -253,7 +284,7 @@ impl Extent {
 fn text_of(block: &ContentBlock) -> &str {
 	return match block {
 		ContentBlock::Text(content) | ContentBlock::Thinking(content) => &content.text,
-		ContentBlock::Unknown(_) => "",
+		ContentBlock::Image(_) | ContentBlock::Unknown(_) => "",
 	};
 }
 
@@ -297,7 +328,18 @@ impl From<&MessageRole> for HostRole {
 
 impl From<&ContentBlock> for HostBlock {
 	fn from(block: &ContentBlock) -> Self {
-		return Self { kind: HostBlockKind::from(block), text: text_of(block).to_owned() };
+		let image = match block {
+			ContentBlock::Image(image) => Some(HostMessageImage::from(image)),
+			ContentBlock::Text(_) | ContentBlock::Thinking(_) | ContentBlock::Unknown(_) => None,
+		};
+
+		return Self { kind: HostBlockKind::from(block), text: text_of(block).to_owned(), image };
+	}
+}
+
+impl From<&ImageContent> for HostMessageImage {
+	fn from(image: &ImageContent) -> Self {
+		return Self { identifier: image.image.to_string(), width: image.width, height: image.height };
 	}
 }
 
@@ -306,6 +348,7 @@ impl From<&ContentBlock> for HostBlockKind {
 		return match block {
 			ContentBlock::Text(_) => Self::Text,
 			ContentBlock::Thinking(_) => Self::Thinking,
+			ContentBlock::Image(_) => Self::Image,
 			ContentBlock::Unknown(_) => Self::Unknown,
 		};
 	}

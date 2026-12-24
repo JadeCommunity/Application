@@ -410,5 +410,13 @@ failures:
     settingSetInFile: The configuration file of the host sets it. Change it there.
     # The problem is in the words of the host, which are in English.
     settingValueInvalid: "The host says: %{problem}"
+    imagesNotTaken: This model does not take images. Choose another model, or remove the images.
+    # The number is the place of the image among those of the message, from 1.
+    imageTypeNotTaken: "This model does not take images of the type of image %{number}. Choose another model, or remove the image."
+    imageTooLarge: "Image %{number} is too large. Remove it, or add a smaller one."
+    imageInvalid: "Image %{number} is damaged, or its file is gone. Remove it, and add it again."
+    promptTooLarge: The text and the images are too large together. Remove an image, or make the text shorter.
+    imageNotFound: The host does not have this image any more.
+    messageTooLong: It is too long to send. Make it shorter.
     # The words of the host, which are in English.
     other: "The host says: %{reason}"

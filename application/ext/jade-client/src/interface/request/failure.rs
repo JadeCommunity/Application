@@ -10,9 +10,11 @@ use jade_protocol::QuestionStatus;
 use jade_protocol::SessionCancelError;
 use jade_protocol::SessionCreateError;
 use jade_protocol::SessionPromptError;
+use jade_protocol::SessionReadImageError;
 use jade_protocol::SessionSetConfigurationOptionError;
 use jade_protocol::SessionSettleError;
 use jade_protocol::SettingSetError;
+use jade_protocol::error_code;
 use jade_protocol::method::NoError;
 use jade_protocol::method::SessionBringBackError;
 use jade_protocol::method::reason;
@@ -104,6 +106,34 @@ pub enum RequestFailure {
 		problem: String,
 	},
 
+	/// The model of the session takes no images.
+	ImagesNotTaken,
+
+	/// The model of the session takes images, and none of the type of this one. `position` is the place of the image in the
+	/// prompt, from 0, here and in the next two.
+	ImageTypeNotTaken {
+		position: u32,
+	},
+
+	/// An image has more bytes than the host takes.
+	ImageTooLarge {
+		position: u32,
+	},
+
+	/// An image is damaged, or its file is gone.
+	ImageInvalid {
+		position: u32,
+	},
+
+	/// The text and the images of a prompt are too long together.
+	PromptTooLarge,
+
+	/// The host does not have the image any more.
+	ImageNotFound,
+
+	/// What was asked, or the answer to it, does not fit in a message of the protocol.
+	MessageTooLong,
+
 	/// Anything else, in the words of the host or of the library.
 	Other {
 		reason: String,
@@ -134,6 +164,7 @@ where
 			RequestError::Method(error) => Self::from(error),
 			RequestError::HostRestarted | RequestError::Stopped => Self::Unanswered,
 			RequestError::VersionNotSupported(_) => Self::HostAway,
+			RequestError::Host(error) if error.code == error_code::MESSAGE_TOO_LONG => Self::MessageTooLong,
 			RequestError::Host(error) => Self::Other { reason: error.message },
 			RequestError::InvalidParameters(error) | RequestError::InvalidResult(error) => {
 				Self::Other { reason: error.to_string() }
@@ -174,7 +205,20 @@ from_reasons! {
 		ModeNotOffered,
 		HostStopping
 	}
-	SessionPromptError { SessionNotFound, SessionNotOpen, TurnRunning, ProjectFolderMissing, AgentNotReady, HostStopping }
+	SessionPromptError {
+		SessionNotFound,
+		SessionNotOpen,
+		TurnRunning,
+		ProjectFolderMissing,
+		AgentNotReady,
+		HostStopping,
+		ImagesNotTaken,
+		ImageTypeNotTaken,
+		ImageTooLarge,
+		ImageInvalid,
+		PromptTooLarge
+	}
+	SessionReadImageError { SessionNotFound, ImageNotFound }
 	SessionCancelError { SessionNotFound, SessionNotOpen }
 	SessionSettleError { SessionNotFound }
 	SessionBringBackError { SessionNotFound }
@@ -232,6 +276,28 @@ from_plain_reasons! {
 	PluginNotFound => PluginNotFound,
 	SettingNotFound => SettingNotFound,
 	SettingSetInFile => SettingSetInFile,
+	ImagesNotTaken => ImagesNotTaken,
+	PromptTooLarge => PromptTooLarge,
+	ImageNotFound => ImageNotFound,
+}
+
+/// The reasons that say which image of a prompt they are about.
+macro_rules! from_image_reasons {
+	($($reason:ident,)+) => {
+		$(
+			impl From<reason::$reason> for RequestFailure {
+				fn from(reason: reason::$reason) -> Self {
+					return Self::$reason { position: u32::try_from(reason.position).unwrap_or(u32::MAX) };
+				}
+			}
+		)+
+	};
+}
+
+from_image_reasons! {
+	ImageTypeNotTaken,
+	ImageTooLarge,
+	ImageInvalid,
 }
 
 impl From<reason::ProjectFolderMissing> for RequestFailure {
@@ -301,6 +367,7 @@ mod tests {
 	use jade_protocol::AgentIdentifier;
 	use jade_protocol::AgentState;
 	use jade_protocol::ErrorObject;
+	use jade_protocol::ImageMediaType;
 	use jade_protocol::PermissionAnswerError;
 	use jade_protocol::PermissionRequestIdentifier;
 	use jade_protocol::PermissionRequestStatus;
@@ -360,6 +427,29 @@ mod tests {
 			RequestFailure::from(PermissionAnswerError::from(answered)),
 			RequestFailure::AskNotPending { status: HostAskStatus::Answered }
 		);
+	}
+
+	#[test]
+	fn an_image_that_the_host_refuses_keeps_its_place_in_the_prompt() {
+		let too_large = reason::ImageTooLarge { position: 2, length: 12, maximum: 10 };
+		let invalid = reason::ImageInvalid { position: 1, media_type: ImageMediaType::Png };
+
+		assert_eq!(
+			RequestFailure::from(PromptError::Method(too_large.into())),
+			RequestFailure::ImageTooLarge { position: 2 }
+		);
+
+		assert_eq!(
+			RequestFailure::from(PromptError::Method(invalid.into())),
+			RequestFailure::ImageInvalid { position: 1 }
+		);
+	}
+
+	#[test]
+	fn a_request_that_no_frame_carries_has_a_kind_of_its_own() {
+		let error = PromptError::Host(ErrorObject::message_too_long(20_000_000));
+
+		assert_eq!(RequestFailure::from(error), RequestFailure::MessageTooLong);
 	}
 
 	#[test]
