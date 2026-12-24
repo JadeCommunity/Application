@@ -3,7 +3,7 @@ import type { ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { chevronRightIcon } from "@jade/icons";
-import { computed, Text, View } from "nsh";
+import { batch, computed, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -37,7 +37,22 @@ export function StepRun(properties: StepRunProperties) {
 
 	const isOpen = () => properties.opened.has(properties.identifier);
 	const classes = () => stepRunClasses({ isOpen: isOpen() });
-	const earlier = computed(() => countEarlier(properties.steps));
+
+	// The line stays where it is while the steps behind it show, also when the person opens one of them.
+	const earlier = computed(() => countEarlier(properties.steps, isOpen() ? new Set() : properties.opened));
+
+	/** Shows the first steps, or puts them away. One that is open closes with them, because it would keep them in sight. */
+	const toggleEarlier = () => {
+		const closing = isOpen()
+			? properties.steps.slice(0, earlier()).filter((step) => properties.opened.has(step.key))
+			: [];
+
+		batch(() => {
+			for (const { key } of closing) properties.onToggle(key);
+
+			properties.onToggle(properties.identifier);
+		});
+	};
 
 	const text = () => {
 		const count = formatCount(earlier());
@@ -60,7 +75,7 @@ export function StepRun(properties: StepRunProperties) {
 					onFocusIn={() => {
 						if (line) properties.onReach(line);
 					}}
-					onPress={() => properties.onToggle(properties.identifier)}
+					onPress={toggleEarlier}
 				>
 					<Icon glyph={chevronRightIcon} size={14} class={classes().chevron()} />
 					<Text class={classes().text()}>{text()}</Text>

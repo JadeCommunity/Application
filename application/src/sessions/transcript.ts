@@ -60,9 +60,20 @@ export function toggle({ opened }: Reading, key: string) {
 	});
 }
 
-/** How many steps of a run are behind a press at first. */
-export function countEarlier(steps: readonly Step[]): number {
-	return steps.length > LONGEST_RUN ? steps.length - LAST_STEPS : 0;
+/**
+ * How many steps of a run are behind a press. One that the person opened stays in sight, with those after it, so that what
+ * they read does not go away as the run grows.
+ */
+export function countEarlier(steps: readonly Step[], opened: ReadonlySet<string>): number {
+	if (steps.length <= LONGEST_RUN) return 0;
+
+	const earlier = steps.length - LAST_STEPS;
+	const firstOpened = steps.findIndex((step) => opened.has(step.key));
+
+	if (firstOpened === -1 || firstOpened >= earlier) return earlier;
+
+	// A line for one or two steps would take as much room as they do.
+	return firstOpened < LAST_STEPS ? 0 : firstOpened;
 }
 
 /** Gives the rows of a transcript. What did not change since the last call costs next to nothing. */

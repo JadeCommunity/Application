@@ -6,7 +6,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 
 - `conversation-steps` has one line for each thing that the agent did: what it thought, or a tool call. The line of what runs now is stronger, and one that failed, waits or was not done says so.
 - `conversation-open-step` opens a line to its output or to the changes of files. The line stays where it is, also at the end of the transcript.
-- `conversation-run` shows the last three steps of a run of more than five, and the others with a press.
+- `conversation-run` shows the last three steps of a run of more than five, and the others with a press. A step that the person opened stays in sight as the run grows.
 - `conversation-large` opens an output of 50,000 lines and a change of 5,000 without a wait that a person notices.
 - `conversation-status` says under the last message that the agent works, or why it stopped and what to do. It says nothing after an answer, or while a request says that the agent waits.
 - `conversation-follow` keeps the end of an answer in sight while it comes.

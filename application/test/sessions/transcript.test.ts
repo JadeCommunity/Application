@@ -79,8 +79,8 @@ describe("the rows", () => {
 	test("have the first steps of a long run behind a press", () => {
 		const [short, long] = [5, 9].map((count) => createTranscriptReader()(calls(count))[0]);
 
-		expect(short.kind === "steps" && countEarlier(short.steps)).toBe(0);
-		expect(long.kind === "steps" && countEarlier(long.steps)).toBe(6);
+		expect(short.kind === "steps" && countEarlier(short.steps, new Set())).toBe(0);
+		expect(long.kind === "steps" && countEarlier(long.steps, new Set())).toBe(6);
 	});
 });
 
