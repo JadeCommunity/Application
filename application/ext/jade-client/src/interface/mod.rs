@@ -8,7 +8,7 @@
 //! What the person asks for is a function such as `sendPrompt`. It resolves with what came of it, and a failure has a kind
 //! that the application writes a text for ([`RequestFailure`]). None of them runs twice on the host.
 
-pub use self::connection::HostConnection;
+pub use self::host_connection::HostConnection;
 pub use self::request::HostAgentState;
 pub use self::request::HostAnswer;
 pub use self::request::HostAskStatus;
@@ -36,6 +36,7 @@ use std::rc::Rc;
 mod claim;
 mod connection;
 mod feed;
+mod host_connection;
 mod request;
 mod share;
 mod values;
