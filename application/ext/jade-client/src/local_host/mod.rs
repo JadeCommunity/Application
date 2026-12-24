@@ -2,9 +2,9 @@
 //!
 //! [`LocalHost`] connects through a [`Client`](crate::Client) when the application opens. When no host answers the
 //! first attempt, it starts one with a [`HostLauncher`]. The launcher of the application is [`HostProcess`]: `jade serve`,
-//! detached, so that the host keeps running after the application quits. The program comes from a setting,
-//! [`PROGRAM_VARIABLE`], and never from a search. [`LocalHostState`] follows the state of the client, and adds what became
-//! of the host that the application started.
+//! detached, so that the host keeps running after the application quits. The program comes from the package of the
+//! application or from a setting, [`PROGRAM_VARIABLE`], and never from a search. [`LocalHostState`] follows the state of
+//! the client, and adds what became of the host that the application started.
 
 pub use self::connection::LocalHost;
 pub use self::failure::HostFailure;
@@ -13,8 +13,8 @@ pub use self::log::log_path;
 pub use self::process::HostProcess;
 pub use self::settings::PROGRAM_VARIABLE;
 pub use self::settings::STATE_DIRECTORY_VARIABLE;
-pub use self::settings::program_from_environment;
-pub use self::settings::state_directory_from_environment;
+pub use self::settings::host_program;
+pub use self::settings::host_state_directory;
 pub use self::state::LocalHostState;
 
 mod connection;
