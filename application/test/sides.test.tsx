@@ -4,6 +4,13 @@ import { expect, open, test } from "nsh/test";
 
 const WINDOW_WIDTH = 1200;
 
+/** The middle of a handle, a band of 9 points on the edge of its side. */
+const HANDLE_MIDDLE = 4.5;
+
+/** How long a side takes to close: with its motion, and with the fade in its place. */
+const CLOSING_MILLISECONDS = 250;
+const FADE_MILLISECONDS = 150;
+
 /** Both sides of the window do the same, so every test here runs for each of them, on its own edge and widths. */
 const SIDES = [
 	{
@@ -46,9 +53,18 @@ const SIDES = [
 
 type Side = (typeof SIDES)[number];
 
-/** Opens the window with the side open. */
+/**
+ * Opens the window with the side open. Its clock is that of the test, because a slow machine can take longer for a press
+ * than a motion or a double click lasts.
+ */
 async function openWith(side: Side, options?: OpenOptions): Promise<App> {
-	const application = await open(side.entry, { platform: "macos", width: WINDOW_WIDTH, height: 780, ...options });
+	const application = await open(side.entry, {
+		platform: "macos",
+		width: WINDOW_WIDTH,
+		height: 780,
+		clock: {},
+		...options,
+	});
 
 	if (side.name === "panel") {
 		await application.press(side.show);
@@ -85,12 +101,12 @@ function reads(application: App, label: string): boolean {
 async function holdEdge(application: App, side: Side): Promise<(width: number) => Promise<void>> {
 	const start = region(application, side).frame.width;
 
-	// The finger lands on the middle of the handle, a band of 9 points on the edge.
+	// The finger lands on the middle of the handle.
 	await application.touch([{ id: 1, actions: [{ type: "down", target: `label:${side.resize}` }] }]);
 
 	return (width) =>
 		application.touch([
-			{ id: 1, actions: [{ type: "move", position: { x: side.direction * (width - start) + 4.5, y: 300 } }] },
+			{ id: 1, actions: [{ type: "move", position: { x: side.direction * (width - start) + HANDLE_MIDDLE, y: 300 } }] },
 		]);
 }
 
@@ -121,10 +137,16 @@ for (const side of SIDES) {
 	test(`draws the closing ${name} until its motion ends, then hides it`, async () => {
 		const application = await openWith(side);
 
+		application.clock?.pause();
 		await application.press(side.hide);
 		expect(stands(application, side)).toEqual([0, false]);
 
-		await application.waitUntil(() => region(application, side).hidden);
+		await application.clock?.runFor(CLOSING_MILLISECONDS - 50);
+		expect(stands(application, side)).toEqual([0, false]);
+
+		await application.clock?.runFor(50);
+		expect(stands(application, side)).toEqual([0, true]);
+
 		await application.press(side.show);
 		expect(stands(application, side)).toEqual([firstWidth, false]);
 	});
@@ -132,23 +154,30 @@ for (const side of SIDES) {
 	test(`turns the ${name} back when it is shown again while it closes`, async () => {
 		const application = await openWith(side);
 
+		application.clock?.pause();
 		await application.press(side.hide);
+		await application.clock?.runFor(CLOSING_MILLISECONDS / 2);
 		await application.press(side.show);
-		await application.wait(1000);
+		await application.clock?.runFor(1000);
 		expect(stands(application, side)).toEqual([firstWidth, false]);
 	});
 
 	test(`fades the ${name} where it is, then closes it, when the person asks for less motion`, async () => {
 		const application = await openWith(side, { reducedMotion: true });
 
+		application.clock?.pause();
 		await application.press(side.hide);
-		expect([region(application, side).frame.width, application.viewStyle(`id:${side.region}`)?.opacity]).toEqual([
+		expect([...stands(application, side), application.viewStyle(`id:${side.region}`)?.opacity]).toEqual([
 			firstWidth,
+			false,
 			0,
 		]);
 
-		await application.waitUntil(() => region(application, side).hidden);
-		expect(region(application, side).frame.width).toBe(0);
+		await application.clock?.runFor(FADE_MILLISECONDS - 50);
+		expect(stands(application, side)).toEqual([firstWidth, false]);
+
+		await application.clock?.runFor(50);
+		expect(stands(application, side)).toEqual([0, true]);
 	});
 
 	test(`keeps the width the person drags the ${name} to, within its limits, as it closes and opens`, async () => {
