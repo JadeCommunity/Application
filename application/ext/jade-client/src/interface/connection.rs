@@ -11,7 +11,7 @@ use crate::List;
 use crate::local_host::HostProcess;
 use crate::local_host::LocalHost;
 use crate::local_host::LocalHostState;
-use crate::local_host::program_from_environment;
+use crate::local_host::host_program;
 use nsh_core::element::Spawned;
 use nsh_core::prelude::Owner;
 use nsh_core::prelude::spawn;
@@ -129,7 +129,7 @@ fn connect(state_directory: &Path) -> LocalHost {
 		..ClientConfiguration::in_state_directory(state_directory)
 	};
 
-	return LocalHost::start(configuration, HostProcess::new(program_from_environment(), state_directory));
+	return LocalHost::start(configuration, HostProcess::new(host_program(), state_directory));
 }
 
 /// Starts the tasks that tell TSX what changes.

@@ -25,7 +25,7 @@ pub struct HostProcess {
 }
 
 impl HostProcess {
-	/// A process of `program`, which [`program_from_environment`](super::program_from_environment) reads.
+	/// A process of `program`, which [`host_program`](super::host_program) finds.
 	#[must_use]
 	pub fn new(program: Option<PathBuf>, state_directory: impl Into<PathBuf>) -> Self {
 		return Self { program, state_directory: state_directory.into() };
@@ -86,7 +86,7 @@ impl HostLauncher for HostProcess {
 #[derive(Debug, Error)]
 enum LaunchError {
 	#[error(
-		"{PROGRAM_VARIABLE} names no program to run the host. Open the window from the devenv shell, which sets it."
+		"This copy of Jade has no host program in it, and {PROGRAM_VARIABLE} names none. Open the window from the devenv shell, which sets it."
 	)]
 	NoProgram,
 

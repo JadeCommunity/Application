@@ -84,19 +84,18 @@ in
   tasks."application:rust-test".after = [ "application:scripted-host" ];
 
   # The condition is around the whole set, because a variable without a value fails every shell, as in the Jade workspace.
-  env = lib.mkIf isRepository (lib.mkMerge [
-    {
-      # The jade program that the application starts when no host runs, which application:host builds in this checkout.
-      # devenv.local.nix or the environment can name another, such as one from a checkout of Host.
-      JADE_HOST_PROGRAM = lib.mkDefault "${toString ./.}/target/host/debug/jade";
-    }
-    (lib.mkIf isWorktree {
-      # The application connects to the host that runs on the state directory, whoever started it. A worktree gets a
-      # directory of its own, so that the window of the main checkout never meets a host of a worktree, and a worktree
-      # never the sessions of the person. The main checkout keeps the default one, which the jade command uses too.
-      JADE_STATE_DIRECTORY = lib.mkDefault "${config.devenv.runtime}/jade";
-    })
-  ]);
+  env = lib.mkIf isRepository {
+    # The jade program that the application starts when no host runs, which application:host builds in this checkout.
+    # devenv.local.nix or the environment can name another, such as one from a checkout of Host.
+    JADE_HOST_PROGRAM = lib.mkDefault "${toString ./.}/target/host/debug/jade";
+
+    # The application connects to the host that runs on the state directory, whoever started it. The default one belongs
+    # to the installed application, with the sessions of the person (D-0146). The main checkout has one that lasts, which
+    # jade-client takes by itself too. A worktree has one for itself, so that neither meets the host of the other.
+    JADE_STATE_DIRECTORY = lib.mkDefault (
+      if isWorktree then "${config.devenv.runtime}/jade" else "${builtins.getEnv "HOME"}/.local/state/jade-development"
+    );
+  };
 
   # Builds that program. Its build embeds the components of the default plugins, so they come first, as in host:plugins.
   tasks."application:host".exec = ''

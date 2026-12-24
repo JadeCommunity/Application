@@ -1,6 +1,6 @@
 {
-	"name": "Jade",
-	"id": "community.jade.application",
+	"name": "Jade Development",
+	"id": "community.jade.application.development",
 	"version": "0.1.0",
 	"build": 1,
 	"nsh": ">=0.10.1, <0.11",
