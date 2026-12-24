@@ -15,7 +15,10 @@ export type NewSession = {
 	linkPrompt?: string;
 };
 
-/** An answer to a question of the agent that the person has not sent: the options that they picked, or their text. */
+/**
+ * An answer to a question of the agent that the person has not sent: the options that they picked, and their text. A
+ * question with options can take both.
+ */
 export type AnswerDraft = {
 	options: string[];
 	text: string;

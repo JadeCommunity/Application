@@ -24,6 +24,12 @@ function ask(input: HostQuestionInput, identifier = "question"): HostAsk {
 const ONE = ask({ kind: "choice", multiple: false, takesText: false, options: SYSTEMS }, "one");
 const SEVERAL = ask({ kind: "choice", multiple: true, takesText: false, options: SYSTEMS }, "several");
 
+/** The same two, of an agent that also takes an answer in the words of the person. */
+const ONE_OR_OWN = ask({ kind: "choice", multiple: false, takesText: true, options: SYSTEMS }, "one");
+const SEVERAL_AND_OWN = ask({ kind: "choice", multiple: true, takesText: true, options: SYSTEMS }, "several");
+
+const OWN = "label:Another answer";
+
 /** The application with the session open whose agent asks. The caret is in its composer. */
 async function openAsking(requests: HostAsk[], options?: OpenOptions): Promise<App> {
 	const application = await open("./controls.tsx", { ...WINDOW, ...options });
@@ -159,6 +165,94 @@ test("answers with a text, by Return in one line and by the button in several", 
 	expect(answers(application).at(-1)).toBe('{"kind":"text","text":"One\\ntwo"}');
 });
 
+for (const way of ["Return", "the button"])
+	test(`answers a question with options in the words of the person, by ${way}`, async () => {
+		const application = await openAsking([ONE_OR_OWN]);
+		const send = "id:ownAnswer >> role:button[Send the answer]";
+
+		await application.press(OWN);
+		await application.keyboard.press("space");
+		await application.keyboard.press("enter");
+		expect([answers(application), application.enabled(send)]).toEqual([[], false]);
+
+		await application.keyboard.press("backspace");
+		await type(application, "both");
+
+		if (way === "Return") await application.keyboard.press("enter");
+
+		if (way === "the button") await application.press(send);
+
+		expect(answers(application)).toEqual(['{"kind":"choice","options":[],"text":"both"}']);
+		expect(await shows(application, "Which one?")).toBe(false);
+
+		await type(application, "k");
+		expect(application.value("Prompt")).toBe("k");
+	});
+
+test("answers with one press of an option, also after the person wrote something", async () => {
+	const application = await openAsking([ONE_OR_OWN]);
+
+	await application.press(OWN);
+	await type(application, "half");
+	await application.press("role:button[Windows]");
+	expect(answers(application)).toEqual(['{"kind":"choice","options":["windows"]}']);
+});
+
+test("sends a text with the options that the person picked, by the button for both", async () => {
+	const application = await openAsking([SEVERAL_AND_OWN]);
+	const send = "role:button[Send the answer]";
+
+	await application.press(OWN);
+	await type(application, "ipad");
+	expect([application.count(send), application.enabled(send)]).toEqual([1, true]);
+
+	await application.keyboard.press("enter");
+	await type(application, "too");
+	expect(answers(application)).toEqual([]);
+
+	await application.press("role:checkbox[Linux]");
+	await application.press(send);
+	expect(answers(application)).toEqual(['{"kind":"choice","options":["linux"],"text":"ipad\\ntoo"}']);
+});
+
+test("sends a text alone where the person could pick several, and no blank one", async () => {
+	const application = await openAsking([SEVERAL_AND_OWN]);
+	const send = "role:button[Send the answer]";
+
+	await application.press(OWN);
+	await application.keyboard.press("space");
+	expect(application.enabled(send)).toBe(false);
+
+	await application.press("role:checkbox[macOS]");
+	await application.press(send);
+	expect(answers(application)).toEqual(['{"kind":"choice","options":["macos"]}']);
+
+	await application.host.send("ask", { ...SEVERAL_AND_OWN, identifier: "next" });
+	await application.waitFor(OWN);
+	await application.wait(500);
+	await application.type(OWN, "None");
+	await application.press(send);
+	expect(answers(application).at(-1)).toBe('{"kind":"choice","options":[],"text":"None"}');
+});
+
+test("shows no field for a question that takes only its options", async () => {
+	const application = await openAsking([ONE]);
+	expect([application.shows("role:button[Windows]"), application.count("id:ownAnswer")]).toEqual([true, 0]);
+});
+
+test("reaches the own answer with the keyboard, after the options", async () => {
+	const application = await openAsking([ONE_OR_OWN]);
+
+	// The button in the field is off, so it is no stop.
+	await goBack(application, 1);
+	await type(application, "own");
+	expect(application.value(OWN)).toBe("own");
+
+	await goBack(application, 1);
+	await application.keyboard.press("space");
+	expect(answers(application)).toEqual(['{"kind":"choice","options":["linux"]}']);
+});
+
 test("counts the requests that wait, and shows the oldest", async () => {
 	const application = await openAsking([PERMISSION, ONE]);
 	expect([application.shows("text:The agent asks for permission"), application.shows("text:1 of 2")]).toEqual([
@@ -185,6 +279,18 @@ test("keeps what the person picked while another session is open", async () => {
 
 	await application.press("text:Update the threat model");
 	expect([application.shows("text:Which several?"), isPicked()]).toEqual([true, true]);
+});
+
+test("keeps the own answer of the person while another session is open", async () => {
+	const application = await openAsking([ONE_OR_OWN]);
+
+	await application.press(OWN);
+	await type(application, "half");
+	await application.press("text:Run plugins in JavaScript");
+	expect(application.count(OWN)).toBe(0);
+
+	await application.press("text:Update the threat model");
+	expect(application.value(OWN)).toBe("half");
 });
 
 test("says that an answer did not arrive, keeps it, and sends it again", async () => {

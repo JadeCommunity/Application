@@ -280,6 +280,8 @@ request:
   no: "Não"
   # Stands in an empty field for the answer.
   answer: Escreva uma resposta
+  # The last item under the options of the agent, for an answer that is none of them. It holds a field.
+  ownAnswer: Outra resposta
   sendAnswer: Enviar a resposta
   dismiss: Dispensar a pergunta
   # The reason is one of "failures.reasons".
