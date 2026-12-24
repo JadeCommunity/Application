@@ -41,6 +41,7 @@ test("shows a session of a host with the names that a person knows", () => {
 		agent: "claudeCode",
 		state: "active",
 		keepsState: false,
+		settlesAfterTurn: false,
 		ageMinutes: 90,
 		linesAdded: 312,
 		linesRemoved: 18,
@@ -91,7 +92,9 @@ test("counts whole minutes, and none when the clock of the host is ahead", () =>
 test("offers what the host can do with a session now", () => {
 	expect(settlingOf(map({}))).toBe("settle");
 	expect(settlingOf(map({ state: "settled" }))).toBe("bringBack");
+	expect(settlingOf(map({ state: "working" }))).toBe("settle");
+	expect(settlingOf(map({ state: "working", settlesAfterTurn: true }))).toBe("bringBack");
 
-	for (const state of ["active", "settled"] as const)
+	for (const state of ["active", "settled", "working"] as const)
 		expect(settlingOf(map({ state }, { ...CONTEXT, isConnected: false }))).toBeUndefined();
 });

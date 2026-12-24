@@ -5,7 +5,7 @@ import { expect, open, test } from "nsh/test";
 import { sessions as data } from "../../src/sessions/fixtures";
 import { groupSessions } from "../../src/sessions/groups";
 import { createSamples } from "../../src/sessions/samples";
-import { settlingOf } from "../../src/sessions/session";
+import { settlingName, settlingOf } from "../../src/sessions/session";
 import { createSessions } from "../../src/sessions/state";
 import { defaultThemes } from "../../src/themes/theme";
 
@@ -51,8 +51,6 @@ test("moves a session between the states only as the person and its turns do", a
 	const stateOf = (identifier: string) => sessions.find(identifier)?.state;
 
 	// The turn ends.
-	await sessions.settleSession("runner");
-	expect(stateOf("runner")).toBe("working");
 	samples.endTurn("runner");
 	expect(stateOf("runner")).toBe("active");
 	expect(groupSessions(sessions.all()).map(({ state, count }) => [state, count])).toEqual([
@@ -67,8 +65,11 @@ test("moves a session between the states only as the person and its turns do", a
 	await sessions.bringBackSession("runner");
 	expect(stateOf("runner")).toBe("active");
 
-	// What waits for the person is not out of the way, and an answer to it keeps its wait.
+	// What waits for the person is not out of the way before its turn ends, and an answer to it keeps its wait.
 	await sessions.settleSession("shell");
+	expect(sessions.find("shell")).toMatchObject({ state: "waiting", settlesAfterTurn: true });
+	await sessions.bringBackSession("shell");
+	expect(sessions.find("shell")).toMatchObject({ state: "waiting", settlesAfterTurn: false });
 	await sessions.sendPrompt("shell", "Yes");
 	expect(stateOf("shell")).toBe("waiting");
 
@@ -77,13 +78,49 @@ test("moves a session between the states only as the person and its turns do", a
 	expect(sessions.find("recordings")).toMatchObject({ state: "working", ageMinutes: 0 });
 });
 
-test("offers to settle what is active and to bring back what is settled, and nothing for the others", () => {
-	const offers = (["waiting", "active", "working", "settled", undefined] as const).map((state) =>
+test("offers to settle every session that is not settled and will not be, and to take that back", () => {
+	const offers = (["waiting", "active", "working", "settled", undefined] as const).map((state) => [
 		settlingOf({ state }),
-	);
+		settlingOf({ state, settlesAfterTurn: true }),
+		settlingName({ state }),
+	]);
 
-	expect(offers).toEqual([undefined, "settle", undefined, "bringBack", undefined]);
+	expect(offers).toEqual([
+		["settle", "bringBack", "settleAfterTurn"],
+		["settle", "bringBack", "settle"],
+		["settle", "bringBack", "settleAfterTurn"],
+		["bringBack", "bringBack", "bringBack"],
+		[undefined, undefined, "settle"],
+	]);
+
+	expect(settlingName({ state: "working", settlesAfterTurn: true })).toBe("keep");
 	expect(settlingOf(undefined)).toBeUndefined();
+	expect(settlingOf({ state: "active", keepsState: true })).toBeUndefined();
+});
+
+test("settles a session once its turn ends, says so meanwhile, and keeps it with another press", async () => {
+	const application = await open("./changing.tsx", WINDOW);
+	const title = "text:Run plugins in JavaScript";
+	const settle = "label:Settle the session when the agent is done";
+	const keep = "label:Keep the session active";
+	const row = () => list(application).find((name) => name.startsWith("Run plugins"));
+	const saysSo = () => readable(application.accessibility()).some(({ name }) => /Settles when the agent/.test(name));
+
+	await application.hover(title);
+	await application.press(settle);
+	expect([row(), saysSo(), application.count("id:settlingMark")]).toEqual([
+		"Run plugins in JavaScript: Working",
+		true,
+		1,
+	]);
+
+	await application.press(keep);
+	expect([saysSo(), application.count("id:settlingMark")]).toEqual([false, 0]);
+
+	await application.press(settle);
+	await application.hover("label:Search sessions");
+	await application.host.send("endTurn", "runner");
+	expect(list(application)).toContain("# Settled 2");
 });
 
 test("shows a session whose turn ended among the active ones, and the keyboard goes with its row", async () => {
@@ -150,7 +187,7 @@ test("settles a session with a press, and takes it back with another in the same
 	expect(application.shows("The window has two parts:")).toBe(true);
 });
 
-test("brings a session back from its group, and offers nothing for one that waits or works", async () => {
+test("brings a session back from its group, and offers to settle later for one that waits or works", async () => {
 	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.press("text:Settled");
@@ -169,6 +206,7 @@ test("brings a session back from its group, and offers nothing for one that wait
 	for (const title of ["Draw the shell on NSH", "Run plugins in JavaScript"]) {
 		await application.hover(`text:${title} >> nth=0`);
 		expect([title, application.count(SETTLE), application.count(BRING_BACK)]).toEqual([title, 0, 0]);
+		expect(application.count("label:Settle the session when the agent is done")).toBe(1);
 	}
 });
 
@@ -226,7 +264,7 @@ test("names the command by what it does to the open session, and dims it where t
 		return enabled;
 	};
 
-	expect(await command("arquivar", "Encerrar a sessão")).toBe(false);
+	expect(await command("arquivar", "Encerrar a sessão quando o agente terminar")).toBe(true);
 	await application.press(THREAT_MODEL);
 	expect(await command("archive", "Encerrar a sessão")).toBe(true);
 

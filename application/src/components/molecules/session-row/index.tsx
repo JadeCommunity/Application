@@ -4,14 +4,14 @@ import type { ViewRef } from "nsh";
 import { Icon } from "@jade/components/icon";
 import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
-import { pencilIcon } from "@jade/icons";
+import { checkIcon, pencilIcon } from "@jade/icons";
 import { computed, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { nameAgent } from "../../../sessions/agents";
 import { describeAge, formatAge, formatCount } from "../../../sessions/format";
-import { settlingOf } from "../../../sessions/session";
+import { settlingName, settlingOf } from "../../../sessions/session";
 import { nameProject } from "../../../sessions/state";
 import { AgentMark } from "../../atoms/agent-mark";
 import { ProjectMark } from "../../atoms/project-mark";
@@ -58,11 +58,7 @@ export function SessionRow(properties: SessionRowProperties) {
 	const hasKeyboard = signal(false);
 
 	const settling = () => (properties.onSettling ? settlingOf(properties.session) : undefined);
-	const settlingLabel = () => {
-		const name = settling();
-
-		return name && t(`session.${name}`);
-	};
+	const settlingLabel = () => (settling() ? t(`session.${settlingName(properties.session)}`) : undefined);
 	const shownSettling = () => (properties.left || hasPointer() || hasKeyboard() ? settling() : undefined);
 	const settle = () => {
 		const name = settling();
@@ -81,7 +77,7 @@ export function SessionRow(properties: SessionRowProperties) {
 
 	// Apart from the others, because a class of the row that changes as the pointer comes starts the wait for its tooltip
 	// again.
-	const ageClass = () => sessionRowClasses({ left: properties.left, showsButton: shownSettling() !== undefined }).age();
+	const underButton = () => sessionRowClasses({ left: properties.left, showsButton: shownSettling() !== undefined });
 
 	const showsDraft = computed(() => properties.hasDraft && !properties.selected);
 
@@ -90,6 +86,9 @@ export function SessionRow(properties: SessionRowProperties) {
 
 		return session.state === undefined ? undefined : session;
 	};
+
+	const settlesAfterTurn = () => started()?.settlesAfterTurn === true;
+	const hasTurn = () => started()?.state === "working" || started()?.state === "waiting";
 
 	// A turn that runs changes the session all the time, so its age says nothing.
 	const aged = () => (started()?.state === "working" ? undefined : started());
@@ -103,6 +102,8 @@ export function SessionRow(properties: SessionRowProperties) {
 
 			names.push(aged() ? t("sessionRow.since", { state, age: describeAge(session.ageMinutes) }) : state);
 		}
+
+		if (settlesAfterTurn()) names.push(t("sessionRow.settlesAfterTurn"));
 
 		if (showsDraft()) names.push(t("sessionRow.draft"));
 
@@ -133,6 +134,8 @@ export function SessionRow(properties: SessionRowProperties) {
 		const hints: string[] = [];
 
 		if (cutProject() || cutTitle() || cutHost()) hints.push(title, `${project()} · ${host}`);
+
+		if (settlesAfterTurn()) hints.push(t("sessionRow.settlesAfterTurn"));
 
 		if (showsDraft()) hints.push(t("sessionRow.draft"));
 
@@ -181,14 +184,23 @@ export function SessionRow(properties: SessionRowProperties) {
 					<If when={showsDraft()}>
 						<Icon glyph={pencilIcon} size={12} class={classes().draft()} />
 					</If>
-					<If when={age()}>{(text) => <Text class={ageClass()}>{text()}</Text>}</If>
-					<If when={properties.session.state === "waiting"}>
-						<View testID="waitingRing" class={classes().waitingRing()}>
-							<View testID="waitingMark" class={classes().waiting()} />
+					<If when={age()}>{(text) => <Text class={underButton().age()}>{text()}</Text>}</If>
+					<If when={hasTurn()}>
+						<View class={underButton().marks()}>
+							<If when={settlesAfterTurn()}>
+								<View testID="settlingMark">
+									<Icon glyph={checkIcon} size={12} class={classes().settling()} />
+								</View>
+							</If>
+							<If when={properties.session.state === "waiting"}>
+								<View testID="waitingRing" class={classes().waitingRing()}>
+									<View testID="waitingMark" class={classes().waiting()} />
+								</View>
+							</If>
+							<If when={properties.session.state === "working"}>
+								<View testID="workingMark" class={classes().working()} />
+							</If>
 						</View>
-					</If>
-					<If when={properties.session.state === "working"}>
-						<View testID="workingMark" class={classes().working()} />
 					</If>
 				</View>
 				<SingleLine
@@ -212,7 +224,7 @@ export function SessionRow(properties: SessionRowProperties) {
 				</View>
 			</Button>
 			<If when={shownSettling()}>
-				{(name) => (
+				{() => (
 					<Button
 						ref={properties.buttonRef}
 						focusable={properties.buttonFocusable}
@@ -221,7 +233,7 @@ export function SessionRow(properties: SessionRowProperties) {
 						class={classes().button()}
 						onPress={settle}
 					>
-						<Icon glyph={SETTLING_ICONS[name()]} size={14} />
+						<Icon glyph={SETTLING_ICONS[settlingName(properties.session)]} size={14} />
 					</Button>
 				)}
 			</If>

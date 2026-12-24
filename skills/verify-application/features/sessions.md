@@ -6,7 +6,8 @@ The sidebar lists the sessions of the profile in four groups, and the panel show
 
 - `sessions-groups` puts each session under waiting, active, working or settled, with its project, host, lines and agent. All but a working one have their age, which is a date after a week. Among the waiting ones the longest wait comes first, and in the other groups the last change. A session whose turn ended is active, and only the person settles it (D-0130).
 - `sessions-first` opens the first session of the list as the application starts.
-- `sessions-settle` settles an active session with the check that takes the place of its age under the pointer. A settled one has an arrow there, which brings it back. Neither shows for a session that waits or works.
+- `sessions-settle` settles an active session with the check that takes the place of its age under the pointer. A settled one has an arrow there, which brings it back.
+- `sessions-settle-later` settles a session that waits or works once the agent finishes. The row has a small check beside its mark until then, and the conversation says so. An arrow in the place of the marks keeps the session active.
 - `sessions-settle-undo` keeps the row where it was, in gray and with the arrow, while the pointer or the keyboard is in the list. The same press takes a wrong one back, and no other row comes under the pointer. Then the row goes.
 - `sessions-settle-open` leaves the open session open. Its mint goes with it to its new row, or to the heading of the folded group.
 - `sessions-fold` folds the settled sessions under a heading with their count. The group starts folded, keeps its state until the application ends, and opens for a settled session that opens. A search shows what it finds there and takes the button from the heading.
@@ -53,6 +54,23 @@ Preconditions: the sidebar is open.
   for (const group of ["waiting", "active", "working", "settled"])
     expect(application.shows(`text:${t(`sessionList.groups.${group}`)}`)).toBe(true);
   await shot("groups");
+  STEPS
+  ```
+
+- `sessions-settle-later`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-settle-later" --everywhere <<'STEPS'
+  const title = "text:Run plugins in JavaScript >> nth=0";
+  await application.press(title);
+  await application.hover(title);
+  await application.press(label("session.settleAfterTurn"));
+  await application.hover(label("composer.prompt.label"));
+  expect(application.count("id:settlingMark")).toBe(1);
+  await shot("settles");
+  await application.hover(title);
+  await application.press(label("session.keep"));
+  expect(application.count("id:settlingMark")).toBe(0);
   STEPS
   ```
 
