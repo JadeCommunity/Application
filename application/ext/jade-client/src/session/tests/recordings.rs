@@ -60,7 +60,6 @@ use std::error::Error;
 use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
-use std::process::Command;
 
 const SESSION: &str = "session-1";
 const FIRST_MOMENT: u64 = 1_781_000_000_000;
@@ -68,10 +67,12 @@ const FIRST_MOMENT: u64 = 1_781_000_000_000;
 /// The milliseconds between two moments that a conversion stamps.
 const STEP: u64 = 1000;
 
-/// The agents with a recording, and the folder of Host that holds the
-/// recordings of its plugin.
-const AGENTS: [(&str, &str); 2] =
-	[("claude-code", "crates/jade-plugin-claude-code/recordings"), ("pi", "crates/jade-plugin-pi/recordings")];
+/// The agents with a recording, and the folder with the recordings of its plugin,
+/// in the package `@jade/plugins` that Bun installs for this application.
+const AGENTS: [(&str, &str); 2] = [
+	("claude-code", "../../node_modules/@jade/plugins/plugins/claude-code/recordings"),
+	("pi", "../../node_modules/@jade/plugins/plugins/pi/recordings"),
+];
 
 fn fixtures() -> PathBuf {
 	return Path::new(env!("CARGO_MANIFEST_DIR")).join("src/session/tests/recordings");
@@ -459,7 +460,7 @@ fn question_update(session: &SessionIdentifier, question: &Question) -> Update {
 fn plugin_recordings(folder: &str) -> Result<Vec<(String, String)>, Box<dyn Error>> {
 	let mut recordings = Vec::new();
 
-	for entry in fs::read_dir(host_repository()?.join(folder))? {
+	for entry in fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join(folder))? {
 		let path = entry?.path();
 
 		if path.extension().is_some_and(|extension| return extension == "jsonl") {
@@ -479,31 +480,6 @@ fn plugin_recordings(folder: &str) -> Result<Vec<(String, String)>, Box<dyn Erro
 	recordings.sort();
 
 	return Ok(recordings);
-}
-
-/// The files of Host at the revision that this workspace pins. Cargo fetches
-/// the whole repository for `jade-host`, the recordings included.
-fn host_repository() -> Result<PathBuf, Box<dyn Error>> {
-	let output = Command::new(env!("CARGO"))
-		.args(["metadata", "--format-version", "1", "--locked", "--offline"])
-		.current_dir(env!("CARGO_MANIFEST_DIR"))
-		.output()?;
-
-	let metadata: Value = serde_json::from_slice(&output.stdout)?;
-
-	let manifest = metadata["packages"]
-		.as_array()
-		.into_iter()
-		.flatten()
-		.find(|package| return package["name"] == "jade-host")
-		.and_then(|package| return package["manifest_path"].as_str())
-		.ok_or("the workspace does not use jade-host")?;
-
-	return Ok(Path::new(manifest)
-		.ancestors()
-		.nth(3)
-		.ok_or("jade-host is not in crates/")?
-		.to_path_buf());
 }
 
 /// The updates of a recording, with their sequence numbers.
