@@ -272,7 +272,8 @@ async fn a_session_without_a_project_runs_in_a_folder_of_its_own() -> TestResult
 	application.shows(&SESSIONS).await?;
 
 	for _ in 0..2 {
-		let parameters = SessionCreateParameters { project: None, agent: AgentIdentifier::new("pi"), model: None };
+		let parameters =
+			SessionCreateParameters { project: None, agent: AgentIdentifier::new("pi"), model: None, mode: None };
 		let session = application.host.client().request::<SessionCreate>(&parameters).await?;
 
 		assert_eq!(session.project, None);

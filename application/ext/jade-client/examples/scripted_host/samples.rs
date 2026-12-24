@@ -81,6 +81,7 @@ pub async fn start_sessions(state_directory: &Path) -> Result<(), Failure> {
 				project: Some(ProjectIdentifier::new(sample.project.to_lowercase())),
 				agent: AgentIdentifier::new(sample.agent),
 				model: None,
+				mode: None,
 			})
 			.await?;
 

@@ -222,8 +222,21 @@ modelPicker:
   effort: Effort
   withoutEffort: This model has no levels of effort.
   none: No model
+  # Why an agent cannot start, over what the person can do about it.
+  states:
+    missing: Not installed
+    signInRequired: Needs you to sign in
+    versionUnsupported: This version does not work with Jade
+    unknown: Cannot start
+  # The host looks for the agents again, after the person did that.
+  refresh: Look again
+  refreshing: Looking…
 modePicker:
   label: "Permission mode: %{mode}"
+  unrestrictedLabel: "Permission mode: %{mode}. The agent never asks you."
+  unrestricted: The agent never asks you.
+  # The agent does not say in which mode it starts.
+  none: Mode of the agent
 # What the agent asks, on a card over the composer.
 request:
   # The title of a request for permission whose tool call has none.
@@ -258,6 +271,7 @@ failures:
   project: Jade could not add the project.
   settle: Jade could not settle the session.
   bringBack: Jade could not bring the session back.
+  refresh: Jade could not look for the agents.
   reasons:
     hostAway: The host is away. Try again once Jade is connected to it.
     unanswered: The host restarted before it answered, so it may have been done all the same. Look at the session before you try again.
@@ -271,6 +285,7 @@ failures:
     agentNotFound: The host does not have this agent any more. Choose a model of another one.
     agentNotReady: The agent cannot start. Choose a model of another one.
     modelNotOffered: The agent does not offer this model any more. Choose another one.
+    modeNotOffered: The agent does not offer this permission mode any more. Choose another one.
     optionNotFound: The agent does not offer this choice now. Send a message first, then try again.
     optionValueInvalid: The agent does not offer this choice any more. Choose another one.
     askNotFound: The agent does not wait for this any more.

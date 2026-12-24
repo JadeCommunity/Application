@@ -1,5 +1,5 @@
 import type { SampleSession } from "../../src/sessions/samples";
-import type { Agent } from "../../src/sessions/source";
+import type { HostAgent } from "jade-client";
 
 import { expect, test } from "nsh/test";
 
@@ -9,7 +9,7 @@ import { createStarting, withModel } from "../../src/sessions/starting";
 
 const [claudeCode, pi, codex] = agents;
 
-function startingWith(initial: SampleSession[], offered: Agent[] = agents) {
+function startingWith(initial: SampleSession[], offered: HostAgent[] = agents) {
 	return createStarting(createSamples(initial, { agents: offered }));
 }
 
@@ -51,7 +51,7 @@ test("starts with the model used last, and with the effort and the mode that go 
 });
 
 test("starts with an agent that can start, and with none when no agent can", () => {
-	const missing: Agent[] = [{ ...claudeCode, state: "missing" }, codex];
+	const missing: HostAgent[] = [{ ...claudeCode, state: "missing" }, codex];
 
 	expect(startingWith(sessions, [...missing, pi]).complete({})).toMatchObject({
 		agent: "pi",

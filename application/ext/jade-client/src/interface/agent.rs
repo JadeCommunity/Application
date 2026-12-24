@@ -23,6 +23,15 @@ pub struct HostAgent {
 
 	/// Its models, in its order. The host asks a ready agent for them when it starts, so they can come a moment later.
 	pub models: Vec<HostModel>,
+
+	/// The permission modes that a new session can start in, in its order. They come with the models, and an agent without
+	/// modes has none.
+	pub modes: Vec<HostChoice>,
+
+	/// The `value` of the mode that a session gets when the person picks none, when the agent says which. The settings of
+	/// a project can name another.
+	#[prop(skip_none)]
+	pub default_mode: Option<String>,
 }
 
 /// Whether an agent can start. `unknown` is a state of a newer host.
@@ -72,6 +81,10 @@ pub struct HostChoice {
 
 	#[prop(skip_none)]
 	pub description: Option<String>,
+
+	/// `true` for a mode in which the agent does everything without asking the person. No other choice has it.
+	#[prop(skip_none)]
+	pub unrestricted: Option<bool>,
 }
 
 /// What changed in the list of agents since the last call.
@@ -99,6 +112,8 @@ impl From<&Agent> for HostAgent {
 			version: agent.version.clone(),
 			hint: agent.hint.clone(),
 			models: agent.models.iter().map(HostModel::from).collect(),
+			modes: agent.modes.iter().map(HostChoice::from).collect(),
+			default_mode: agent.default_mode.clone(),
 		};
 	}
 }
@@ -133,6 +148,7 @@ impl From<&ConfigurationOptionChoice> for HostChoice {
 			value: choice.value.clone(),
 			name: choice.name.clone(),
 			description: choice.description.clone(),
+			unrestricted: choice.unrestricted.then_some(true),
 		};
 	}
 }

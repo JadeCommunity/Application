@@ -28,7 +28,10 @@ function sessions(application: App): string[] {
 
 async function openWindow(): Promise<App> {
 	const application = await open("./window.tsx", WINDOW);
-	await application.waitUntil(() => sessions(application).length === SESSIONS.length, STARTED);
+
+	// The names of the projects come in a list of their own, which can be the later one.
+	const isThere = () => application.count("id:project") === SESSIONS.length;
+	await application.waitUntil(() => isThere() && sessions(application).length === SESSIONS.length, STARTED);
 
 	return application;
 }

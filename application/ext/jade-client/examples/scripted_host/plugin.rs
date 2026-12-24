@@ -111,7 +111,7 @@ install_hint = "Build it first."
 identifier = "{PLUGIN}"
 name = "Scripted"
 version = "0.1.0"
-host_api_version = "0.5.0"
+host_api_version = "0.6.0"
 exports = ["driver"]
 component = "plugin.wasm"
 {agents}"#
@@ -139,7 +139,7 @@ pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Resu
 			line(&json!({ "type": "options", "model": "small" })),
 			{ "processFile": PROCESS_FILE },
 		],
-		"models": [line(&json!({ "type": "models", "models": models() }))],
+		"models": [line(&offer(agent))],
 		"prompt": steps,
 		"answer": [
 			line(&json!({ "type": "text", "text": "Thank" })),
@@ -158,17 +158,31 @@ pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Resu
 	return fs::write(script(state_directory, agent), steps.to_string());
 }
 
-/// The models that each agent offers. The values are those that the plugin gives the option of a session.
-fn models() -> Value {
-	return json!([
-		{
-			"value": "small",
-			"name": "Small",
-			"efforts": [{ "value": "low", "name": "Low" }, { "value": "high", "name": "High" }],
-			"defaultEffort": "low",
-		},
-		{ "value": "large", "name": "Large" },
-	]);
+/// What `agent` offers a new session. The models are those that the plugin gives the option of a session. As with the real
+/// agents, only Claude Code has permission modes.
+fn offer(agent: &str) -> Value {
+	let mut offer = json!({
+		"type": "models",
+		"models": [
+			{
+				"value": "small",
+				"name": "Small",
+				"efforts": [{ "value": "low", "name": "Low" }, { "value": "high", "name": "High" }],
+				"defaultEffort": "low",
+			},
+			{ "value": "large", "name": "Large" },
+		],
+	});
+
+	if agent == "claude-code" {
+		offer["modes"] = json!([
+			{ "value": "ask", "name": "Ask" },
+			{ "value": "everything", "name": "Everything", "unrestricted": true },
+		]);
+		offer["defaultMode"] = json!("ask");
+	}
+
+	return offer;
 }
 
 /// A step that prints a line of the protocol of the scripted agent.

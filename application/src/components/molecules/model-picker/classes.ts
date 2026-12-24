@@ -14,7 +14,11 @@ export const modelPickerClasses = tv({
 		models: "gap-1",
 		heading: "h-7 flex-row items-center gap-2 px-2",
 		agent: "text-tertiary text-xs",
-		hint: "text-muted-foreground px-2 pb-1.5 text-xs",
+		need: "gap-1 px-2 pb-2",
+		state: "text-foreground text-xs/4",
+		hint: "text-muted-foreground text-xs/4",
+		code: "bg-foreground/6 text-foreground font-mono text-[11px]",
+		refresh: "mx-2 my-1 self-start",
 		model: [
 			focusRing,
 			// The rows touch, so the ring goes inside.

@@ -52,12 +52,12 @@ function projects(application: App): string[] {
 
 const DONE = { kind: "done" };
 
-test("lists the agents with their models, and what the ones that are not ready need", async () => {
+test("lists the agents with their models and modes, and what the ones that are not ready need", async () => {
 	const application = await openWindow();
 	const models = "small [low high] low | large []";
 
-	// The host asks an agent for its models once it is there, so they come after it.
-	await application.waitFor(`text:claude-code | ready | 1.0.0 | ${models}`, STARTED);
+	// The host asks an agent what it offers once it is there, so that comes after it. In the second mode it never asks.
+	await application.waitFor(`text:claude-code | ready | 1.0.0 | ${models} | modes ask everything!, ask`, STARTED);
 	await application.waitFor(`text:pi | ready | 1.0.0 | ${models}`, STARTED);
 
 	expect(application.shows("text:old | versionUnsupported | 0.1.0 | Update the agent to 1.0.0 or later.")).toBe(true);

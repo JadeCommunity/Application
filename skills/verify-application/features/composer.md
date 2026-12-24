@@ -13,7 +13,8 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-project` picks the project of a new session from a list with a search, no project at all, and a new project. A session that started shows its project and cannot change it.
 - `composer-no-project` sends without a project, also when there is none yet. The composer, the list and the command center say so, and the header has the title alone.
 - `composer-model` picks the model with its agent, and the effort, in one panel. A session that started has the models of its own agent. A long name is cut, and a tooltip has all of it.
-- `composer-mode` picks when the agent asks for permission. It shows only for an agent that has modes.
+- `composer-mode` picks when the agent asks for permission. It shows only for an agent that has modes. A mode in which the agent never asks has a warning sign and says so, in the list and on the button.
+- `composer-agents` says of an agent that cannot start what it needs, with the commands to copy, and has the host look for the agents again.
 - `composer-choices-fail` says over the conversation that a change did not happen, until the person closes that.
 - `composer-width` has the text, the code, the tables and the composer between the same two edges, 720 points apart or as far as the panel lets them.
 - `composer-empty` keeps Send disabled while the field has only spaces.
@@ -183,6 +184,7 @@ Preconditions: a session is open. The first one of the samples has a request ove
   await application.keyboard.press("escape");
   await application.press("id:modePicker");
   await application.wait(400);
+  expect(application.count(`text:${t("modePicker.unrestricted")}`)).toBe(1);
   await shot("modes");
   await application.press("role:menuitemradio[Plan]");
   expect(application.shows(label("modePicker.label").replace("%{mode}", "Plan"))).toBe(true);
@@ -202,6 +204,22 @@ Preconditions: a session is open. The first one of the samples has a request ove
   await shot("failed");
   await application.press(label("failures.close"));
   expect(application.shows(`text:${failure}`)).toBe(false);
+  STEPS
+  ```
+
+- `composer-agents`. In the entry the person signs in to the last agent before the host looks again.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-agents" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
+  await application.press(label("sessionList.newSession"));
+  await application.press("id:modelPicker");
+  await application.wait(400);
+  await application.scroll("role:radio[Opus 5.5]", 400);
+  await shot("needs");
+  await application.press(`role:button[${t("modelPicker.refresh")}]`);
+  await application.waitUntil(() => application.enabled("role:radio[GPT-5.5 Codex]"));
+  expect(application.count(`role:button[${t("modelPicker.refresh")}]`)).toBe(0);
+  await shot("ready");
   STEPS
   ```
 

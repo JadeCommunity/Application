@@ -1,7 +1,7 @@
 import type { Session } from "./session";
-import type { Agent, SessionSource } from "./source";
+import type { SessionSource } from "./source";
 import type { NewSessionSettings, Starting } from "./starting";
-import type { HostChoice, HostModel, HostOption, HostProject } from "jade-client";
+import type { HostAgent, HostChoice, HostModel, HostOption, HostProject } from "jade-client";
 
 import { optionOf } from "./host-open-session";
 import { withModel } from "./starting";
@@ -22,19 +22,24 @@ export type ProjectChoice = {
 /** The model that answers and its effort, in one choice (D-0140). */
 export type ModelChoice = {
 	/** The agents to pick a model of. One that cannot start says what it needs, and its models cannot be picked. */
-	agents: Agent[];
+	agents: HostAgent[];
 
 	agent?: string;
 	model?: HostChoice;
 	efforts: HostChoice[];
 	effort?: HostChoice;
-	pickModel: (agent: Agent, model: HostModel) => void;
+	pickModel: (agent: HostAgent, model: HostModel) => void;
 	pickEffort: (effort: string) => void;
+
+	/** Has the host look for the agents again, where an agent can be picked. */
+	refresh?: { isRunning: boolean; run: () => void };
 };
 
 export type ModeChoice = {
 	modes: HostChoice[];
-	mode: HostChoice;
+
+	/** There is none when the agent does not say in which one it starts. */
+	mode?: HostChoice;
 	pick: (mode: string) => void;
 };
 
@@ -54,17 +59,18 @@ type NewSessionChoicesOptions = {
 	settings: NewSessionSettings;
 	onChange: (settings: NewSessionSettings) => void;
 	onNewProject: () => void;
+	isRefreshingAgents: boolean;
+	onRefreshAgents: () => void;
 };
 
 /** What a new session can start with. */
 export function newSessionChoices(
 	{ agents: allAgents, projects, starting }: Pick<SessionSource, "agents" | "projects"> & { starting: Starting },
-	{ settings, onChange, onNewProject }: NewSessionChoicesOptions,
+	{ settings, onChange, onNewProject, isRefreshingAgents, onRefreshAgents }: NewSessionChoicesOptions,
 ): ComposerChoices {
 	const agents = allAgents();
 	const agent = agents.find((candidate) => candidate.identifier === settings.agent);
 	const model = agent?.models.find((candidate) => candidate.value === settings.model?.model);
-	const mode = agent?.modes?.find((candidate) => candidate.value === settings.mode);
 
 	return {
 		projectName: starting.describe(settings).project,
@@ -81,13 +87,17 @@ export function newSessionChoices(
 			efforts: model?.efforts ?? [],
 			effort: model?.efforts.find((candidate) => candidate.value === settings.model?.effort),
 			pickModel: (picked, pickedModel) => onChange(withModel(settings, picked, pickedModel)),
+			refresh: { isRunning: isRefreshingAgents, run: onRefreshAgents },
 			pickEffort: (effort) => onChange({ ...settings, model: model && { model: model.value, effort } }),
 		},
-		mode: mode && {
-			modes: agent?.modes ?? [],
-			mode,
-			pick: (picked) => onChange({ ...settings, mode: picked }),
-		},
+		mode:
+			agent && agent.modes.length > 0
+				? {
+						modes: agent.modes,
+						mode: agent.modes.find((candidate) => candidate.value === settings.mode),
+						pick: (picked) => onChange({ ...settings, mode: picked }),
+					}
+				: undefined,
 	};
 }
 
@@ -118,7 +128,6 @@ export function sessionChoices(
 	];
 
 	const known = agents().find((candidate) => candidate.identifier === agent);
-	const mode = current(modeOption);
 
 	return {
 		projectName,
@@ -140,11 +149,10 @@ export function sessionChoices(
 					onChoose(effortOption.identifier, effort);
 				},
 			},
-		mode: modeOption &&
-			mode && {
-				modes: modeOption.choices,
-				mode,
-				pick: (picked) => onChoose(modeOption.identifier, picked),
-			},
+		mode: modeOption && {
+			modes: modeOption.choices,
+			mode: current(modeOption),
+			pick: (picked) => onChoose(modeOption.identifier, picked),
+		},
 	};
 }

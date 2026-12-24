@@ -1,7 +1,8 @@
 import type { ModeChoice } from "../../../sessions/choices";
+import type { HostChoice } from "jade-client";
 
 import { Icon } from "@jade/components/icon";
-import { checkIcon, shieldIcon } from "@jade/icons";
+import { checkIcon, shieldIcon, triangleAlertIcon } from "@jade/icons";
 import { signal, Text, View } from "nsh";
 import { Menu, MenuItem } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -20,10 +21,18 @@ type ModePickerProperties = {
 	onPick: () => void;
 };
 
-/** When the agent asks for permission, as the agent itself names it. */
+/**
+ * When the agent asks for permission, as the agent itself names it. A mode in which it never asks has a mark of its own
+ * and says so, in the list and on the button.
+ */
 export function ModePicker(properties: ModePickerProperties) {
 	const isOpen = signal(false);
-	const classes = () => modePickerClasses();
+	const isUnrestricted = () => properties.choice.mode?.unrestricted === true;
+	const classes = () => modePickerClasses({ unrestricted: isUnrestricted() });
+	const name = () => properties.choice.mode?.name ?? t("modePicker.none");
+
+	const label = () =>
+		isUnrestricted() ? t("modePicker.unrestrictedLabel", { mode: name() }) : t("modePicker.label", { mode: name() });
 
 	return (
 		<Menu
@@ -37,15 +46,15 @@ export function ModePicker(properties: ModePickerProperties) {
 			trigger={
 				<PickerButton
 					testID="modePicker"
-					label={t("modePicker.label", { mode: properties.choice.mode.name })}
+					label={label()}
 					open={isOpen()}
 					placement={properties.placement}
 					align="end"
 					narrow
 					class="shrink-0"
 				>
-					<Icon glyph={shieldIcon} class={classes().icon()} />
-					<Text class={classes().name()}>{properties.choice.mode.name}</Text>
+					<Icon glyph={isUnrestricted() ? triangleAlertIcon : shieldIcon} class={classes().icon()} />
+					<Text class={classes().name()}>{name()}</Text>
 				</PickerButton>
 			}
 		>
@@ -53,9 +62,9 @@ export function ModePicker(properties: ModePickerProperties) {
 				{(mode) => (
 					<MenuItem
 						role="menuitemradio"
-						checked={mode().value === properties.choice.mode.value}
+						checked={mode().value === properties.choice.mode?.value}
 						accessibilityLabel={mode().name}
-						accessibilityDescription={mode().description ?? undefined}
+						accessibilityDescription={describe(mode())}
 						class={classes().item()}
 						onSelect={() => {
 							properties.choice.pick(mode().value);
@@ -65,6 +74,12 @@ export function ModePicker(properties: ModePickerProperties) {
 						<View class={classes().texts()}>
 							<Text class={classes().title()}>{mode().name}</Text>
 							<If when={mode().description}>{(text) => <Text class={classes().detail()}>{text()}</Text>}</If>
+							<If when={mode().unrestricted}>
+								<View class={classes().warning()}>
+									<Icon glyph={triangleAlertIcon} size={12} class={classes().warningIcon()} />
+									<Text class={classes().warningText()}>{t("modePicker.unrestricted")}</Text>
+								</View>
+							</If>
 						</View>
 						<Icon glyph={checkIcon} size={14} class={classes().check()} />
 					</MenuItem>
@@ -72,4 +87,11 @@ export function ModePicker(properties: ModePickerProperties) {
 			</Each>
 		</Menu>
 	);
+}
+
+/** What a mode does, in the words of its agent, and that the agent never asks in it. */
+function describe({ description, unrestricted }: HostChoice): string | undefined {
+	const texts = [description, unrestricted ? t("modePicker.unrestricted") : undefined].filter(Boolean);
+
+	return texts.length > 0 ? texts.join(" ") : undefined;
 }

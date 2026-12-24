@@ -35,6 +35,7 @@ function createLostConnection(reason: string): HostConnection {
 		answerQuestion: refuse,
 		settleSession: refuse,
 		bringBackSession: refuse,
+		refreshAgents: refuse,
 		pickFolder: () => Promise.resolve({ kind: "failed", reason }),
 		addProject: refuse,
 		renameProject: refuse,

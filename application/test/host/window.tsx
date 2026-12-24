@@ -60,11 +60,15 @@ function describe(session: HostSession): string {
 
 /** The state of an agent, what the person can do about it, and its models with their efforts. */
 function describeAgent(agent: HostAgent): string {
-	const models = agent.models.map(
-		(model) => `${model.value} [${model.efforts.map((effort) => effort.value).join(" ")}] ${model.defaultEffort ?? ""}`,
+	const models = agent.models.map((model) =>
+		`${model.value} [${model.efforts.map((effort) => effort.value).join(" ")}] ${model.defaultEffort ?? ""}`.trim(),
 	);
 
-	return [agent.identifier, agent.state, agent.version, agent.hint, ...models].filter(Boolean).join(" | ");
+	// A mode in which the agent never asks ends with an exclamation mark, and the default one comes last.
+	const names = agent.modes.map((mode) => (mode.unrestricted ? `${mode.value}!` : mode.value));
+	const modes = names.length > 0 ? `modes ${names.join(" ")}, ${agent.defaultMode ?? ""}` : "";
+
+	return [agent.identifier, agent.state, agent.version, agent.hint, ...models, modes].filter(Boolean).join(" | ");
 }
 
 /** What the host said when it did not start. */
@@ -195,6 +199,8 @@ host.on<{ project: string; name: string }>("renameProject", ({ project, name }) 
 );
 
 host.on<{ project: string }>("removeProject", ({ project }) => ask((host) => host.removeProject(project)));
+
+host.on("refresh", () => ask((host) => host.refreshAgents()));
 
 host.on("pickFolder", () => ask((host) => host.pickFolder("Add project")));
 

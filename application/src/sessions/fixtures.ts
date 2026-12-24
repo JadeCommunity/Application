@@ -1,6 +1,5 @@
 import type { SampleSession } from "./samples";
-import type { Agent } from "./source";
-import type { HostAsk, HostChoice, HostProject } from "jade-client";
+import type { HostAgent, HostAsk, HostChoice, HostProject } from "jade-client";
 
 import { agentMessage, personMessage } from "./messages";
 
@@ -124,7 +123,7 @@ const [low, medium, high, maximum]: HostChoice[] = [
 ];
 
 /** The agents of a host as their plugins describe them, one of which needs the person to sign in. */
-export const agents: Agent[] = [
+export const agents: HostAgent[] = [
 	{
 		identifier: "claude-code",
 		name: "Claude Code",
@@ -142,7 +141,14 @@ export const agents: Agent[] = [
 				description: "Edits files without asking, and asks before it runs a command.",
 			},
 			{ value: "plan", name: "Plan", description: "Plans and changes nothing." },
+			{
+				value: "bypassPermissions",
+				name: "Bypass permissions",
+				description: "Edits files and runs commands without asking.",
+				unrestricted: true,
+			},
 		],
+		defaultMode: "default",
 	},
 	{
 		identifier: "pi",
@@ -152,13 +158,15 @@ export const agents: Agent[] = [
 			{ value: "openai/gpt-5.5", name: "GPT-5.5", efforts: [low, medium, high], defaultEffort: "medium" },
 			{ value: "google/gemini-3.5-pro", name: "Gemini 3.5 Pro", efforts: [low, high] },
 		],
+		modes: [],
 	},
 	{
 		identifier: "codex",
 		name: "Codex",
 		state: "signInRequired",
-		hint: "Run codex login in a terminal to sign in.",
+		hint: "Run `codex login` in a terminal to sign in.",
 		models: [{ value: "gpt-5.5-codex", name: "GPT-5.5 Codex", efforts: [low, medium, high] }],
+		modes: [],
 	},
 ];
 

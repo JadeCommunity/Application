@@ -27,6 +27,7 @@ type Values = {
 	project?: string;
 	agent?: string;
 	model?: HostModelChoice;
+	mode?: string;
 	text?: string;
 	request?: string;
 	question?: string;
@@ -85,6 +86,25 @@ test("starts a session on a model, and says why it cannot", async () => {
 	});
 
 	await application.waitFor("text:Plugins, pi: active");
+}, 60_000);
+
+test("starts a session in a permission mode, and in none that the agent does not offer", async () => {
+	const application = await openWindow();
+	const create = (agent: string, mode: string) => ask(application, "create", { agent, mode });
+
+	// The modes come with the models, a moment after the agents.
+	await application.waitFor("text:/^claude-code .* modes ask everything!, ask$/", STARTED);
+
+	expect(await create("claude-code", "everything")).toMatchObject({ kind: "done" });
+	expect(await create("claude-code", "nothing")).toEqual(failed("modeNotOffered"));
+	expect(await create("pi", "ask")).toEqual(failed("modeNotOffered"));
+}, 60_000);
+
+test("has the host look for the agents again", async () => {
+	const application = await openWindow();
+
+	expect(await ask(application, "refresh", {})).toEqual(DONE);
+	expect(application.shows("text:/^missing . missing/")).toBe(true);
 }, 60_000);
 
 test("sends a prompt, and answers what the agent asks for", async () => {

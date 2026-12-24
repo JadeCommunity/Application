@@ -110,6 +110,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		answerQuestion: (session, question, answer) => connection.answerQuestion(session, question, answer),
 		settleSession: (session) => connection.settleSession(session),
 		bringBackSession: (session) => connection.bringBackSession(session),
+		refreshAgents: () => connection.refreshAgents(),
 		newProject: async () => {
 			const picked = await connection.pickFolder(t("projectPicker.add"));
 

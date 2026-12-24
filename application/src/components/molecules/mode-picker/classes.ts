@@ -13,6 +13,13 @@ export const modePickerClasses = tv({
 		texts: "min-w-0 flex-1",
 		title: "text-foreground text-[13px]/5",
 		detail: "text-tertiary text-xs/4",
+		warning: "flex-row items-center gap-1.5 pt-0.5",
+		warningIcon: "text-attention",
+		warningText: "text-foreground text-xs/4",
 		check: pickerCheck,
+	},
+	variants: {
+		// The mark shows in every width, because the name of the mode may not say it.
+		unrestricted: { true: { icon: "text-attention @md/composer:flex" } },
 	},
 });

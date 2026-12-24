@@ -3,7 +3,6 @@ import type { OpenHostSession } from "./host-open-session";
 import type { Session } from "./session";
 import type {
 	HostAgent,
-	HostChoice,
 	HostConnection,
 	HostNewSession,
 	HostProject,
@@ -13,22 +12,13 @@ import type {
 } from "jade-client";
 import type { Accessor } from "nsh";
 
-/** An agent, with the permission modes that a new session can start in, the default one first, when it says them. */
-export type Agent = HostAgent & { modes?: HostChoice[] };
-
-/** What a new session starts with. */
-export type SessionStart = HostNewSession & {
-	/** One of the `modes` of its agent. */
-	mode?: string;
-};
-
 /** What came of asking for a new session, whose identifier is that of its host. */
 export type StartOutcome =
 	| { kind: "done"; session: Pick<HostSession, "identifier"> }
 	| { kind: "failed"; failure: RequestFailure };
 
 /**
- * What a person asks of a session, by the names of `jade-client`. Each resolves with what came of it, and what changed
+ * What a person asks of a session and of the agents, by the names of `jade-client`. Each resolves with what came of it, and what changed
  * comes through the accessors of the source.
  */
 type SessionRequests = Pick<
@@ -40,6 +30,7 @@ type SessionRequests = Pick<
 	| "answerQuestion"
 	| "settleSession"
 	| "bringBackSession"
+	| "refreshAgents"
 >;
 
 /**
@@ -60,7 +51,7 @@ export type SessionSource = SessionRequests & {
 	hostName: Accessor<string>;
 
 	/** The agents of the host with their models, whether they can start a session or not. */
-	agents: Accessor<Agent[]>;
+	agents: Accessor<HostAgent[]>;
 
 	projects: Accessor<HostProject[]>;
 
@@ -71,7 +62,7 @@ export type SessionSource = SessionRequests & {
 	opened: (session: string) => OpenHostSession;
 
 	/** Starts a session, which has no message yet. */
-	createSession: (start: SessionStart) => Promise<StartOutcome>;
+	createSession: (start: HostNewSession) => Promise<StartOutcome>;
 
 	/** Lets the person pick a folder and adds it as a project. It gives nothing when they pick none. */
 	newProject: () => Promise<ProjectOutcome | undefined>;
