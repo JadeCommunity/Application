@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import type { Region, Settings, Variant } from "./protocol";
+import type { Message, Region, Settings, Variant } from "./protocol";
 // Drives the application for whoever verifies it. SKILL.md says when to use each command.
 import type { ChildProcess } from "node:child_process";
 
@@ -11,12 +11,13 @@ import { parseArgs } from "node:util";
 
 import { fail, Failure, output, readTexts, root, say } from "./checkout";
 import { build, film, pictures, stopFilming } from "./pictures";
-import { copySlowed, run, withScratch } from "./run";
+import { SHEET_FRAMES } from "./protocol";
+import { run, withScratch } from "./run";
 import { currentSession, listSessions, start, stop } from "./session";
 
 const USAGE = `verify.ts doctor
 verify.ts drive <folder> [--quick | --visible | --attach] [--everywhere]
-verify.ts motion <folder> [--slower 10] [--region x,y,width,height]
+verify.ts motion <folder> [--live] [--region x,y,width,height]
 verify.ts compare <folder before> <folder after>
 verify.ts start [--language pt-BR]
 verify.ts stop   ends that session and removes what a run that was killed left behind
@@ -37,7 +38,7 @@ const { values: options, positionals } = parseArgs({
 		"less-motion": { type: "boolean", default: false },
 		timeout: { type: "string", default: "60" },
 		entry: { type: "string", default: "application/src/samples.tsx" },
-		slower: { type: "string", default: "10" },
+		live: { type: "boolean", default: false },
 		region: { type: "string", default: "window" },
 	},
 });
@@ -46,7 +47,6 @@ const { values: options, positionals } = parseArgs({
 const MOVING_FILE = "moving.json";
 
 const SHEET_COLUMNS = 4;
-const SHEET_FRAMES = 20;
 const SHEET_FRAME_WIDTH = 400;
 
 function variants(language: string): Variant[] {
@@ -74,8 +74,6 @@ function settings(folder: string | null, language: string): Settings {
 		width,
 		height,
 		lessMotion: options["less-motion"],
-		recorded: false,
-		slower: 1,
 		attached: options.attach,
 		timeout: Number(options.timeout) * 1000,
 	};
@@ -101,7 +99,6 @@ async function drive(folder: string) {
 
 	const { succeeded, messages } = await withScratch((scratch) =>
 		run(steps, settings(options.quick ? null : folder, session?.language ?? options.language), {
-			source: root,
 			folder: scratch,
 			platform,
 		}),
@@ -120,7 +117,7 @@ async function drive(folder: string) {
 	if (!succeeded) process.exitCode = 1;
 }
 
-/** The frames that were on the screen at moments an equal time apart, each once. */
+/** The filmed frames that were on the screen at moments an equal time apart, each once. */
 function chooseFrames(moments: number[], start: number, end: number): number[] {
 	const chosen = Array.from({ length: SHEET_FRAMES }, (_, index) => {
 		const moment = start + ((end - start) * index) / (SHEET_FRAMES - 1);
@@ -131,10 +128,29 @@ function chooseFrames(moments: number[], start: number, end: number): number[] {
 	return [...new Set(chosen)].filter((frame) => frame !== undefined);
 }
 
+function readMoments(names: string[]): number[] {
+	return names.map((name) => Number.parseInt(name, 10)).sort((one, other) => one - other);
+}
+
+/** The frames of one motion, in their order. */
+function findFrames(folder: string, { name, start, end }: Extract<Message, { kind: "record" }>): string[] {
+	const names = files.readdirSync(folder);
+
+	if (!options.live) {
+		const own = names.flatMap((file) => (file.startsWith(`${name}.`) ? [file.slice(name.length + 1)] : []));
+
+		return readMoments(own).map((moment) => join(folder, `${name}.${moment}.png`));
+	}
+
+	const moments = readMoments(names);
+
+	if (moments.length === 0 || moments[0] > start) fail(`${name}: the recorder began after the motion. Run it again.`);
+
+	return chooseFrames(moments, start, end).map((moment) => join(folder, `${moment}.png`));
+}
+
 async function motion(folder: string) {
-	const slower = Number(options.slower);
 	const steps = await text(process.stdin);
-	const width = options.region === "window" ? Number(options.size.split("x")[0]) : Number(options.region.split(",")[2]);
 	files.mkdirSync(folder, { recursive: true });
 
 	// The recorder has to start while the window opens, so it cannot wait for its compiler then.
@@ -142,24 +158,16 @@ async function motion(folder: string) {
 
 	await withScratch(async (scratch) => {
 		const frames = join(scratch, "frames");
-		const source = slower === 1 ? root : join(scratch, "source");
-		const test = join(source === root ? scratch : source, "steps");
 		files.mkdirSync(frames);
-		files.mkdirSync(test, { recursive: true });
-
-		if (source !== root) copySlowed(source, slower);
 
 		let recorder: ChildProcess | undefined;
 		const { succeeded, messages } = await run(
 			steps,
-			{ ...settings(folder, options.language), recorded: true, slower },
+			{ ...settings(folder, options.language), frames: options.live ? "filmed" : { folder: frames } },
 			{
-				source,
-				folder: test,
+				folder: scratch,
 				platform: "host",
-				onHost: (host) => {
-					recorder = film(host, frames, options.region, Math.min(2, SHEET_FRAME_WIDTH / width));
-				},
+				onHost: options.live ? (host) => (recorder = film(host, frames)) : undefined,
 			},
 		);
 
@@ -167,30 +175,16 @@ async function motion(folder: string) {
 
 		if (!succeeded) process.exitCode = 1;
 
-		const moments = files
-			.readdirSync(frames)
-			.map((name) => Number.parseInt(name, 10))
-			.sort((one, other) => one - other);
-
 		for (const message of messages) {
 			if (message.kind !== "record") continue;
 
 			const { name, start, end } = message;
-
-			if (moments.length === 0 || moments[0] > start)
-				fail(`${name}: the recorder began after the motion. Run it again.`);
-
-			const chosen = chooseFrames(moments, start, end);
+			const chosen = findFrames(frames, message);
 			const file = join(folder, `${name}.png`);
-			pictures(
-				"sheet",
-				file,
-				String(SHEET_COLUMNS),
-				String(start),
-				...chosen.map((moment) => join(frames, `${moment}.png`)),
-			);
+			const size = options.size.split("x")[0];
+			pictures("sheet", file, `${SHEET_COLUMNS}`, `${SHEET_FRAME_WIDTH}`, size, options.region, `${start}`, ...chosen);
 
-			say(`${file}: ${chosen.length} frames of ${end - start} ms, ${slower} times slower`);
+			say(`${file}: ${chosen.length} frames of ${end - start} ms`);
 		}
 	});
 }

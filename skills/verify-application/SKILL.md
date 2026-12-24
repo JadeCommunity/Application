@@ -1,6 +1,6 @@
 ---
 name: verify-application
-description: Opens the Jade application on macOS, uses it as a person would and brings back evidence, such as pictures in both appearances and languages, a slowed motion as a contact sheet or a comparison before and after a change. Load before claiming that a view, a motion or an interaction of the application works, when reproducing a fault in it, and when a screen has to be looked at.
+description: Opens the Jade application on macOS, uses it as a person would and brings back evidence, such as pictures in both appearances and languages, a motion frame by frame as a contact sheet or a comparison before and after a change. Load before claiming that a view, a motion or an interaction of the application works, when reproducing a fault in it, and when a screen has to be looked at.
 ---
 
 # Verify the application
@@ -61,7 +61,7 @@ With the settings open there are two windows. A selector finds views in both, a 
 
 Use `--quick` while you search for the steps, and run the same steps without it before you claim anything. A list once collapsed only in the real window while every test passed.
 
-`application.touch`, `dragAndHold`, `wheel`, `layoutTree`, `setLocaleSettings` and `keyboard.down` work only with `--quick`, because NSH does not have them for macOS. A drag in the real window goes in one straight line and ends, so a drag that comes back needs `touch`. Say so in the report.
+`application.touch`, `dragAndHold`, `wheel`, `openWithUrl`, `setLocaleSettings` and `keyboard.down` work only with `--quick`, because NSH does not have them for macOS. A drag in the real window goes in one straight line and ends, so a drag that comes back needs `touch`. Say so in the report.
 
 ### A session that stays open
 
@@ -73,7 +73,7 @@ skills/verify-application/scripts/verify.ts stop
 
 It keeps its state between runs and reloads when a file changes.
 
-## A slowed motion
+## A motion, frame by frame
 
 ```sh
 skills/verify-application/scripts/verify.ts motion "$evidence/motion" --region 0,0,420,300 <<'STEPS'
@@ -82,9 +82,11 @@ await record("open", 350, () => application.press(label("sidebar.show")));
 STEPS
 ```
 
-Each `record(name, milliseconds, action)` becomes a contact sheet of up to 20 frames with their times. Give the length of the motion at its normal speed. The motions run 10 times slower in a copy of the application, so the checkout never changes, and the first line of the output lists what was slowed. `--slower 1` films the application as it is. `--region` is in points of the window. One motion takes 4 to 10 s.
+Each `record(name, milliseconds, action)` becomes a contact sheet of 20 frames with their times. Give the length of the motion. The clock of the application stands still while each frame is taken, so the times are exact, however busy the Mac is. The first frame is the one before the action. `--region` is in points of the window. One motion takes about 10 s.
 
-NSH waits up to 2 s for a motion around each press. To turn a motion back halfway, use `--slower 40` and press twice in one `record`.
+To turn a motion back halfway, move the clock between two presses of one `record`: `await application.clock.runFor(100)`.
+
+`--live` films the window at its normal speed, for what happens during a drag or a long press. It needs the permission to film windows, and gets one frame alone while the screen of the Mac is locked.
 
 ## Before and after a change
 
@@ -116,7 +118,7 @@ The owner often has a window open from the main checkout, on port 8790, and othe
 - After a pull, an old `dist/` or `application/theme.json` shows an old application. `doctor` says so, and `bun run build` fixes it.
 - `screencapture` fails until the window exists, and takes up to 0.6 s for each picture after that. Use `shot`, or `motion` for frames.
 - A press of a person's mouse anywhere on the screen closes a list that a test has open, as it closes one of any application. When an open list goes away for no reason, run the steps again.
-- In a contact sheet, a purple badge covers the window's buttons. macOS draws it while a window is filmed. `shot` has no badge.
+- With `--live`, a purple badge covers the window's buttons. macOS draws it while a window is filmed.
 
 ## Cleanup
 

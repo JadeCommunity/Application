@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { fail, Failure, output, root, say, scratch } from "./checkout";
+import { Failure, output, root, say, scratch } from "./checkout";
 import { MESSAGE_PREFIX } from "./protocol";
 
 /** What runs the application: NSH alone, the AppKit host without or with a window on the screen, or a session on a port. */
@@ -37,58 +37,6 @@ export async function withScratch<Result>(action: (folder: string) => Promise<Re
 	}
 }
 
-/** Copies the application into `folder` with its motions `slower` times slower, so that the checkout stays as it is. */
-export function copySlowed(folder: string, slower: number) {
-	for (const name of ["application", "packages", "locales", "nsh.json", "package.json"])
-		files.cpSync(join(root, name), join(folder, name), {
-			recursive: true,
-			verbatimSymlinks: true,
-			mode: files.constants.COPYFILE_FICLONE,
-		});
-
-	files.symlinkSync(join(root, "node_modules"), join(folder, "node_modules"));
-
-	// The Rust of the checkout stays where it is, so that Cargo does not build it again for the copy.
-	const configuration = join(folder, "nsh.json");
-	files.writeFileSync(
-		configuration,
-		files
-			.readFileSync(configuration, "utf8")
-			.replaceAll('"path": "application/ext/', `"path": "${root}/application/ext/`),
-	);
-
-	const changed: string[] = [];
-	const slow = (name: string, value: string) => {
-		const slowed = String(Number(value) * slower);
-		changed.push(`${name} ${value} -> ${slowed}`);
-
-		return slowed;
-	};
-
-	const sources = ["application/src", "packages/components/src"].flatMap((path) =>
-		files.globSync(join(folder, path, "**/*.{ts,tsx}")),
-	);
-
-	for (const file of sources) {
-		const source = files.readFileSync(file, "utf8");
-		const result = source
-			.replaceAll(
-				/\b([A-Z_]*SECONDS)( = )([\d.]+)/g,
-				(_, name: string, sign: string, value: string) => name + sign + slow(name, value),
-			)
-			.replaceAll(
-				/(?<=[\s"':])(duration|delay)-(\d+)\b/g,
-				(_, name: string, value: string) => `${name}-[${slow(name, value)}ms]`,
-			);
-
-		if (result !== source) files.writeFileSync(file, result);
-	}
-
-	if (changed.length === 0) fail("No motion was found to slow down: see copySlowed in run.ts.");
-
-	say(`slowed: ${changed.join(", ")}`);
-}
-
 /**
  * The AppKit host that a run of `nsh test` started. It is a child of that run, so it is never one of another session. NSH
  * names it after the crate of the application, and Cargo has that name in its arguments while it builds.
@@ -106,10 +54,7 @@ async function findHost(runner: ChildProcess): Promise<string | undefined> {
 }
 
 type RunOptions = {
-	/** The checkout, or a slowed copy of it. */
-	source: string;
-
-	/** Holds the test. It is inside `source`, because NSH looks for nsh.json around a test. */
+	/** Holds the test. It is inside the checkout, because NSH looks for nsh.json around a test. */
 	folder: string;
 
 	platform: Platform;
@@ -119,12 +64,12 @@ type RunOptions = {
 export async function run(steps: string, settings: Settings, options: RunOptions): Promise<Run> {
 	const test = join(options.folder, "steps.test.tsx");
 	const harness = join(import.meta.dirname, "harness");
-	const complete: Settings = { ...settings, entry: join(options.source, settings.entry) };
+	const complete: Settings = { ...settings, entry: join(root, settings.entry) };
 
 	// The steps start on the first line, so the line of an error is theirs. Imports work from the last one.
 	files.writeFileSync(
 		test,
-		`verify(async ({ application, expect, t, label, shot, record, slower }) => { ${steps}
+		`verify(async ({ application, expect, t, label, shot, record }) => { ${steps}
 }, ${JSON.stringify(complete)});
 import { verify } from ${JSON.stringify(harness)};
 `,
@@ -133,9 +78,8 @@ import { verify } from ${JSON.stringify(harness)};
 	const platform = options.platform;
 	const target = Number.isInteger(platform) ? [`--attach=${platform}`] : ARGUMENTS[platform as keyof typeof ARGUMENTS];
 	const runner = spawn("nsh", ["test", test, ...target], {
-		cwd: options.source,
+		cwd: root,
 		stdio: ["ignore", "pipe", "pipe"],
-		env: { ...process.env, CARGO_TARGET_DIR: join(root, "target") },
 		timeout: settings.timeout * settings.variants.length + BUILD_TIMEOUT,
 	});
 

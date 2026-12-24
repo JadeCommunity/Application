@@ -168,5 +168,4 @@ Preconditions: the first session of the samples is open, with its five requests.
 - The options, the commands and the names of the answers come from the agent, so they are the same in every language. Only yes and no are ours.
 - An extension of Pi takes only its options, so its questions have no field.
 - `press` scrolls an option into sight first, so a list in a small window moves under it.
-- `motion` gets one frame alone while the screen of the Mac is locked. Slow the motion 40 times then, press, and take pictures with `application.window("main").screenshot(path)` in the steps: each one waits two seconds and has a frame of its own.
 - A real agent names its options itself, and an extension of Pi can put a number and a description in one text.

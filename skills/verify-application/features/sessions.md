@@ -284,7 +284,7 @@ Preconditions: the sidebar is open.
   STEPS
   ```
 
-- `sessions-first-message`. The composer stays one object: its edge, its button and its fill go down together, and it shrinks to one line on the way. Look at each frame, then run it again with `--slower 1`, with `--dark` and in the other sizes. With `--less-motion` it is `sessions-first-message-less-motion`.
+- `sessions-first-message`. The composer stays one object: its edge, its button and its fill go down together, and it shrinks to one line on the way. Look at each frame, then run it again with `--live`, with `--dark` and in the other sizes. With `--less-motion` it is `sessions-first-message-less-motion`.
 
   ```sh
   skills/verify-application/scripts/verify.ts motion "$evidence/sessions-first-message" --region 262,40,940,740 <<'STEPS'
@@ -322,7 +322,7 @@ Preconditions: the sidebar is open.
 
 ## Gotchas
 
-- `layout` gives the place where the composer ends as soon as the message is sent, so only `motion` shows how it gets there. To act in the middle of the way, use `--slower 20` and press again in the same `record`.
+- `layout` gives the place where the composer ends as soon as the message is sent, so only `motion` shows how it gets there. To act in the middle of the way, move the clock with `application.clock.runFor` and press again in the same `record`.
 - The title of the open session is in its row and in the top row of the panel, so `text:Draw the shell on NSH` matches twice. Add ` >> nth=0` for the row. A new session in front has its title in both places too.
 - The spinner of a working session always moves, unless the person asked for less motion. `compare` leaves it out.
 - Only a real window tells that a text is cut, so `--quick` never shows the tooltip of `sessions-names`.

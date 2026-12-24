@@ -93,7 +93,7 @@ Preconditions: none.
 - `sidebar-drag-close`, frame by frame. In one frame the sidebar and its room are there, and in the next one both are gone.
 
   ```sh
-  skills/verify-application/scripts/verify.ts motion "$evidence/sidebar-drag-frames" --slower 1 --region 0,200,1200,400 <<'STEPS'
+  skills/verify-application/scripts/verify.ts motion "$evidence/sidebar-drag-frames" --live --region 0,200,1200,400 <<'STEPS'
   await application.drag(label("sidebar.resize"), { x: -40 });
   await record("close", 100, () => application.drag(label("sidebar.resize"), { x: -150 }));
   STEPS
@@ -156,4 +156,3 @@ Preconditions: none.
 - The positions of `touch` count from the left of the edge's handle, a band of 9 points. With the sidebar at 300, a move to 4.5 puts the edge there again.
 - The widths are those of the layout, which has the new width as soon as a motion starts. What is drawn shows only in a contact sheet.
 - A double click is two presses within 500 ms. Put nothing between them.
-- In a slowed reversal the tooltip of the button stays until the pointer moves. At normal speed it goes.
