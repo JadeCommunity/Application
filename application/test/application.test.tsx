@@ -392,7 +392,7 @@ for (const { locale, edge, groups, settled, ages } of [
 	test(`fits the narrowest sidebar in ${locale}`, async () => {
 		const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780, locale });
 
-		await application.drag(`label:${edge}`, { x: -40 });
+		await application.drag(`label:${edge}`, { x: -80 });
 		expect(sidebar(application).frame.width).toBe(220);
 
 		// A label of a group is one line of 16 points, with 8 points under it.

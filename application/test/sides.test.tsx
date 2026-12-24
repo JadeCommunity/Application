@@ -14,7 +14,7 @@ const SIDES = [
 		hide: "Hide the sidebar",
 		resize: "Resize the sidebar",
 		shortcut: "mod+b",
-		firstWidth: 260,
+		firstWidth: 300,
 		minimumWidth: 220,
 		maximumWidth: 400,
 
@@ -37,7 +37,7 @@ const SIDES = [
 		minimumWidth: 320,
 
 		// What the sidebar, the narrowest conversation and the lines of both handles leave.
-		maximumWidth: WINDOW_WIDTH - 260 - 318 - 2,
+		maximumWidth: WINDOW_WIDTH - 300 - 318 - 2,
 		direction: -1,
 		content: "Find a file",
 		inset: 32,
