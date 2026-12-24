@@ -1,5 +1,5 @@
 import type { Glyph } from "@jade/icons";
-import type { ViewRef } from "nsh";
+import type { JSX, ViewRef } from "nsh";
 
 import { Button } from "nsh/base";
 
@@ -7,11 +7,12 @@ import { Icon } from "../icon";
 import { Tooltip } from "../tooltip";
 import { iconButtonClasses } from "./classes";
 
-type IconButtonProperties = {
-	icon: Glyph;
-
+type IconButtonProperties = IconButtonContent & {
 	/** What the button does, for screen readers and in its tooltip. */
 	label: string;
+
+	/** Leaves the tooltip out, for a button whose press shows the same. */
+	withoutTooltip?: boolean;
 
 	/** The keys that do the same, for its tooltip, as in `Tooltip`. */
 	keys?: string;
@@ -35,8 +36,15 @@ type IconButtonProperties = {
 	/** Where the button sits in its parent, as classes of layout. */
 	class?: string;
 
-	onPress: () => void;
+	/** The name that tests find the button by. */
+	testID?: string;
+
+	/** The trigger of a popover has none, because the popover hears its presses. */
+	onPress?: () => void;
 };
+
+/** An icon, or something as small in its place, such as a `ProgressRing`. */
+type IconButtonContent = { icon: Glyph; children?: undefined } | { icon?: undefined; children: JSX.Element };
 
 export function IconButton(properties: IconButtonProperties) {
 	const classes = () => iconButtonClasses({ variant: properties.variant });
@@ -44,22 +52,27 @@ export function IconButton(properties: IconButtonProperties) {
 	return (
 		<Button
 			ref={properties.ref}
+			testID={properties.testID}
 			accessibilityLabel={properties.label}
 			tooltip={
-				<Tooltip
-					label={properties.label}
-					keys={properties.keys}
-					placement={properties.tooltipPlacement}
-					align={properties.tooltipAlign}
-					disabled={properties.expanded}
-				/>
+				properties.withoutTooltip ? undefined : (
+					<Tooltip
+						label={properties.label}
+						keys={properties.keys}
+						placement={properties.tooltipPlacement}
+						align={properties.tooltipAlign}
+						disabled={properties.expanded}
+					/>
+				)
 			}
 			disabled={properties.disabled}
 			focusable={properties.focusable}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}
 		>
-			<Icon glyph={properties.icon} class={classes().icon()} />
+			<If when={properties.icon} else={properties.children}>
+				{(glyph) => <Icon glyph={glyph()} class={classes().icon()} />}
+			</If>
 		</Button>
 	);
 }
