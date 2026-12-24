@@ -1,6 +1,6 @@
 # Settings
 
-A person picks the appearance, a theme for each appearance and the language. Each choice shows at once and is there when the application opens again. The settings are a window of their own on a desktop, the sheet of the system on iOS and a full screen on Android. The window opens over the middle of the main one, at 80% of its size, and later where the person left it.
+A person picks the appearance, a theme for each appearance and the language, and changes the settings of the plugins of the host. Each choice shows at once and is there when the application opens again. The settings are a window of their own on a desktop, the sheet of the system on iOS and a full screen on Android. The window opens over the middle of the main one, at 80% of its size, and later where the person left it.
 
 ## Sub-features
 
@@ -11,16 +11,20 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 - `settings-appearance` shows the window dark, light or as the system is, picked from a small picture of the window in each. The pictures have the colors of the picked themes.
 - `settings-theme` picks the theme of each appearance. While only one theme of a kind is installed, its row shows the name and no list (D-0136). A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
 - `settings-language` shows every text in the language of the system, in English or in Brazilian Portuguese.
+- `settings-plugins` lists each plugin with its version, how its agent is and what to do about it, and the ones that did not load. A plugin opens a page of its own, with a way back.
+- `settings-plugin-values` changes the settings of a plugin, each with a control of its kind, and takes each back to its default. What the configuration file sets is read only. The value of a variable stays hidden until the person asks to see it.
 - `settings-kept` opens the application in the look and the language that were picked, from the first frame.
 - `settings-phone` shows the list of the pages, a page over it and the way back.
 
 ## How to get to it (user POV)
 
 - Press the button at the bottom left of the sidebar, press Command and comma, or run "Open the settings" from the command center.
+- For the plugins, run "Open the plugins" from the command center. The link `jade://settings/plugins` opens them too, as `jade://settings/appearance` and `jade://settings/language` open the other pages.
 - Do the same again to bring an open window to the front, on the page where it was.
 - Close with Command+W or the red button. Escape does not close the window.
 - Drag the window by the row of its buttons or by the header of the page. It can be as small as 576 by 384 points. The column of the pages has 300 points, and narrows to 200 in a window of less than 676, so that the page keeps 376.
 - Inside, the focus starts on the open page. Tab goes from there to each control, and Shift+Tab to the search. The arrows change the page and the mode.
+- In a field of a plugin, Return sends the value, and so does leaving the field. Escape goes back to the value that the host has.
 - In the search, Return opens the first result and Down goes to the list. Escape clears the words.
 
 ## Driving it with verify.ts
@@ -125,7 +129,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await shot("list", "settings");
   expect(front("settings.language.title")).toBe(1);
   await application.keyboard.press("escape");
-  expect([application.value(search), application.count("role:tab")]).toEqual(["", 2]);
+  expect([application.value(search), application.count("role:tab")]).toEqual(["", 3]);
   await application.press(search);
   for (const key of "volcano") await application.keyboard.press(key);
   await shot("empty", "settings");
@@ -181,18 +185,40 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   STEPS
   ```
 
-- `settings-sections` with the pointer over a mode that is not picked, which must not look picked, and with a page that has a setting of each type that a plugin can declare. Its fields have no look of ours yet.
+- `settings-sections` with the pointer over a mode that is not picked, which must not look picked.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-sections" --everywhere --entry application/test/settings/window.tsx <<'STEPS'
   await application.press(label("sessionList.settings"));
   await application.hover(`text:${t("settings.appearance.mode.dark")}`);
   await shot("hover", "settings");
-  await application.host.send("page");
-  await application.press("role:tab[Plugins]");
-  await shot("declared", "settings");
   STEPS
   ```
+
+- `settings-plugins` and `settings-plugin-values`, with plugins in every state and a setting of each kind, all made up. Look for a value of a variable that shows before its button was pressed, a control that is not at the end of its row, and an amber icon beside each problem.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-plugins" --everywhere --entry application/test/settings/plugins-window.tsx <<'STEPS'
+  const back = label("settings.back").replace("%{page}", t("settings.plugins.title"));
+  await application.press(label("sessionList.settings"));
+  await application.waitUntil(() => application.window("settings").state()?.focused === true);
+  await application.press(`role:tab[${t("settings.plugins.title")}]`);
+  for (const [size, width, height] of [["1200", 1200, 780], ["smallest", 576, 384]]) {
+    await application.setViewport(width, height);
+    await shot(`list-${size}`, "settings");
+    for (const plugin of ["Claude Code", "Pi", "Assistant"]) {
+      await application.scroll(`text:${plugin}`, size === "smallest" && plugin !== "Claude Code" ? 200 : 0);
+      await application.press(`text:${plugin}`);
+      await application.wait(300);
+      await shot(`${plugin}-${size}`, "settings");
+      expect(application.texts().join()).not.toContain("made-up-region");
+      await application.press(back);
+    }
+  }
+  STEPS
+  ```
+
+- The same with the host of the computer, on the entry `application/test/host/main.tsx` with the variables of [the page of the host](host.md). A changed program shows how the host finds its agent a moment later. Use made up values, and never the state directory of a person.
 
 - `settings-kept` and `settings-phone`: `nsh test application/test/settings/settings.test.tsx`. It opens the application again with what the first one kept, and runs the phone forms without drawing them.
 

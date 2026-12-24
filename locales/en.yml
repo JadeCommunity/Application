@@ -87,6 +87,15 @@ host:
     text: "The host needs version %{host} of the protocol, and Jade has %{application}. Close Jade and open it again. If that does not help, update Jade."
 agent:
   unknown: Unknown agent
+  # The agent is its name, and the state one of those below.
+  stateOf: "%{agent}: %{state}"
+  # Whether it can start. What the person can do about it follows, in the words of its plugin.
+  states:
+    ready: Ready
+    missing: Not installed
+    signInRequired: Needs you to sign in
+    versionUnsupported: This version does not work with Jade
+    unknown: Cannot start
 # How full the context of a session is, on the ring in its header. The tokens are short numbers, such as "84K". A screen
 # reader reads the lines of one ring one after the other, with commas.
 context:
@@ -168,8 +177,10 @@ links:
 settings:
   title: Settings
   open: Open the settings
-  words: preferences options appearance mode light dark theme language
+  words: preferences options appearance mode light dark theme language plugins agents
   close: Close the settings
+  # The page is the one that led to the open page.
+  back: Back to %{page}
   search:
     label: Search settings
     placeholder: Search
@@ -201,6 +212,75 @@ settings:
     description: Changes the text of Jade. Sessions keep the language they were written in.
     system: System
     name: English
+  plugins:
+    title: Plugins
+    open: Open the plugins
+    # The search and the command center also find the page by these, in both languages. Nobody reads them.
+    words: extensions agents program arguments variables environment extensões agentes programa argumentos variáveis ambiente
+    builtIn: Included with Jade
+    others: Other plugins
+    # The host has none, or Jade does not know them yet.
+    none: The host has no plugins.
+    away: The plugins show here once Jade is connected to the host.
+    failed:
+      title: Did not load
+      description: The host tries again when it starts the next time.
+      # The words of the host, which are in English.
+      reason: "The host says: %{reason}"
+    version: Version %{version}
+    agent: Agent
+    agents: Agents
+    settings: Settings
+    nextStart: A change takes effect the next time an agent starts. Agents that are running keep the values they started with.
+    withoutSettings: This plugin has no settings.
+    # The settings that every plugin with one agent has.
+    standard:
+      program:
+        label: Program
+        description: The command that starts the agent, or the path of its program.
+      arguments:
+        label: Arguments
+        description: Added after the arguments of the plugin, in this order.
+      environment:
+        label: Variables
+        description: Environment variables for this agent only. They replace those of the plugin with the same name.
+    # The key is where the value is in the file, such as plugins.pi.settings.program.
+    setInFile: "The configuration file of the host sets this, in %{key}. Change it there, then restart the host."
+    unknown: This version of Jade cannot change this setting. Update Jade.
+    # Takes back a change, with the default beside the title.
+    resetTo: "Restore the default of %{title}: %{value}"
+    reset: Restore the default
+    # In the place of a value that has nothing in it.
+    empty: None
+    "on": "On"
+    "off": "Off"
+    arguments:
+      add: Add an argument
+      label: Argument %{position}
+      remove: Remove argument %{position}
+    variables:
+      add: Add a variable
+      name: Name
+      # The placeholder of the field for the value.
+      valuePlaceholder: Value
+      value: Value of %{name}
+      show: Show the value of %{name}
+      hide: Hide the value of %{name}
+      remove: Remove %{name}
+      # What a screen reader says in the place of a value that is hidden.
+      hidden: Hidden value
+      # Stands for the name of a variable that has none yet.
+      unnamed: the variable without a name
+    problems:
+      programEmpty: The agent needs a program. Write one, or restore the default.
+      notNumber: This setting needs a number.
+      notWhole: This setting needs a whole number.
+      nameMissing: Give the variable a name.
+      nameInvalid: "“%{name}” cannot be the name of a variable. A name has no equals sign."
+      nameTaken: "There is already a variable “%{name}”. Change one of the names."
+      # The problem is in the words of the host, which are in English.
+      inFile: "The value in the configuration file is not valid, so the setting has its default. The host says: %{problem}"
+      kept: "The value that was saved is not valid, so the setting has its default. The host says: %{problem}"
 viewPanel:
   show: Show the panel
   hide: Hide the panel
@@ -247,12 +327,6 @@ modelPicker:
   effort: Effort
   withoutEffort: This model has no levels of effort.
   none: No model
-  # Why an agent cannot start, over what the person can do about it.
-  states:
-    missing: Not installed
-    signInRequired: Needs you to sign in
-    versionUnsupported: This version does not work with Jade
-    unknown: Cannot start
   # The host looks for the agents again, after the person did that.
   refresh: Look again
   refreshing: Looking…

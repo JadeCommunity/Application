@@ -7,6 +7,7 @@ import { cleanup, computed, effect, keymap, Scroll, signal, Text, View } from "n
 import { Tab, Tabs, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { pathTo } from "../../../settings/pages";
 import { findPages } from "../../../settings/search";
 import { SIDE_TITLE_BAR_HEIGHT } from "../../molecules/panel-header/measures";
 import { settingsNavigationClasses } from "./classes";
@@ -27,6 +28,13 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 	const found = computed(() => findPages(properties.pages, search()));
 	const elements = new Map<string, ViewRef>();
 
+	/** The page to mark in the list: the open one, or the one that leads to it when the list has only that. */
+	const marked = computed(() => {
+		const path = pathTo(properties.pages, properties.selected);
+
+		return path.findLast((page) => found().includes(page))?.identifier;
+	});
+
 	const openFirst = () => {
 		const [first] = found();
 
@@ -35,11 +43,11 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 
 	// The list opens the page that an arrow reaches, so Down from the field does too when the open page is not in it.
 	const goToList = () => {
-		const page = found().find(({ identifier }) => identifier === properties.selected) ?? found().at(0);
+		const page = found().find(({ identifier }) => identifier === marked()) ?? found().at(0);
 
 		if (!page) return;
 
-		if (page.identifier !== properties.selected) properties.onSelect(page.identifier);
+		if (page.identifier !== marked()) properties.onSelect(page.identifier);
 
 		elements.get(page.identifier)?.focus();
 	};
@@ -52,7 +60,7 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 	});
 
 	// The keys start at the open page, as a field would light up unasked.
-	queueMicrotask(() => elements.get(properties.selected)?.focus());
+	queueMicrotask(() => elements.get(marked() ?? "")?.focus());
 
 	return (
 		<View class={classes().base()}>
@@ -78,7 +86,7 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 							return (
 								<Tab
 									ref={(element) => elements.set(identifier, element)}
-									selected={identifier === properties.selected}
+									selected={identifier === marked()}
 									class={classes().page()}
 									onPress={() => properties.onSelect(identifier)}
 								>

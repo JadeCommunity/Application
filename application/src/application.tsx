@@ -8,7 +8,7 @@ import type { SessionView } from "./views/registry";
 import type { InputRef } from "nsh";
 
 import { Banner } from "@jade/components/banner";
-import { panelLeftIcon, panelRightIcon, plusIcon, settingsIcon, xIcon } from "@jade/icons";
+import { panelLeftIcon, panelRightIcon, plusIcon, puzzleIcon, settingsIcon, xIcon } from "@jade/icons";
 import { cleanup, computed, effect, inputModality, keymap, platform, untracked, windowSize } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
@@ -45,6 +45,7 @@ import { createRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
 import { createSessions } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
+import { PLUGINS_PAGE } from "./settings/plugins";
 import { viewRegistry } from "./views/registry";
 
 type ApplicationProperties = {
@@ -277,6 +278,16 @@ export function Application(properties: ApplicationProperties) {
 			words: () => t("settings.words"),
 			shortcut: "mod+,",
 			run: () => navigation.openSettings(),
+		}),
+	);
+
+	cleanup(
+		commandRegistry.register({
+			identifier: "settings.plugins",
+			icon: puzzleIcon,
+			label: () => t("settings.plugins.open"),
+			words: () => t("settings.plugins.words"),
+			run: () => navigation.openSettings(PLUGINS_PAGE),
 		}),
 	);
 
@@ -589,6 +600,7 @@ export function Application(properties: ApplicationProperties) {
 				open={navigation.settingsOpen()}
 				page={navigation.settingsPage()}
 				preferences={properties.preferences}
+				sessions={sessions}
 				onPageChange={navigation.showSettingsPage}
 				onClose={navigation.closeSettings}
 			/>

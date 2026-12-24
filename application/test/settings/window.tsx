@@ -7,9 +7,9 @@ import { puzzleIcon } from "@jade/icons";
 import { colorScheme, host, Storage } from "nsh";
 import { t } from "nsh/i18n";
 
+import { SettingValue } from "../../src/components/atoms/setting-value";
 import { settingsPageRegistry } from "../../src/settings/pages";
 import { themeRegistry } from "../../src/themes/installed";
-import { declaredSettings, settingOf } from "./declared";
 
 // The window mounted right before this, so this is what its first frame has. The test reads it from the storage.
 void Storage.setItem("firstFrame", JSON.stringify([colorScheme(), t("sidebar.hide")]));
@@ -21,10 +21,19 @@ host.on<InstalledTheme>("theme", (theme) => {
 
 host.on("page", () => {
 	const remove = settingsPageRegistry.register({
-		identifier: "plugins",
+		identifier: "weather",
 		icon: puzzleIcon,
-		title: () => "Plugins",
-		sections: [{ title: () => "Claude Code", settings: declaredSettings.map(settingOf) }],
+		title: () => "Weather",
+		sections: [
+			{
+				title: () => "Forecast",
+				settings: ["Place", "Days"].map((title) => ({
+					title: () => title,
+					description: () => "What the forecast is for.",
+					control: () => <SettingValue text="Any" />,
+				})),
+			},
+		],
 	});
 
 	host.on("remove", remove);

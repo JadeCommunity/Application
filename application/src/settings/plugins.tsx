@@ -1,0 +1,217 @@
+import type { PluginSource } from "../plugins/source";
+import type { SessionSource } from "../sessions/source";
+import type { Setting, SettingControlProperties, SettingsLink, SettingsPage, SettingsSection } from "./pages";
+import type { HostAgent, HostPlugin, HostSetting } from "jade-client";
+import type { Accessor } from "nsh";
+
+import { Button } from "@jade/components/button";
+import { Icon } from "@jade/components/icon";
+import { puzzleIcon } from "@jade/icons";
+import { computed, signal } from "nsh";
+import { t } from "nsh/i18n";
+
+import { AgentMark } from "../components/atoms/agent-mark";
+import { AgentStatus } from "../components/molecules/agent-status";
+import { isWideControl, PluginSetting } from "../components/molecules/plugin-setting";
+import { agentsOf, describeSetting, namePlugin, nameSetting } from "../plugins/names";
+import { findAgent } from "../sessions/agents";
+import { explainFailure } from "../sessions/failures";
+
+export const PLUGINS_PAGE = "plugins";
+
+type PluginPagesOptions = Pick<SessionSource, "agents" | "plugins" | "refreshAgents">;
+
+/** The page with every plugin of the host, and a page for each that loaded, with its agent and its settings (D-0107). */
+export function pluginPages(options: PluginPagesOptions): Accessor<SettingsPage[]> {
+	return computed(() => [listPage(options), ...options.plugins.all().map((plugin) => pluginPage(plugin, options))]);
+}
+
+function listPage(options: PluginPagesOptions): SettingsPage {
+	const { all, failed, isLoaded } = options.plugins;
+	const section = (title: () => string, plugins: HostPlugin[]): SettingsSection[] =>
+		plugins.length === 0 ? [] : [{ title, settings: plugins.map((plugin) => pluginLink(plugin, options)) }];
+
+	const sections: SettingsSection[] = [
+		...section(
+			() => t("settings.plugins.builtIn"),
+			all().filter((plugin) => plugin.builtIn),
+		),
+		...section(
+			() => t("settings.plugins.others"),
+			all().filter((plugin) => !plugin.builtIn),
+		),
+	];
+
+	if (failed().length > 0)
+		sections.push({
+			title: () => t("settings.plugins.failed.title"),
+			description: () => t("settings.plugins.failed.description"),
+			settings: failed().map((plugin) => ({
+				key: plugin.plugin,
+				title: () => namePlugin(plugin.plugin),
+				description: () => "",
+				problem: () => t("settings.plugins.failed.reason", { reason: plugin.reason }),
+			})),
+		});
+
+	if (sections.length === 0)
+		sections.push({
+			title: () => t("settings.plugins.title"),
+			description: () => t(isLoaded() ? "settings.plugins.none" : "settings.plugins.away"),
+			settings: [],
+		});
+
+	return {
+		identifier: PLUGINS_PAGE,
+		icon: puzzleIcon,
+		title: () => t("settings.plugins.title"),
+		words: () => t("settings.plugins.words"),
+		sections,
+	};
+}
+
+const pageOf = (plugin: HostPlugin) => `${PLUGINS_PAGE}/${plugin.identifier}`;
+
+/** The row of a plugin: its mark, its name, its version and how its agents are. */
+function pluginLink(plugin: HostPlugin, options: PluginPagesOptions): SettingsLink {
+	const agents = () => agentsOf(plugin.identifier, options.agents());
+
+	return {
+		page: pageOf(plugin),
+		title: () => namePlugin(plugin.identifier, options.agents()),
+		description: () => t("settings.plugins.version", { version: plugin.version }),
+		mark: () => (
+			<If when={findAgent(plugin.identifier) !== "unknown"} else={<Icon glyph={puzzleIcon} />}>
+				<AgentMark agent={findAgent(plugin.identifier)} />
+			</If>
+		),
+		details: () => (
+			<Each of={agents()} key={(agent) => agent.identifier}>
+				{(agent) => <AgentStatus agent={agent()} named={agents().length > 1} inButton />}
+			</Each>
+		),
+	};
+}
+
+function pluginPage(plugin: HostPlugin, options: PluginPagesOptions): SettingsPage {
+	const agents = agentsOf(plugin.identifier, options.agents());
+	const sections: SettingsSection[] = [];
+
+	if (agents.length > 0)
+		sections.push({
+			title: () => t(agents.length === 1 ? "settings.plugins.agent" : "settings.plugins.agents"),
+			settings: agents.map((agent) => agentSetting(agent, options)),
+		});
+
+	sections.push({
+		title: () => t("settings.plugins.settings"),
+		description: () =>
+			t(plugin.settings.length > 0 ? "settings.plugins.nextStart" : "settings.plugins.withoutSettings"),
+		settings: plugin.settings.map((setting) => pluginSetting(plugin.identifier, setting, options.plugins)),
+	});
+
+	return {
+		identifier: pageOf(plugin),
+		parent: PLUGINS_PAGE,
+		icon: puzzleIcon,
+		title: () => namePlugin(plugin.identifier, options.agents()),
+		words: () => t("settings.plugins.words"),
+		sections,
+	};
+}
+
+/** How an agent is, with the button that has the host look for its agents again. */
+function agentSetting(agent: HostAgent, options: PluginPagesOptions): Setting {
+	return {
+		key: agent.identifier,
+		title: () => agent.name,
+		description: () => (agent.version ? t("settings.plugins.version", { version: agent.version }) : ""),
+		details: () => {
+			const current = follow(() => options.agents().find(({ identifier }) => identifier === agent.identifier), agent);
+
+			return <AgentStatus agent={current()} />;
+		},
+		control: (properties) => <RefreshAgents refresh={options.refreshAgents} onProblem={properties.onProblem} />,
+	};
+}
+
+type RefreshAgentsProperties = Pick<SettingControlProperties, "onProblem"> & {
+	refresh: SessionSource["refreshAgents"];
+};
+
+function RefreshAgents(properties: RefreshAgentsProperties) {
+	const isRunning = signal(false);
+
+	const refresh = async () => {
+		if (isRunning()) return;
+
+		isRunning.set(true);
+		properties.onProblem();
+
+		const outcome = await properties.refresh();
+
+		isRunning.set(false);
+
+		if (outcome.kind === "failed") properties.onProblem(explainFailure({ action: "refresh", reason: outcome.failure }));
+	};
+
+	return (
+		<Button
+			// It is not disabled while the host looks, because that would take the focus of the keyboard away.
+			label={t(isRunning() ? "modelPicker.refreshing" : "modelPicker.refresh")}
+			onPress={() => void refresh()}
+		/>
+	);
+}
+
+function pluginSetting(plugin: string, setting: HostSetting, source: PluginSource): Setting {
+	const { key, control } = setting;
+	const isInFile = setting.source === "file";
+
+	const problem = () => {
+		if (!setting.problem) return undefined;
+
+		return t(isInFile ? "settings.plugins.problems.inFile" : "settings.plugins.problems.kept", {
+			problem: setting.problem,
+		});
+	};
+
+	return {
+		// Another kind, or a value that the file sets now, takes another control.
+		key: [key, control.kind, isInFile].join(" "),
+		title: () => nameSetting(setting),
+		description: () => describeSetting(setting),
+		options: () => (control.kind === "text" ? control.choices.map((choice) => choice.label) : []),
+		wide: isWideControl(control.kind),
+		problem,
+		note: () => (isInFile ? t("settings.plugins.setInFile", { key: `plugins.${plugin}.settings.${key}` }) : undefined),
+		control: (properties) => {
+			const current = follow(() => {
+				const settings = source.all().find(({ identifier }) => identifier === plugin)?.settings;
+
+				return settings?.find((candidate) => candidate.key === key && candidate.control.kind === control.kind);
+			}, setting);
+
+			return (
+				<PluginSetting
+					label={properties.label}
+					describedBy={properties.describedBy}
+					setting={current()}
+					onProblem={properties.onProblem}
+					onChange={(value) => source.changeSetting(plugin, key, value)}
+				/>
+			);
+		},
+	};
+}
+
+/** What `find` finds. Once that is gone it stays as it was, for the moment until its row goes too. */
+function follow<Found>(find: () => Found | undefined, first: Found): Accessor<Found> {
+	let last = first;
+
+	return computed(() => {
+		last = find() ?? last;
+
+		return last;
+	});
+}

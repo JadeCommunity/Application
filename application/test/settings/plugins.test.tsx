@@ -1,0 +1,429 @@
+import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+const DESKTOP: OpenOptions = { platform: "macos", width: 1200, height: 780 };
+
+const BACK = "label:Back to Plugins";
+
+/** The value of the variable that the configuration file of the samples sets. */
+const SECRET = "made-up-region";
+
+/** Opens the page of the plugins, or that of one of them. */
+async function openPlugins(plugin?: string, options: OpenOptions = {}): Promise<App> {
+	const application = await open("./plugins-window.tsx", { ...DESKTOP, ...options });
+
+	await application.keyboard.press("mod+,");
+	await application.press("role:tab[Plugins]");
+
+	if (plugin) await application.press(`text:${plugin}`);
+
+	return application;
+}
+
+/** Leaves the page of the open plugin and comes back, so that what shows is what the host has. */
+async function openAgain(application: App, plugin: string) {
+	await application.press(BACK);
+	await application.press(`text:${plugin}`);
+}
+
+async function replace(application: App, field: string, value: string) {
+	await application.clear(field);
+	await application.type(field, value);
+}
+
+const isOpen = (application: App, page: string) => application.count(`role:tabpanel[${page}]`) === 1;
+
+const resets = (application: App, title: string) => application.count(`label:/^Restore the default of ${title}:/`);
+
+/** Everything that screen readers find in the settings, as one text. */
+function heard(application: App): string {
+	const list = (node: AccessibilityNode): string[] => [
+		[node.name, node.label, node.value, node.description].join(" "),
+		...node.children.flatMap(list),
+	];
+
+	const settings = application.accessibility("id:settings");
+
+	return settings ? list(settings).join("\n") : "";
+}
+
+test("lists each plugin with its version, how its agent is and what to do about it", async () => {
+	const application = await openPlugins();
+
+	for (const text of [
+		"Included with Jade",
+		"Claude Code",
+		"Ready",
+		"Needs you to sign in",
+		"Run pi and use /login.",
+		"Other plugins",
+		"Version 1.2.0",
+		"Not installed",
+		"Install Assistant with brew install assistant, then sign in with assistant login.",
+	])
+		expect([text, application.shows(`text:${text}`)]).toEqual([text, true]);
+});
+
+test("says which plugin did not load, and why", async () => {
+	const application = await openPlugins();
+
+	expect(application.shows("text:weather")).toBe(true);
+	expect(application.shows("text:/^The host says: the plugin needs version 0.9.0/")).toBe(true);
+});
+
+test("opens a plugin and goes back by keyboard, which stays on what leads on", async () => {
+	const application = await open("./plugins-window.tsx", DESKTOP);
+
+	// The settings open with the keyboard on the first page.
+	await application.keyboard.press("mod+,");
+	await application.keyboard.press("down");
+	await application.keyboard.press("down");
+
+	// From the page in the column to the first row, and to the second one.
+	await application.keyboard.press("tab");
+	await application.keyboard.press("tab");
+	await application.keyboard.press("enter");
+	expect(isOpen(application, "Pi")).toBe(true);
+
+	await application.keyboard.press("space");
+	expect(isOpen(application, "Plugins")).toBe(true);
+
+	await application.keyboard.press("enter");
+	expect(isOpen(application, "Pi")).toBe(true);
+});
+
+test("goes back to the list with the page in the column too", async () => {
+	const application = await openPlugins("Pi");
+	expect(application.count("role:tab")).toBe(3);
+
+	await application.press("role:tab[Plugins]");
+	expect(isOpen(application, "Plugins")).toBe(true);
+});
+
+test("has the host look for the agents again, and shows what it finds", async () => {
+	const application = await openPlugins("Assistant");
+
+	await application.press("role:button[Look again]");
+	await application.waitFor("text:This version does not work with Jade");
+	expect(application.shows("text:Version 0.3.0")).toBe(true);
+});
+
+test("changes a text with Return and as the field loses the keyboard, and takes it back", async () => {
+	const application = await openPlugins("Claude Code");
+	const value = () => application.value("label:Program");
+
+	await replace(application, "label:Program", "claude-next");
+	expect(resets(application, "Program")).toBe(0);
+	await application.keyboard.press("enter");
+	expect(resets(application, "Program")).toBe(1);
+
+	await replace(application, "label:Program", "/opt/claude");
+	await openAgain(application, "Claude Code");
+	expect(value()).toBe("/opt/claude");
+
+	await application.press("label:Restore the default of Program: claude");
+	expect([value(), resets(application, "Program")]).toEqual(["claude", 0]);
+
+	// The button went away, and the keyboard is in the field.
+	await application.keyboard.press("x");
+	expect(value()).toContain("x");
+});
+
+test("keeps a program that cannot be used in its field, and says why", async () => {
+	const application = await openPlugins("Claude Code");
+	const problem = "text:The agent needs a program. Write one, or restore the default.";
+
+	await application.clear("label:Program");
+	await application.keyboard.press("enter");
+	expect([application.shows(problem), resets(application, "Program")]).toEqual([true, 0]);
+
+	await application.type("label:Program", "claude");
+	await application.keyboard.press("enter");
+	expect(application.shows(problem)).toBe(false);
+});
+
+test("goes back to the value of the host with Escape, and sends nothing", async () => {
+	const application = await openPlugins("Claude Code");
+
+	await replace(application, "label:Program", "something else");
+	await application.keyboard.press("escape");
+	expect([application.value("label:Program"), resets(application, "Program")]).toEqual(["claude", 0]);
+
+	await application.keyboard.press("tab");
+	expect(resets(application, "Program")).toBe(0);
+});
+
+test("picks one of the values that a setting allows", async () => {
+	const application = await openPlugins("Assistant");
+
+	await application.press("label:Permissions");
+	await application.press("text:Accept");
+	await openAgain(application, "Assistant");
+	expect(application.shows("text:Accept")).toBe(true);
+
+	await application.press("label:Restore the default of Permissions: Ask first");
+	expect(application.shows("text:Ask first")).toBe(true);
+});
+
+test("holds a number between its limits, and takes only a whole one where the setting needs that", async () => {
+	const application = await openPlugins("Assistant");
+	const turns = "role:spinbutton[Turns]";
+	const temperature = "role:spinbutton[Temperature]";
+
+	expect(application.shows("text:/The host says: 300 is above the maximum 100$/")).toBe(true);
+
+	await replace(application, turns, "1.5");
+	await application.keyboard.press("enter");
+	expect(application.shows("text:This setting needs a whole number.")).toBe(true);
+
+	await replace(application, turns, "300");
+	await application.keyboard.press("tab");
+	expect(application.shows("text:This setting needs a whole number.")).toBe(false);
+	await application.press("label:Restore the default of Temperature: 0.5");
+	await application.keyboard.press("up");
+	await openAgain(application, "Assistant");
+	expect([application.value(turns), application.value(temperature)]).toEqual(["100", "0.6"]);
+});
+
+test("turns a setting off and takes it back", async () => {
+	const application = await openPlugins("Assistant");
+	const isOn = () => application.accessibility("role:switch[Telemetry]")?.checked === "true";
+	expect(isOn()).toBe(true);
+
+	await application.press("role:switch[Telemetry]");
+	expect([isOn(), resets(application, "Telemetry")]).toEqual([false, 1]);
+
+	await application.press("label:Restore the default of Telemetry: Off");
+	expect([isOn(), resets(application, "Telemetry")]).toEqual([false, 0]);
+});
+
+test("says that it cannot change a setting of a newer host", async () => {
+	const application = await openPlugins("Assistant");
+
+	expect(application.shows("text:Color")).toBe(true);
+	expect(application.shows("text:This version of Jade cannot change this setting. Update Jade.")).toBe(true);
+});
+
+test("adds arguments in their order by keyboard, with a blank in one, and takes them away", async () => {
+	const application = await openPlugins("Claude Code");
+	const values = () =>
+		[1, 2, 3].flatMap((position) => {
+			const field = `label:Argument ${position}`;
+
+			return application.count(field) === 1 ? [application.value(field)] : [];
+		});
+
+	await application.press("role:button[Add an argument]");
+
+	for (const key of "--add-dir") await application.keyboard.press(key);
+
+	await application.press("role:button[Add an argument]");
+	await application.type("label:Argument 2", "/Users/person/Two words");
+
+	// Nobody fills the third one.
+	await application.press("role:button[Add an argument]");
+	await openAgain(application, "Claude Code");
+	expect(values()).toEqual(["--add-dir", "/Users/person/Two words"]);
+
+	await application.press("label:Remove argument 1");
+	await openAgain(application, "Claude Code");
+	expect(values()).toEqual(["/Users/person/Two words"]);
+
+	await application.press("role:button[Restore the default]");
+	await openAgain(application, "Claude Code");
+	expect([values(), application.count("role:button[Restore the default]")]).toEqual([[], 0]);
+});
+
+test("hides the value of a variable until the person asks to see it, and again on the next visit", async () => {
+	const application = await openPlugins("Claude Code");
+
+	/** Whether the value is hidden, as its button tells. A test without a window cannot see the dots in the field. */
+	const isHidden = () =>
+		application.count("label:Show the value of SERVICE_TOKEN") === 1 &&
+		application.count("label:Hide the value of SERVICE_TOKEN") === 0;
+
+	await application.press("role:button[Add a variable]");
+	await application.type("label:Name", "SERVICE_TOKEN");
+	await application.type("label:Value of SERVICE_TOKEN", "made-up-token");
+	expect(isHidden()).toBe(true);
+
+	await openAgain(application, "Claude Code");
+	expect([application.value("label:Name"), isHidden()]).toEqual(["SERVICE_TOKEN", true]);
+
+	await application.press("label:Show the value of SERVICE_TOKEN");
+	expect(isHidden()).toBe(false);
+	await application.press("label:Hide the value of SERVICE_TOKEN");
+	expect(isHidden()).toBe(true);
+
+	await application.press("label:Show the value of SERVICE_TOKEN");
+	await openAgain(application, "Claude Code");
+	expect(isHidden()).toBe(true);
+	expect(heard(application)).not.toContain("made-up-token");
+
+	await application.press("label:Remove SERVICE_TOKEN");
+	await openAgain(application, "Claude Code");
+	expect(application.count("label:Name")).toBe(0);
+});
+
+test("fills two variables by keyboard alone, and keeps the first one as the keyboard leaves it", async () => {
+	const application = await openPlugins("Claude Code");
+	const type = async (text: string) => {
+		for (const key of text) await application.keyboard.press(key);
+	};
+
+	await application.press("role:button[Add a variable]");
+	await type("region");
+	await application.keyboard.press("tab");
+	await type("south");
+	expect(application.count("role:button[Restore the default]")).toBe(0);
+
+	// Past the buttons that show the value and take the variable away, to the one that adds another.
+	for (let stop = 0; stop < 3; stop += 1) await application.keyboard.press("tab");
+
+	await application.keyboard.press("space");
+	expect(application.count("role:button[Restore the default]")).toBe(1);
+	await type("account");
+	expect([0, 1].map((index) => application.value(`label:Name >> nth=${index}`))).toEqual(["region", "account"]);
+});
+
+test("keeps what the person writes while the last change is on its way", async () => {
+	const application = await openPlugins("Claude Code");
+	await application.host.send("delay", 200);
+
+	await replace(application, "label:Program", "one");
+	await application.keyboard.press("enter");
+	await application.keyboard.press("2");
+	await application.wait(400);
+	expect([application.value("label:Program"), resets(application, "Program")]).toEqual(["one2", 1]);
+});
+
+test("sends no variable without a name, with a name that cannot be one, or with one that is there already", async () => {
+	const application = await openPlugins("Claude Code");
+	const names = (index: number) => `label:Name >> nth=${index}`;
+	const leave = () => application.press("role:tab[Plugins]");
+
+	await application.press("role:button[Add a variable]");
+	await application.type("label:Value of the variable without a name", "made-up");
+	await application.keyboard.press("enter");
+	expect(application.shows("text:Give the variable a name.")).toBe(true);
+
+	await application.type(names(0), "A=B");
+	await application.keyboard.press("enter");
+	expect(application.shows("text:/^“A=B” cannot be the name/")).toBe(true);
+
+	await replace(application, names(0), "REGION");
+	await application.keyboard.press("enter");
+	expect(application.count("text:/cannot be the name|Give the variable/")).toBe(0);
+
+	await application.press("role:button[Add a variable]");
+	await application.type(names(1), "REGION");
+	await application.keyboard.press("enter");
+	expect(application.shows("text:/^There is already a variable “REGION”/")).toBe(true);
+
+	await leave();
+	await application.press("text:Claude Code");
+	expect(application.count("label:Name")).toBe(1);
+});
+
+test("shows what the configuration file sets, where it is, and no way to change it", async () => {
+	const application = await openPlugins("Pi");
+	const said = heard(application);
+
+	for (const key of ["program", "arguments", "environment"])
+		expect(said).toContain(`The configuration file of the host sets this, in plugins.pi.settings.${key}.`);
+
+	expect(said).toContain("The value in the configuration file is not valid, so the setting has its default.");
+	expect(said).toContain("/Users/person/Developer/Pi extensions/review.ts");
+	expect(application.count("label:Program")).toBe(0);
+
+	expect(application.texts().join()).not.toContain(SECRET);
+	await application.press("label:Show the value of PI_REGION");
+	expect(application.shows(`text:${SECRET}`)).toBe(true);
+});
+
+test("says why the host did not take a change, and keeps it to try again", async () => {
+	const application = await openPlugins("Claude Code");
+	const away = "text:Jade could not change the setting. The host is away. Try again once Jade is connected to it.";
+
+	await application.host.send("fail", { kind: "hostAway" });
+	await replace(application, "label:Program", "claude-next");
+	await application.keyboard.press("enter");
+	await application.waitFor(away);
+	expect([application.value("label:Program"), resets(application, "Program")]).toEqual(["claude-next", 0]);
+
+	await application.host.send("fail", undefined);
+	await application.keyboard.press("enter");
+	await application.waitFor(away, { state: "gone" });
+	expect(resets(application, "Program")).toBe(1);
+});
+
+test("finds the plugins and their settings with the search, and never a value of a variable", async () => {
+	const application = await openPlugins();
+	const field = "label:Search settings";
+	const found = () =>
+		["Appearance", "Language", "Plugins", "Claude Code", "Pi", "Assistant"].filter(
+			(page) => application.count(`role:tab[${page}]`) === 1,
+		);
+
+	for (const [words, pages] of [
+		["claude", ["Plugins", "Claude Code"]],
+		["variables", ["Plugins", "Claude Code", "Pi", "Assistant"]],
+		["telemetry", ["Assistant"]],
+		["ask first", ["Assistant"]],
+		["weather", ["Plugins"]],
+		[SECRET, []],
+	] as const) {
+		await application.type(field, words);
+		expect([words, found()]).toEqual([words, [...pages]]);
+		await application.clear(field);
+	}
+
+	await application.type(field, "telemetry");
+	await application.keyboard.press("enter");
+	expect(isOpen(application, "Assistant")).toBe(true);
+
+	await application.keyboard.press("escape");
+	expect([found(), isOpen(application, "Assistant")]).toEqual([["Appearance", "Language", "Plugins"], true]);
+});
+
+test("opens the plugins from the command center and from a link", async () => {
+	const application = await open("./plugins-window.tsx", DESKTOP);
+
+	await application.keyboard.press("mod+k");
+	await application.type("Search sessions and commands", "extensions");
+	await application.keyboard.press("enter");
+	expect(isOpen(application, "Plugins")).toBe(true);
+
+	await application.window("settings").pressClose();
+	await application.openWithUrl("jade://settings/plugins");
+	expect([isOpen(application, "Plugins"), application.window("settings").state()?.focused]).toEqual([true, true]);
+
+	await application.openWithUrl("jade://settings/language");
+	expect(isOpen(application, "Language")).toBe(true);
+});
+
+test("shows the texts of the standard settings in Portuguese, and those of a plugin as they are", async () => {
+	const application = await open("./plugins-window.tsx", { ...DESKTOP, locale: "pt-BR" });
+
+	await application.openWithUrl("jade://settings/plugins");
+	await application.press("text:Assistant");
+
+	for (const text of ["Programa", "Argumentos", "Variáveis", "Telemetry"])
+		expect([text, application.shows(`text:${text}`)]).toEqual([text, true]);
+});
+
+for (const platform of ["ios", "android"] as const)
+	test(`goes back from a plugin to the list and then to the pages on ${platform}`, async () => {
+		const application = await open("./plugins-window.tsx", { platform, width: 390, height: 844 });
+
+		await application.openWithUrl("jade://settings/plugins");
+		await application.press("text:Claude Code");
+		expect(application.count("label:Program")).toBe(1);
+
+		await application.back();
+		expect(application.shows("text:Included with Jade")).toBe(true);
+
+		await application.back();
+		expect(application.shows("text:Appearance")).toBe(true);
+	});

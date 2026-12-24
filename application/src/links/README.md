@@ -6,6 +6,7 @@ A `jade://` link opens a place of the application from a page, a message or anot
 | ------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `jade://session/<identifier>`                     | A session                                                                      |
 | `jade://new-session?project=<name>&prompt=<text>` | A new session in a project, with a prompt that waits for the person to send it |
+| `jade://settings/<page>`                          | A page of the settings: `appearance`, `language` or `plugins`                  |
 | `jade://install-plugin…`                          | Nothing yet. A message says that this version cannot do it                     |
 | `jade://pair…`                                    | Nothing yet. A message says that this version cannot do it                     |
 | `jade://plugin/…`                                 | Nothing yet. A message says that this version cannot do it                     |

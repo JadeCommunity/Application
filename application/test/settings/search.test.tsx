@@ -5,7 +5,6 @@ import { puzzleIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
 import { findPages } from "../../src/settings/search";
-import { declaredSettings, settingOf } from "./declared";
 
 const DESKTOP: OpenOptions = { platform: "macos", width: 1200, height: 780 };
 
@@ -13,7 +12,7 @@ const FIELD = "label:Search settings";
 
 /** The pages in the list, in their order. */
 function listed(application: App): string[] {
-	const names = ["Appearance", "Language", "Plugins"];
+	const names = ["Appearance", "Language", "Plugins", "Weather"];
 
 	return names.filter((name) => application.count(`role:tab[${name}]`) === 1);
 }
@@ -40,7 +39,31 @@ const pages: SettingsPage[] = [
 		identifier: "plugins",
 		icon: puzzleIcon,
 		title: () => "Plugins",
-		sections: [{ title: () => "Claude Code", settings: declaredSettings.map(settingOf) }],
+		sections: [
+			{
+				title: () => "Included",
+				settings: [{ page: "plugins/claude-code", title: () => "Claude Code", description: () => "Version 0.1.0" }],
+			},
+		],
+	},
+	{
+		identifier: "plugins/claude-code",
+		parent: "plugins",
+		icon: puzzleIcon,
+		title: () => "Claude Code",
+		sections: [
+			{
+				title: () => "Settings",
+				settings: [
+					{
+						title: () => "Permissions",
+						description: () => "What the agent does before it changes a file.",
+						options: () => ["Ask first", "Accept"],
+					},
+					{ title: () => "Telemetry", description: () => "Sends how long each turn took." },
+				],
+			},
+		],
 	},
 	{
 		identifier: "sessions",
@@ -67,10 +90,10 @@ for (const [words, found] of [
 	["", ["plugins", "sessions"]],
 	["  ", ["plugins", "sessions"]],
 	["plugins", ["plugins"]],
-	["CLAUDE", ["plugins"]],
-	["telemetry", ["plugins"]],
-	["each took turn", ["plugins"]],
-	["permissions accept", ["plugins"]],
+	["CLAUDE", ["plugins", "plugins/claude-code"]],
+	["telemetry", ["plugins/claude-code"]],
+	["each took turn", ["plugins/claude-code"]],
+	["permissions accept", ["plugins/claude-code"]],
 	["sessoes", ["sessions"]],
 	["criacao ordem", ["sessions"]],
 	["conversations", ["sessions"]],
@@ -108,11 +131,11 @@ for (const [locale, title, field, searches] of [
 test("finds a registered page by the name of a setting, also when it comes during the search", async () => {
 	const application = await openSettings();
 
-	await search(application, "telemetry");
+	await search(application, "forecast");
 	expect(listed(application)).toEqual([]);
 
 	await application.host.send("page");
-	expect(listed(application)).toEqual(["Plugins"]);
+	expect(listed(application)).toEqual(["Weather"]);
 });
 
 test("opens with the focus on the open page and not in the field", async () => {
@@ -186,7 +209,7 @@ for (const [place, leaveField] of [
 		await leaveField(application);
 
 		await application.keyboard.press("escape");
-		expect([application.value(FIELD), listed(application)]).toEqual(["", ["Appearance", "Language"]]);
+		expect([application.value(FIELD), listed(application)]).toEqual(["", ["Appearance", "Language", "Plugins"]]);
 
 		await application.keyboard.press("escape");
 		expect(isOpen(application)).toBe(true);
@@ -217,5 +240,5 @@ test("forgets the words when the settings close", async () => {
 	await application.window("settings").pressClose();
 
 	await application.keyboard.press("mod+,");
-	expect([application.value(FIELD), listed(application)]).toEqual(["", ["Appearance", "Language"]]);
+	expect([application.value(FIELD), listed(application)]).toEqual(["", ["Appearance", "Language", "Plugins"]]);
 });

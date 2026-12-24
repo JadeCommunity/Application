@@ -1,9 +1,14 @@
-import type { SettingsPage } from "./pages";
+import type { Setting, SettingsLink, SettingsPage } from "./pages";
 
 import { holdsWords, searchable } from "../search";
 
-/** The pages that hold every word of the search, in their order. An empty search keeps all of them. */
+/**
+ * The pages that hold every word of the search, in their order, also those that another page leads to. An empty search
+ * gives the others.
+ */
 export function findPages(pages: readonly SettingsPage[], search: string): SettingsPage[] {
+	if (search.trim() === "") return pages.filter((page) => page.parent === undefined);
+
 	return pages.filter((page) => holdsWords(pageText(page), search));
 }
 
@@ -11,8 +16,12 @@ export function findPages(pages: readonly SettingsPage[], search: string): Setti
 function pageText(page: SettingsPage): string {
 	const texts = page.sections.flatMap((section) => [
 		section.title(),
-		...section.settings.flatMap((setting) => [setting.title(), setting.description(), ...(setting.options?.() ?? [])]),
+		...section.settings.flatMap((setting) => [setting.title(), setting.description(), ...optionsOf(setting)]),
 	]);
 
 	return searchable([page.title(), page.words?.() ?? "", ...texts].join(" "));
+}
+
+function optionsOf(setting: Setting | SettingsLink): readonly string[] {
+	return "options" in setting ? (setting.options?.() ?? []) : [];
 }

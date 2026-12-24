@@ -21,6 +21,13 @@ test("reads the project and the prompt of a new session, each decoded once", () 
 	});
 });
 
+test("reads the pages of the settings, and no other name", () => {
+	for (const page of ["appearance", "language", "plugins"])
+		expect(readLink(`jade://settings/${page}`)).toEqual({ kind: "settings", page });
+
+	expect(readLink("JADE://Settings/Plugins")).toEqual({ kind: "settings", page: "plugins" });
+});
+
 test("names a route that does not work yet, and keeps nothing else of its link", () => {
 	expect(readLink("jade://install-plugin?source=https://example.com/plugin.tar.gz")).toEqual({
 		kind: "pluginInstallation",
@@ -47,6 +54,11 @@ for (const link of [
 	"jade://session/shell\n",
 	"jade://session:80/shell",
 	"jade://person@session/shell",
+	"jade://settings",
+	"jade://settings/",
+	"jade://settings/secrets",
+	"jade://settings/plugins/pi",
+	"jade://settings/plugins?program=sh",
 	"jade://new-session",
 	"jade://new-session?",
 	"jade://new-session?project=Host",

@@ -11,6 +11,7 @@ export type LinkRefusal = "invalid" | "promptTooLong" | "promptHidden";
 export type Route =
 	| { kind: "session"; session: string }
 	| { kind: "newSession"; project: string; prompt: string }
+	| { kind: "settings"; page: string }
 	| { kind: "pluginInstallation" }
 	| { kind: "pairing" }
 	| { kind: "plugin" };
@@ -19,6 +20,7 @@ export type RefusedLink = { kind: "refused"; reason: LinkRefusal };
 
 const SESSION = /^jade:\/\/session\/([\w-]+)$/i;
 const NEW_SESSION = /^jade:\/\/new-session\?([^#]+)$/i;
+const SETTINGS = /^jade:\/\/settings\/(appearance|language|plugins)$/i;
 const PLUGIN_INSTALLATION = /^jade:\/\/install-plugin(?![\w-])/i;
 const PAIRING = /^jade:\/\/pair(?![\w-])/i;
 const PLUGIN = /^jade:\/\/plugin\//i;
@@ -40,6 +42,10 @@ export function readLink(link: string): Route | RefusedLink {
 	const parameters = NEW_SESSION.exec(link)?.[1];
 
 	if (parameters !== undefined) return readNewSession(new URLSearchParams(parameters));
+
+	const page = SETTINGS.exec(link)?.[1];
+
+	if (page !== undefined) return { kind: "settings", page: page.toLowerCase() };
 
 	if (PLUGIN_INSTALLATION.test(link)) return { kind: "pluginInstallation" };
 

@@ -8,6 +8,9 @@ export type SettingsPage = {
 	/** Unique among the pages. A link or a command opens the page by it. */
 	readonly identifier: string;
 
+	/** The identifier of the page that leads to this one. Only the search lists a page with a parent beside it. */
+	readonly parent?: string;
+
 	readonly icon: Glyph;
 
 	/** The title in the language that shows. It is called where it shows, so that it follows the language. */
@@ -22,7 +25,26 @@ export type SettingsPage = {
 /** The settings that a person looks for together. */
 export type SettingsSection = {
 	readonly title: () => string;
-	readonly settings: readonly Setting[];
+
+	/** What holds for all of them, or why there are none, under the title. */
+	readonly description?: () => string;
+
+	readonly settings: readonly (Setting | SettingsLink)[];
+};
+
+/** An item that opens another page, which names the one of the link as its parent. */
+export type SettingsLink = {
+	/** The identifier of that page. */
+	readonly page: string;
+
+	readonly title: () => string;
+	readonly description: () => string;
+
+	/** What stands before the title, such as a mark. */
+	readonly mark?: Component;
+
+	/** What the item shows under its texts. It takes no press, because the item is one button. */
+	readonly details?: Component;
 };
 
 /**
@@ -30,6 +52,9 @@ export type SettingsSection = {
  * (D-0085) has a title and a description too, and its type says which control it takes and whether that one is wide.
  */
 export type Setting = {
+	/** What tells it from the others of its section, when they come and go. Its control stays while this does. */
+	readonly key?: string;
+
 	readonly title: () => string;
 
 	/** What changes with it, in a sentence. */
@@ -38,7 +63,17 @@ export type Setting = {
 	/** The names of its options, when it has some, so that a search finds the setting by them. */
 	readonly options?: () => readonly string[];
 
-	readonly control: Component<SettingControlProperties>;
+	/** Without one, the item only tells something. */
+	readonly control?: Component<SettingControlProperties>;
+
+	/** What the item shows under its texts, before its control. */
+	readonly details?: Component;
+
+	/** What is wrong with the value, until the control tells of another problem. */
+	readonly problem?: () => string | undefined;
+
+	/** Why the person cannot change it, or another fact about its value. */
+	readonly note?: () => string | undefined;
 
 	/**
 	 * Whether the control always takes the whole width under the texts, for one that has more to show than a row has room
@@ -54,10 +89,20 @@ export type SettingControlProperties = {
 
 	/** The text of the description, which screen readers read after the label. */
 	describedBy?: ViewRef | null;
+
+	/** Tells what is wrong with what the person entered, which the row shows, or that nothing is. */
+	onProblem: (problem?: string) => void;
 };
 
 /**
- * The pages after those of the application itself. None is registered yet: the page Plugins of D-0107 comes with the
- * first host that has plugins to show, and holds the settings of each plugin, so a plugin adds no page here.
+ * The pages after those of the application itself. The page Plugins holds the settings of each plugin, so a plugin adds no
+ * page here.
  */
 export const settingsPageRegistry = createRegistry<SettingsPage>();
+
+/** The pages that lead to a page, the first one first, and the page itself. Without the page there are none. */
+export function pathTo(pages: readonly SettingsPage[], identifier: string | undefined): SettingsPage[] {
+	const page = pages.find((candidate) => candidate.identifier === identifier);
+
+	return page ? [...pathTo(pages, page.parent), page] : [];
+}

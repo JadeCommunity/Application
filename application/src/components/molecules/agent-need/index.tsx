@@ -19,7 +19,7 @@ export function AgentNeed(properties: AgentNeedProperties) {
 
 	return (
 		<View class={classes().base({ class: properties.class })}>
-			<Text class={classes().state()}>{t(`modelPicker.states.${state()}`)}</Text>
+			<Text class={classes().state()}>{t(`agent.states.${state()}`)}</Text>
 			<If when={properties.agent.hint}>
 				{(hint) => (
 					// The commands in it are for a terminal, so the person can copy them.
