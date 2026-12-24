@@ -246,6 +246,7 @@ test("reaches each control with Tab once, and no field besides its input", async
 	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	// From one input to the other: the list of the sessions and the settings.
+	await application.press("Update the threat model");
 	await application.press("label:Search sessions");
 	for (let stop = 0; stop < 3; stop += 1) await application.keyboard.press("tab");
 
@@ -313,10 +314,11 @@ test("leaves room for the conversation in the smallest window with the widest si
 	await application.drag("label:Resize the sidebar", { x: 200 });
 	expect(sidebar(application).frame.width).toBe(400);
 
-	for (const selector of ["text:/", "text:/^Should the sidebar/", "label:Prompt", "label:Settings"])
+	await application.openWithUrl("jade://session/threat-model");
+
+	for (const selector of ["text:/", "text:/^Done. It names/", "label:Prompt", "label:Settings"])
 		expect(application.layout(selector)).toMatchObject({ clipped: false });
 
-	await application.openWithUrl("jade://session/threat-model");
 	await application.type("Prompt", "Go on");
 	await application.press("Send");
 	expect(application.shows("Go on")).toBe(true);

@@ -1,0 +1,276 @@
+import type { AgentRequest, QuestionInput } from "../../src/sessions/control-source";
+import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+
+const PERMISSION: AgentRequest = {
+	kind: "permission",
+	identifier: "permission",
+	title: "Run bun test",
+	toolCall: { identifier: "call", title: "Run the tests" },
+	options: [
+		{ identifier: "allow", name: "Allow", kind: "allowOnce" },
+		{ identifier: "reject", name: "Reject", kind: "rejectOnce" },
+	],
+};
+
+const SYSTEMS = ["macOS", "Windows", "Linux"].map((label) => ({ identifier: label.toLowerCase(), label }));
+
+function ask(input: QuestionInput, identifier = "question"): AgentRequest {
+	return { kind: "question", identifier, title: `Which ${identifier}?`, input };
+}
+
+const ONE = ask({ type: "choice", multiple: false, options: SYSTEMS }, "one");
+const SEVERAL = ask({ type: "choice", multiple: true, options: SYSTEMS }, "several");
+
+/** The application with the session open whose agent asks. The caret is in its composer. */
+async function openAsking(requests: AgentRequest[], options?: OpenOptions): Promise<App> {
+	const application = await open("./controls.tsx", { ...WINDOW, ...options });
+
+	await application.press("text:Update the threat model");
+	for (const request of requests) await application.host.send("ask", request);
+
+	return application;
+}
+
+function readable(node: AccessibilityNode | null): AccessibilityNode[] {
+	return node === null ? [] : [node, ...node.children.flatMap(readable)];
+}
+
+/** The answers that the person gave, as the source got them. */
+function answers(application: App): string[] {
+	const told = application.texts().find((text) => text.startsWith("answers: ")) ?? "";
+
+	return told.slice("answers: ".length).split("; ").filter(Boolean);
+}
+
+async function type(application: App, text: string) {
+	for (const key of text) await application.keyboard.press(key === " " ? "space" : key);
+}
+
+/** Moves the keyboard back from the composer, whose stops before it are those of the card from its end. */
+async function goBack(application: App, stops: number) {
+	for (let stop = 0; stop < stops; stop += 1) await application.keyboard.press("shift+tab");
+}
+
+/** Whether a request shows, also once the motion that takes it away has ended. */
+async function shows(application: App, title: string): Promise<boolean> {
+	await application.wait(500);
+
+	return application.shows(`text:${title}`);
+}
+
+test("sends the options that the person picked, and leaves the text in the composer as it is", async () => {
+	const application = await openAsking([SEVERAL]);
+	const send = "role:button[Send the answer]";
+
+	await type(application, "half");
+	expect(application.enabled(send)).toBe(false);
+
+	await application.press("role:checkbox[Linux]");
+	await application.press("role:checkbox[macOS]");
+	await application.press("role:checkbox[Windows]");
+	await application.press("role:checkbox[Windows]");
+	await application.press(send);
+
+	expect(answers(application)).toEqual(['{"type":"choice","options":["macos","linux"]}']);
+	expect([await shows(application, "Which several?"), application.value("Prompt")]).toEqual([false, "half"]);
+
+	// The caret is back where it was.
+	await type(application, "k");
+	expect(application.value("Prompt")).toBe("halfk");
+});
+
+for (const request of [
+	PERMISSION,
+	ONE,
+	SEVERAL,
+	ask({ type: "confirmation" }),
+	ask({ type: "text", multiline: false }),
+])
+	test(`answers nothing with Return in the composer: ${request.kind} ${request.identifier}`, async () => {
+		const application = await openAsking([request]);
+
+		await type(application, "go on");
+		await application.keyboard.press("enter");
+		expect([answers(application), application.value("Prompt")]).toEqual([[], "go on"]);
+	});
+
+for (const { request, press, stops, answer } of [
+	{ request: PERMISSION, press: "Allow", stops: 2, answer: "allow" },
+	{ request: PERMISSION, press: "Reject", stops: 1, answer: "reject" },
+	{ request: ONE, press: "Windows", stops: 2, answer: '{"type":"choice","options":["windows"]}' },
+	{
+		request: ask({ type: "confirmation" }),
+		press: "Yes",
+		stops: 2,
+		answer: '{"type":"confirmation","confirmed":true}',
+	},
+	{
+		request: ask({ type: "confirmation" }),
+		press: "No",
+		stops: 1,
+		answer: '{"type":"confirmation","confirmed":false}',
+	},
+	{ request: SEVERAL, press: "Dismiss the question", stops: 4, answer: '{"type":"dismissed"}' },
+])
+	for (const way of ["pointer", "keyboard"])
+		test(`answers with one press of ${press} with the ${way}, and gives the caret to the composer`, async () => {
+			const application = await openAsking([request]);
+			const button = `role:button[${press}]`;
+
+			if (way === "pointer") await application.press(button);
+
+			if (way === "keyboard") {
+				await goBack(application, stops);
+				await application.keyboard.press("space");
+			}
+
+			expect(answers(application)).toEqual([answer]);
+
+			await type(application, "k");
+			expect(application.value("Prompt")).toBe("k");
+			expect(await shows(application, "Run the tests")).toBe(false);
+			expect(application.count(button)).toBe(0);
+		});
+
+test("answers with a text, by Return in one line and by the button in several", async () => {
+	const application = await openAsking([ask({ type: "text", multiline: false, placeholder: "main" }, "branch")]);
+	const field = "label:Which branch?";
+
+	await application.press(field);
+	await application.keyboard.press("enter");
+	expect(answers(application)).toEqual([]);
+
+	await type(application, "next");
+	await application.keyboard.press("enter");
+	expect(answers(application)).toEqual(['{"type":"text","text":"next"}']);
+	expect(await shows(application, "Which branch?")).toBe(false);
+
+	await application.host.send("ask", ask({ type: "text", multiline: true, initialText: "One" }, "notes"));
+	await application.press("label:Which notes?");
+	await application.keyboard.press("end");
+	await application.keyboard.press("enter");
+	await type(application, "two");
+	expect(application.value("label:Which notes?")).toBe("One\ntwo");
+
+	await application.press("label:Send the answer");
+	expect(answers(application).at(-1)).toBe('{"type":"text","text":"One\\ntwo"}');
+});
+
+test("counts the requests that wait, and shows the oldest", async () => {
+	const application = await openAsking([PERMISSION, ONE]);
+	expect([application.shows("text:Run the tests"), application.shows("text:1 of 2")]).toEqual([true, true]);
+
+	await application.press("role:button[Allow]");
+	expect(await shows(application, "Which one?")).toBe(true);
+	expect([application.shows("text:Run the tests"), application.shows("text:/ of /")]).toEqual([false, false]);
+});
+
+test("keeps what the person picked while another session is open", async () => {
+	const application = await openAsking([SEVERAL]);
+	const isPicked = () =>
+		readable(application.accessibility()).find((view) => view.name === "Linux")?.checked === "true";
+
+	await application.press("role:checkbox[Linux]");
+	await application.press("text:Run plugins in JavaScript");
+	expect(application.shows("text:Which several?")).toBe(false);
+
+	await application.press("text:Update the threat model");
+	expect([application.shows("text:Which several?"), isPicked()]).toEqual([true, true]);
+});
+
+test("says that an answer did not arrive, keeps it, and sends it again", async () => {
+	const application = await openAsking([SEVERAL]);
+	const failure = "The answer did not reach the agent. Try again.";
+
+	await application.host.send("failing", true);
+	await application.press("role:checkbox[Linux]");
+	await application.press("role:button[Send the answer]");
+	expect(await shows(application, failure)).toBe(true);
+
+	await application.host.send("failing", false);
+	await application.press("role:button[Send the answer]");
+	expect(answers(application)).toHaveLength(2);
+	expect([await shows(application, failure), application.shows("text:Which several?")]).toEqual([false, false]);
+});
+
+for (const { client, said } of [
+	{ client: "Jade on the phone", said: "Answered in Jade on the phone" },
+	{ client: "", said: "Answered in another place" },
+])
+	test(`says that ${client || "a client without a name"} answered, until the person closes that`, async () => {
+		const application = await openAsking([ONE]);
+
+		// The keyboard was on an answer that goes.
+		await goBack(application, 2);
+		await application.host.send("answerElsewhere", client);
+		expect([await shows(application, said), application.shows("text:Which one?")]).toEqual([true, false]);
+
+		await type(application, "k");
+		expect([answers(application), application.value("Prompt")]).toEqual([[], "k"]);
+
+		await application.press("label:Close");
+		expect(await shows(application, said)).toBe(false);
+		await type(application, "k");
+		expect(application.value("Prompt")).toBe("kk");
+	});
+
+test("says that another client answered over the request that comes next", async () => {
+	const application = await openAsking([ONE, SEVERAL]);
+
+	await application.host.send("answerElsewhere", "Jade on the phone");
+	expect(await shows(application, "Which several?")).toBe(true);
+	expect(application.shows("text:Answered in Jade on the phone")).toBe(true);
+
+	await application.press("role:button[Dismiss the question]");
+	expect(await shows(application, "Answered in Jade on the phone")).toBe(false);
+});
+
+test("takes the request away with the turn that the person stops", async () => {
+	const application = await openAsking([ONE]);
+
+	await application.press("label:Stop");
+	expect([await shows(application, "Which one?"), answers(application)]).toEqual([false, []]);
+	expect(application.count("label:Send")).toBe(1);
+});
+
+type Edges = { left: number; right: number; top: number; bottom: number };
+
+function edges(application: App, selector: string): Edges {
+	const frame = application.layout(selector);
+
+	if (frame === null) throw new Error(`Nothing matches ${selector}`);
+
+	return { left: frame.x, right: frame.x + frame.width, top: frame.y, bottom: frame.y + frame.height };
+}
+
+for (const reducedMotion of [false, true])
+	test(`puts the card on the edge of the field, and no message behind it${reducedMotion ? ", with less motion" : ""}`, async () => {
+		const application = await openAsking([ONE], { reducedMotion });
+		await application.wait(500);
+
+		const [card, field] = [edges(application, "id:attachment"), edges(application, "id:composer")];
+		const corner = application.viewStyle("id:composer")?.cornerRadii?.[0] ?? 0;
+		expect([card.left - field.left, field.right - card.right, card.bottom]).toEqual([corner, corner, field.top]);
+		expect(edges(application, "text:/^Done. It names/").bottom).toBeLessThanOrEqual(card.top);
+	});
+
+test("fits a long command and a long text in the smallest window, with the answers in sight", async () => {
+	const command = "bun test --coverage && ".repeat(80);
+	const application = await openAsking([{ ...PERMISSION, title: command }], { width: 720, height: 480 });
+
+	for (const text of ["", "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11"]) {
+		if (text !== "") await application.paste("Prompt", { text });
+
+		await application.wait(500);
+		expect(edges(application, "id:request").top).toBeGreaterThanOrEqual(edges(application, "id:transcript").top);
+
+		for (const answer of ["Allow", "Reject"]) {
+			expect(application.layout(`role:button[${answer}]`)).toMatchObject({ clipped: false });
+			expect(edges(application, `role:button[${answer}]`).bottom).toBeLessThan(edges(application, "id:composer").top);
+		}
+	}
+});

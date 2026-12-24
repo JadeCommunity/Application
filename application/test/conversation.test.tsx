@@ -319,6 +319,29 @@ test("lets the transcript pass behind the composer, and takes a press anywhere i
 	expect(application.value("Prompt")).toBe("a");
 });
 
+test("takes the presses and the scrolls beside a request, which is narrower than the transcript behind it", async () => {
+	const application = await openWindow({ height: 480 });
+
+	await application.press("text:Rich answer >> nth=0");
+	await application.host.send("ask", {
+		kind: "question",
+		identifier: "keep",
+		title: "Keep the file?",
+		input: { type: "confirmation" },
+	});
+
+	await application.wait(500);
+	const card = application.layout("id:attachment");
+
+	// The first column of the table starts before the card does.
+	const cell = "text:/^application.src/";
+	await application.scroll("id:transcript", -240);
+	expect(application.layout(cell)?.x).toBeLessThan(card?.x ?? 0);
+	expect(application.layout(cell)?.y).toBeGreaterThan(card?.y ?? 0);
+	await application.press("text:application", { position: { x: 4, y: 8 } });
+	expect(application.openedUrls()).toEqual(["https://example.com/file"]);
+});
+
 // Linux draws no blur, and a composer that lets the transcript through there could not be read. A test without a window
 // tells the fill of a view and not its glass or blur.
 for (const [platform, fill] of [

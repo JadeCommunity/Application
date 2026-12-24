@@ -1,10 +1,11 @@
 import type { ComposerChoices } from "../../../sessions/choices";
+import type { SessionRequests } from "../../../sessions/requests";
 import type { ComposerArrival, Surface } from "./arrival";
-import type { InputRef, ViewRef } from "nsh";
+import type { InputRef, LayoutAnimationAnimation, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
 import { Tooltip } from "@jade/components/tooltip";
-import { platform, Text, View } from "nsh";
+import { platform, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { nameProject } from "../../../sessions/state";
@@ -12,9 +13,11 @@ import { ProjectMark } from "../../atoms/project-mark";
 import { ModePicker } from "../../molecules/mode-picker";
 import { ModelPicker } from "../../molecules/model-picker";
 import { ProjectPicker } from "../../molecules/project-picker";
+import { RequestCard } from "../../molecules/request-card";
 import { SendButton } from "../../molecules/send-button";
 import { pickerSide } from "../../picker-room";
 import { COMPOSER_MOVE } from "./arrival";
+import { AttachmentRegion, createAttachment } from "./attachment";
 import { composerClasses } from "./classes";
 
 /** What the field is made of over a transcript. Linux draws no blur, so nothing may show through there. */
@@ -22,6 +25,12 @@ const FLOATING_SURFACE = platform.select<Surface>({ ios: "glass", macos: "glass"
 
 /** The second press of a double one comes within this time on every desktop, and must not stop what the first one sent. */
 const DOUBLE_PRESS_MILLISECONDS = 500;
+
+/** What stands under the field, and the last line of the transcript with the space over the card, in points. */
+const AROUND_CARD = 40 + 48;
+
+/** The least that a card takes, which shows its title and its answers. */
+const SMALLEST_CARD = 160;
 
 type ComposerProperties = {
 	/**
@@ -37,6 +46,15 @@ type ComposerProperties = {
 	arrival?: ComposerArrival;
 
 	choices: ComposerChoices;
+
+	/** What the agent asks. It is a card on the top edge of the field, and Return in the field never answers it (D-0140). */
+	requests?: SessionRequests;
+
+	/** The height of the screen, in points, which the card has to fit with the field. */
+	room?: number;
+
+	/** The composer gets higher by `growth` points with that motion, or lower. */
+	onMove?: (growth: number, transition: LayoutAnimationAnimation) => void;
 
 	/** What the person wrote and did not send. */
 	draft: string;
@@ -75,23 +93,38 @@ export function Composer(properties: ComposerProperties) {
 	let input: InputRef | undefined;
 	let composing = false;
 	let sendsComposed = false;
-	let height = 0;
 	let sentAt = 0;
 
-	const surface = () => (properties.started ? FLOATING_SURFACE : "card");
-	const classes = () => composerClasses({ surface: surface(), wholeDraft: properties.wholeDraft });
+	const height = signal(0);
+	const focus = () => input?.focus();
+
+	const attachment = createAttachment({
+		requests: () => properties.requests,
+		onMove: (growth, transition) => properties.onMove?.(growth, transition),
+		onLeave: focus,
+	});
+
+	// Nobody decides about a request through a text that passes behind, so the field is as opaque as the card then.
+	const surface = () => (properties.started && !attachment.card() ? FLOATING_SURFACE : "card");
+	const lines = () => {
+		if (properties.wholeDraft) return "all";
+
+		return attachment.card() ? "seven" : "ten";
+	};
+
+	const classes = () => composerClasses({ surface: surface(), wholeDraft: properties.wholeDraft, lines: lines() });
 
 	const placement = () => pickerSide(properties.started);
 
 	const isRunning = () => properties.onStop !== undefined;
 	const cannotSend = () => properties.sendDisabled === true || isRunning() || properties.draft.trim() === "";
-	const focus = () => input?.focus();
+	const cardRoom = () => Math.max(SMALLEST_CARD, (properties.room ?? 0) - height() - AROUND_CARD);
 
 	const send = () => {
 		// The button is disabled once the draft is empty, and would take the focus of the keyboard with it.
 		focus();
 		sentAt = Date.now();
-		properties.onSend(properties.draft.trim(), height);
+		properties.onSend(properties.draft.trim(), height());
 	};
 
 	const submit = () => {
@@ -126,8 +159,25 @@ export function Composer(properties: ComposerProperties) {
 	const projectLabel = () => t("projectPicker.label", { project: nameProject(properties.choices.projectName) });
 
 	return (
-		<View class={classes().base()}>
-			<View onLayout={({ bounds }) => (height = bounds.size.height)}>
+		// What passes beside a card, which is narrower, takes its presses and scrolls.
+		<View class={classes().base()} style={{ pointerEvents: "box-none" }}>
+			<AttachmentRegion attachment={attachment}>
+				{(card) => (
+					<If when={properties.requests}>
+						{(requests) => (
+							<RequestCard
+								card={card()}
+								requests={requests()}
+								maxHeight={cardRoom()}
+								onAnswer={() => attachment.expectAnswer(true)}
+								onFailure={() => attachment.expectAnswer(false)}
+								onClose={attachment.close}
+							/>
+						)}
+					</If>
+				)}
+			</AttachmentRegion>
+			<View onLayout={({ bounds }) => height.set(bounds.size.height)}>
 				<Field
 					value={properties.draft}
 					label={t("composer.prompt.label")}

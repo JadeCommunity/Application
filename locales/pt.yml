@@ -213,6 +213,25 @@ modelPicker:
   none: Nenhum modelo
 modePicker:
   label: "Modo de permissão: %{mode}"
+# What the agent asks, on a card over the composer.
+request:
+  # The title of a request for permission whose tool call has none.
+  permission: O agente pede permissão
+  # A screen reader says these as the card comes. The title is what the agent asks.
+  permissionArrived: "O agente pede permissão: %{title}"
+  questionArrived: "O agente pergunta: %{title}"
+  position: "%{position} de %{count}"
+  yes: "Sim"
+  no: "Não"
+  # Stands in an empty field for the answer.
+  answer: Escreva uma resposta
+  sendAnswer: Enviar a resposta
+  dismiss: Dispensar a pergunta
+  failed: A resposta não chegou ao agente. Tente de novo.
+  # Another device or window answered. The client is its name.
+  answeredIn: "Respondida em %{client}"
+  answeredElsewhere: Respondida em outro lugar
+  close: Fechar
 # What the person asked for and did not happen.
 failures:
   close: Fechar

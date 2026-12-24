@@ -40,6 +40,7 @@ import { newSessionChoices, sessionChoices } from "./sessions/choices";
 import { createDrafts, isWritten } from "./sessions/drafts";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
+import { requestsOf } from "./sessions/requests";
 import { settlingOf } from "./sessions/session";
 import { createSessions } from "./sessions/state";
 import { viewRegistry } from "./views/registry";
@@ -470,6 +471,7 @@ export function Application(properties: ApplicationProperties) {
 														onUse: starting.remember,
 														onFailure: (kind) => failure.set(kind),
 													})}
+													requests={requestsOf(controls, drafts, shown().identifier)}
 													onSend={(text) => {
 														sessions.send(shown().identifier, text);
 														drafts.write(shown().identifier, "");

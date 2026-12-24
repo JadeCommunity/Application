@@ -1,0 +1,261 @@
+import type { SessionRequests } from "../../../sessions/requests";
+import type { AttachedCard } from "../../molecules/request-card/card";
+import type { Accessor, JSX, LayoutAnimationAnimation, ViewRef } from "nsh";
+
+import { announce, batch, cleanup, createMotion, effect, reduceMotion, signal, untracked, View } from "nsh";
+import { t } from "nsh/i18n";
+
+import { fadeWithLessMotion, spring } from "../../motion";
+import { attachmentClasses } from "./classes";
+
+// better-motion: 0.4 s is between its springs for a tab and for a drawer, and an exit runs shorter than its enter.
+const ARRIVING_SECONDS = 0.4;
+const LEAVING_SECONDS = 0.3;
+
+// better-motion: a small swap fades in 150 ms.
+const SWAP_MILLISECONDS = 150;
+
+/** The card on the top edge of a composer. It stays a moment after its answer, to go with a motion. */
+export type Attachment = {
+	/** What shows, also while it goes. */
+	card: Accessor<AttachedCard | undefined>;
+
+	/** Whether the card has its room, or gets it now. */
+	isOpen: Accessor<boolean>;
+
+	/** The height of the card, in points. There is none in the first frame of one that did not arrive just now. */
+	height: Accessor<number | undefined>;
+
+	/** Whether the card took the place of another one. */
+	isNext: Accessor<boolean>;
+
+	/** The person answered what shows, so the caret is for the composer once that goes. */
+	expectAnswer: (expected: boolean) => void;
+
+	/** Takes away what says that another client answered. */
+	close: () => void;
+
+	/** The keyboard came into the card, or left it. */
+	setKeyboard: (hasKeyboard: boolean) => void;
+
+	/** Takes the view whose frame follows the card. */
+	setRegion: (region: ViewRef) => void;
+
+	/** The layout gave the card a height. One that arrives gets its room then, so that it comes out as it is. */
+	measure: (points: number) => void;
+};
+
+type AttachmentOptions = {
+	requests: Accessor<SessionRequests | undefined>;
+
+	/** The composer gets higher by `growth` points with that motion, or lower, so the transcript goes with it. */
+	onMove: (growth: number, transition: LayoutAnimationAnimation) => void;
+
+	/** The card goes with what had the keyboard or a press, and the caret would be nowhere. */
+	onLeave: () => void;
+};
+
+/** What tells a card from the one before it. */
+function keyOf(card: AttachedCard | undefined): string | undefined {
+	return card && (card.request?.identifier ?? `answered/${card.answeredElsewhere?.identifier}`);
+}
+
+/** Brings each request of a session out from behind the top edge of its composer, and takes it back. */
+export function createAttachment({ requests, onMove, onLeave }: AttachmentOptions): Attachment {
+	/** The card after `shown`, which keeps what another client did in sight until the person had a chance to read it. */
+	const nextAfter = (shown: AttachedCard | undefined): AttachedCard | undefined => {
+		const { pending = [], answeredElsewhere } = requests() ?? {};
+		const [request] = pending;
+
+		if (request && request.identifier === shown?.request?.identifier) return { ...shown, request };
+
+		const isElsewhere = answeredElsewhere !== undefined && answeredElsewhere.identifier === shown?.request?.identifier;
+
+		if (request) return { request, answeredElsewhere: isElsewhere ? answeredElsewhere : undefined };
+
+		if (isElsewhere) return { answeredElsewhere };
+
+		return shown?.request ? undefined : shown;
+	};
+
+	// One that waits already when the composer shows is there from the first frame.
+	const card = signal(untracked(() => nextAfter(undefined)));
+	const isOpen = signal(card() !== undefined);
+	const height = signal<number>();
+	const isNext = signal(false);
+	let isArriving = false;
+	let isAnswered = false;
+	let hasKeyboard = false;
+	let region: ViewRef | undefined;
+	let leaving: ReturnType<typeof setTimeout> | undefined;
+
+	const forget = () => {
+		batch(() => {
+			card.set(undefined);
+			height.set(undefined);
+			isNext.set(false);
+		});
+	};
+
+	cleanup(() => clearTimeout(leaving));
+
+	/** Moves the edge of the card and the end of the transcript together. */
+	const move = (next: number | undefined, seconds: number) => {
+		const from = isOpen() ? (height() ?? 0) : 0;
+		const transition = spring(seconds);
+
+		region?.animateLayout(transition);
+		onMove((next ?? 0) - from, transition);
+
+		batch(() => {
+			if (next !== undefined) height.set(next);
+
+			isOpen.set(next !== undefined);
+		});
+	};
+
+	const tell = ({ request, answeredElsewhere }: AttachedCard) => {
+		if (answeredElsewhere) announce(t("request.answeredElsewhere"));
+
+		if (request?.kind === "permission") announce(t("request.permissionArrived", { title: request.title }));
+
+		if (request?.kind === "question") announce(t("request.questionArrived", { title: request.title }));
+	};
+
+	const arrive = (next: AttachedCard) => {
+		clearTimeout(leaving);
+		tell(next);
+
+		batch(() => {
+			isNext.set(isOpen());
+			card.set(next);
+			isArriving = !reduceMotion();
+
+			// With less motion the card fades in and out at its place.
+			if (reduceMotion()) {
+				fadeWithLessMotion();
+				isOpen.set(true);
+			}
+		});
+	};
+
+	const leave = () => {
+		isArriving = false;
+
+		if (reduceMotion()) {
+			fadeWithLessMotion();
+			isOpen.set(false);
+			forget();
+
+			return;
+		}
+
+		move(undefined, LEAVING_SECONDS);
+		leaving = setTimeout(forget, LEAVING_SECONDS * 1000);
+	};
+
+	const show = (next: AttachedCard | undefined) => {
+		const shown = isOpen() ? card() : undefined;
+
+		if (keyOf(next) === keyOf(shown)) {
+			// The request itself can change, such as when its agent adds to it.
+			if (next) card.set(next);
+
+			return;
+		}
+
+		if (shown && (isAnswered || hasKeyboard)) onLeave();
+
+		isAnswered = false;
+		hasKeyboard = false;
+
+		if (next) return arrive(next);
+
+		leave();
+	};
+
+	effect(() => {
+		const next = nextAfter(untracked(() => (isOpen() ? card() : undefined)));
+
+		untracked(() => show(next));
+	});
+
+	return {
+		card,
+		isOpen,
+		height,
+		isNext,
+		expectAnswer: (expected) => {
+			isAnswered = expected;
+		},
+		close: () => {
+			isAnswered = true;
+			show(undefined);
+		},
+		setKeyboard: (next) => {
+			hasKeyboard = next;
+		},
+		setRegion: (element) => (region = element),
+		measure: (points) => {
+			if (isArriving) {
+				isArriving = false;
+				move(points, ARRIVING_SECONDS);
+
+				return;
+			}
+
+			if (isOpen()) height.set(points);
+		},
+	};
+}
+
+type AttachmentRegionProperties = {
+	attachment: Attachment;
+	children: (card: Accessor<AttachedCard>) => JSX.Element;
+};
+
+/** The room of a card behind the top edge of the field. The card keeps to its top, so it comes out from behind that. */
+export function AttachmentRegion(properties: AttachmentRegionProperties) {
+	const { attachment } = properties;
+	const classes = () => attachmentClasses();
+
+	const shown = () => {
+		const card = attachment.card();
+
+		return card ? [card] : [];
+	};
+
+	return (
+		<View
+			ref={attachment.setRegion}
+			testID="attachment"
+			class={classes().base()}
+			style={{ height: attachment.isOpen() ? attachment.height() : 0 }}
+			accessibilityElementsHidden={!attachment.isOpen()}
+			onFocusIn={() => attachment.setKeyboard(true)}
+			onFocusOut={() => attachment.setKeyboard(false)}
+		>
+			{/* It fills the room also while the card has another height, and its border adds nothing to that. */}
+			<If when={attachment.card()}>
+				<View class={classes().surface()} />
+			</If>
+			<Each of={shown()} key={keyOf}>
+				{(card) => {
+					const entrance = untracked(attachment.isNext)
+						? createMotion({ enter: "fadeIn", duration: SWAP_MILLISECONDS })
+						: undefined;
+
+					return (
+						<View
+							class={classes().card()}
+							style={entrance?.style}
+							onLayout={({ bounds }) => attachment.measure(bounds.size.height)}
+						>
+							{properties.children(card)}
+						</View>
+					);
+				}}
+			</Each>
+		</View>
+	);
+}
