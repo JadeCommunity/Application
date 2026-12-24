@@ -12,6 +12,7 @@ import { t } from "nsh/i18n";
 import { nameAgent } from "../../../sessions/agents";
 import { describeAge, formatAge, formatCount } from "../../../sessions/format";
 import { settlingOf } from "../../../sessions/session";
+import { nameProject } from "../../../sessions/state";
 import { AgentMark } from "../../atoms/agent-mark";
 import { ProjectMark } from "../../atoms/project-mark";
 import { SETTLING_ICONS } from "../../settling-icons";
@@ -69,7 +70,14 @@ export function SessionRow(properties: SessionRowProperties) {
 		if (name) properties.onSettling?.(name);
 	};
 
-	const classes = () => sessionRowClasses({ selected: properties.selected, left: properties.left });
+	const project = () => nameProject(properties.session.project);
+
+	const classes = () =>
+		sessionRowClasses({
+			selected: properties.selected,
+			withoutProject: properties.session.project === undefined,
+			left: properties.left,
+		});
 
 	// Apart from the others, because a class of the row that changes as the pointer comes starts the wait for its tooltip
 	// again.
@@ -102,12 +110,12 @@ export function SessionRow(properties: SessionRowProperties) {
 	};
 
 	const label = () => {
-		const { title, project, agent, host } = properties.session;
+		const { title, agent, host } = properties.session;
 		let name = title;
 
 		for (const state of states()) name = t("sessionRow.withState", { name, state });
 
-		return t("sessionRow.label", { name, project, agent: nameAgent(agent), host });
+		return t("sessionRow.label", { name, project: project(), agent: nameAgent(agent), host });
 	};
 
 	const lines = () => ({ added: started()?.linesAdded ?? 0, removed: started()?.linesRemoved ?? 0 });
@@ -121,10 +129,10 @@ export function SessionRow(properties: SessionRowProperties) {
 	};
 
 	const hint = () => {
-		const { title, project, host } = properties.session;
+		const { title, host } = properties.session;
 		const hints: string[] = [];
 
-		if (cutProject() || cutTitle() || cutHost()) hints.push(title, `${project} · ${host}`);
+		if (cutProject() || cutTitle() || cutHost()) hints.push(title, `${project()} · ${host}`);
 
 		if (showsDraft()) hints.push(t("sessionRow.draft"));
 
@@ -169,11 +177,7 @@ export function SessionRow(properties: SessionRowProperties) {
 			>
 				<View class={classes().heading()}>
 					<ProjectMark project={properties.session.project} />
-					<SingleLine
-						text={properties.session.project}
-						class={classes().project()}
-						onCutChange={(isCut) => cutProject.set(isCut)}
-					/>
+					<SingleLine text={project()} class={classes().project()} onCutChange={(isCut) => cutProject.set(isCut)} />
 					<If when={showsDraft()}>
 						<Icon glyph={pencilIcon} size={12} class={classes().draft()} />
 					</If>

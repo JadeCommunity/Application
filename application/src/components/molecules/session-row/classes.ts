@@ -44,6 +44,7 @@ export const sessionRowClasses = tv({
 		// The mint of the open row leaves the mark less than 3 to 1 in the light appearance (WCAG 1.4.11), so the mark has the
 		// color of the sidebar around it there.
 		selected: { true: { waitingRing: "bg-sidebar" } },
+		withoutProject: { true: { project: "text-tertiary" } },
 		showsButton: { true: { age: "opacity-0" } },
 		// The session went to another group, and what is left tells that.
 		left: { true: { project: "text-tertiary", title: "text-tertiary", age: "mr-6 opacity-100" } },

@@ -57,6 +57,10 @@ test("says nothing of the sessions before the host has given them", async () => 
 	await application.host.send("lists", { projects: [], sessions: [] });
 	expect(application.shows("text:Connecting to the host…")).toBe(false);
 	expect(application.shows("text:There are no sessions yet.")).toBe(true);
+
+	// Nothing that this version cannot do is offered.
+	expect(application.shows("text:This version of Jade cannot start a session yet.")).toBe(true);
+	expect(application.enabled("label:New session")).toBe(false);
 });
 
 test("opens the first session of the list once the host gives them, and says that its messages do not show", async () => {

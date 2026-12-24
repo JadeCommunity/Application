@@ -365,8 +365,8 @@ test("lists only the commands when there are no sessions", async () => {
 		"Open the settings",
 	]);
 
-	for (const command of ["New session", "Settle the session"])
-		expect(application.enabled(`role:option[${command}]`)).toBe(false);
+	expect(application.enabled("role:option[New session]")).toBe(true);
+	expect(application.enabled("role:option[Settle the session]")).toBe(false);
 });
 
 test("lists a registered command under its plugin, runs it by its row and its keys, and forgets it", async () => {

@@ -126,8 +126,7 @@ test("starts with the first session open, and keeps each session's messages as o
 for (const { locale, ...texts } of [
 	{
 		locale: "en-US",
-		empty: "This version of Jade can only start a session from another one.",
-		noSessions: "There are no sessions yet.",
+		noProject: "No project",
 		search: "Search sessions",
 		notFound: "No session matches “threat”.",
 		hide: "Hide the sidebar",
@@ -136,8 +135,7 @@ for (const { locale, ...texts } of [
 	},
 	{
 		locale: "pt-BR",
-		empty: "Esta versão do Jade só inicia uma sessão a partir de outra.",
-		noSessions: "Ainda não há sessões.",
+		noProject: "Sem projeto",
 		search: "Buscar sessões",
 		notFound: "Nenhuma sessão corresponde a “threat”.",
 		hide: "Ocultar a barra lateral",
@@ -145,25 +143,24 @@ for (const { locale, ...texts } of [
 		newSession: "Nova sessão",
 	},
 ])
-	test(`says that there are no sessions and none is open, and keeps the sidebar working, in ${locale}`, async () => {
+	test(`starts with a new session without a project while there are no sessions, in ${locale}`, async () => {
 		const application = await open("./without-sessions.tsx", { platform: "macos", width: 1200, height: 780, locale });
 
-		expect(application.layout(`text:${texts.empty}`)).toMatchObject({ clipped: false });
-		expect(application.layout(`text:${texts.noSessions}`)).toMatchObject({ clipped: false });
+		// The next key is for its composer.
+		await application.keyboard.press("k");
+		expect(application.value("Prompt")).toBe("k");
+
+		for (const text of [texts.noProject, texts.newSession])
+			expect(application.layout(`text:${text} >> nth=0`)).toMatchObject({ clipped: false });
 
 		await application.type(texts.search, "threat");
-		expect([application.shows(texts.noSessions), application.shows(texts.notFound)]).toEqual([false, true]);
+		expect(application.shows(texts.notFound)).toBe(true);
 		await application.clear(texts.search);
-
-		expect(names(application.accessibility())).not.toContain("Prompt");
 
 		await application.press(texts.hide);
 		await application.waitUntil(() => sidebar(application).hidden);
-		expect(names(application.accessibility())).not.toContain(texts.newSession);
-		expect(application.shows(texts.empty)).toBe(true);
-
 		await application.press(texts.show);
-		expect(names(application.accessibility())).toContain(texts.newSession);
+		expect(application.value("Prompt")).toBe("k");
 	});
 
 test("draws the search field as high as the button beside it, on the same line", async () => {

@@ -10,8 +10,8 @@ type PathProperties = {
 	/** What stands before the path, such as a mark. */
 	start?: JSX.Element;
 
-	/** What the place belongs to. It is a text and leads nowhere. */
-	parent: string;
+	/** What the place belongs to. It is a text and leads nowhere. A place on its own has only its title. */
+	parent?: string;
 
 	title: string;
 
@@ -33,15 +33,21 @@ export function Path(properties: PathProperties) {
 			class={classes().base({ class: properties.class })}
 			tooltip={
 				<Tooltip
-					label={`${properties.parent} / ${properties.title}`}
+					label={[properties.parent, properties.title].filter(Boolean).join(" / ")}
 					disabled={!cutParent() && !cutTitle()}
 					class={classes().whole()}
 				/>
 			}
 		>
 			{properties.start}
-			<SingleLine text={properties.parent} class={classes().parent()} onCutChange={(isCut) => cutParent.set(isCut)} />
-			<Text class={classes().separator()}>/</Text>
+			<If when={properties.parent}>
+				{(parent) => (
+					<>
+						<SingleLine text={parent()} class={classes().parent()} onCutChange={(isCut) => cutParent.set(isCut)} />
+						<Text class={classes().separator()}>/</Text>
+					</>
+				)}
+			</If>
 			<SingleLine text={properties.title} class={classes().title()} onCutChange={(isCut) => cutTitle.set(isCut)} />
 		</View>
 	);

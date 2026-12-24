@@ -64,7 +64,7 @@ test("fills in a new session with the link that starts the application, and send
 
 	expect(application.shows(NOTICE)).toBe(true);
 	expect(application.value("Prompt")).toBe(TEXT);
-	expect(selected(application)).toEqual(["New session. Host, Pi on MacBook Pro"]);
+	expect(selected(application)).toEqual(["New session. Host, Claude Code on MacBook Pro"]);
 
 	await application.submit("Prompt");
 	expect(application.shows(NOTICE)).toBe(true);
@@ -263,7 +263,7 @@ for (const { locale, close, messages } of [
 			"jade://settings": "Jade cannot open this link. It is damaged, or it needs another version of Jade.",
 			"jade://session/gone": "The session of this link is not in Jade. It may have been deleted.",
 			[newSession("Go", "/Users/person/.ssh")]:
-				"Jade has no session in the project of this link. Open the link again when that project has one.",
+				"Jade does not have the project of this link. Open the link again when it does.",
 			[newSession("a".repeat(4001))]:
 				"The text of this link is longer than 4,000 characters, so Jade did not open it. Ask whoever sent it for a shorter one.",
 			[newSession("Go\u200B")]:
@@ -278,8 +278,7 @@ for (const { locale, close, messages } of [
 		locale: "pt-BR",
 		close: "Fechar",
 		messages: {
-			[newSession("Go", "Nowhere")]:
-				"O Jade não tem nenhuma sessão no projeto deste link. Abra o link de novo quando o projeto tiver uma.",
+			[newSession("Go", "Nowhere")]: "O Jade não tem o projeto deste link. Abra o link de novo quando tiver.",
 			[newSession("a".repeat(4001))]:
 				"O texto deste link tem mais de 4.000 caracteres, então o Jade não o abriu. Peça um mais curto a quem enviou.",
 			[newSession("Go\u200B")]:

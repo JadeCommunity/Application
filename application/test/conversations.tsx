@@ -10,11 +10,12 @@ import { Application } from "../src/application";
 import { WINDOW_BUTTONS_OFFSET } from "../src/components/molecules/panel-header/measures";
 import { listenToLinks } from "../src/links/system";
 import { openPreferences } from "../src/preferences/state";
+import { agents } from "../src/sessions/fixtures";
 import { createSamples } from "../src/sessions/samples";
 
 const preferences = await openPreferences("Default");
 
-const settings = { host: "MacBook Pro", agent: "claudeCode", model: "Opus 5.5", effort: "High" } as const;
+const settings = { host: "MacBook Pro", agent: "claudeCode" } as const;
 const activity = { state: "active", ageMinutes: 3, linesAdded: 1, linesRemoved: 1 } as const;
 
 const turns: Message[] = Array.from({ length: 12 }, (_, index) => index + 1).flatMap((turn) => [
@@ -53,6 +54,23 @@ A paragraph after them that is long enough to wrap, so that the width of a line 
 > This removes the file.
 `;
 
+const [claudeCode, ...otherAgents] = agents;
+const effort = { value: "extra", name: "Extra high" };
+
+const data = {
+	agents: [
+		{
+			...claudeCode,
+			models: [
+				...claudeCode.models,
+				{ value: "million", name: "Claude Opus 5.5 with a million tokens of context", efforts: [effort] },
+			],
+		},
+		...otherAgents,
+	],
+	starts: { long: { agent: claudeCode.identifier, model: "million", effort: effort.value } },
+};
+
 const sessions: Session[] = [
 	{ ...settings, ...activity, identifier: "many", project: "Application", title: "Many turns", transcript: turns },
 	{
@@ -73,8 +91,6 @@ const sessions: Session[] = [
 		identifier: "long",
 		project: "Host",
 		title: "Long names",
-		model: "Claude Opus 5.5 with a million tokens of context",
-		effort: "Extra high",
 		transcript: [{ identifier: "1", role: "person", text: "Go." }],
 	},
 ];
@@ -90,7 +106,7 @@ mount(() => (
 	>
 		<Application
 			profile="Default"
-			sessions={createSamples(sessions)}
+			sessions={createSamples(sessions, data)}
 			preferences={preferences}
 			listenToLinks={listenToLinks}
 		/>

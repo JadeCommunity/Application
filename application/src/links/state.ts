@@ -58,10 +58,10 @@ export function createLinks(
 		return undefined;
 	};
 
-	const openNewSession = async (project: string, prompt: string): Promise<LinkMessage | undefined> => {
-		const settings = sessions.settingsOf(project);
+	const openNewSession = async (name: string, prompt: string): Promise<LinkMessage | undefined> => {
+		const project = sessions.starting.findProject(name);
 
-		if (!settings) return "projectMissing";
+		if (project === undefined) return "projectMissing";
 
 		const current = drafts.newSession();
 		const isSame = current?.settings.project === project && current.prompt === prompt;
@@ -70,6 +70,7 @@ export function createLinks(
 
 		if (current && isWritten(current.prompt) && !isSame && !(await confirm("replace"))) return undefined;
 
+		const settings = sessions.starting.complete({ project });
 		drafts.newSession.set({ identifier: crypto.randomUUID(), settings, prompt, linkPrompt: prompt });
 
 		return undefined;

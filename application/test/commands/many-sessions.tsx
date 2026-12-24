@@ -33,8 +33,6 @@ const sessions = Array.from({ length: 2000 }, (_, index): Session => {
 		title,
 		host: "MacBook Pro",
 		agent: "pi",
-		model: "Opus 5.5",
-		effort: "High",
 		state: state(index),
 		ageMinutes: index * 7,
 		linesAdded: 0,

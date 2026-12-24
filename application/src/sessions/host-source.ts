@@ -71,6 +71,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 			listeners.push(listener);
 		},
 		hasMessages: false,
+		hostName: () => t("host.local"),
 		send: () => {},
 		start: () => {},
 		settle: (identifier) => void connection.settleSession(identifier),

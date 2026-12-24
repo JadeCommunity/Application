@@ -1,3 +1,4 @@
+import type { ComposerChoices } from "../../../sessions/choices";
 import type { ReadingPlace, Session } from "../../../sessions/session";
 import type { InputRef, ListRef, MotionSpec, ScrollEvent } from "nsh";
 
@@ -50,6 +51,8 @@ type ConversationProperties = {
 
 	/** Takes the input of the composer, such as to focus it. */
 	inputRef?: (input: InputRef) => void;
+
+	choices: ComposerChoices;
 
 	onSend: (text: string) => void;
 };
@@ -144,8 +147,8 @@ export function Conversation(properties: ConversationProperties) {
 					floating
 					sharedElement={properties.session.identifier}
 					arrival={arrival}
-					model={properties.session.model}
-					effort={properties.session.effort}
+					model={properties.choices.model?.model?.name ?? ""}
+					effort={properties.choices.model?.effort?.name ?? ""}
 					draft={properties.draft}
 					autoFocus={properties.autoFocus}
 					inputRef={properties.inputRef}
