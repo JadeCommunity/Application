@@ -5,12 +5,16 @@ import type {
 	FolderOutcome,
 	HostAgent,
 	HostAnswer,
+	HostAsk,
+	HostClosedAsk,
 	HostConnection,
+	HostEntry,
 	HostNewSession,
 	HostProject,
 	HostSession,
 	HostState,
 	ListState,
+	OpenSessionChanges,
 	ProjectOutcome,
 	RequestOutcome,
 	SessionOutcome,
@@ -21,6 +25,7 @@ import { host, mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { applyChanges } from "../../src/host/changes";
+import { applySessionChanges, UNOPENED_SESSION } from "../../src/sessions/host-open-session";
 
 const failure = signal<string>();
 const state = signal<HostState>({ kind: "connecting" });
@@ -101,6 +106,54 @@ function sessionOf(project: string): string {
 	return [...sessions().values()].findLast((session) => session.project === project)?.identifier ?? project;
 }
 
+const opened = signal(UNOPENED_SESSION);
+
+/** What each call about an open session carried of its transcript, with the project of the session. */
+const carried = signal<string[]>([]);
+
+function describeChanges(project: string, { transcript }: OpenSessionChanges): string {
+	const pieces = transcript?.pieces.map((piece) => piece.text) ?? [];
+
+	return ["carried", project, transcript?.entries.length ?? 0, ...pieces].join(" | ");
+}
+
+function describeEntry(entry: HostEntry): string {
+	return entry.kind === "message"
+		? ["entry", entry.role, ...entry.blocks.map((block) => block.text)].join(" | ")
+		: `entry | ${entry.kind}`;
+}
+
+function describeAsk(ask: HostAsk): string {
+	if (ask.kind === "permission")
+		return ["waiting", ask.identifier, ask.title, ...ask.options.map((option) => option.name)].join(" | ");
+
+	const options = ask.input.kind === "choice" ? ask.input.options.map((option) => option.label) : [];
+
+	return ["waiting", ask.identifier, ask.title, ask.input.kind, ...options].join(" | ");
+}
+
+function describeClosed(ask: HostClosedAsk): string {
+	const answer = ask.kind === "permission" ? ask.option?.name : ask.answer?.kind;
+
+	return ["closed", ask.title, ask.status, ask.answeredBy ?? "nobody", answer ?? "nothing"].join(" | ");
+}
+
+/** The status of the open session, what it does, and why the last turn ended. */
+function describeOpened(): string {
+	const { status, failure, turn } = opened();
+
+	return ["opened", status, failure?.kind, turn?.state, turn?.stopReason].filter(Boolean).join(" | ");
+}
+
+host.on<{ project: string }>("open", ({ project }) => {
+	opened.set(UNOPENED_SESSION);
+
+	connection?.openSession(sessionOf(project), (changes) => {
+		carried.update((texts) => [...texts, describeChanges(project, changes)]);
+		opened.update((session) => applySessionChanges(session, changes));
+	});
+});
+
 async function ask(request: (host: HostConnection) => Promise<Outcome>) {
 	outcome.set(undefined);
 
@@ -112,6 +165,8 @@ host.on<HostNewSession>("create", (session) => ask((host) => host.createSession(
 host.on<{ project: string; text: string }>("prompt", ({ project, text }) =>
 	ask((host) => host.sendPrompt(sessionOf(project), text)),
 );
+
+host.on<{ project: string }>("settle", ({ project }) => ask((host) => host.settleSession(sessionOf(project))));
 
 host.on<{ project: string }>("cancel", ({ project }) => ask((host) => host.cancelTurn(sessionOf(project))));
 
@@ -150,6 +205,16 @@ mount(() => (
 			<Text testID="status">{status()}</Text>
 			<Text testID="deliveries">{deliveries().join(" ")}</Text>
 			<Text testID="outcome">{outcome() ? JSON.stringify(outcome()) : ""}</Text>
+			<Text testID="opened">{describeOpened()}</Text>
+			<Each of={[...opened().transcript]}>{(entry) => <Text>{describeEntry(entry())}</Text>}</Each>
+			<Each of={[...opened().options]} key={(option) => option.identifier}>
+				{(option) => <Text>{`option | ${option().category} | ${option().value} | ${option().choices.length}`}</Text>}
+			</Each>
+			<Each of={[...opened().waiting]} key={(ask) => ask.identifier}>
+				{(ask) => <Text>{describeAsk(ask())}</Text>}
+			</Each>
+			<Each of={[...opened().closed]}>{(ask) => <Text>{describeClosed(ask())}</Text>}</Each>
+			<Each of={carried()}>{(text) => <Text>{text()}</Text>}</Each>
 			<Each of={[...agents().values()]} key={(agent) => agent.identifier}>
 				{(agent) => <Text testID="agent">{describeAgent(agent())}</Text>}
 			</Each>

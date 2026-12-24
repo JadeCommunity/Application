@@ -1,5 +1,6 @@
 use super::claim::Claim;
 use super::feed::Feed;
+use super::open_session::OpenSession;
 use super::share::AgentShare;
 use super::share::ProjectShare;
 use super::share::SessionShare;
@@ -29,6 +30,7 @@ pub struct Connection {
 	state_directory: PathBuf,
 	host: RefCell<LocalHost>,
 	feeds: Feeds,
+	open_session: Rc<OpenSession>,
 	tasks: RefCell<Tasks>,
 }
 
@@ -40,17 +42,18 @@ struct Feeds {
 	sessions: Rc<Feed<SessionShare>>,
 }
 
-/// The tasks that tell TSX what changes, one for each feed.
-type Tasks = [Spawned<()>; 4];
+/// The tasks that tell TSX what changes, one for each feed and one for the open session.
+type Tasks = [Spawned<()>; 5];
 
 impl Connection {
 	/// Connects to the host of `state_directory`, and starts one when none runs. It must be called in a task of the engine.
 	pub fn start(claim: Claim, state_directory: PathBuf) -> Rc<Self> {
 		let host = connect(&state_directory);
 		let feeds = Feeds::new(&host);
-		let tasks = RefCell::new(feeds.run());
+		let open_session = OpenSession::new();
+		let tasks = RefCell::new(run(&feeds, &open_session, host.client()));
 
-		return Rc::new(Self { _claim: claim, state_directory, host: RefCell::new(host), feeds, tasks });
+		return Rc::new(Self { _claim: claim, state_directory, host: RefCell::new(host), feeds, open_session, tasks });
 	}
 
 	/// Connects again from the start, when the last connection came to an end. It must be called in a task of the engine.
@@ -64,11 +67,12 @@ impl Connection {
 		let host = connect(&self.state_directory);
 
 		self.feeds.replace(&host);
-		self.host.replace(host);
 
-		for task in self.tasks.replace(self.feeds.run()) {
+		for task in self.tasks.replace(run(&self.feeds, &self.open_session, host.client())) {
 			task.cancel();
 		}
+
+		self.host.replace(host);
 	}
 
 	pub fn client(&self) -> Client {
@@ -94,6 +98,10 @@ impl Connection {
 	pub const fn sessions(&self) -> &Rc<Feed<SessionShare>> {
 		return &self.feeds.sessions;
 	}
+
+	pub const fn open_session(&self) -> &Rc<OpenSession> {
+		return &self.open_session;
+	}
 }
 
 impl Feeds {
@@ -113,21 +121,6 @@ impl Feeds {
 		self.projects.replace(List::start(host.client()).watch());
 		self.sessions.replace(List::start(host.client()).watch());
 	}
-
-	/// Starts the tasks that tell TSX what changes.
-	///
-	/// A hot update runs the modules of the application again in the same engine, and claims the same connection. Without an
-	/// owner the tasks stay for it, until the engine ends.
-	fn run(&self) -> Tasks {
-		return Owner::detached().run(|| {
-			return [
-				spawn(Rc::clone(&self.state).run()),
-				spawn(Rc::clone(&self.agents).run()),
-				spawn(Rc::clone(&self.projects).run()),
-				spawn(Rc::clone(&self.sessions).run()),
-			];
-		});
-	}
 }
 
 fn connect(state_directory: &Path) -> LocalHost {
@@ -137,4 +130,20 @@ fn connect(state_directory: &Path) -> LocalHost {
 	};
 
 	return LocalHost::start(configuration, HostProcess::new(program_from_environment(), state_directory));
+}
+
+/// Starts the tasks that tell TSX what changes.
+///
+/// A hot update runs the modules of the application again in the same engine, and claims the same connection. Without an
+/// owner the tasks stay for it, until the engine ends.
+fn run(feeds: &Feeds, open_session: &Rc<OpenSession>, client: &Client) -> Tasks {
+	return Owner::detached().run(|| {
+		return [
+			spawn(Rc::clone(&feeds.state).run()),
+			spawn(Rc::clone(&feeds.agents).run()),
+			spawn(Rc::clone(&feeds.projects).run()),
+			spawn(Rc::clone(&feeds.sessions).run()),
+			spawn(Rc::clone(open_session).run(client.clone())),
+		];
+	});
 }

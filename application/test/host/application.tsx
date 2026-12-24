@@ -43,6 +43,7 @@ const connection: HostConnection = {
 		return () => {};
 	},
 	onAgents: () => () => {},
+	openSession: () => () => {},
 	onProjects: (listener) => {
 		listeners.projects = listener;
 
