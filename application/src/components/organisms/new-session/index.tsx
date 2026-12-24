@@ -8,9 +8,9 @@ import { linkIcon, trash2Icon } from "@jade/icons";
 import { announce, computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
-import { Composer } from "../../molecules/composer";
 import { fadeWithLessMotion } from "../../motion";
 import { bindPageKeys, PAGE } from "../../page-keys";
+import { Composer } from "../composer";
 import { newSessionClasses } from "./classes";
 
 type NewSessionProperties = {
@@ -28,8 +28,8 @@ type NewSessionProperties = {
 
 	onPromptChange: (text: string) => void;
 
-	/** Takes the height of the composer with the message, for where the composer goes with it. */
-	onSend: (text: string, composerHeight: number) => void;
+	/** Takes the height of the field with the message, for where the composer goes with it. */
+	onSend: (text: string, fieldHeight: number) => void;
 
 	onDiscard: () => void;
 
@@ -45,7 +45,6 @@ export function NewSession(properties: NewSessionProperties) {
 	let scroll: ScrollRef | undefined;
 	let height = 0;
 	let top = 0;
-	let composerHeight = 0;
 
 	const classes = () => newSessionClasses();
 	const linkPrompt = computed(() => properties.draft.linkPrompt);
@@ -65,11 +64,11 @@ export function NewSession(properties: NewSessionProperties) {
 		scroll?.scrollTo({ y: Math.max(0, top + direction * PAGE * height), animated: false });
 	});
 
-	const send = (text: string) => {
+	const send = (text: string, fieldHeight: number) => {
 		// Without a motion of the composer, the screen fades into the conversation.
 		fadeWithLessMotion();
 
-		properties.onSend(text, composerHeight);
+		properties.onSend(text, fieldHeight);
 	};
 
 	return (
@@ -91,22 +90,20 @@ export function NewSession(properties: NewSessionProperties) {
 						<IconButton icon={trash2Icon} label={t("newSession.discard")} onPress={properties.onDiscard} />
 					</View>
 				</If>
-				<View onLayout={({ bounds }) => (composerHeight = bounds.size.height)}>
-					<Composer
-						sharedElement={properties.draft.identifier}
-						model={properties.choices.model?.model?.name ?? ""}
-						effort={properties.choices.model?.effort?.name ?? ""}
-						draft={properties.draft.prompt}
-						onDraftChange={properties.onPromptChange}
-						autoFocus={properties.autoFocus}
-						inputRef={properties.inputRef}
-						sendDisabled={properties.sendDisabled}
-						wholeDraft={linkPrompt() !== undefined}
-						describedBy={linkPrompt() === undefined ? undefined : notice()}
-						onEscape={properties.onLeave}
-						onSend={send}
-					/>
-				</View>
+				<Composer
+					started={false}
+					session={properties.draft.identifier}
+					choices={properties.choices}
+					draft={properties.draft.prompt}
+					onDraftChange={properties.onPromptChange}
+					autoFocus={properties.autoFocus}
+					inputRef={properties.inputRef}
+					sendDisabled={properties.sendDisabled}
+					wholeDraft={linkPrompt() !== undefined}
+					describedBy={linkPrompt() === undefined ? undefined : notice()}
+					onEscape={properties.onLeave}
+					onSend={send}
+				/>
 			</View>
 		</Scroll>
 	);

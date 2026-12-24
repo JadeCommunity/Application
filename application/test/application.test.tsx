@@ -37,12 +37,12 @@ for (const colorScheme of ["light", "dark"] as const) {
 		expect(application.layout("text:Waiting for you")).toMatchObject({ clipped: false });
 		expect(application.layout("label:Settings")).toMatchObject({ y: 744 });
 
-		await application.press("Run plugins in JavaScript");
-		expect(application.shows("Start with the runner.")).toBe(true);
+		await application.press("Update the threat model");
+		expect(application.shows("Name the new repositories in the threat model.")).toBe(true);
 
 		const selected = readable(application.accessibility()).filter((view) => view.selected);
 		expect(selected).toHaveLength(1);
-		expect(selected[0].name).toMatch("Run plugins in JavaScript");
+		expect(selected[0].name).toMatch("Update the threat model");
 
 		await expect(application.press("Send")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
 		await application.type("Prompt", "Go on");
@@ -64,8 +64,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 		});
 
 		await application.press("Show the sidebar");
-		expect(application.shows("Update the threat model")).toBe(true);
-		expect(application.layout("text:Update the threat model")).toMatchObject({ clipped: false });
+		expect(application.layout("text:Update the threat model >> nth=0")).toMatchObject({ clipped: false });
 		expect(names(application.accessibility())).toContain("Search sessions");
 		expect(names(application.accessibility())).not.toContain("Show the sidebar");
 	});
@@ -75,7 +74,7 @@ test("keeps what was written in a session while another is open, and gives the n
 	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 
 	await application.type("Prompt", "Half a sentence");
-	await application.press("Run plugins in JavaScript");
+	await application.press("Update the threat model");
 
 	for (const key of ["o", "k", "enter"]) await application.keyboard.press(key);
 
@@ -111,7 +110,7 @@ test("starts with the first session open, and keeps each session's messages as o
 	expect(selected()[0]).toMatch("Draw the shell on NSH");
 	expect(application.shows("The window has two parts:")).toBe(true);
 
-	await application.press("Run plugins in JavaScript");
+	await application.press("Update the threat model");
 	await application.type("Prompt", "Go on");
 	await application.press("Send");
 	expect(application.shows("Go on")).toBe(true);
@@ -119,7 +118,7 @@ test("starts with the first session open, and keeps each session's messages as o
 	await application.press("Draw the shell on NSH");
 	expect([application.shows("The window has two parts:"), application.shows("Go on")]).toEqual([true, false]);
 
-	await application.press("Run plugins in JavaScript");
+	await application.press("Update the threat model");
 	expect(application.shows("Go on")).toBe(true);
 });
 
@@ -181,8 +180,8 @@ test("keeps the color of what is alive for that, and gives no project its hue", 
 		(_, index) => application.viewStyle(`id:projectMark >> nth=${index}`)?.backgroundColor ?? "",
 	);
 
-	// The three sessions that show, and the open one again in the title of the panel.
-	expect(colors).toHaveLength(4);
+	// The three sessions that show, and the open one again in the title of the panel and under the composer.
+	expect(colors).toHaveLength(5);
 	for (const color of colors) expect(hueDistance(color, defaultThemes.light.colors.primary)).toBeGreaterThan(20);
 });
 
@@ -228,13 +227,14 @@ for (const colorScheme of ["light", "dark"] as const)
 
 test("types in a field after a press on its icon or its empty part, and sends a message once", async () => {
 	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
+	await application.press("Update the threat model");
 
 	await application.press(`text:${searchIcon}`);
 	for (const key of "threat") await application.keyboard.press(key);
 	expect(application.value("Search sessions")).toBe("threat");
 	expect(application.shows("Replay the recordings of Pi")).toBe(false);
 
-	await application.press("id:composer", { position: { x: 20, y: 60 } });
+	await application.press("id:composer", { position: { x: 4, y: 40 } });
 	for (const key of "hello") await application.keyboard.press(key);
 	expect([application.value("Search sessions"), application.value("Prompt")]).toEqual(["threat", "hello"]);
 
@@ -256,6 +256,7 @@ test("reaches each control with Tab once, and no field besides its input", async
 test("shows the label of an icon button and the keys of its command while the pointer rests on it, and names it once", async () => {
 	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 	const keys = () => application.texts().filter((text) => text.includes("⌘"));
+	await application.press("Update the threat model");
 
 	for (const [label, shortcut] of [
 		["Hide the sidebar", "⌘B"],
@@ -315,6 +316,7 @@ test("leaves room for the conversation in the smallest window with the widest si
 	for (const selector of ["text:/", "text:/^Should the sidebar/", "label:Prompt", "label:Settings"])
 		expect(application.layout(selector)).toMatchObject({ clipped: false });
 
+	await application.openWithUrl("jade://session/threat-model");
 	await application.type("Prompt", "Go on");
 	await application.press("Send");
 	expect(application.shows("Go on")).toBe(true);
@@ -345,6 +347,7 @@ test("follows the language of the system while the window is open", async () => 
 	const labels = () =>
 		names(application.accessibility()).filter((name) => english.includes(name) || portuguese.includes(name));
 
+	await application.press("Update the threat model");
 	expect(labels()).toEqual(english);
 	expect(application.shows("Settled")).toBe(true);
 
@@ -403,6 +406,7 @@ for (const { locale, edge, groups, settled, ages } of [
 test("answers the pointer on every kind of button, with the corners of the field beside them", async () => {
 	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 
+	await application.press("Update the threat model");
 	await application.type("Prompt", "Go on");
 
 	for (const button of ["label:New session", "label:Send"]) {

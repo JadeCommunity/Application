@@ -21,6 +21,13 @@ function readable(node: AccessibilityNode | null): AccessibilityNode[] {
 	return node === null ? [] : [node, ...node.children.flatMap(readable)];
 }
 
+/** Ends the turn that a message started, for the next one. Right after the message, the button takes no press. */
+async function stop(application: App) {
+	await application.wait(600);
+	await application.press("label:Stop");
+	await application.waitFor("label:Send");
+}
+
 test("keeps the focus in the composer after Return and after the button, so that the next prompt can be typed", async () => {
 	const application = await openWindow();
 
@@ -29,6 +36,7 @@ test("keeps the focus in the composer after Return and after the button, so that
 
 	expect([application.value("Prompt"), application.shows("one")]).toEqual(["two", true]);
 
+	await stop(application);
 	for (const key of ["tab", "space", "e", "n", "d"]) await application.keyboard.press(key);
 
 	expect([application.value("Prompt"), application.shows("two")]).toEqual(["end", true]);
@@ -37,16 +45,17 @@ test("keeps the focus in the composer after Return and after the button, so that
 test("grows the composer with its text up to ten lines, and shrinks it after a message", async () => {
 	const application = await openWindow();
 	const height = () => application.layout("label:Prompt")?.height ?? 0;
+	const line = 20;
 	const lines = (count: number) => Array.from({ length: count }, (_, index) => `Line ${index + 1}`).join("\n");
 
 	const oneLine = height();
 	await application.paste("Prompt", { text: lines(4) });
 	expect(application.value("Prompt")).toBe(lines(4));
-	expect(height()).toBe(4 * oneLine);
+	expect(height()).toBe(oneLine + 3 * line);
 
 	await application.clear("Prompt");
 	await application.paste("Prompt", { text: lines(30) });
-	expect(height()).toBe(10 * oneLine);
+	expect(height()).toBe(oneLine + 9 * line);
 	expect(application.layout("label:Send")).toMatchObject({ clipped: false });
 
 	await application.keyboard.press("enter");
@@ -197,7 +206,7 @@ test("keeps the headings of an answer close to the size of its text", async () =
 	]);
 });
 
-test("shortens a long name of a model inside the composer, and shows it whole in a tooltip", async () => {
+test("shortens a long name of a model under the composer, and shows it whole in a tooltip", async () => {
 	const application = await openWindow({ width: 720, height: 480 });
 	const model = "text:Claude Opus 5.5 with a million tokens of context";
 
@@ -210,8 +219,11 @@ test("shortens a long name of a model inside the composer, and shows it whole in
 	expect(name).toMatchObject({ clipped: false });
 	expect(application.layout("label:Send")).toMatchObject({ clipped: false });
 
+	expect(application.layout("id:modePicker")).toMatchObject({ clipped: false });
+
+	const label = "Model and effort: Claude Opus 5.5 with a million tokens of context, Extra high";
 	await application.hover(model);
-	await application.waitUntil(() => application.count(model) === 2);
+	await application.waitFor(`text:${label}`);
 });
 
 test("gives text, code, tables and the composer both edges in common, in a wide panel and in the smallest", async () => {
@@ -268,6 +280,7 @@ test("sends the word that an input method still composes with the button, and on
 	await application.compose("Prompt", "hao");
 	await application.press("Send");
 	expect([application.value("Prompt"), application.shows("abchao")]).toEqual(["", true]);
+	await stop(application);
 
 	await application.type("Prompt", "def");
 	await application.compose("Prompt", "hao");
@@ -301,7 +314,7 @@ test("lets the transcript pass behind the composer, and takes a press anywhere i
 		(composer?.y ?? 0) + (composer?.height ?? 0),
 	);
 
-	await application.press("id:composer", { position: { x: 20, y: 60 } });
+	await application.press("id:composer", { position: { x: 4, y: 40 } });
 	await application.keyboard.press("a");
 	expect(application.value("Prompt")).toBe("a");
 });

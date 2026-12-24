@@ -2,10 +2,13 @@ import type { AccessibilityNode, App, Clock, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
-import { FILL_OPACITIES } from "../../src/components/molecules/composer/arrival";
+import { FILL_OPACITIES } from "../../src/components/organisms/composer/arrival";
 import { createNavigation } from "../../src/navigation/state";
 
-const EMPTY_HEIGHT = 86;
+const EMPTY_HEIGHT = 54;
+
+/** From the field to the bottom of the panel: the row of the controls with the space around it. */
+const FOOT_HEIGHT = 40;
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
@@ -28,6 +31,11 @@ function edges(application: App, selector: string): Edges {
 	return { top: frame.y, bottom: frame.y + frame.height };
 }
 
+/** The composer with the row under it. */
+function composerEdges(application: App): Edges {
+	return { top: edges(application, "id:composer").top, bottom: edges(application, "id:composerFoot").bottom };
+}
+
 function middle({ top, bottom }: Edges): number {
 	return (top + bottom) / 2;
 }
@@ -43,9 +51,11 @@ async function openWithPanel(options?: OpenOptions): Promise<{ application: App;
 /** The project in the header, beside the title of the new session. */
 function newSessionIn(application: App, project: string): boolean {
 	const slash = application.layout("text:/");
-	const name = application.layout(`text:${project} >> nth=${application.count(`text:${project}`) - 1}`);
+	const names = Array.from({ length: application.count(`text:${project}`) }, (_, index) =>
+		application.layout(`text:${project} >> nth=${index}`),
+	);
 
-	return application.count("text:New session") === 2 && slash !== null && name?.y === slash.y;
+	return application.count("text:New session") === 2 && names.some((name) => slash !== null && name?.y === slash.y);
 }
 
 function readable(node: AccessibilityNode | null): AccessibilityNode[] {
@@ -308,15 +318,15 @@ for (const [width, height] of [
 		const { application, panel } = await openWithPanel({ width, height });
 
 		await application.press("label:New session");
-		expect(Math.abs(middle(edges(application, "id:composer")) - middle(panel))).toBeLessThanOrEqual(1);
+		expect(Math.abs(middle(composerEdges(application)) - middle(panel))).toBeLessThanOrEqual(1);
 
 		await application.paste("Prompt", { text: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11" });
-		const grown = edges(application, "id:composer");
+		const grown = composerEdges(application);
 		expect(Math.abs(middle(grown) - middle(panel))).toBeLessThanOrEqual(1);
 		expect(grown.top).toBeGreaterThan(panel.top);
 
 		await application.keyboard.press("enter");
-		expect(edges(application, "id:composer").bottom).toBe(panel.bottom - 20);
+		expect(edges(application, "id:composer").bottom).toBe(panel.bottom - FOOT_HEIGHT);
 	});
 
 test("puts the warning of a link and the composer in the middle together", async () => {
@@ -325,7 +335,7 @@ test("puts the warning of a link and the composer in the middle together", async
 
 	// The text of the warning is 12 points and a border away from its edge.
 	const { top } = edges(application, "text:This text came from a link");
-	const { bottom } = edges(application, "id:composer");
+	const { bottom } = composerEdges(application);
 	expect(Math.abs(middle({ top: top - 13, bottom }) - middle(panel))).toBeLessThanOrEqual(1);
 });
 
@@ -337,7 +347,7 @@ test("shows a text that is too long for the panel from its start, and reaches it
 
 	for (let page = 0; page < 5; page += 1) await application.keyboard.press("pagedown");
 
-	expect(edges(application, "id:composer").bottom).toBe(panel.bottom - 32);
+	expect(composerEdges(application).bottom).toBe(panel.bottom - 32);
 });
 
 test("keeps the line of the caret in sight while the text of a link grows past the panel", async () => {
@@ -387,8 +397,8 @@ for (const { platform, surface, fontScale } of [
 		const application = await open("../../src/samples.tsx", { ...WINDOW, platform, fontScale });
 		const fill = () => application.viewStyle("id:composer")?.backgroundColor?.slice(-2);
 
-		// The numbers of `emptyComposerHeight`, which reads the text size of the application.
-		expect(application.layout("id:composer")?.height).toBe(66 + 20 * fontScale);
+		// The numbers of `emptyFieldHeight`, which reads the text size of the application.
+		expect(application.layout("id:composer")?.height).toBe(34 + 20 * fontScale);
 		expect(fill()).toBe(FILL_OPACITIES[surface]);
 
 		await application.press("label:New session");
@@ -415,20 +425,21 @@ async function openMoving(): Promise<Moving> {
 
 /** Where the composer of a conversation stands, while it is empty. */
 function atTheEnd(panel: Edges): Edges {
-	return { top: panel.bottom - 20 - EMPTY_HEIGHT, bottom: panel.bottom - 20 };
+	return { top: panel.bottom - FOOT_HEIGHT - EMPTY_HEIGHT, bottom: panel.bottom - FOOT_HEIGHT };
 }
 
-test("keeps the caret and what the person types while the composer moves, and sends that too", async () => {
+test("keeps the caret and what the person types while the composer moves", async () => {
 	const { application, clock, panel } = await openMoving();
 
 	await type(application, "more");
 	expect(application.value("Prompt")).toBe("more");
 
+	// The agent works on the first message, so the next one waits for the person to send it.
 	await clock.runFor(100);
 	await application.keyboard.press("enter");
 	await type(application, "ok");
 	await clock.runFor(2000);
-	expect([application.count("text:more"), application.value("Prompt")]).toEqual([1, "ok"]);
+	expect([application.count("text:more"), application.value("Prompt")]).toEqual([0, "moreok"]);
 	expect(edges(application, "id:composer")).toEqual(atTheEnd(panel));
 });
 
@@ -442,7 +453,7 @@ for (const { opens, act, isNew } of [
 		await act(application);
 		await clock.runFor(2000);
 
-		const composer = edges(application, "id:composer");
+		const composer = isNew ? composerEdges(application) : edges(application, "id:composer");
 		const place = isNew ? middle(panel) : middle(atTheEnd(panel));
 		expect(Math.abs(middle(composer) - place)).toBeLessThanOrEqual(1);
 		expect([application.count("id:composer"), application.value("Prompt")]).toEqual([1, ""]);
@@ -459,5 +470,5 @@ test("takes the composer to its place in a window that changes its size while th
 
 	const panel = edges(application, "id:transcript");
 	expect(edges(application, "id:composer")).toEqual(atTheEnd(panel));
-	expect(edges(application, "label:Send").bottom).toBe(atTheEnd(panel).bottom - 13);
+	expect(edges(application, "label:Stop").bottom).toBe(atTheEnd(panel).bottom - 13);
 });

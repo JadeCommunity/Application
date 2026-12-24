@@ -5,10 +5,10 @@ import type { InputRef, ListRef, MotionSpec, ScrollEvent } from "nsh";
 import { createMotion, effect, List, signal, View } from "nsh";
 
 import { NoSession } from "../../atoms/no-session";
-import { Composer } from "../../molecules/composer";
-import { createComposerArrival } from "../../molecules/composer/arrival";
 import { Message } from "../../molecules/message";
 import { bindPageKeys, PAGE } from "../../page-keys";
+import { Composer } from "../composer";
+import { createComposerArrival } from "../composer/arrival";
 import { conversationClasses } from "./classes";
 
 /** How close to the end of the transcript, in points, still counts as its end. */
@@ -28,7 +28,7 @@ type ConversationProperties = {
 	session: Session;
 
 	/**
-	 * The height of the composer of the new session, when that has just become this one. The composer then comes from its
+	 * The height of the field of the new session, when that has just become this one. The composer then comes from its
 	 * place there, and the message comes in. Any other session shows at once.
 	 */
 	startedFrom?: number;
@@ -55,6 +55,9 @@ type ConversationProperties = {
 	choices: ComposerChoices;
 
 	onSend: (text: string) => void;
+
+	/** Ends the turn of the session, while one runs. */
+	onStop?: () => void;
 };
 
 /** The screen of an open session. The layout that shows it draws the title above it and the surface under it. */
@@ -133,6 +136,7 @@ export function Conversation(properties: ConversationProperties) {
 					</View>
 				)}
 			</If>
+			<View class={classes().ground()} style={{ pointerEvents: "none" }} />
 			<View class={classes().fade()} style={{ pointerEvents: "none" }} />
 			<View
 				class={classes().composer()}
@@ -144,17 +148,17 @@ export function Conversation(properties: ConversationProperties) {
 				}}
 			>
 				<Composer
-					floating
-					sharedElement={properties.session.identifier}
+					started
+					session={properties.session.identifier}
 					arrival={arrival}
-					model={properties.choices.model?.model?.name ?? ""}
-					effort={properties.choices.model?.effort?.name ?? ""}
+					choices={properties.choices}
 					draft={properties.draft}
 					autoFocus={properties.autoFocus}
 					inputRef={properties.inputRef}
 					sendDisabled={properties.unavailable !== undefined}
 					onDraftChange={properties.onDraftChange}
 					onSend={send}
+					onStop={properties.onStop}
 				/>
 			</View>
 		</View>

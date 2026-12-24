@@ -196,6 +196,15 @@ export function Application(properties: ApplicationProperties) {
 		if (project && settings) changeSettings({ ...settings, project: project.identifier });
 	};
 
+	/** Ends the turn of a session, which runs also while it waits for the person. Without one there is nothing to end. */
+	const stopOf = (identifier: string) => {
+		const state = sessions.find(identifier)?.state;
+
+		if (!controls || (state !== "working" && state !== "waiting")) return undefined;
+
+		return () => void controls.cancel(identifier).catch(() => failure.set("stop"));
+	};
+
 	/** Throws the new session away. Another one takes its place when there is nothing else to show. */
 	const discardNewSession = async () => {
 		await links.discard();
@@ -465,6 +474,7 @@ export function Application(properties: ApplicationProperties) {
 														sessions.send(shown().identifier, text);
 														drafts.write(shown().identifier, "");
 													}}
+													onStop={stopOf(shown().identifier)}
 												/>
 											)}
 										</Each>
@@ -486,7 +496,10 @@ export function Application(properties: ApplicationProperties) {
 										autoFocus={navigation.focusesComposer()}
 										inputRef={(input) => (composerInput = input)}
 										sendDisabled={!sessions.hasMessages || settings().agent === undefined}
-										onPromptChange={(prompt) => drafts.newSession.set({ ...draft(), prompt })}
+										// A change that comes after the first message would bring the draft back.
+										onPromptChange={(prompt) =>
+											drafts.newSession.update((current) => current && { ...current, prompt })
+										}
 										onSend={(text, fieldHeight) => {
 											const { agent, ...chosen } = settings();
 
