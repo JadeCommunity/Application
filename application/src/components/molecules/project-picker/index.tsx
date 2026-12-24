@@ -131,7 +131,13 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 			onOpen={() => list?.highlight(items().find((item) => item.checked)?.id ?? NEW)}
 			onPosition={place}
 			trigger={
-				<PickerButton testID="projectPicker" label={label()} open={isOpen()} placement={properties.placement}>
+				<PickerButton
+					testID="projectPicker"
+					label={label()}
+					open={isOpen()}
+					placement={properties.placement}
+					align="start"
+				>
 					<ProjectMark project={properties.name} />
 					<Text class={classes().name()}>{nameProject(properties.name)}</Text>
 				</PickerButton>

@@ -59,6 +59,7 @@ export function ModelPicker(properties: ModelPickerProperties) {
 					label={t("modelPicker.label", { name: name() })}
 					open={isOpen()}
 					placement={properties.placement}
+					align="end"
 				>
 					<AgentMark agent={findAgent(properties.choice.agent)} />
 					<Text class={classes().name()}>{properties.choice.model?.name ?? t("modelPicker.none")}</Text>
