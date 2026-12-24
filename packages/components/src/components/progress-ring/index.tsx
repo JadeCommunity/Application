@@ -2,7 +2,11 @@ import { Canvas, createAnimatedValue, effect, reduceMotion, token, untracked } f
 
 import { progressRingClasses } from "./classes";
 
-const STROKE_WIDTH = 2;
+/**
+ * The ring is as large and as heavy to the eye as an `Icon` of 16 points beside it, whose glyph leaves a margin around it.
+ */
+const SIZE = 14;
+const STROKE_WIDTH = 1.5;
 
 /** How strong the ring is under the part that is filled. */
 const TRACK_OPACITY = 0.15;
@@ -22,7 +26,7 @@ type ProgressRingProperties = {
 	/** Fills it in the attention color. The view around it has to say the same in words. */
 	attention?: boolean;
 
-	/** The size of the square around the ring. */
+	/** The size of the ring from edge to edge. Without it, that of an `Icon` beside it. */
 	size?: number;
 
 	/** Where the ring sits in its parent, as classes of layout. */
@@ -35,7 +39,7 @@ type ProgressRingProperties = {
  */
 export function ProgressRing(properties: ProgressRingProperties) {
 	const classes = () => progressRingClasses();
-	const size = () => properties.size ?? 16;
+	const size = () => properties.size ?? SIZE;
 	const part = () => properties.part ?? 0;
 
 	let filled = untracked(part);
