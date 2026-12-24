@@ -1,14 +1,13 @@
 import type { Step as StepContent } from "../../../sessions/transcript";
 import type { ViewRef } from "nsh";
 
-import { Icon } from "@jade/components/icon";
-import { chevronRightIcon } from "@jade/icons";
 import { batch, computed, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
 import { countEarlier } from "../../../sessions/transcript";
+import { OpeningArrow } from "../../atoms/opening-arrow";
 import { Step } from "../step";
 import { stepRunClasses } from "./classes";
 
@@ -36,7 +35,7 @@ export function StepRun(properties: StepRunProperties) {
 	let line: ViewRef | undefined;
 
 	const isOpen = () => properties.opened.has(properties.identifier);
-	const classes = () => stepRunClasses({ isOpen: isOpen() });
+	const classes = () => stepRunClasses();
 
 	// The line stays where it is while the steps behind it show, also when the person opens one of them.
 	const earlier = computed(() => countEarlier(properties.steps, isOpen() ? new Set() : properties.opened));
@@ -77,7 +76,7 @@ export function StepRun(properties: StepRunProperties) {
 					}}
 					onPress={toggleEarlier}
 				>
-					<Icon glyph={chevronRightIcon} size={14} class={classes().chevron()} />
+					<OpeningArrow isOpen={isOpen()} />
 					<Text class={classes().text()}>{text()}</Text>
 				</Button>
 			</If>

@@ -2,11 +2,11 @@ import type { FileChange, Step } from "../../../sessions/transcript";
 
 import { computed, List, Scroll, Text, View } from "nsh";
 import { DiffView, TextView } from "nsh/base";
-import { t } from "nsh/i18n";
 
 import { shortenPaths } from "../../../sessions/format";
 import { stepDetailsClasses } from "./classes";
 import { splitText } from "./lines";
+import { readOutput } from "./output";
 
 /** From this many characters on, an output is a list that draws only what is in sight. */
 const LONG_OUTPUT = 8000;
@@ -24,27 +24,7 @@ export function StepDetails(properties: StepDetailsProperties) {
 	const thought = () => (properties.step.kind === "thinking" ? properties.step.text : undefined);
 	const changes = () => (properties.step.kind === "thinking" ? [] : properties.step.changes);
 
-	/** The output of a tool. That of an edit only says that it was done, which its changes show. */
-	const output = computed(() => {
-		if (properties.step.kind !== "toolCall") return "";
-
-		const { status, blocks } = properties.step.call;
-
-		if (changes().length > 0 && status === "completed") return "";
-
-		return blocks
-			.map((block) => block.text)
-			.join("\n")
-			.trimEnd();
-	});
-
-	const emptyText = () => {
-		if (thought() !== undefined || changes().length > 0 || output() !== "") return undefined;
-
-		const isOver = properties.step.kind === "toolCall" && !["pending", "running"].includes(properties.step.call.status);
-
-		return t(isOver ? "step.withoutOutput" : "step.waitsForOutput");
-	};
+	const output = computed(() => readOutput(properties.step));
 
 	return (
 		<>
@@ -63,7 +43,6 @@ export function StepDetails(properties: StepDetailsProperties) {
 				)}
 			</Each>
 			<If when={output()}>{(text) => <Output text={text()} />}</If>
-			<If when={emptyText()}>{(text) => <Text class={classes().empty()}>{text()}</Text>}</If>
 		</>
 	);
 }

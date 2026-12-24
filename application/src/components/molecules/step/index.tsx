@@ -4,14 +4,15 @@ import type { ViewRef } from "nsh";
 import { Icon } from "@jade/components/icon";
 import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
-import { chevronRightIcon } from "@jade/icons";
 import { computed, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
+import { OpeningArrow } from "../../atoms/opening-arrow";
 import { StepDetails } from "../step-details";
 import { countLines } from "../step-details/lines";
+import { hasDetails } from "../step-details/output";
 import { stepClasses } from "./classes";
 import { iconOf, stateOf, titleOf } from "./look";
 
@@ -34,6 +35,7 @@ export function Step(properties: StepProperties) {
 
 	const isCut = signal(false);
 	const title = () => titleOf(properties.step, properties.folder);
+	const opens = computed(() => hasDetails(properties.step));
 	const state = () => stateOf(properties.step);
 	const status = () => (properties.step.kind === "toolCall" ? properties.step.call.status : undefined);
 
@@ -43,7 +45,7 @@ export function Step(properties: StepProperties) {
 		stepClasses({
 			isRunning: status() === "running",
 			hasFailed: status() === "failed",
-			isOpen: properties.open,
+			opens: opens(),
 		});
 
 	const label = () => {
@@ -52,28 +54,45 @@ export function Step(properties: StepProperties) {
 		return shown ? t("step.label", { title: title(), state: shown }) : title();
 	};
 
+	const whole = () => <Tooltip label={title()} align="start" disabled={!isCut()} class={classes().whole()} />;
+
+	const content = () => (
+		<>
+			<Icon glyph={iconOf(properties.step)} size={14} class={classes().icon()} />
+			<SingleLine text={title()} class={classes().title()} onCutChange={(cut) => isCut.set(cut)} />
+			<If when={lines()?.added}>{(count) => <Text class={classes().added()}>{`+${formatCount(count())}`}</Text>}</If>
+			<If when={lines()?.removed}>
+				{(count) => <Text class={classes().removed()}>{`−${formatCount(count())}`}</Text>}
+			</If>
+			<If when={state()}>{(text) => <Text class={classes().state()}>{text()}</Text>}</If>
+		</>
+	);
+
 	return (
 		<View class={classes().base()}>
-			<Button
-				ref={(element) => (line = element)}
-				expanded={properties.open}
-				accessibilityLabel={label()}
-				tooltip={<Tooltip label={title()} align="start" disabled={!isCut()} class={classes().whole()} />}
-				class={classes().line()}
-				onFocusIn={() => {
-					if (line) properties.onReach(line);
-				}}
-				onPress={properties.onOpenChange}
+			<If
+				when={opens()}
+				else={
+					<View accessible accessibilityLabel={label()} tooltip={whole()} class={classes().line()}>
+						{content()}
+					</View>
+				}
 			>
-				<Icon glyph={iconOf(properties.step)} size={14} class={classes().icon()} />
-				<SingleLine text={title()} class={classes().title()} onCutChange={(cut) => isCut.set(cut)} />
-				<If when={lines()?.added}>{(count) => <Text class={classes().added()}>{`+${formatCount(count())}`}</Text>}</If>
-				<If when={lines()?.removed}>
-					{(count) => <Text class={classes().removed()}>{`−${formatCount(count())}`}</Text>}
-				</If>
-				<If when={state()}>{(text) => <Text class={classes().state()}>{text()}</Text>}</If>
-				<Icon glyph={chevronRightIcon} size={14} class={classes().chevron()} />
-			</Button>
+				<Button
+					ref={(element) => (line = element)}
+					expanded={properties.open}
+					accessibilityLabel={label()}
+					tooltip={whole()}
+					class={classes().line()}
+					onFocusIn={() => {
+						if (line) properties.onReach(line);
+					}}
+					onPress={properties.onOpenChange}
+				>
+					{content()}
+					<OpeningArrow isOpen={properties.open} />
+				</Button>
+			</If>
 			<If when={properties.open}>
 				<View class={classes().details()}>
 					<StepDetails step={properties.step} folder={properties.folder} />

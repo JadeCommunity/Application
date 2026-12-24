@@ -115,8 +115,6 @@ step:
     running: running
     failed: failed
     cancelled: not done
-  waitsForOutput: Nothing to show yet.
-  withoutOutput: It gave no output.
 # What the agent does now, under the last message, and why it stopped. The agent is its name, such as Claude Code.
 turn:
   working: "%{agent} is working"
