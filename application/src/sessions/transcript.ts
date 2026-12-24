@@ -1,0 +1,179 @@
+import type { HostEntry } from "jade-client";
+import type { Signal } from "nsh";
+
+import { signal } from "nsh";
+
+export type ToolCall = Extract<HostEntry, { kind: "toolCall" }>;
+export type FileChange = Extract<HostEntry, { kind: "diff" }>;
+
+/** Something that the agent did on the way to its answer. */
+export type Step = { key: string } & (
+	| { kind: "thinking"; text: string }
+	| { kind: "toolCall"; call: ToolCall; changes: readonly FileChange[] }
+	/** A change of a file whose tool call the agent did not name. */
+	| { kind: "change"; changes: readonly FileChange[] }
+);
+
+/** A row of the transcript. */
+export type TranscriptRow = {
+	key: string;
+
+	/** The place of its entry in the transcript, or that of the first one of several. */
+	entry: number;
+} & (
+	| { kind: "message"; isOfPerson: boolean; text: string }
+	/** What the agent did between two messages, in one row, so that screen readers read the steps in their order. */
+	| { kind: "steps"; steps: readonly Step[] }
+);
+
+/** Where the person reads in a transcript: the entry at the top, and how many points of its row are above the edge. */
+export type ReadingPlace = {
+	entry: number;
+	offset: number;
+};
+
+/** What the person did to a transcript, which it keeps while another session is open. */
+export type Reading = {
+	/** Where they left it. Without a place they were at its end. */
+	place?: ReadingPlace;
+
+	/** The keys of the steps that they opened, and of the runs whose first steps show. */
+	opened: Signal<ReadonlySet<string>>;
+};
+
+/** A run of more steps than this shows only its last ones, so that it does not bury the answers around it. */
+const LONGEST_RUN = 5;
+const LAST_STEPS = 3;
+
+export function createReading(): Reading {
+	return { opened: signal<ReadonlySet<string>>(new Set()) };
+}
+
+/** Opens what is closed, and closes what is open. */
+export function toggle({ opened }: Reading, key: string) {
+	opened.update((current) => {
+		const next = new Set(current);
+
+		if (!next.delete(key)) next.add(key);
+
+		return next;
+	});
+}
+
+/** How many steps of a run are behind a press at first. */
+export function countEarlier(steps: readonly Step[]): number {
+	return steps.length > LONGEST_RUN ? steps.length - LAST_STEPS : 0;
+}
+
+/** Gives the rows of a transcript. What did not change since the last call costs next to nothing. */
+export type TranscriptReader = (transcript: readonly HostEntry[]) => readonly TranscriptRow[];
+
+export function createTranscriptReader(): TranscriptReader {
+	let last: readonly HostEntry[] = [];
+	let rows: readonly TranscriptRow[] = [];
+
+	return (transcript) => {
+		let start = firstDifference(last, transcript);
+
+		// An entry can change any step of its run, and nothing before the message above that.
+		while (start > 0 && !endsRun(transcript[start - 1])) start -= 1;
+
+		// A copy of the first ones, which QuickJS makes faster than `slice` does.
+		const next = rows.toSpliced(rows.findLastIndex((row) => row.entry < start) + 1);
+
+		for (const row of readRows(transcript, start)) next.push(row);
+
+		rows = next;
+		last = transcript;
+
+		return rows;
+	};
+}
+
+function firstDifference(previous: readonly HostEntry[], next: readonly HostEntry[]): number {
+	const length = Math.min(previous.length, next.length);
+	let index = 0;
+
+	while (index < length && previous[index] === next[index]) index += 1;
+
+	return index;
+}
+
+/** Whether what comes after an entry is another run: it ends with a text for the person. */
+function endsRun(entry: HostEntry): boolean {
+	if (entry.kind !== "message") return false;
+
+	const last = entry.blocks.at(-1);
+
+	return last?.kind === "text" && isWritten(last.text);
+}
+
+function isWritten(text: string): boolean {
+	return text.trim() !== "";
+}
+
+function readRows(transcript: readonly HostEntry[], start: number): TranscriptRow[] {
+	const rows: TranscriptRow[] = [];
+	let steps: Step[] = [];
+	let firstStep = start;
+
+	const addStep = (step: Step, entry: number) => {
+		if (steps.length === 0) firstStep = entry;
+
+		steps.push(step);
+	};
+
+	const endRun = () => {
+		if (steps.length > 0) rows.push({ kind: "steps", key: `steps/${steps[0].key}`, entry: firstStep, steps });
+
+		steps = [];
+	};
+
+	const addChange = (change: FileChange, entry: number) => {
+		const index = steps.findIndex((step) => step.kind === "toolCall" && step.call.identifier === change.toolCall);
+		const step = steps.at(index);
+
+		if (index === -1 || step?.kind !== "toolCall")
+			return addStep({ kind: "change", key: `change/${change.identifier}`, changes: [change] }, entry);
+
+		steps[index] = { ...step, changes: [...step.changes, change] };
+	};
+
+	for (let index = start; index < transcript.length; index += 1) {
+		const entry = transcript[index];
+
+		if (entry.kind === "toolCall")
+			addStep({ kind: "toolCall", key: `call/${entry.identifier}`, call: entry, changes: [] }, index);
+
+		if (entry.kind === "diff") addChange(entry, index);
+
+		if (entry.kind !== "message") continue;
+
+		for (const [position, { kind, text }] of entry.blocks.entries()) {
+			if (!isWritten(text)) continue;
+
+			const key = `message/${entry.identifier}/${position}`;
+
+			if (kind === "thinking") {
+				addStep({ kind: "thinking", key, text }, index);
+
+				continue;
+			}
+
+			endRun();
+			rows.push({ kind: "message", key, entry: index, isOfPerson: entry.role === "person", text });
+		}
+	}
+
+	endRun();
+
+	return rows;
+}
+
+/** The index of the row that shows an entry, or of the last one before it. */
+export function rowOf(rows: readonly TranscriptRow[], entry: number): number {
+	return Math.max(
+		0,
+		rows.findLastIndex((row) => row.entry <= entry),
+	);
+}
