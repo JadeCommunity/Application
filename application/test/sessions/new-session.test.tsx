@@ -398,7 +398,6 @@ test("keeps the line of the caret in sight while the text of a link grows past t
 });
 
 test("tells where the composer of a session that a first message starts comes from, and of no other", () => {
-	const FROM = { composer: "draft", fieldHeight: 126 };
 	const openings: [string, (navigation: ReturnType<typeof createNavigation>) => void][] = [
 		["another session", (navigation) => navigation.openSession("other", true)],
 		["the same session", (navigation) => navigation.openSession("started")],
@@ -411,10 +410,10 @@ test("tells where the composer of a session that a first message starts comes fr
 		expect(navigation.startedFrom()).toBeUndefined();
 
 		navigation.openNewSession(true);
-		navigation.startSession("started", FROM);
+		navigation.startSession("started", "draft");
 		expect([navigation.session(), navigation.startedFrom(), navigation.focusesComposer()]).toEqual([
 			"started",
-			FROM,
+			"draft",
 			true,
 		]);
 
@@ -437,7 +436,6 @@ for (const { platform, surface, fontScale } of [
 		expect(fill()).toBe(FILL_OPACITIES.card);
 		await application.press("Update the threat model");
 
-		// The numbers of `emptyFieldHeight`, which reads the text size of the application.
 		expect(application.layout("id:composer")?.height).toBe(34 + 20 * fontScale);
 		expect(fill()).toBe(FILL_OPACITIES[surface]);
 

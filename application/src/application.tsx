@@ -539,10 +539,10 @@ export function Application(properties: ApplicationProperties) {
 										onPromptChange={(prompt) =>
 											drafts.newSession.update((current) => current && { ...current, prompt })
 										}
-										onSend={(text, fieldHeight) => {
+										onSend={(text) => {
 											const { agent, ...chosen } = settings();
 
-											if (agent !== undefined) void actions.start({ agent, ...chosen }, text, fieldHeight);
+											if (agent !== undefined) void actions.start({ agent, ...chosen }, text);
 										}}
 										onDiscard={() => void discardNewSession()}
 										onLeave={navigation.hasSessionBehind() ? () => navigation.closeNewSession(true) : undefined}

@@ -34,7 +34,8 @@ export const composerClasses = tv({
 		wholeDraft: {
 			// The button is under the text, so whoever presses it had all of that on the screen (D-0129).
 			true: {},
-			false: { field: "flex-row items-end", prompt: "min-w-0 flex-1" },
+			// The text stays at the top of a field that is still higher than it, on its way down from a new session.
+			false: { field: "flex-row items-end", prompt: "min-w-0 flex-1 self-start" },
 		},
 		/** The most lines of the draft that show at once. */
 		lines: {

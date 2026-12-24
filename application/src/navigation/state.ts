@@ -6,15 +6,6 @@ import { batch, signal } from "nsh";
 
 import { createPanels } from "./panels";
 
-/** The composer of the new session that a session comes from. */
-export type StartedFrom = {
-	/** What NSH knows that composer by. */
-	composer: string;
-
-	/** How high its field was, in points. */
-	fieldHeight: number;
-};
-
 /** Where the person is in the application. The layouts of a desktop and of a phone read the same one. */
 export type Navigation = {
 	/** The identifier of the open session. There may be none: a phone starts at the list. */
@@ -27,13 +18,13 @@ export type Navigation = {
 	openSession: (identifier: string, focusComposer?: boolean) => void;
 
 	/**
-	 * Opens the session that the new one in front became with its first message. Its composer comes from where the new
-	 * session had it.
+	 * Opens the session that the new one in front became with its first message. Its composer comes from where that one,
+	 * `newSession`, had it.
 	 */
-	startSession: (identifier: string, from: StartedFrom) => void;
+	startSession: (identifier: string, newSession: string) => void;
 
-	/** Where the composer of what is open came from. Nothing else that opens has a motion, and it came from nowhere. */
-	startedFrom: Accessor<StartedFrom | undefined>;
+	/** The new session that what is open was. Nothing else that opens has a motion, and it was none. */
+	startedFrom: Accessor<string | undefined>;
 
 	/** Whether the composer of what is open takes the focus as it shows. */
 	focusesComposer: Accessor<boolean>;
@@ -114,7 +105,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 	const chosenSession = signal<string | undefined>(undefined, { equals: false });
 	const newSession = signal(false, { equals: false });
 	const focusesComposer = signal(false);
-	const startedFrom = signal<StartedFrom>();
+	const startedFrom = signal<string>();
 	const sidebarOpen = signal(true);
 	const settledOpen = signal(false);
 
@@ -153,7 +144,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 		});
 	};
 
-	const show = (identifier: string, focusComposer: boolean, from?: StartedFrom) => {
+	const show = (identifier: string, focusComposer: boolean, from?: string) => {
 		batch(() => {
 			focusesComposer.set(focusComposer);
 			startedFrom.set(from);

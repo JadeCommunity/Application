@@ -33,8 +33,7 @@ type NewSessionProperties = {
 
 	onPromptChange: (text: string) => void;
 
-	/** Takes the height of the field with the message, for where the composer goes with it. */
-	onSend: (text: string, fieldHeight: number) => void;
+	onSend: (text: string) => void;
 
 	onDiscard: () => void;
 
@@ -86,11 +85,11 @@ export function NewSession(properties: NewSessionProperties) {
 		scroll?.scrollTo({ y: Math.max(0, top + direction * PAGE * height), animated: false });
 	});
 
-	const send = (text: string, fieldHeight: number) => {
+	const send = (text: string) => {
 		// Without a motion of the composer, the screen fades into the conversation.
 		fadeWithLessMotion();
 
-		properties.onSend(text, fieldHeight);
+		properties.onSend(text);
 	};
 
 	return (
