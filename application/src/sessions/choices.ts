@@ -103,13 +103,15 @@ type SessionChoicesOptions = {
 	agent: string | undefined;
 
 	onUse: (used: NewSessionSettings) => void;
-	onFailure: (failure: ChoiceFailure) => void;
+
+	/** A change did not happen, or another one is on its way and the last failure is over. */
+	onFailureChange: (failure: ChoiceFailure | undefined) => void;
 };
 
 /** What a session that started can change, which is what its agent offers. It keeps its project and its agent. */
 export function sessionChoices(
 	controls: ControlSource | undefined,
-	{ session, agent, onUse, onFailure }: SessionChoicesOptions,
+	{ session, agent, onUse, onFailureChange }: SessionChoicesOptions,
 ): ComposerChoices {
 	const { project: projectName } = session;
 
@@ -121,7 +123,10 @@ export function sessionChoices(
 		option?.choices.find((choice) => choice.value === option.currentValue);
 
 	const set = (option: ConfigurationOption | undefined, value: string) => {
-		if (option) controls.setOption(session.identifier, option.identifier, value).catch(() => onFailure("option"));
+		if (!option) return;
+
+		onFailureChange(undefined);
+		controls.setOption(session.identifier, option.identifier, value).catch(() => onFailureChange("option"));
 	};
 
 	const [modelOption, effortOption, modeOption] = [find("model"), find("thinkingLevel"), find("mode")];
