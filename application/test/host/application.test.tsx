@@ -282,6 +282,31 @@ test("sends nothing while the host is away, and goes on when it is back", async 
 	expect(asked(application).at(-1)).toBe("send Go on to Quiet");
 });
 
+for (const [answer, openFolder, added, message] of [
+	[
+		"adds the folder that the person picks",
+		() => "/work/Ideias e Código",
+		["add /work/Ideias e Código"],
+		"the test does",
+	],
+	["adds nothing when the person closes the dialog", () => null, [], undefined],
+	["says why the dialog did not open", () => Promise.reject(new Error("no panel")), [], "no panel"],
+] as const)
+	test(`${answer} for a new project`, async () => {
+		const application = await openConnected(QUIET, {
+			modules: { "nsh/desktop": { "FileDialog.openFolder": openFolder } },
+		});
+
+		await application.keyboard.press("mod+n");
+		await application.press("id:projectPicker");
+		await application.press("text:New project");
+
+		expect(asked(application).slice(1)).toEqual(added);
+		expect(application.count("text:/^Jade could not add the project/")).toBe(message ? 1 : 0);
+
+		if (message) expect(application.shows(`text:/${message}/`)).toBe(true);
+	});
+
 test("stops a turn, and says when the host could not", async () => {
 	const application = await openConnected(QUIET);
 	await application.host.send("session", whole([personMessage("1", "Go")], { turn: RUNNING }));

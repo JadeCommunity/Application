@@ -1,7 +1,5 @@
 use super::agent::AgentChanges;
 use super::connection::Connection;
-use super::folder::FolderOutcome;
-use super::folder::pick;
 use super::open_session::OpenSessionChanges;
 use super::plugin::FailedPluginsOutcome;
 use super::plugin::HostSettingValue;
@@ -216,16 +214,6 @@ impl HostConnection {
 	/// The plugins that the host did not load. It loads them once, when it starts, so they stay the same until the next host.
 	pub async fn failed_plugins(this: Instance<Self>) -> FailedPluginsOutcome {
 		return send::<HostStatus>(&client(&this), &Empty {}).await.into();
-	}
-
-	/// Shows the dialog of the system that picks a folder of this computer, for `addProject`. `buttonLabel` is the text of the
-	/// button that picks.
-	pub async fn pick_folder(this: Instance<Self>, button_label: String) -> FolderOutcome {
-		// NSH wants the parameter by this name. The dialog needs nothing of the host, and is here so that only the engine
-		// that claimed the host can show it.
-		let _ = this;
-
-		return pick(button_label).await;
 	}
 
 	/// Adds a folder as a project. `folder` is an absolute path on the computer of the host. Without a name, the project has

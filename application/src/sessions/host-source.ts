@@ -3,6 +3,7 @@ import type { SessionSource } from "./source";
 import type { HostAgent, HostConnection, HostProject, HostSession } from "jade-client";
 
 import { cleanup, computed, effect, signal } from "nsh";
+import { FileDialog } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { applyChanges } from "../host/changes";
@@ -114,13 +115,16 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		bringBackSession: (session) => connection.bringBackSession(session),
 		refreshAgents: () => connection.refreshAgents(),
 		newProject: async () => {
-			const picked = await connection.pickFolder(t("projectPicker.add"));
+			try {
+				const folder = await FileDialog.openFolder({ buttonLabel: t("projectPicker.add") });
 
-			if (picked.kind === "cancelled") return undefined;
-
-			if (picked.kind === "failed") return { kind: "failed", failure: { kind: "other", reason: picked.reason } };
-
-			return connection.addProject(picked.folder);
+				return folder === null ? undefined : await connection.addProject(folder);
+			} catch (error) {
+				return {
+					kind: "failed",
+					failure: { kind: "other", reason: error instanceof Error ? error.message : String(error) },
+				};
+			}
 		},
 		host,
 	};

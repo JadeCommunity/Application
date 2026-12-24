@@ -3,7 +3,6 @@ import "./own-state";
 
 import type {
 	FailedPluginsOutcome,
-	FolderOutcome,
 	HostAgent,
 	HostAnswer,
 	HostAsk,
@@ -115,7 +114,7 @@ async function press(action: (host: HostConnection) => Promise<unknown>) {
 }
 
 /** What comes of a request. */
-type Outcome = FailedPluginsOutcome | RequestOutcome | SessionOutcome | ProjectOutcome | FolderOutcome;
+type Outcome = FailedPluginsOutcome | RequestOutcome | SessionOutcome | ProjectOutcome;
 
 /** What came of the last request that the test sent as an event, or nothing while the host has not answered. */
 const outcome = signal<Outcome>();
@@ -220,8 +219,6 @@ host.on<{ plugin: string; key: string; value?: HostSettingValue }>("changeSettin
 );
 
 host.on("failedPlugins", () => ask((host) => host.failedPlugins()));
-
-host.on("pickFolder", () => ask((host) => host.pickFolder("Add project")));
 
 // What `jade-client` gives, as plain texts, without the screens of the application.
 mount(() => (
