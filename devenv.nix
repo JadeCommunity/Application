@@ -79,8 +79,12 @@ in
   tasks."application:check".after = [ "application:build" ];
 
   # The tests that open no window. application/test/window.test.tsx writes captures of the real one, with --target macos
-  # --headless.
-  tasks."application:test".exec = "nsh test application/test/application.test.tsx && nsh test application/test/header.test.tsx && nsh test application/test/conversation.test.tsx && nsh test application/test/sides.test.tsx && nsh test application/test/views/view-panel.test.tsx && nsh test application/test/themes/apply.test.tsx && nsh test application/test/components/segmented-list.test.tsx && nsh test application/test/links/route.test.ts && nsh test application/test/links/state.test.tsx && nsh test application/test/commands/command-center.test.tsx && nsh test application/test/settings/settings.test.tsx && nsh test application/test/settings/search.test.tsx && nsh test application/test/settings/plugins.test.tsx && nsh test application/test/host/application.test.tsx && nsh test application/test/host/texts.test.ts && nsh test application/test/sessions/host-session.test.ts && nsh test application/test/sessions/host-open-session.test.ts && nsh test application/test/sessions/failures.test.ts && nsh test application/test/sessions/transcript.test.ts && nsh test application/test/sessions/transcript-view.test.tsx && nsh test application/test/sessions/starting.test.ts && nsh test application/test/sessions/choices.test.tsx && nsh test application/test/sessions/requests.test.tsx && nsh test application/test/sessions/list.test.tsx && nsh test application/test/sessions/settling.test.tsx && nsh test application/test/sessions/new-session.test.tsx && nsh test application/test/sessions/usage.test.tsx && nsh test application/test/sessions/thought.test.tsx";
+  # --headless. Four files run at a time, because the other checks run beside this one, and a step that waits too long for
+  # the processor fails its test.
+  tasks."application:test".exec = ''
+    shopt -s extglob
+    nsh test --jobs 4 application/test/!(window).test.tsx application/test/!(host)/*.test.ts?(x) application/test/host/{application,texts}.test.ts?(x)
+  '';
   tasks."application:test".cwd = toString ./.;
   tasks."application:test".after = [ "application:build" ];
 
