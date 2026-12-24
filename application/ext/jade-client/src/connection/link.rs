@@ -84,16 +84,21 @@ impl Link {
 		return Ok((Self::spawn(reader, writer), result));
 	}
 
-	/// Queues a message for the writing task. A message that cannot be queued
-	/// belongs to a connection that already ended, and the reading task reports
-	/// that with [`Incoming::Closed`].
+	/// Queues a message for the writing task, as [`Self::send_frame`] does.
 	pub fn send<T>(&self, message: &T)
 	where
 		T: Serialize + Sync,
 	{
 		if let Ok(frame) = Frame::from_json(message) {
-			let _ = self.outgoing.send(frame);
+			self.send_frame(frame);
 		}
+	}
+
+	/// Queues a frame for the writing task. A frame that cannot be queued
+	/// belongs to a connection that already ended, and the reading task reports
+	/// that with [`Incoming::Closed`].
+	pub fn send_frame(&self, frame: Frame) {
+		let _ = self.outgoing.send(frame);
 	}
 
 	fn spawn(reader: OwnedReadHalf, writer: OwnedWriteHalf) -> Self {
