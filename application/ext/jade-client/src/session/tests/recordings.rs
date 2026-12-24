@@ -384,6 +384,7 @@ impl Conversion {
 			title: None,
 			state: None,
 			waiting_for_person: None,
+			settles_after_turn: None,
 			error: None,
 			updated_at,
 			lines_added: None,

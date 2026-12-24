@@ -74,7 +74,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		send: () => {},
 		start: () => {},
 		settle: (identifier) => void connection.settleSession(identifier),
-		bringBack: () => {},
+		bringBack: (identifier) => void connection.bringBackSession(identifier),
 		host,
 	};
 }

@@ -23,6 +23,7 @@ const SESSION: HostSession = {
 	title: "Draw the shell",
 	state: "active",
 	waitingForPerson: false,
+	settlesAfterTurn: false,
 	updatedAt: NOW - 90 * MINUTE,
 	linesAdded: 312,
 	linesRemoved: 18,
@@ -91,8 +92,8 @@ test("counts whole minutes, and none when the clock of the host is ahead", () =>
 
 test("offers what the host can do with a session now", () => {
 	expect(settlingOf(map({}))).toBe("settle");
-	expect(settlingOf(map({}, { ...CONTEXT, isConnected: false }))).toBeUndefined();
+	expect(settlingOf(map({ state: "settled" }))).toBe("bringBack");
 
-	// The protocol has no method that brings a session back.
-	expect(settlingOf(map({ state: "settled" }))).toBeUndefined();
+	for (const state of ["active", "settled"] as const)
+		expect(settlingOf(map({ state }, { ...CONTEXT, isConnected: false }))).toBeUndefined();
 });

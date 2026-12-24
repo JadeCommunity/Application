@@ -28,7 +28,7 @@ export type SessionSource = {
 	/** Puts an active session out of the way, as `session/settle` of a host does. */
 	settle: (identifier: string) => void;
 
-	/** Makes a settled session active again. A host does that only with a prompt, because it has no method for it. */
+	/** Makes a settled session active again, as `session/bring_back` of a host does. */
 	bringBack: (identifier: string) => void;
 
 	/** The connection that the sessions come through, when they come from a host. */

@@ -53,7 +53,9 @@ function describe(session: HostSession): string {
 	const identifier = session.project ?? "";
 	const project = projects().get(identifier)?.name ?? identifier;
 
-	return `${project}, ${session.agent}: ${session.waitingForPerson ? "waits" : session.state}`;
+	const state = session.waitingForPerson ? "waits" : session.state;
+
+	return `${project || "No project"}, ${session.agent}: ${state}${session.settlesAfterTurn ? ", then settles" : ""}`;
 }
 
 /** The state of an agent, what the person can do about it, and its models with their efforts. */
@@ -103,7 +105,7 @@ const outcome = signal<Outcome>();
 
 /** The session that a test names by its project, which is the newest one of it. */
 function sessionOf(project: string): string {
-	return [...sessions().values()].findLast((session) => session.project === project)?.identifier ?? project;
+	return [...sessions().values()].findLast((session) => (session.project ?? "") === project)?.identifier ?? project;
 }
 
 const opened = signal(UNOPENED_SESSION);
@@ -167,6 +169,8 @@ host.on<{ project: string; text: string }>("prompt", ({ project, text }) =>
 );
 
 host.on<{ project: string }>("settle", ({ project }) => ask((host) => host.settleSession(sessionOf(project))));
+
+host.on<{ project: string }>("bringBack", ({ project }) => ask((host) => host.bringBackSession(sessionOf(project))));
 
 host.on<{ project: string }>("cancel", ({ project }) => ask((host) => host.cancelTurn(sessionOf(project))));
 
