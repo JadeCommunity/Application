@@ -1,133 +1,80 @@
-import type { Socket } from "node:net";
-
-import { execFileSync, spawnSync } from "node:child_process";
-import { connect } from "node:net";
-import { homedir, userInfo } from "node:os";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
-/** What the host of a state directory does. */
-export type HostWork =
+import { findObstacle, readHostWork } from "./older-host";
+
+/** What became of the host of a state directory. */
+export type HostUpdate =
 	| { kind: "noHost" }
-	| { kind: "running"; workingSessions: number }
+	| { kind: "restarted" }
 
-	/** A host runs, and it did not say what its sessions do. */
-	| { kind: "unknown"; reason: string };
+	/** The host goes on in the old version, because a restart could end work. */
+	| { kind: "goesOn"; reason: string };
 
-/**
- * The versions of the protocol that this speaks. After an update an old host can run, which the new `jade-client` refuses.
- * The two requests are the same in every version so far, and an answer of another form counts as unknown.
- */
-const VERSIONS = { minimum: 1, maximum: 2 ** 32 - 1 };
-
-const INITIALIZE = { jsonrpc: "2.0", id: 1, method: "initialize", params: { versions: VERSIONS, capabilities: {} } };
-const LIST_SESSIONS = { jsonrpc: "2.0", id: 2, method: "session/list", params: {} };
-
-type Session = { state: string };
-
-type Response = { id?: number; result?: { sessions?: Session[] }; error?: { message: string } };
-
-/** The states in which no turn runs (D-0069). */
-const QUIET_STATES = new Set(["active", "settled"]);
-
-/** The size of the header of a frame: the length of what follows in four bytes, and its kind in one (D-0053). */
-const HEADER_LENGTH = 5;
-
-/** A host that starts takes a connection before it answers, and loading its plugins takes some seconds. */
-const PATIENCE_MILLISECONDS = 30_000;
+/** The exit codes of `jade` that tell what a script can go on from (D-0149). */
+const NO_HOST = 3;
+const HOST_GOES_ON = 4;
 
 /**
- * Asks the host of a state directory for its sessions, as a client does, because `jade status` does not say whether one
- * works.
+ * Replaces the host of a state directory with the one of the installed application, unless that ends work. The host
+ * itself decides, and takes no new work from then on.
  */
-export async function readHostWork(stateDirectory: string): Promise<HostWork> {
-	const socket = connect(join(stateDirectory, "host.sock"));
-	socket.setTimeout(PATIENCE_MILLISECONDS, () => socket.destroy(new Error("it did not answer")));
+export async function updateHost(installed: string, stateDirectory: string): Promise<HostUpdate> {
+	const status = runJade(installed, stateDirectory, "status", "--json");
 
-	try {
-		send(socket, INITIALIZE);
+	if (status.exitCode === NO_HOST) return { kind: "noHost" };
 
-		for await (const { id: identifier, result, error } of readResponses(socket)) {
-			if (error) return { kind: "unknown", reason: error.message };
+	const restart = runJade(installed, stateDirectory, "restart");
 
-			if (identifier === INITIALIZE.id) send(socket, LIST_SESSIONS);
+	if (restart.exitCode === 0) return { kind: "restarted" };
 
-			if (identifier === LIST_SESSIONS.id) return describe(result?.sessions);
-		}
+	if (restart.exitCode !== HOST_GOES_ON) throw new Error(`The host did not restart: ${restart.message}`);
 
-		return { kind: "unknown", reason: "it closed the connection" };
-	} catch (error) {
-		const { code, message } = error as NodeJS.ErrnoException;
+	if (status.exitCode === 0 && isOlder(status.output)) return updateOlderHost(installed, stateDirectory);
 
-		return code === "ENOENT" || code === "ECONNREFUSED" ? { kind: "noHost" } : { kind: "unknown", reason: message };
-	} finally {
-		socket.destroy();
-	}
+	return { kind: "goesOn", reason: restart.message };
 }
 
-function describe(sessions: Session[] | undefined): HostWork {
-	if (!sessions) return { kind: "unknown", reason: "it did not list its sessions" };
-
-	return { kind: "running", workingSessions: sessions.filter(({ state }) => !QUIET_STATES.has(state)).length };
+/**
+ * Whether a host is from before `host/stop` (T-0158). It cannot decide about its end, and the same change made the status
+ * say what the sessions do.
+ */
+function isOlder(status: string): boolean {
+	return (JSON.parse(status) as { sessions?: unknown }).sessions === undefined;
 }
 
-function send(socket: Socket, request: typeof INITIALIZE | typeof LIST_SESSIONS) {
-	const payload = Buffer.from(JSON.stringify(request));
-	const header = Buffer.alloc(HEADER_LENGTH);
-	header.writeUInt32BE(payload.length);
+/**
+ * Asks an older host for its sessions, and ends it only when none works. A turn that starts between the two would end,
+ * which only the host itself can prevent.
+ *
+ * This, `isOlder` and the files `older-host*.ts` can go once ~/Applications/Jade.app has a host with `host/stop`, which
+ * its first update to a commit with this file gives it.
+ */
+async function updateOlderHost(installed: string, stateDirectory: string): Promise<HostUpdate> {
+	const work = await readHostWork(stateDirectory);
 
-	socket.write(Buffer.concat([header, payload]));
+	if (work.kind === "noHost") return { kind: "noHost" };
+
+	const obstacle = findObstacle(work);
+
+	if (obstacle !== undefined) return { kind: "goesOn", reason: obstacle };
+
+	const { exitCode, message } = runJade(installed, stateDirectory, "restart", "--force");
+
+	if (exitCode !== 0) throw new Error(`The host did not restart: ${message}`);
+
+	return { kind: "restarted" };
 }
 
-async function* readResponses(socket: Socket): AsyncGenerator<Response> {
-	let received = Buffer.alloc(0);
-
-	for await (const piece of socket) {
-		received = Buffer.concat([received, piece as Buffer]);
-
-		while (received.length >= HEADER_LENGTH) {
-			const end = HEADER_LENGTH + received.readUInt32BE(0);
-
-			if (received.length < end) break;
-
-			yield JSON.parse(received.toString("utf8", HEADER_LENGTH, end)) as Response;
-			received = received.subarray(end);
-		}
-	}
-}
-
-/** Why a host has to go on, or nothing when a restart ends no work. */
-export function findObstacle(work: Exclude<HostWork, { kind: "noHost" }>): string | undefined {
-	if (work.kind === "unknown") return `it did not say whether a session works (${work.reason})`;
-
-	if (work.workingSessions === 0) return undefined;
-
-	return work.workingSessions === 1
-		? "a session works, and a restart would end its agent"
-		: `${work.workingSessions} sessions work, and a restart would end their agents`;
-}
-
-/** Replaces the host with the one of the installed application, in the environment that the Finder gives to that. */
-export function restartHost(installed: string, stateDirectory: string) {
-	const { username, shell } = userInfo();
-
-	const { status, stderr } = spawnSync(
+/** Runs the `jade` of the installed application, always on the state directory that it is given. */
+function runJade(installed: string, stateDirectory: string, command: "status" | "restart", ...options: string[]) {
+	const { status, stdout, stderr, error } = spawnSync(
 		join(installed, "Contents", "Helpers", "jade"),
-		["restart", "--state-directory", stateDirectory],
-		{
-			encoding: "utf8",
-
-			// The shell of devenv has the tools and the settings of this checkout, which are not for the agents.
-			env: {
-				HOME: homedir(),
-				USER: username,
-				LOGNAME: username,
-				SHELL: shell ?? undefined,
-				TMPDIR: execFileSync("/usr/bin/getconf", ["DARWIN_USER_TEMP_DIR"], { encoding: "utf8" }).trim(),
-				PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
-				SSH_AUTH_SOCK: process.env["SSH_AUTH_SOCK"],
-			},
-		},
+		[command, "--state-directory", stateDirectory, ...options],
+		{ encoding: "utf8" },
 	);
 
-	if (status !== 0) throw new Error(`The host did not restart: ${stderr}`);
+	if (error) throw error;
+
+	return { exitCode: status, output: stdout, message: stderr.trim() };
 }

@@ -1,97 +1,119 @@
 import type { Server } from "node:net";
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
+import * as files from "node:fs";
 import { join } from "node:path";
 
-import { findObstacle, readHostWork } from "./host";
+import { updateHost } from "./host";
+import { GREETING, list, serve } from "./older-host.testing";
 
+let folder: string;
 let stateDirectory: string;
 let server: Server | undefined;
 
 beforeEach(() => {
-	// The path of a socket has at most 104 bytes on macOS, and the folder of the system for such files is longer.
-	stateDirectory = mkdtempSync("/tmp/ja");
+	folder = files.mkdtempSync("/tmp/ja");
+	stateDirectory = join(folder, "state");
+	files.mkdirSync(join(folder, "Contents", "Helpers"), { recursive: true });
+	files.mkdirSync(stateDirectory);
 });
 
 afterEach(() => {
 	server?.close();
 	server = undefined;
-	rmSync(stateDirectory, { recursive: true });
+	files.rmSync(folder, { recursive: true });
 });
 
-function frame(text: string): Buffer {
-	const header = Buffer.alloc(5);
-	header.writeUInt32BE(Buffer.byteLength(text));
+type Answer = { exitCode: number; output?: string; message?: string };
 
-	return Buffer.concat([header, Buffer.from(text)]);
+const CURRENT = JSON.stringify({ sessions: { working: 0, waitingForPerson: 0, starting: 0 } });
+const OLDER = JSON.stringify({ version: "0.1.0" });
+
+/** A `jade` that notes how it was called, and answers each command as `answers` says. */
+function install(answers: Record<string, Answer>) {
+	const cases = Object.entries(answers).map(
+		([command, { exitCode, output = "", message = "" }]) =>
+			`"${command}") printf '%s' '${output}'; printf '%s\\n' '${message}' >&2; exit ${exitCode} ;;`,
+	);
+
+	files.writeFileSync(
+		join(folder, "Contents", "Helpers", "jade"),
+		`#!/bin/sh
+[ "$2 $3" = "--state-directory ${stateDirectory}" ] || exit 9
+command="$1"
+shift 3
+[ $# = 0 ] || command="$command $1"
+echo "$command" >> "${folder}/calls"
+case "$command" in
+${cases.join("\n")}
+*) exit 9 ;;
+esac
+`,
+		{ mode: 0o755 },
+	);
 }
 
-/** A host that gives these answers in turn, each in pieces, as a socket may. Without one left, it closes the connection. */
-async function serve(...answers: string[]) {
-	server = createServer((socket) => {
-		socket.on("data", () => {
-			const answer = answers.shift();
+function calls(): string[] {
+	return files.readFileSync(join(folder, "calls"), "utf8").trim().split("\n");
+}
 
-			if (answer === undefined) return socket.end();
+test("starts no host where none runs", async () => {
+	install({ "status --json": { exitCode: 3 } });
 
-			const bytes = frame(answer);
-			socket.write(bytes.subarray(0, 3));
-			setTimeout(() => socket.write(bytes.subarray(3)), 5);
-		});
+	expect(await updateHost(folder, stateDirectory)).toEqual({ kind: "noHost" });
+	expect(calls()).toEqual(["status --json"]);
+});
+
+test("restarts the host when that ends no work", async () => {
+	install({ "status --json": { exitCode: 0, output: CURRENT }, restart: { exitCode: 0 } });
+
+	expect(await updateHost(folder, stateDirectory)).toEqual({ kind: "restarted" });
+});
+
+test("leaves a host that goes on alone, and says why in its words", async () => {
+	const message = "jade: 1 session works, so the host goes on.";
+	install({ "status --json": { exitCode: 0, output: CURRENT }, restart: { exitCode: 4, message } });
+
+	expect(await updateHost(folder, stateDirectory)).toEqual({ kind: "goesOn", reason: message });
+	expect(calls()).toEqual(["status --json", "restart"]);
+});
+
+test("never forces a host whose status it cannot read", async () => {
+	const message = "jade: the host goes on, because it did not say whether a session works: no common version.";
+	install({ "status --json": { exitCode: 1 }, restart: { exitCode: 4, message } });
+
+	expect(await updateHost(folder, stateDirectory)).toEqual({ kind: "goesOn", reason: message });
+	expect(calls()).toEqual(["status --json", "restart"]);
+});
+
+test("forces an older host only when none of its sessions works", async () => {
+	install({
+		"status --json": { exitCode: 0, output: OLDER },
+		restart: { exitCode: 4 },
+		"restart --force": { exitCode: 0 },
 	});
 
-	await new Promise<void>((listening) => server?.listen(join(stateDirectory, "host.sock"), listening));
-}
+	server = await serve(stateDirectory, GREETING, list("active", "working"), GREETING, list("active", "settled"));
 
-const GREETING = JSON.stringify({ jsonrpc: "2.0", id: 1, result: { version: 2, capabilities: {}, run: "a" } });
+	const reason = "a session works, and a restart would end its agent";
+	expect(await updateHost(folder, stateDirectory)).toEqual({ kind: "goesOn", reason });
+	expect(calls()).toEqual(["status --json", "restart"]);
 
-function list(...states: string[]): string {
-	return JSON.stringify({
-		jsonrpc: "2.0",
-		id: 2,
-		result: { sessions: states.map((state) => ({ state, title: "Ação" })), sequence: 7 },
-	});
-}
-
-test("finds no host without a socket", async () => {
-	expect(await readHostWork(stateDirectory)).toEqual({ kind: "noHost" });
+	expect(await updateHost(folder, stateDirectory)).toEqual({ kind: "restarted" });
+	expect(calls().at(-1)).toBe("restart --force");
 });
 
-test("counts the sessions that work", async () => {
-	await serve(GREETING, list("active", "working", "settled", "working"));
+test("does not force an older host that does not say what its sessions do", async () => {
+	install({ "status --json": { exitCode: 0, output: OLDER }, restart: { exitCode: 4 } });
+	server = await serve(stateDirectory, GREETING);
 
-	expect(await readHostWork(stateDirectory)).toEqual({ kind: "running", workingSessions: 2 });
+	expect(await updateHost(folder, stateDirectory)).toMatchObject({ kind: "goesOn" });
+	expect(calls()).toEqual(["status --json", "restart"]);
 });
 
-test("finds no work in sessions without a turn", async () => {
-	await serve(GREETING, list("active", "settled"));
+test("fails when the new host does not start", async () => {
+	const message = "jade: the new host did not start";
+	install({ "status --json": { exitCode: 0, output: CURRENT }, restart: { exitCode: 1, message } });
 
-	expect(await readHostWork(stateDirectory)).toEqual({ kind: "running", workingSessions: 0 });
-});
-
-test("takes a state that it does not know for work", async () => {
-	await serve(GREETING, list("active", "paused"));
-
-	expect(await readHostWork(stateDirectory)).toEqual({ kind: "running", workingSessions: 1 });
-});
-
-test.each([
-	["refuses the versions", [JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: 1, message: "no version" } })]],
-	["does not know the list", [GREETING, JSON.stringify({ jsonrpc: "2.0", id: 2, error: { code: 2, message: "no" } })]],
-	["answers in another form", [GREETING, JSON.stringify({ jsonrpc: "2.0", id: 2, result: {} })]],
-	["goes away", [GREETING]],
-	["answers no JSON", ["hello"]],
-])("does not know the work of a host that %s", async (_, answers) => {
-	await serve(...answers);
-
-	expect(await readHostWork(stateDirectory)).toMatchObject({ kind: "unknown" });
-});
-
-test("restarts a host only when that ends no work", () => {
-	expect(findObstacle({ kind: "running", workingSessions: 0 })).toBeUndefined();
-	expect(findObstacle({ kind: "running", workingSessions: 1 })).toStartWith("a session works");
-	expect(findObstacle({ kind: "running", workingSessions: 2 })).toStartWith("2 sessions work");
-	expect(findObstacle({ kind: "unknown", reason: "it closed the connection" })).toContain("it closed the connection");
+	await expect(updateHost(folder, stateDirectory)).rejects.toThrow(message);
 });

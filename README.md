@@ -30,7 +30,7 @@ It builds the commit that is checked out, which has to be on `main`, and puts it
 An update never stops work. The command says what is left to do:
 
 - When Jade is open, the window stays as it was. Close it and open it again to get the new version.
-- The host restarts at once when no session works. When one does, the host goes on in the old version. Run the same command again once the sessions are done, and it restarts the host without building anything.
+- The host restarts at once when no session works or waits for you. When one does, the host goes on in the old version, and the command says why. Run it again once the sessions are done, and it restarts the host without building anything.
 
 Until then the new window can meet the old host. That works while both speak the same version of the protocol. When they do not, the window says so, and what to do.
 
@@ -40,11 +40,13 @@ Until then the new window can meet the old host. That works while both speak the
 plutil -extract JadeCommit raw ~/Applications/Jade.app/Contents/Info.plist
 ```
 
-To stop the host of Jade, which ends the agents that work:
+To stop the host of Jade:
 
 ```sh
-~/Applications/Jade.app/Contents/Helpers/jade stop
+~/Applications/Jade.app/Contents/Helpers/jade stop --state-directory ~/.local/state/jade
 ```
+
+`jade stop` and `jade restart` refuse while a session works or waits for you, and `--force` ends that work. Without `--state-directory` they take the directory in `JADE_STATE_DIRECTORY`, which the shell of a checkout sets to that of the copy in development, and then `~/.local/state/jade`. They name the directory before they end a host.
 
 ## Access to folders
 
