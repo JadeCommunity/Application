@@ -84,8 +84,8 @@ impl SessionKeeper {
 			Phase::Live { sequence: current } => {
 				*current = sequence;
 
-				let SessionReading { state, closed, .. } = reading;
-				let changed = state.as_mut().is_some_and(|state| return apply(state, closed, update));
+				let SessionReading { state, marks, closed, .. } = reading;
+				let changed = state.as_mut().is_some_and(|state| return apply(state, marks, closed, update));
 
 				Outcome { changed, gap: false }
 			}
@@ -107,6 +107,12 @@ impl SessionKeeper {
 		let state_changed = reading.state.as_ref() != Some(&snapshot);
 
 		if state_changed {
+			let old = reading
+				.state
+				.as_ref()
+				.map_or_default(|state| return state.transcript.as_slice());
+
+			reading.marks.replace(old, &snapshot.transcript);
 			reading.state = Some(snapshot);
 		}
 
