@@ -23,7 +23,7 @@ if (built) {
 if (built && spawnSync("/usr/bin/pgrep", ["-f", `^${realpathSync(installed)}/Contents/MacOS/`]).status === 0)
 	say(`${name} is open, and stays as it was until you close it and open it again.`);
 
-const update = await updateHost(installed, stateDirectory);
+const update = updateHost(installed, stateDirectory);
 
 switch (update.kind) {
 	case "noHost":
