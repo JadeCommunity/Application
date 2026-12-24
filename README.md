@@ -1,0 +1,71 @@
+# Application
+
+The Jade application for macOS, iOS and Android. `AGENTS.md` says how to work on it.
+
+## Two copies of Jade
+
+A Mac can have both open at the same time, and neither knows of the other.
+
+|                 | Jade                                                       | Jade Development                                                           |
+| --------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| For             | Work                                                       | Trying a change of Jade                                                    |
+| Starts with     | `~/Applications/Jade.app`                                  | `nsh run --target macos` in a checkout                                     |
+| Host            | The one inside the application                             | `target/host/debug/jade`, which `devenv tasks run application:host` builds |
+| State directory | `~/.local/state/jade`                                      | `~/.local/state/jade-development`, and a temporary one in a worktree       |
+| Preferences     | `~/Library/Application Support/community.jade.application` | `~/Library/Application Support/community.jade.application.development`     |
+| `jade://` links | Opens them                                                 | Does not get them from the system                                          |
+
+The title of the sidebar tells them apart: the copy in development says Development there, where Jade has the name of the profile. The Dock and the menu bar have the name of each.
+
+## Install and update Jade
+
+In the main checkout of this repository, after `git pull`:
+
+```sh
+devenv tasks run application:install
+```
+
+It builds the commit that is checked out, which has to be on `main`, and puts it in `~/Applications/Jade.app`. Changes that are not committed stay out of it. The first build takes about ten minutes, one after a change of the Rust about four, and any other a few seconds. There is a whole application in the folder at every moment.
+
+An update never stops work. The command says what is left to do:
+
+- When Jade is open, the window stays as it was. Close it and open it again to get the new version.
+- The host restarts at once when no session works. When one does, the host goes on in the old version. Run the same command again once the sessions are done, and it restarts the host without building anything.
+
+Until then the new window can meet the old host. That works while both speak the same version of the protocol. When they do not, the window says so, and what to do.
+
+"About Jade" in the menu shows the commit after the version, as in `0.1.0+0ca2ba9`. The whole commit is in `Info.plist`:
+
+```sh
+plutil -extract JadeCommit raw ~/Applications/Jade.app/Contents/Info.plist
+```
+
+To stop the host of Jade, which ends the agents that work:
+
+```sh
+~/Applications/Jade.app/Contents/Helpers/jade stop
+```
+
+## Access to folders
+
+macOS asks before a program reads the Desktop, Documents, Downloads or another disk. The agents run under the host, so the question has the name of what started the host: Jade when its window did, and the terminal when `application:install` restarted it.
+
+The application is signed without a certificate, so macOS takes each build for another application. After an update it asks again, and the switch of Jade in System Settings can show as on while it only counts for the build before. A project outside of those folders, as in `~/Developer`, never asks.
+
+Signing every build with the same certificate would keep the answers. A self-signed one from Keychain Access is enough on the Mac that has it, and needs no developer account.
+
+## Try a build before it is on main
+
+`--input trial=<folder>` installs a third application, Jade Trial, in that folder, from any commit. It has its own identifier and preferences, claims no links, and keeps its state directory in the folder. The path of the folder has to be short, because that of a socket has at most 104 bytes.
+
+```sh
+devenv tasks run application:install --input trial=/tmp/jade-trial
+open "/tmp/jade-trial/Jade Trial.app"
+```
+
+To remove it, close it, stop its host and delete the folder:
+
+```sh
+"/tmp/jade-trial/Jade Trial.app/Contents/Helpers/jade" stop --state-directory /tmp/jade-trial/state
+rm -r /tmp/jade-trial ~/Library/Application\ Support/community.jade.application.trial
+```

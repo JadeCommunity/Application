@@ -14,7 +14,7 @@ The application lists the sessions of the host of the computer, and starts one w
 
 ## How to get to it (user POV)
 
-- Start the application. Without a host it starts the one that `JADE_HOST_PROGRAM` names.
+- Start the application. Without a host it starts the one that `JADE_HOST_PROGRAM` names, or the one inside the installed application.
 - `jade stop` in a terminal takes the host away, and `jade serve` brings one back.
 - Until `devenv tasks run application:host` has built the program of the checkout, the application says that there is none and names that command. "Try again" finds it afterwards.
 
@@ -90,7 +90,8 @@ Preconditions: `devenv tasks run application:scripted-host` built the host of th
 
 ## Gotchas
 
-- Without `JADE_STATE_DIRECTORY`, `main.tsx` uses the real sessions of whoever runs it. The shell of a worktree sets it, and that of the main checkout does not.
+- `main.tsx` uses the sessions of the directory in `JADE_STATE_DIRECTORY`. The shell of the main checkout names the one of the copy in development, which lasts, so set another one for a run.
+- `verify.ts` does not drive a package, because NSH leaves the test agent out of it. `devenv tasks run application:install --input trial=<folder>` installs one to look at (`README.md`).
 - The path of a socket has at most 104 bytes on macOS, so a state directory in the folder that `mktemp -d` picks by itself is too long.
 - The scripted agent gives no titles, so its sessions are told apart by their projects.
 - "Open the log" opens the application that the Mac has for such a file, on the screen. Do not press it with a real host.

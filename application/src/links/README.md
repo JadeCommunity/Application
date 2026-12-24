@@ -1,6 +1,6 @@
 # Links to Jade
 
-A `jade://` link opens a place of the application from a page, a message or another program. Anyone can write one, so a link only changes what the window shows, and the person does the rest (D-0129).
+A `jade://` link opens a place of the application from a page, a message or another program. Anyone can write one, so a link only changes what the window shows, and the person does the rest (D-0129). macOS gives the links to the installed Jade alone, because only a package claims a scheme (D-0146). A test opens one in the copy in development with `openWithUrl`.
 
 | Link                                              | What it opens                                                                  |
 | ------------------------------------------------- | ------------------------------------------------------------------------------ |
