@@ -2,10 +2,11 @@ import type { ViewRef } from "nsh";
 
 import { checkIcon, chevronsUpDownIcon } from "@jade/icons";
 import { platform, Text, View } from "nsh";
-import { Select as BaseSelect, Radio, RadioGroup } from "nsh/base";
+import { Select as BaseSelect } from "nsh/base";
 
 import { Icon } from "../icon";
-import { selectClasses, selectListClasses } from "./classes";
+import { SegmentedList, SegmentedListItem } from "../segmented-list";
+import { selectClasses } from "./classes";
 
 type SelectOption = {
 	value: string;
@@ -70,27 +71,17 @@ function SelectButton(properties: SelectProperties) {
 }
 
 function SelectList(properties: SelectProperties) {
-	const classes = () => selectListClasses();
-
 	return (
-		<RadioGroup
-			axis="vertical"
-			accessibilityLabel={properties.label}
-			accessibilityDescribedBy={properties.describedBy}
-			class={classes().base({ class: properties.class })}
-		>
+		<SegmentedList singleChoice label={properties.label} describedBy={properties.describedBy} class={properties.class}>
 			<Each of={properties.options} key={(option) => option.value}>
 				{(option) => (
-					<Radio
+					<SegmentedListItem
+						title={option().title}
 						checked={option().value === properties.value}
 						onChange={() => properties.onChange(option().value)}
-						class={classes().option()}
-					>
-						<Text class={classes().title()}>{option().title}</Text>
-						<Icon glyph={checkIcon} class={classes().icon()} />
-					</Radio>
+					/>
 				)}
 			</Each>
-		</RadioGroup>
+		</SegmentedList>
 	);
 }
