@@ -11,6 +11,7 @@
 	"capabilities": {
 		"application": true,
 		"windows": { "kinds": ["normal"] },
+		"picker": true,
 		"openUrl": { "schemes": ["http", "https"] },
 		"process": { "execute": ["/usr/bin/defaults"], "env": ["JADE_STATE_DIRECTORY"] }
 	},

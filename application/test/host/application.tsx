@@ -135,11 +135,6 @@ const connection: HostConnection = {
 	refreshAgents: () => ask("look for the agents"),
 	changeSetting: (plugin, key, value) => ask(`change ${key} of ${plugin} to ${JSON.stringify(value)}`),
 	failedPlugins: () => Promise.resolve({ kind: "done", plugins: failedPlugins }),
-	pickFolder: async () => {
-		await call("pick a folder");
-
-		return { kind: "cancelled" };
-	},
 	addProject: (folder) => refuse(`add ${folder}`),
 	renameProject: (project) => refuse(`rename ${project}`),
 	removeProject: (project) => refuse(`remove ${project}`),

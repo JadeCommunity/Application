@@ -1,10 +1,4 @@
-import type {
-	FailedPluginsOutcome,
-	FolderOutcome,
-	HostSettingValue,
-	ProjectOutcome,
-	RequestOutcome,
-} from "jade-client";
+import type { FailedPluginsOutcome, HostSettingValue, ProjectOutcome, RequestOutcome } from "jade-client";
 import type { App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -52,7 +46,7 @@ async function ask(
 	application: App,
 	name: string,
 	data: Values = {},
-): Promise<FailedPluginsOutcome | ProjectOutcome | RequestOutcome | FolderOutcome> {
+): Promise<FailedPluginsOutcome | ProjectOutcome | RequestOutcome> {
 	await application.host.send(name, data);
 	await application.waitUntil(() => outcome(application) !== undefined, STARTED);
 
@@ -115,13 +109,6 @@ test("removes a project with its sessions", async () => {
 	expect(await ask(application, "removeProject", { project: "plugins" })).toEqual(DONE);
 	await application.waitFor("text:/^Plugins, /", { state: "gone" });
 	await application.waitUntil(() => !projects(application).includes("Plugins"));
-});
-
-test("says so when the system has no dialog that picks a folder", async () => {
-	const application = await openWindow();
-
-	// A test without a window has none. What the person picks is in the tests of `folder.rs`.
-	expect(await ask(application, "pickFolder")).toMatchObject({ kind: "failed" });
 });
 
 /** The settings of a plugin, each as its key, its kind, its value, where that comes from and what is wrong with it. */
