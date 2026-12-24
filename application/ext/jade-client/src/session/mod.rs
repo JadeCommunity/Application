@@ -32,6 +32,8 @@
 pub use self::ask::Ask;
 pub use self::ask::AskKey;
 pub use self::live::LiveSession;
+pub use self::marks::EntryChange;
+pub use self::marks::TranscriptMarks;
 pub use self::reading::SessionReading;
 pub use self::reading::SessionStatus;
 
@@ -39,6 +41,7 @@ mod apply;
 mod ask;
 mod keeper;
 mod live;
+mod marks;
 mod reading;
 mod task;
 

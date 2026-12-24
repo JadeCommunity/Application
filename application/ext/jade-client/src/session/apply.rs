@@ -1,6 +1,7 @@
 //! What each update of a session does to its state (D-0040).
 
 use super::Ask;
+use super::TranscriptMarks;
 use jade_protocol::ContentBlock;
 use jade_protocol::Diff;
 use jade_protocol::DiffUpdate;
@@ -28,21 +29,21 @@ use jade_protocol::Turn;
 use jade_protocol::TurnTimes;
 use jade_protocol::Update;
 
-/// Applies one update of a session to its state, and returns whether the
-/// state changed. A permission request or a question that stops waiting
+/// Applies one update of a session to its state, marks the entries of the
+/// transcript that it changed, and returns whether the state changed. A permission request or a question that stops waiting
 /// leaves the state for `closed`.
 ///
 /// A snapshot is not handled here, because it replaces the state and sets the
 /// sequence number, which the keeper owns. An update of a kind that this
 /// version does not know, or one that is not about a session, changes
 /// nothing.
-pub fn apply(state: &mut SessionSnapshot, closed: &mut Vec<Ask>, update: Update) -> bool {
+pub fn apply(state: &mut SessionSnapshot, marks: &mut TranscriptMarks, closed: &mut Vec<Ask>, update: Update) -> bool {
 	return match update {
 		Update::SessionDetails(details) => apply_details(&mut state.details, details),
-		Update::SessionMessage(message) => upsert_message(&mut state.transcript, message),
-		Update::SessionMessageChunk(chunk) => append_chunk(&mut state.transcript, chunk),
-		Update::SessionToolCall(tool_call) => upsert_tool_call(&mut state.transcript, tool_call),
-		Update::SessionDiff(diff) => upsert_diff(&mut state.transcript, diff),
+		Update::SessionMessage(message) => upsert_message(&mut state.transcript, marks, message),
+		Update::SessionMessageChunk(chunk) => append_chunk(&mut state.transcript, marks, chunk),
+		Update::SessionToolCall(tool_call) => upsert_tool_call(&mut state.transcript, marks, tool_call),
+		Update::SessionDiff(diff) => upsert_diff(&mut state.transcript, marks, diff),
 		Update::SessionPlan(plan) => replace(&mut state.plan, Plan { entries: plan.entries }),
 		Update::SessionConfigurationOptions(options) => {
 			replace(&mut state.configuration_options, options.configuration_options)
@@ -120,15 +121,15 @@ fn apply_details(details: &mut Session, update: SessionDetailsUpdate) -> bool {
 	return changed;
 }
 
-/// The message with this identifier. A message that streams is at the end of
-/// the transcript, so the search starts there.
+/// The message with this identifier, and its position. A message that streams
+/// is at the end of the transcript, so the search starts there.
 fn find_message<'a>(
 	transcript: &'a mut [TranscriptEntry],
 	identifier: &MessageIdentifier,
-) -> Option<&'a mut TranscriptMessage> {
-	return transcript.iter_mut().rev().find_map(|entry| {
+) -> Option<(usize, &'a mut TranscriptMessage)> {
+	return transcript.iter_mut().enumerate().rev().find_map(|(position, entry)| {
 		return match entry {
-			TranscriptEntry::Message(message) if message.identifier == *identifier => Some(message),
+			TranscriptEntry::Message(message) if message.identifier == *identifier => Some((position, message)),
 			_ => None,
 		};
 	});
@@ -137,19 +138,20 @@ fn find_message<'a>(
 fn find_tool_call<'a>(
 	transcript: &'a mut [TranscriptEntry],
 	identifier: &ToolCallIdentifier,
-) -> Option<&'a mut ToolCall> {
-	return transcript.iter_mut().rev().find_map(|entry| {
+) -> Option<(usize, &'a mut ToolCall)> {
+	return transcript.iter_mut().enumerate().rev().find_map(|(position, entry)| {
 		return match entry {
-			TranscriptEntry::ToolCall(tool_call) if tool_call.identifier == *identifier => Some(tool_call),
+			TranscriptEntry::ToolCall(tool_call) if tool_call.identifier == *identifier => Some((position, tool_call)),
 			_ => None,
 		};
 	});
 }
 
-fn upsert_message(transcript: &mut Vec<TranscriptEntry>, update: MessageUpdate) -> bool {
+fn upsert_message(transcript: &mut Vec<TranscriptEntry>, marks: &mut TranscriptMarks, update: MessageUpdate) -> bool {
 	let MessageUpdate { message, role, content, .. } = update;
 
-	let Some(held) = find_message(transcript, &message) else {
+	let Some((position, held)) = find_message(transcript, &message) else {
+		marks.add();
 		transcript.push(TranscriptEntry::Message(TranscriptMessage {
 			identifier: message,
 			role,
@@ -161,13 +163,43 @@ fn upsert_message(transcript: &mut Vec<TranscriptEntry>, update: MessageUpdate) 
 
 	let role_changed = replace(&mut held.role, role);
 
-	return replace_given(&mut held.content, content) | role_changed;
+	// A driver may send a streaming message whole each time, as it grows.
+	let grows = !role_changed && content.as_ref().is_some_and(|content| return goes_on(&held.content, content));
+	let changed = replace_given(&mut held.content, content) | role_changed;
+
+	match (changed, grows) {
+		(true, true) => marks.grow(position),
+		(true, false) => marks.rewrite(position),
+		(false, _) => {}
+	}
+
+	return changed;
 }
 
-fn append_chunk(transcript: &mut Vec<TranscriptEntry>, chunk: MessageChunk) -> bool {
+/// Whether the content `next` of a message starts with all of `held`.
+fn goes_on(held: &[ContentBlock], next: &[ContentBlock]) -> bool {
+	let Some((last, before)) = held.split_last() else {
+		return true;
+	};
+
+	let Some((start, [first, ..])) = next.split_at_checked(before.len()) else {
+		return false;
+	};
+
+	let last_goes_on = match (last, first) {
+		(ContentBlock::Text(last), ContentBlock::Text(first))
+		| (ContentBlock::Thinking(last), ContentBlock::Thinking(first)) => first.text.starts_with(&last.text),
+		(last, first) => last == first,
+	};
+
+	return last_goes_on && start == before;
+}
+
+fn append_chunk(transcript: &mut Vec<TranscriptEntry>, marks: &mut TranscriptMarks, chunk: MessageChunk) -> bool {
 	let MessageChunk { message, role, content, .. } = chunk;
 
-	let Some(held) = find_message(transcript, &message) else {
+	let Some((position, held)) = find_message(transcript, &message) else {
+		marks.add();
 		transcript.push(TranscriptEntry::Message(TranscriptMessage {
 			identifier: message,
 			role,
@@ -178,6 +210,7 @@ fn append_chunk(transcript: &mut Vec<TranscriptEntry>, chunk: MessageChunk) -> b
 	};
 
 	append_block(&mut held.content, content);
+	marks.grow(position);
 
 	return true;
 }
@@ -192,10 +225,15 @@ fn append_block(blocks: &mut Vec<ContentBlock>, block: ContentBlock) {
 	}
 }
 
-fn upsert_tool_call(transcript: &mut Vec<TranscriptEntry>, update: ToolCallUpdate) -> bool {
+fn upsert_tool_call(
+	transcript: &mut Vec<TranscriptEntry>,
+	marks: &mut TranscriptMarks,
+	update: ToolCallUpdate,
+) -> bool {
 	let ToolCallUpdate { tool_call, title, category, status, content, locations, .. } = update;
 
-	let Some(held) = find_tool_call(transcript, &tool_call) else {
+	let Some((position, held)) = find_tool_call(transcript, &tool_call) else {
+		marks.add();
 		transcript.push(TranscriptEntry::ToolCall(ToolCall {
 			identifier: tool_call,
 			title: title.unwrap_or_default(),
@@ -214,10 +252,14 @@ fn upsert_tool_call(transcript: &mut Vec<TranscriptEntry>, update: ToolCallUpdat
 	changed |= replace_given(&mut held.content, content);
 	changed |= replace_given(&mut held.locations, locations);
 
+	if changed {
+		marks.rewrite(position);
+	}
+
 	return changed;
 }
 
-fn upsert_diff(transcript: &mut Vec<TranscriptEntry>, update: DiffUpdate) -> bool {
+fn upsert_diff(transcript: &mut Vec<TranscriptEntry>, marks: &mut TranscriptMarks, update: DiffUpdate) -> bool {
 	let diff = Diff {
 		identifier: update.diff,
 		tool_call: update.tool_call,
@@ -226,20 +268,27 @@ fn upsert_diff(transcript: &mut Vec<TranscriptEntry>, update: DiffUpdate) -> boo
 		new_text: update.new_text,
 	};
 
-	let held = transcript.iter_mut().rev().find_map(|entry| {
+	let held = transcript.iter_mut().enumerate().rev().find_map(|(position, entry)| {
 		return match entry {
-			TranscriptEntry::Diff(held) if held.identifier == diff.identifier => Some(held),
+			TranscriptEntry::Diff(held) if held.identifier == diff.identifier => Some((position, held)),
 			_ => None,
 		};
 	});
 
-	let Some(held) = held else {
+	let Some((position, held)) = held else {
+		marks.add();
 		transcript.push(TranscriptEntry::Diff(diff));
 
 		return true;
 	};
 
-	return replace(held, diff);
+	let changed = replace(held, diff);
+
+	if changed {
+		marks.rewrite(position);
+	}
+
+	return changed;
 }
 
 /// Replaces the times of the turn that `times.prompt` started, or adds them
