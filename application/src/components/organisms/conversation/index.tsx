@@ -1,8 +1,9 @@
 import type { ComposerChoices } from "../../../sessions/choices";
+import type { SessionRequests } from "../../../sessions/requests";
 import type { ReadingPlace, Session } from "../../../sessions/session";
 import type { InputRef, ListRef, MotionSpec, ScrollEvent } from "nsh";
 
-import { createMotion, effect, List, signal, View } from "nsh";
+import { createMotion, effect, List, signal, untracked, View, windowSize } from "nsh";
 
 import { NoSession } from "../../atoms/no-session";
 import { Message } from "../../molecules/message";
@@ -10,6 +11,7 @@ import { bindPageKeys, PAGE } from "../../page-keys";
 import { Composer } from "../composer";
 import { createComposerArrival } from "../composer/arrival";
 import { conversationClasses } from "./classes";
+import { createTranscriptRoom } from "./room";
 
 /** How close to the end of the transcript, in points, still counts as its end. */
 const END_REACH = 24;
@@ -54,6 +56,9 @@ type ConversationProperties = {
 
 	choices: ComposerChoices;
 
+	/** What the agent of the session waits for, when the source of the sessions says it. */
+	requests?: SessionRequests;
+
 	onSend: (text: string) => void;
 
 	/** Ends the turn of the session, while one runs. */
@@ -64,14 +69,17 @@ type ConversationProperties = {
 export function Conversation(properties: ConversationProperties) {
 	let transcript: ListRef | undefined;
 	let position: ScrollEvent | undefined;
+	let isAtEnd = properties.place === undefined;
 
 	const classes = () => conversationClasses();
 	const { place, startedFrom } = properties;
 	const entrance = startedFrom === undefined ? undefined : createMotion({ enter: ENTRANCE });
 	const arrival = startedFrom === undefined ? undefined : createComposerArrival(startedFrom);
 
-	// The composer floats over the transcript, and its height changes with the draft.
-	const composerHeight = signal(0);
+	// The composer floats over the transcript, and its height changes with the draft and with what the agent asks.
+	// Until the first layout it is about that of the window, so that a card has its place from the first frame.
+	const height = signal(untracked(windowSize).height);
+	const room = createTranscriptRoom(height, () => isAtEnd);
 
 	effect(() => {
 		if (place) transcript?.scrollToIndex({ index: place.message, viewOffset: -place.offset, animated: false });
@@ -79,8 +87,9 @@ export function Conversation(properties: ConversationProperties) {
 
 	const follow = async (event: ScrollEvent) => {
 		position = event;
+		isAtEnd = event.contentSize.height - event.size.height - event.offset.y <= END_REACH;
 
-		if (event.contentSize.height - event.size.height - event.offset.y <= END_REACH) {
+		if (isAtEnd) {
 			properties.onPlaceChange(undefined);
 
 			return;
@@ -96,7 +105,7 @@ export function Conversation(properties: ConversationProperties) {
 		if (!position) return;
 
 		const end = Math.max(0, position.contentSize.height - position.size.height);
-		const page = PAGE * (position.size.height - composerHeight());
+		const page = PAGE * (position.size.height - room.height());
 		const top = position.offset.y + direction * page;
 
 		transcript?.scrollTo({ y: Math.min(end, Math.max(0, top)), animated: false });
@@ -110,28 +119,31 @@ export function Conversation(properties: ConversationProperties) {
 	};
 
 	return (
-		<View class={classes().base()}>
-			<List
-				ref={(element) => (transcript = element)}
-				each={properties.session.transcript}
-				keyExtractor={(message) => message.identifier}
-				estimatedItemSize={80}
-				initialScrollAtEnd={place === undefined}
-				initialScrollIndex={place?.message}
-				maintainVisibleContentPosition={{ autoscrollToBottomThreshold: END_REACH }}
-				testID="transcript"
-				style={entrance?.style}
-				class={classes().transcript()}
-				contentClass={classes().transcriptContent()}
-				// The room of the composer, so that the last message ends above it.
-				footer={() => <View style={{ height: composerHeight() }} />}
-				onScroll={(event) => void follow(event)}
-			>
-				{(message) => <Message message={message()} agent={properties.session.agent} />}
-			</List>
+		<View class={classes().base()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
+			<View class={classes().reader()} style={{ translate: [0, room.shift] }}>
+				<List
+					ref={(element) => (transcript = element)}
+					each={properties.session.transcript}
+					keyExtractor={(message) => message.identifier}
+					estimatedItemSize={80}
+					initialScrollAtEnd={place === undefined}
+					initialScrollIndex={place?.message}
+					maintainVisibleContentPosition={{ autoscrollToBottomThreshold: END_REACH }}
+					testID="transcript"
+					style={entrance?.style}
+					class={classes().transcript()}
+					contentClass={classes().transcriptContent()}
+					onContentSizeChange={({ size }) => room.setContentHeight(size.height)}
+					// The room of the composer, so that the last message ends above it.
+					footer={() => <View style={{ height: room.height() }} />}
+					onScroll={(event) => void follow(event)}
+				>
+					{(message) => <Message message={message()} agent={properties.session.agent} />}
+				</List>
+			</View>
 			<If when={properties.unavailable}>
 				{(reason) => (
-					<View class={classes().unavailable()} style={{ bottom: composerHeight() }}>
+					<View class={classes().unavailable()} style={{ bottom: room.height() }}>
 						<NoSession text={reason()} />
 					</View>
 				)}
@@ -143,8 +155,7 @@ export function Conversation(properties: ConversationProperties) {
 				// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
 				style={{ pointerEvents: "box-none" }}
 				onLayout={({ bounds }) => {
-					composerHeight.set(bounds.size.height);
-					arrival?.place();
+					if (room.place(bounds.size.height)) arrival?.place();
 				}}
 			>
 				<Composer
@@ -152,6 +163,9 @@ export function Conversation(properties: ConversationProperties) {
 					session={properties.session.identifier}
 					arrival={arrival}
 					choices={properties.choices}
+					requests={properties.requests}
+					room={height()}
+					onMove={(growth, transition) => void room.move(growth, transition)}
 					draft={properties.draft}
 					autoFocus={properties.autoFocus}
 					inputRef={properties.inputRef}

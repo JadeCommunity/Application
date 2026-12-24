@@ -1,9 +1,10 @@
 // oxlint-disable-next-line import/no-unassigned-import -- The import only registers the font that Icon names.
 import "@jade/icons/lucide.woff2";
 
+import type { AgentRequest } from "../src/sessions/control-source";
 import type { Message, Session } from "../src/sessions/session";
 
-import { mount } from "nsh";
+import { host, mount } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { Application } from "../src/application";
@@ -95,6 +96,11 @@ const sessions: Session[] = [
 	},
 ];
 
+const samples = createSamples(sessions, data);
+
+// The agent of the rich answer asks something when the test says so.
+host.on<AgentRequest>("ask", (request) => samples.controls.ask("rich", request));
+
 // The application with transcripts that are longer than the window, an answer with every part and names that do not fit.
 mount(() => (
 	<Window
@@ -104,11 +110,6 @@ mount(() => (
 		defaultSize={{ width: 1200, height: 780 }}
 		minSize={{ width: 720, height: 480 }}
 	>
-		<Application
-			profile="Default"
-			sessions={createSamples(sessions, data)}
-			preferences={preferences}
-			listenToLinks={listenToLinks}
-		/>
+		<Application profile="Default" sessions={samples} preferences={preferences} listenToLinks={listenToLinks} />
 	</Window>
 ));

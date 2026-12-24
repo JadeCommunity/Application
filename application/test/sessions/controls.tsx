@@ -1,8 +1,9 @@
 import "@jade/icons/lucide.woff2";
 
-import type { Project } from "../../src/sessions/control-source";
+import type { AgentRequest, Project } from "../../src/sessions/control-source";
+import type { SessionSource } from "../../src/sessions/source";
 
-import { host, mount } from "nsh";
+import { host, mount, Overlay, signal, Text } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { Application } from "../../src/application";
@@ -32,8 +33,34 @@ const gone: Project = {
 
 const samples = createSamples(sessions, { projects: [...projects, gone], newProjects });
 
-// The test plays the host: it can stop taking what the person asks for.
+const answers = signal<string[]>([]);
+const answer = (value: string) => answers.update((given) => [...given, value]);
+
+/** The samples, with the answers of the person in the window for the test to read. */
+const source: SessionSource = {
+	...samples,
+	controls: {
+		...samples.controls,
+		answerPermission: (session, request, option) => {
+			answer(option);
+
+			return samples.controls.answerPermission(session, request, option);
+		},
+		answerQuestion: (session, question, given) => {
+			answer(JSON.stringify(given));
+
+			return samples.controls.answerQuestion(session, question, given);
+		},
+	},
+};
+
+/** The session that asks. No turn runs in it at first. */
+const SESSION = "threat-model";
+
+// The test plays the host and the agent, and another client.
 host.on<boolean>("failing", samples.controls.setFailing);
+host.on<AgentRequest>("ask", (request) => samples.controls.ask(SESSION, request));
+host.on<string>("answerElsewhere", (client) => samples.controls.answerElsewhere(SESSION, client || undefined));
 
 mount(() => (
 	<Window
@@ -43,6 +70,9 @@ mount(() => (
 		defaultSize={{ width: 1200, height: 780 }}
 		minSize={{ width: 720, height: 480 }}
 	>
-		<Application profile="Default" sessions={samples} preferences={preferences} listenToLinks={listenToLinks} />
+		<Application profile="Default" sessions={source} preferences={preferences} listenToLinks={listenToLinks} />
+		<Overlay style={{ pointerEvents: "none" }}>
+			<Text>{`answers: ${answers().join("; ")}`}</Text>
+		</Overlay>
 	</Window>
 ));

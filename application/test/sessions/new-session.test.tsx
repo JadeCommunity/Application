@@ -397,6 +397,10 @@ for (const { platform, surface, fontScale } of [
 		const application = await open("../../src/samples.tsx", { ...WINDOW, platform, fontScale });
 		const fill = () => application.viewStyle("id:composer")?.backgroundColor?.slice(-2);
 
+		// A request on the edge of the composer makes that as opaque as itself.
+		expect(fill()).toBe(FILL_OPACITIES.card);
+		await application.press("Update the threat model");
+
 		// The numbers of `emptyFieldHeight`, which reads the text size of the application.
 		expect(application.layout("id:composer")?.height).toBe(34 + 20 * fontScale);
 		expect(fill()).toBe(FILL_OPACITIES[surface]);

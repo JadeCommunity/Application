@@ -4,6 +4,7 @@ export const conversationClasses = tv({
 	slots: {
 		// The composer can come from a place that reaches out of the panel, with the long text of a link.
 		base: "flex-1 overflow-hidden",
+		reader: "flex-1",
 		transcript: "flex-1",
 		transcriptContent: "gap-6 px-6 pt-8",
 		// Under the field and beside its lower corners the transcript is gone, so that no line looks cut there or passes

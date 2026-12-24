@@ -15,6 +15,12 @@ export type NewSession = {
 	linkPrompt?: string;
 };
 
+/** An answer to a question of the agent that the person has not sent: the options that they picked, or their text. */
+export type AnswerDraft = {
+	options: string[];
+	text: string;
+};
+
 /** What the person wrote and did not send. */
 export type Drafts = {
 	/** The draft of a session, which the session keeps while another is open. */
@@ -24,6 +30,11 @@ export type Drafts = {
 
 	/** Whether the draft of a session says something. It tells of a change of that alone, and not of each key. */
 	has: (session: string) => boolean;
+
+	/** The draft of an answer, by a name for its question that no other question has. */
+	readAnswer: (question: string) => AnswerDraft | undefined;
+
+	writeAnswer: (question: string, answer: AnswerDraft | undefined) => void;
 
 	newSession: Signal<NewSession | undefined>;
 
@@ -44,12 +55,24 @@ export function createDrafts(): Drafts {
 		{ equals: (previous, next) => previous.size === next.size && [...next].every((session) => previous.has(session)) },
 	);
 
+	const answers = signal<ReadonlyMap<string, AnswerDraft>>(new Map());
 	const newSession = signal<NewSession>();
 
 	return {
 		read: (session) => drafts().get(session) ?? "",
 		write: (session, text) => drafts.update((current) => new Map(current).set(session, text)),
 		has: (session) => written().has(session),
+		readAnswer: (question) => answers().get(question),
+		writeAnswer: (question, answer) =>
+			answers.update((current) => {
+				const next = new Map(current);
+
+				if (answer) next.set(question, answer);
+
+				if (!answer) next.delete(question);
+
+				return next;
+			}),
 		newSession,
 		forgetEmpty: () => {
 			if (!isWritten(newSession()?.prompt ?? "")) newSession.set(undefined);

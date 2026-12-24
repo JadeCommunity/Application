@@ -338,7 +338,7 @@ test("gives the caret back to the composer when a press of the pointer closes th
 });
 
 for (const { screen, link, stops } of [
-	{ screen: "a session", link: "jade://session/shell", stops: 1 },
+	{ screen: "a session", link: "jade://session/threat-model", stops: 1 },
 	// The bin of the notice comes between them.
 	{ screen: "the text of a link", link: newSession(TEXT), stops: 2 },
 ])
