@@ -59,7 +59,7 @@ Preconditions: none. The buttons and the tooltips need the real window.
 - `window-press`. Run it again with `--less-motion`, where the size stays.
 
   ```sh
-  skills/verify-application/scripts/verify.ts motion "$evidence/window-press" --region 216,52,44,44 --live <<'STEPS'
+  skills/verify-application/scripts/verify.ts motion "$evidence/window-press" --region 256,52,44,44 --live <<'STEPS'
   const button = label("sessionList.newSession");
   await application.hover(button);
   await application.wait(900);

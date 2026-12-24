@@ -57,8 +57,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-keyboard" <<'STEPS'
   const settings = application.window("settings");
-  // The composer is the ninth stop.
-  for (let stop = 0; stop < 9; stop += 1) await application.keyboard.press("tab");
+  await application.press(label("composer.prompt.label"));
   await application.keyboard.press("mod+,");
   await application.waitUntil(() => settings.state()?.focused === true);
   await shot("open", "settings");

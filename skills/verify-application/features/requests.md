@@ -156,7 +156,7 @@ Preconditions: the first session of the samples is open, with its five requests.
 - `request-motion`. The card never leaves the edge of the composer, and no line of the transcript passes behind it. With `--less-motion` it is `request-less-motion`.
 
   ```sh
-  skills/verify-application/scripts/verify.ts motion "$evidence/request-motion" --region 262,40,940,740 <<'STEPS'
+  skills/verify-application/scripts/verify.ts motion "$evidence/request-motion" --region 302,40,898,740 <<'STEPS'
   await record("next", 450, () => application.press("role:button[Allow]"));
   for (let question = 0; question < 3; question += 1) await application.press(label("request.dismiss"));
   await record("leave", 350, () => application.press(label("request.dismiss")));

@@ -64,7 +64,6 @@ Preconditions: `nsh test` hands a link only to a window that is not real. `appli
   await shot("start");
   await application.keyboard.press("x");
   expect(top() + application.layout(prompt).height).toBeLessThan(480);
-  await application.wait(1200);
   await shot("end");
   await application.keyboard.press("mod+up");
   expect(top()).toBeGreaterThan(0);
@@ -97,17 +96,19 @@ Preconditions: `nsh test` hands a link only to a window that is not real. `appli
   STEPS
   ```
 
-- `link-start`, and any link that macOS itself hands over. Only a package claims the scheme, and it shows on the screen. The first package of a worktree takes 3 minutes to build. The last line takes the scheme away again.
+- `link-start`, and any link that macOS itself hands over. Only a package claims the scheme, and it shows on the screen. The first package of a worktree takes 3 minutes to build. `-a` names the package, because the Jade of the person claims the links too. The last line takes the scheme away again.
 
   ```sh
   register=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-  devenv shell -- nsh package application/src/samples.tsx --target macos --sign -
-  "$register" -f "$PWD/.nsh/out/Jade.app" && sleep 1
-  open -g "jade://session/threat-model" && sleep 3
-  process=$(pgrep -f "$PWD/.nsh/out/Jade.app/Contents/MacOS/")
-  open -g "jade://session/runner"
+  application="$PWD/.nsh/out/Jade Development.app"
+  jq '.entry = "application/src/samples.tsx"' nsh.json > .nsh/nsh.json && mv .nsh/nsh.json nsh.json
+  devenv shell -- nsh package --target macos --sign -
+  git checkout nsh.json
+  open -g -a "$application" "jade://session/threat-model" && sleep 3
+  process=$(pgrep -f "$application/Contents/MacOS/")
+  open -g -a "$application" "jade://session/runner"
   read -r -p "Look at the window, then press Return. "
-  kill "$process"; "$register" -u "$PWD/.nsh/out/Jade.app"
+  kill "$process"; "$register" -u "$application"
   ```
 
 ## Gotchas
@@ -118,4 +119,3 @@ Preconditions: `nsh test` hands a link only to a window that is not real. `appli
 - A link that comes while a question waits does nothing.
 - Return presses nothing in the questions, and Escape keeps the text. A test cannot show it, because it answers an alert by the text of a button.
 - NSH tells the place of a caret only while it is in sight, so a jump of the caret that a test expects needs a look at the picture too.
-- After a scroll in a text longer than the window, the composer is blank for up to a second while a session works. NSH 0.10.1 draws an `Input` of several lines late while something else moves. Wait before `shot`.
