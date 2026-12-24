@@ -13,7 +13,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 - `conversation-status` says under the last message that the agent works, or why it stopped and what to do. It says nothing after an answer, or while a request says that the agent waits.
 - `conversation-follow` keeps the end of an answer in sight while it comes.
 - `conversation-stay` leaves a person who scrolled up where they are, and has a button that goes to the end.
-- `conversation-context` has a ring at the right end of the header, before the button that shows the panel, which fills with the context of the session. Its tooltip gives the percentage, the tokens and the cost. From 80 percent on it has the attention color and says that the context is almost full. It is dashed when the agent leaves out one of the two numbers, and is not there when the agent says nothing.
+- `conversation-context` has a ring at the right end of the header, before the button that shows the panel, which fills with the context of the session. A press opens a card with the percentage, the tokens and the cost, which follows them, and the pointer alone opens nothing. A second press, Escape and a press elsewhere close it. From 80 percent on the ring has the attention color, and the card says that the context is almost full. It is dashed when the agent leaves out one of the two numbers, and is not there when the agent says nothing.
 
 ## How to get to it (user POV)
 
@@ -90,18 +90,29 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/conversation-context" --everywhere --entry application/test/sessions/usages.tsx <<'STEPS'
   const ring = "id:contextRing";
+  const card = "id:contextCard";
+  await application.hover(ring);
+  await application.wait(1200);
+  expect(application.count(card)).toBe(0);
+  await application.press(ring);
+  await application.hover(label("composer.prompt.label"));
   for (const usedTokens of [10_000, 100_000, 190_000]) {
     await application.host.send("usage", { usedTokens, contextWindow: 200_000, cost: { amount: 0.31, currency: "USD" } });
-    await application.hover(ring);
-    await application.wait(1200);
+    await application.wait(700);
     await shot(`${usedTokens / 2000}-percent`);
-    await application.hover(label("composer.prompt.label"));
-    await application.wait(500);
   }
-  await application.press("text:Unknown window >> nth=0");
-  await shot("unknown");
+  await application.keyboard.press("escape");
+  await application.waitFor(card, { state: "gone" });
+  await shot("closed");
+  for (const [name, title] of [["unknown-window", "Unknown window"], ["unknown-tokens", "Unknown tokens"], ["cost-alone", "Cost alone"]]) {
+    await application.press(`text:${title} >> nth=0`);
+    await application.press(ring);
+    await application.hover(label("composer.prompt.label"));
+    await application.wait(300);
+    await shot(name);
+  }
   await application.press("text:Without usage >> nth=0");
-  expect(application.count(ring)).toBe(0);
+  expect([application.count(ring), application.count(card)]).toEqual([0, 0]);
   STEPS
   ```
 

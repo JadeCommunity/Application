@@ -114,9 +114,10 @@ agent:
     signInRequired: Precisa que você faça login
     versionUnsupported: Esta versão não funciona com o Jade
     unknown: Não consegue iniciar
-# How full the context of a session is, on the ring in its header. The tokens are short numbers, such as "84 mil". A
-# screen reader reads the lines of one ring one after the other, with commas.
+# How full the context of a session is, on the ring in its header and in the card that it opens. The tokens are short
+# numbers, such as "84 mil". Only screen readers read the texts outside of the card, one after the other with commas.
 context:
+  show: "Mostrar o contexto e o custo. %{usage}"
   filled: "Contexto %{percentage} cheio"
   almostFull: "Contexto quase cheio, %{percentage}"
   tokens: "Tokens: %{used} de %{window}"
@@ -124,6 +125,14 @@ context:
   used: "Tokens no contexto: %{used}"
   window: "Tokens que cabem no contexto: %{window}"
   cost: "Custo da sessão: %{cost}"
+  # The numbers stand at the end of a line, after the title or the name of the cost.
+  card:
+    title: Contexto
+    almostFull: Contexto quase cheio
+    filled: "%{used} de %{window} · %{percentage}"
+    used: "Tokens: %{used}"
+    window: "Cabem %{window} tokens"
+    cost: Custo da sessão
 conversation:
   toEnd: Ir para a última mensagem
 # Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".

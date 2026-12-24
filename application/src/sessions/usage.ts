@@ -1,4 +1,4 @@
-import type { HostUsage } from "jade-client";
+import type { HostCost, HostUsage } from "jade-client";
 
 import { t } from "nsh/i18n";
 
@@ -22,9 +22,24 @@ export function isAlmostFull(usage: HostUsage): boolean {
 
 /** What the agent says about the context and the cost of a session, in short texts. There is none when it says nothing. */
 export function describeUsage(usage: HostUsage): string[] {
-	const cost = usage.cost ? [t("context.cost", { cost: formatCost(usage.cost) })] : [];
+	return [...describeContext(usage), ...(usage.cost ? [describeCost(usage.cost)] : [])];
+}
 
-	return [...describeContext(usage), ...cost];
+export function describeCost(cost: HostCost): string {
+	return t("context.cost", { cost: formatCost(cost) });
+}
+
+/** The numbers of the context in one short text, for beside its title. There is none when the agent says none of them. */
+export function summarizeContext(usage: HostUsage): string | undefined {
+	const part = filledPart(usage);
+	const used = formatShortCount(usage.usedTokens ?? 0);
+	const window = formatShortCount(usage.contextWindow ?? 0);
+
+	if (part !== undefined) return t("context.card.filled", { used, window, percentage: formatPercentage(part) });
+
+	if (isSaid(usage.usedTokens)) return t("context.card.used", { used });
+
+	return usage.contextWindow ? t("context.card.window", { window }) : undefined;
 }
 
 /** Whether the agent said a number, which can be 0. */
@@ -32,7 +47,8 @@ function isSaid(count: number | null | undefined): count is number {
 	return count !== undefined && count !== null;
 }
 
-function describeContext(usage: HostUsage): string[] {
+/** What the agent says about the context, in short texts. */
+export function describeContext(usage: HostUsage): string[] {
 	const part = filledPart(usage);
 	const used = formatShortCount(usage.usedTokens ?? 0);
 	const window = formatShortCount(usage.contextWindow ?? 0);

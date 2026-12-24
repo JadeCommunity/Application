@@ -1,6 +1,21 @@
 import { tv } from "tailwind-variants/lite";
 
-// As large as an `IconButton`, so that the pointer finds it as easily and it lines up with the buttons beside it.
+import { pickerPopup, pickerPopupEnding } from "../../picker-look";
+
 export const contextRingClasses = tv({
-	slots: { base: "h-7 w-7 shrink-0 cursor-default items-center justify-center" },
+	slots: {
+		button: "aria-expanded:bg-muted",
+		popup: [pickerPopup, "w-[340px] p-3"],
+		popupEnding: pickerPopupEnding,
+	},
+});
+
+export const contextCardClasses = tv({
+	slots: {
+		base: "gap-2",
+		line: "flex-row items-baseline justify-between gap-3",
+		title: "text-foreground min-w-0 shrink text-[13px] font-medium",
+		name: "text-muted-foreground min-w-0 shrink text-[13px]",
+		amount: "text-muted-foreground shrink-0 text-[13px] tabular-nums",
+	},
 });
