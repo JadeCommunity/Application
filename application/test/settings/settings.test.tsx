@@ -8,7 +8,6 @@ import { expect, open, test } from "nsh/test";
 import { defaultThemes } from "../../src/themes/theme";
 import { contrast, over } from "../colors";
 import { NO_CLAIM } from "../host/no-claim";
-import { declaredSettings } from "./declared";
 
 const { dark, light } = defaultThemes;
 
@@ -229,6 +228,7 @@ test("names every control", async () => {
 		"tablist Settings",
 		"tab Appearance on",
 		"tab Language",
+		"tab Plugins",
 		"tabpanel Appearance",
 		"header Appearance",
 		"header Colors",
@@ -242,6 +242,7 @@ test("names every control", async () => {
 	expect(controls(application).slice(2)).toEqual([
 		"tab Appearance",
 		"tab Language on",
+		"tab Plugins",
 		"tabpanel Language",
 		"header Language",
 		"header Interface",
@@ -434,37 +435,26 @@ test("names the only theme of a kind in its row, and offers a list while there i
 test("shows a registered page after its own, and the first one when it goes", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.press("label:Settings");
-	expect(application.count("text:Plugins >> nth=1")).toBe(0);
 
 	await application.host.send("page");
-	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tab Plugins"]);
-	await application.keyboard.press("up");
-	expect(application.shows("text:Claude Code")).toBe(true);
-
-	await application.host.send("remove");
-	expect(application.shows("text:Claude Code")).toBe(false);
-	expect(controls(application).slice(2, 5)).toEqual(["tab Appearance on", "tab Language", "tabpanel Appearance"]);
-});
-
-test("draws the settings that a page gives, with a control for each type that a plugin can declare", async () => {
-	const application = await open("./window.tsx", DESKTOP);
-	await application.press("label:Settings");
-	await application.host.send("page");
-	await application.keyboard.press("up");
-
-	expect(controls(application).slice(7)).toEqual([
-		"header Claude Code",
-		"Program",
-		"combobox Permissions Ask first",
-		"spinbutton Temperature 0.5",
-		"spinbutton Turns 20",
-		"switch Telemetry on",
+	expect(controls(application).slice(2, 6)).toEqual([
+		"tab Appearance on",
+		"tab Language",
+		"tab Plugins",
+		"tab Weather",
 	]);
 
-	for (const { title, description } of declaredSettings) {
-		expect(application.shows(title)).toBe(true);
-		expect(application.shows(description)).toBe(true);
-	}
+	await application.keyboard.press("up");
+	expect(application.shows("text:Forecast")).toBe(true);
+
+	await application.host.send("remove");
+	expect(application.shows("text:Forecast")).toBe(false);
+	expect(controls(application).slice(2, 6)).toEqual([
+		"tab Appearance on",
+		"tab Language",
+		"tab Plugins",
+		"tabpanel Appearance",
+	]);
 });
 
 test("tells screen readers what a setting does, after its name", async () => {
@@ -527,8 +517,8 @@ test("draws each group of settings as one segmented list", async () => {
 	await application.press("label:Settings");
 	expect(corners(application)).toEqual(["16 16 4 4", "4 4 4 4", "4 4 16 16"]);
 
-	await application.press("role:tab[Plugins]");
-	expect(corners(application)).toEqual(["16 16 4 4", "4 4 4 4", "4 4 4 4", "4 4 4 4", "4 4 16 16"]);
+	await application.press("role:tab[Weather]");
+	expect(corners(application)).toEqual(["16 16 4 4", "4 4 16 16"]);
 
 	await application.type("label:Search settings", "language");
 	await application.keyboard.press("enter");
@@ -784,7 +774,14 @@ for (const platform of ["ios", "android"] as const) {
 
 	test(`shows one column on ${platform}, with a way back from a page to the list and from the list to the application`, async () => {
 		const application = await openPhone();
-		const list = [...titled("Settings"), "button Close the settings", "button Appearance", "button Language"];
+		const list = [
+			...titled("Settings"),
+			"button Close the settings",
+			"button Appearance",
+			"button Language",
+			"button Plugins",
+		];
+
 		expect(controls(application)).toEqual(list);
 
 		await application.press("text:Appearance");
@@ -822,6 +819,7 @@ for (const platform of ["ios", "android"] as const) {
 			"button Fechar as configurações",
 			"button Aparência",
 			"button Idioma",
+			"button Plugins",
 		]);
 	});
 }
@@ -833,7 +831,12 @@ test("leaves an open page before the settings when the dialog of Android takes t
 
 	// Escape reaches the dialog the way the back button of Android does.
 	await application.keyboard.press("escape");
-	expect(controls(application)).toEqual(["button Close the settings", "button Appearance", "button Language"]);
+	expect(controls(application)).toEqual([
+		"button Close the settings",
+		"button Appearance",
+		"button Language",
+		"button Plugins",
+	]);
 
 	await application.keyboard.press("escape");
 	await application.waitUntil(() => controls(application).length === 0);

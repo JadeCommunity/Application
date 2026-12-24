@@ -503,3 +503,49 @@ test("says why it has no host when it cannot claim one", async () => {
 	expect(application.shows(`text:${NO_CLAIM_REASON}`)).toBe(true);
 	expect(application.shows("role:button[Open the log]")).toBe(false);
 });
+
+test("shows the plugins of the host in the settings once it is there, and sends it what the person changes", async () => {
+	const application = await open("./application.tsx", { platform: "macos", width: 1200, height: 780 });
+	const plugins = (program: string, source: "default" | "profile") => ({
+		plugins: [
+			{
+				identifier: "pi",
+				version: "0.1.0",
+				builtIn: true,
+				settings: [
+					{
+						key: "program",
+						title: "Program",
+						source,
+						control: { kind: "text", value: program, default: "pi", choices: [] },
+					},
+				],
+			},
+		],
+		failed: [{ plugin: "weather", reason: "no manifest" }],
+	});
+
+	await application.keyboard.press("mod+,");
+	await application.press("role:tab[Plugins]");
+	expect(application.shows("text:The plugins show here once Jade is connected to the host.")).toBe(true);
+
+	await application.host.send("plugins", plugins("pi", "default"));
+	await application.host.send("state", { kind: "connected" });
+	await application.waitFor("text:The host says: no manifest");
+
+	await application.press("text:Pi");
+	await application.clear("label:Program");
+	await application.type("label:Program", "pi-next");
+	await application.keyboard.press("enter");
+	expect(asked(application)).toEqual(['change program of pi to {"kind":"text","value":"pi-next"}']);
+
+	// Return again while the host has not answered sends nothing more, and the answer can come before the change.
+	await application.keyboard.press("enter");
+	await application.host.send("answer", {});
+	await application.host.send("plugins", plugins("pi-next", "profile"));
+	expect(application.value("label:Program")).toBe("pi-next");
+
+	await application.press("label:Restore the default of Program: pi");
+	expect(asked(application)).toHaveLength(2);
+	expect(asked(application).at(-1)).toBe("change program of pi to undefined");
+});

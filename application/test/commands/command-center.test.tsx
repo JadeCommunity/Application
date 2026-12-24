@@ -75,6 +75,7 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"Settle the session",
 		"Hide the sidebar",
 		"Open the settings",
+		"Open the plugins",
 	]);
 
 	await application.keyboard.press("enter");
@@ -93,6 +94,7 @@ test("puts the commands first once the person types the name of one, and starts 
 		"Settle the session when the agent is done",
 		"Hide the sidebar",
 		"Open the settings",
+		"Open the plugins",
 		"# Sessions",
 		"Draw the shell on NSH, Application, Already open",
 		"Run plugins in JavaScript, Host, Working",
@@ -223,7 +225,7 @@ test("closes with the keys that open it and with a press beside it, and opens wi
 
 	await application.keyboard.press("mod+k");
 	expect(application.value("Search sessions and commands")).toBe("");
-	expect(rows(application)).toHaveLength(9);
+	expect(rows(application)).toHaveLength(10);
 
 	await application.press("id:commandCenterBackdrop", { position: { x: 20, y: 700 } });
 	expect(application.count("label:Command center")).toBe(0);
@@ -362,6 +364,7 @@ test("lists only the commands when there are no sessions", async () => {
 		"Settle the session",
 		"Hide the sidebar",
 		"Open the settings",
+		"Open the plugins",
 	]);
 
 	expect(application.enabled("role:option[New session]")).toBe(true);
@@ -373,7 +376,7 @@ test("lists a registered command under its plugin, runs it by its row and its ke
 
 	await register(application, { ...GITHUB, shortcut: "mod+shift+g" });
 	await application.keyboard.press("mod+k");
-	expect(rows(application).slice(-4)).toEqual(["Hide the sidebar", "Open the settings", "# GitHub", GITHUB.label]);
+	expect(rows(application).slice(-4)).toEqual(["Open the settings", "Open the plugins", "# GitHub", GITHUB.label]);
 	expect(application.shows("⇧⌘G")).toBe(true);
 
 	await type(application, "github pull");
@@ -406,7 +409,9 @@ test("shows a command that cannot run now, and runs it neither by its row nor by
 	await application.keyboard.press("mod+e");
 	await application.keyboard.press("mod+k");
 	await type(application, "pull");
-	expect(application.enabled(`role:option[${GITHUB.label}]`)).toBe(false);
+
+	// Without a window, a row that comes in sight with the search has no role yet.
+	expect(application.enabled(`text:${GITHUB.label}`)).toBe(false);
 
 	await application.keyboard.press("enter");
 	expect([application.count("label:Command center"), application.shows("Ran github.open")]).toEqual([1, false]);
@@ -443,11 +448,12 @@ test("finds one session among 2,000, and says how many it does not show", async 
 		"Measure how long the window takes to open with every session of a year, and say what limits it, A project whose name is longer than its place, Active, 14m",
 	]);
 
-	expect(rows(application).slice(-4)).toEqual([
+	expect(rows(application).slice(-5)).toEqual([
 		"New session",
 		"Settle the session when the agent is done",
 		"Hide the sidebar",
 		"Open the settings",
+		"Open the plugins",
 	]);
 
 	await type(application, "review");

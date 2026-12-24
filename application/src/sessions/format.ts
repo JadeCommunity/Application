@@ -36,6 +36,11 @@ export function formatCost({ amount, currency }: HostCost): string {
 	return amount.toLocaleString(shownLocale(), { style: "currency", currency, ...digits });
 }
 
+/** A number of any size with the decimals that it has, as a field shows it: without separators. */
+export function formatNumber(number: number): string {
+	return number.toLocaleString(shownLocale(), { useGrouping: false, maximumFractionDigits: 15 });
+}
+
 /** An age in minutes, as short as it can be: `now`, its largest whole unit, such as `2h`, or its date after a week. */
 export function formatAge(minutes: number): string {
 	if (minutes > MINUTES_PER_WEEK) return formatDate(minutes, "short");

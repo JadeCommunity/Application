@@ -84,6 +84,10 @@ export function createLinks(
 				return openSession(route.session);
 			case "newSession":
 				return openNewSession(route.project, route.prompt);
+			case "settings":
+				navigation.openSettings(route.page);
+
+				return undefined;
 			default:
 				return route.kind;
 		}

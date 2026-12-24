@@ -7,6 +7,7 @@ import { effect, Scroll, Text } from "nsh";
 import { Button, createNavStack, NavPage, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { pathTo } from "../../../settings/pages";
 import { SettingsSections } from "../settings-sections";
 import { settingsStackClasses } from "./classes";
 
@@ -27,7 +28,7 @@ const LIST = "";
 export function SettingsStack(properties: SettingsStackProperties) {
 	const classes = () => settingsStackClasses();
 	const find = (identifier?: string) => properties.pages.find((page) => page.identifier === identifier);
-	const routes = () => (find(properties.page) ? [LIST, properties.page ?? LIST] : [LIST]);
+	const routes = () => [LIST, ...pathTo(properties.pages, properties.page).map((page) => page.identifier)];
 	const stack = createNavStack(routes());
 
 	// The open page is the navigation's, so that a link can change it too. The stack only reports the system's way back.
@@ -36,7 +37,11 @@ export function SettingsStack(properties: SettingsStackProperties) {
 	const close = () => <IconButton icon={xIcon} label={t("settings.close")} onPress={properties.onClose} />;
 
 	return (
-		<NavStack state={stack} class={classes().base()} onChange={({ routes: [, page] }) => properties.onPageChange(page)}>
+		<NavStack
+			state={stack}
+			class={classes().base()}
+			onChange={({ routes: [, ...pages] }) => properties.onPageChange(pages.at(-1))}
+		>
 			{(route) => (
 				<NavPage
 					title={find(route)?.title() ?? t("settings.title")}
@@ -48,9 +53,13 @@ export function SettingsStack(properties: SettingsStackProperties) {
 					<Scroll class={classes().content()} contentClass={classes().contentInside()}>
 						<If
 							when={route === LIST}
-							else={<If when={find(route)}>{(page) => <SettingsSections sections={page().sections} />}</If>}
+							else={
+								<If when={find(route)}>
+									{(page) => <SettingsSections sections={page().sections} onOpen={properties.onPageChange} />}
+								</If>
+							}
 						>
-							<Each of={properties.pages} key={(page) => page.identifier}>
+							<Each of={properties.pages.filter((page) => page.parent === undefined)} key={(page) => page.identifier}>
 								{(page) => (
 									<Button class={classes().page()} onPress={() => properties.onPageChange(page().identifier)}>
 										<Icon glyph={page().icon} size={20} />

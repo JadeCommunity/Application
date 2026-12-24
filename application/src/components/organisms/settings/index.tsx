@@ -1,4 +1,5 @@
 import type { PreferencesState } from "../../../preferences/state";
+import type { SessionSource } from "../../../sessions/source";
 import type { SettingsPage } from "../../../settings/pages";
 
 import { effect, platform, untracked } from "nsh";
@@ -8,7 +9,8 @@ import { t } from "nsh/i18n";
 
 import { appearancePage } from "../../../settings/appearance";
 import { languagePage } from "../../../settings/language";
-import { settingsPageRegistry } from "../../../settings/pages";
+import { pathTo, settingsPageRegistry } from "../../../settings/pages";
+import { pluginPages } from "../../../settings/plugins";
 import { WINDOW_BUTTONS_OFFSET } from "../../molecules/panel-header/measures";
 import { SettingsColumns } from "../settings-columns";
 import { SettingsStack } from "../settings-stack";
@@ -22,11 +24,15 @@ type SettingsProperties = {
 	page?: string;
 
 	preferences: PreferencesState;
+
+	/** Where the plugins and their agents come from. */
+	sessions: Pick<SessionSource, "agents" | "plugins" | "refreshAgents">;
+
 	onPageChange: (page?: string) => void;
 	onClose: () => void;
 };
 
-type FormProperties = Omit<SettingsProperties, "preferences"> & {
+type FormProperties = Omit<SettingsProperties, "preferences" | "sessions"> & {
 	pages: SettingsPage[];
 };
 
@@ -42,7 +48,8 @@ const MINIMUM_SIZE = { width: 576, height: 384 };
  */
 export function Settings(properties: SettingsProperties) {
 	const ownPages = [appearancePage(properties.preferences), languagePage(properties.preferences)];
-	const pages = () => [...ownPages, ...settingsPageRegistry.entries()];
+	const plugins = pluginPages(properties.sessions);
+	const pages = () => [...ownPages, ...plugins(), ...settingsPageRegistry.entries()];
 	const Form = platform.desktop ? SettingsWindow : SettingsDialog;
 
 	return (
@@ -118,7 +125,7 @@ function SettingsDialog(properties: FormProperties) {
 			accessibilityLabel={t("settings.title")}
 			class={classes().dialog()}
 			onCancel={() => {
-				if (leavesPage()) properties.onPageChange();
+				if (leavesPage()) properties.onPageChange(pathTo(properties.pages, properties.page).at(-1)?.parent);
 			}}
 			onOpenChange={({ open }) => {
 				if (!open) properties.onClose();
