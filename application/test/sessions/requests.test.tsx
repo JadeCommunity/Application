@@ -21,8 +21,8 @@ function ask(input: HostQuestionInput, identifier = "question"): HostAsk {
 	return { kind: "question", identifier, title: `Which ${identifier}?`, input };
 }
 
-const ONE = ask({ kind: "choice", multiple: false, options: SYSTEMS }, "one");
-const SEVERAL = ask({ kind: "choice", multiple: true, options: SYSTEMS }, "several");
+const ONE = ask({ kind: "choice", multiple: false, takesText: false, options: SYSTEMS }, "one");
+const SEVERAL = ask({ kind: "choice", multiple: true, takesText: false, options: SYSTEMS }, "several");
 
 /** The application with the session open whose agent asks. The caret is in its composer. */
 async function openAsking(requests: HostAsk[], options?: OpenOptions): Promise<App> {

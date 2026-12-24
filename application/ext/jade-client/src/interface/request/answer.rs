@@ -10,9 +10,13 @@ use nsh_core::prelude::JsObject;
 #[derive(Debug, Clone, PartialEq, Eq, JsObject)]
 #[prop(tag = "kind")]
 pub enum HostAnswer {
-	/// The identifiers of the options that the person picked.
 	Choice {
+		/// The identifiers of the options that the person picked.
 		options: Vec<String>,
+
+		/// What the person wrote, for a question that takes a text. It stands in place of an option, or beside the picked ones
+		/// where the question takes several. The host refuses a blank one.
+		text: Option<String>,
 	},
 
 	Confirmation {
@@ -31,9 +35,10 @@ impl HostAnswer {
 	/// An answer that another client gave, or `None` for a kind of a newer host.
 	pub(in crate::interface) fn of(answer: &QuestionAnswer) -> Option<Self> {
 		return match answer {
-			QuestionAnswer::Choice(choice) => {
-				Some(Self::Choice { options: choice.options.iter().map(ToString::to_string).collect() })
-			}
+			QuestionAnswer::Choice(choice) => Some(Self::Choice {
+				options: choice.options.iter().map(ToString::to_string).collect(),
+				text: choice.text.clone(),
+			}),
 			QuestionAnswer::Confirmation(confirmation) => {
 				Some(Self::Confirmation { confirmed: confirmation.confirmed })
 			}
@@ -47,9 +52,10 @@ impl HostAnswer {
 impl From<HostAnswer> for QuestionAnswer {
 	fn from(answer: HostAnswer) -> Self {
 		return match answer {
-			HostAnswer::Choice { options } => {
-				Self::Choice(ChoiceAnswer { options: options.into_iter().map(QuestionOptionIdentifier::new).collect() })
-			}
+			HostAnswer::Choice { options, text } => Self::Choice(ChoiceAnswer {
+				options: options.into_iter().map(QuestionOptionIdentifier::new).collect(),
+				text,
+			}),
 			HostAnswer::Confirmation { confirmed } => Self::Confirmation(ConfirmationAnswer { confirmed }),
 			HostAnswer::Text { text } => Self::Text(TextAnswer { text }),
 			HostAnswer::Dismissed => Self::Dismissed(DismissedAnswer {}),
@@ -67,8 +73,12 @@ mod tests {
 	fn each_kind_of_answer_crosses_as_the_protocol_has_it() {
 		let answers = [
 			(
-				HostAnswer::Choice { options: vec!["yes".to_owned(), "no".to_owned()] },
+				HostAnswer::Choice { options: vec!["yes".to_owned(), "no".to_owned()], text: None },
 				json!({ "type": "choice", "options": ["yes", "no"] }),
+			),
+			(
+				HostAnswer::Choice { options: vec!["yes".to_owned()], text: Some("Later".to_owned()) },
+				json!({ "type": "choice", "options": ["yes"], "text": "Later" }),
 			),
 			(HostAnswer::Confirmation { confirmed: false }, json!({ "type": "confirmation", "confirmed": false })),
 			(HostAnswer::Text { text: "Later".to_owned() }, json!({ "type": "text", "text": "Later" })),

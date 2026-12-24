@@ -15,7 +15,7 @@ pub enum Turn {
 	/// It asks for a permission, and waits. The answer ends the turn.
 	Asks,
 
-	/// It asks a question, and waits. The answer ends the turn.
+	/// It asks a question that also takes a text, and waits. The answer ends the turn.
 	AsksQuestion,
 
 	/// It answers a part, and goes on until the session ends.
@@ -122,7 +122,7 @@ component = "plugin.wasm"
 pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Result<()> {
 	let steps = match turn {
 		Turn::Asks => vec![line(&json!({ "type": "ask" }))],
-		Turn::AsksQuestion => vec![line(&json!({ "type": "question" }))],
+		Turn::AsksQuestion => vec![line(&json!({ "type": "question", "takesText": true }))],
 		Turn::GoesOn => vec![line(&json!({ "type": "text", "text": "I am on it." }))],
 		Turn::Ends => vec![
 			line(&json!({ "type": "text", "text": "Done." })),
