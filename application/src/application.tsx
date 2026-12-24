@@ -41,7 +41,7 @@ import { explainFailure } from "./sessions/failures";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
 import { createRequests } from "./sessions/requests";
-import { settlingOf } from "./sessions/session";
+import { settlingName, settlingOf } from "./sessions/session";
 import { createSessions } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
 import { viewRegistry } from "./views/registry";
@@ -233,16 +233,14 @@ export function Application(properties: ApplicationProperties) {
 		}),
 	);
 
-	// A host cannot bring a session back, and the command then says what cannot be done.
-	const settlingName = () => settlingOf(session()) ?? (session()?.state === "settled" ? "bringBack" : "settle");
-
 	cleanup(
 		commandRegistry.register({
 			identifier: "session.settle",
 			get icon() {
-				return SETTLING_ICONS[settlingName()];
+				return SETTLING_ICONS[settlingName(session())];
 			},
-			label: () => t(`session.${settlingName()}`),
+			// Without one to settle, or while the host is away, it says what cannot be done.
+			label: () => t(`session.${settlingName(session())}`),
 			words: () => t("session.words"),
 			available: () => settlingOf(session()) !== undefined,
 			run: () => {

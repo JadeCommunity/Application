@@ -90,7 +90,7 @@ test("puts the commands first once the person types the name of one, and starts 
 	expect(rows(application)).toEqual([
 		"# Commands",
 		"New session",
-		"Settle the session",
+		"Settle the session when the agent is done",
 		"Hide the sidebar",
 		"Open the settings",
 		"# Sessions",
@@ -99,8 +99,7 @@ test("puts the commands first once the person types the name of one, and starts 
 		"Replay the recordings of Pi, Plugins, Settled, 2h",
 	]);
 
-	await application.keyboard.press("down");
-	await application.keyboard.press("enter");
+	for (const key of ["down", "down", "enter"]) await application.keyboard.press(key);
 	expect(application.count("label:Show the sidebar")).toBe(1);
 });
 
@@ -274,7 +273,7 @@ for (const colorScheme of ["light", "dark"] as const)
 		expectHighlight("New session");
 
 		for (const [key, row] of [
-			["down", "Hide the sidebar"],
+			["down", "Settle the session when the agent is done"],
 			["up", "New session"],
 			["pagedown", "Replay the recordings of Pi, Plugins, Settled, 2h"],
 			["pageup", "New session"],
@@ -446,7 +445,7 @@ test("finds one session among 2,000, and says how many it does not show", async 
 
 	expect(rows(application).slice(-4)).toEqual([
 		"New session",
-		"Settle the session",
+		"Settle the session when the agent is done",
 		"Hide the sidebar",
 		"Open the settings",
 	]);

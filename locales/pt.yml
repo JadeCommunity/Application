@@ -48,6 +48,9 @@ sessionList:
   holdsOpen: "%{group} %{count}, com a sessão aberta"
 session:
   settle: Encerrar a sessão
+  # While the agent works, which the session waits for.
+  settleAfterTurn: Encerrar a sessão quando o agente terminar
+  keep: Manter a sessão ativa
   bringBack: Reabrir a sessão
   # Other names for both commands, in both languages.
   words: arquivar concluir terminar finalizar desfazer restaurar settle archive done restore reopen bring back
@@ -56,6 +59,9 @@ sessionRow:
   active: Ativa
   working: Em andamento
   settled: Encerrada
+  # The person settled the session while the agent works, or took that back.
+  settlesAfterTurn: Encerra quando o agente terminar
+  staysAfterTurn: Continua ativa quando o agente terminar
   # The pencil in the row of a session with a text that the person wrote and did not send.
   draft: Texto não enviado
   # What a screen reader says of a row. The age is such as "agora", "há 2 horas" or "12 de novembro".
@@ -120,6 +126,7 @@ step:
 # What the agent does now, under the last message, and why it stopped. The agent is its name, such as Claude Code.
 turn:
   working: "%{agent} está trabalhando"
+  workingThenSettles: "%{agent} está trabalhando. A sessão encerra quando terminar."
   waiting: "%{agent} está aguardando sua resposta"
   # Only a screen reader says it, when a turn ends with its answer.
   ended: "%{agent} terminou"

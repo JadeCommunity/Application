@@ -20,11 +20,13 @@ export const sessionRowClasses = tv({
 		project: "text-muted-foreground flex-1 text-xs",
 		// Gray, because the mint is what is alive and the amber is what waits for the person.
 		draft: "text-tertiary shrink-0 self-center",
+		marks: "shrink-0 flex-row items-center gap-1.5 self-center",
+		settling: "text-tertiary shrink-0",
 		waiting: "bg-attention h-2 w-2 rounded-full",
-		waitingRing: "-m-0.5 shrink-0 self-center rounded-full p-0.5",
+		waitingRing: "-m-0.5 shrink-0 rounded-full p-0.5",
 		// With less motion a closed ring stands still, since an arc that stands still looks stuck.
 		working:
-			"border-muted-foreground/30 border-t-primary motion-reduce:border-primary h-3 w-3 shrink-0 animate-spin self-center rounded-full border-2 motion-reduce:animate-none",
+			"border-muted-foreground/30 border-t-primary motion-reduce:border-primary h-3 w-3 shrink-0 animate-spin rounded-full border-2 motion-reduce:animate-none",
 		age: "text-tertiary shrink-0 text-xs tabular-nums",
 		// The button stands over the end of the first line, with the 4 points around it that make its corners share their
 		// center with those of the row.
@@ -45,7 +47,7 @@ export const sessionRowClasses = tv({
 		// color of the sidebar around it there.
 		selected: { true: { waitingRing: "bg-sidebar" } },
 		withoutProject: { true: { project: "text-tertiary" } },
-		showsButton: { true: { age: "opacity-0" } },
+		showsButton: { true: { age: "opacity-0", marks: "opacity-0" } },
 		// The session went to another group, and what is left tells that.
 		left: { true: { project: "text-tertiary", title: "text-tertiary", age: "mr-6 opacity-100" } },
 	},

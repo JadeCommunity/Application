@@ -588,3 +588,16 @@ test("writes the letter of a project as a capital", async () => {
 	await application.type("Search sessions", "customer");
 	expect([application.shows("text:C"), application.shows("text:c")]).toEqual([true, false]);
 });
+
+test("ends the age of a session where the marks of the others end", async () => {
+	const application = await open("../../src/samples.tsx", WINDOW);
+	const end = (selector: string) => {
+		const frame = application.layout(selector);
+
+		return (frame?.x ?? 0) + (frame?.width ?? 0);
+	};
+
+	// The ring around the mark that waits reaches 2 points further than the mark.
+	expect(end("text:1d")).toBe(end("id:workingMark"));
+	expect(end("text:1d")).toBe(end("id:waitingMark"));
+});

@@ -136,7 +136,11 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	const endTurn = (identifier: string, turn: Details["turn"] = { stopReason: "turnEnded" }) =>
 		batch(() => {
 			changeDetails(identifier, () => ({ turn }));
-			change(identifier, (session) => ({ ...session, state: "active" }));
+			change(identifier, (session) => ({
+				...session,
+				state: session.settlesAfterTurn ? "settled" : "active",
+				settlesAfterTurn: false,
+			}));
 		});
 
 	/** Takes time as a host does: the answer never comes in the same turn of the engine. */
@@ -284,11 +288,15 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		answerQuestion: (session, identifier) => request(() => close(session, identifier)),
 		settleSession: (identifier) =>
 			request(() => {
-				if (stateOf(identifier) === "active") setState(identifier, "settled");
+				if (stateOf(identifier) === "active") return setState(identifier, "settled");
+
+				change(identifier, (session) => ({ ...session, settlesAfterTurn: session.state !== "settled" }));
 			}),
 		bringBackSession: (identifier) =>
 			request(() => {
-				if (stateOf(identifier) === "settled") setState(identifier, "active");
+				if (stateOf(identifier) === "settled") return setState(identifier, "active");
+
+				change(identifier, (session) => ({ ...session, settlesAfterTurn: false }));
 			}),
 		refreshAgents: () => request(() => agents.set(data.refreshedAgents ?? agents())),
 		newProject: async () => {

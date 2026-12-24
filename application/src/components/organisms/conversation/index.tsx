@@ -254,6 +254,7 @@ export function Conversation(properties: ConversationProperties) {
 										<TurnStatus
 											turn={turn()}
 											agent={properties.session.agent}
+											settlesAfterTurn={properties.session.settlesAfterTurn === true}
 											asks={properties.requests.pending.length > 0}
 										/>
 									)}

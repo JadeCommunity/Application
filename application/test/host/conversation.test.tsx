@@ -132,3 +132,28 @@ test("changes the model of a session", async () => {
 	await application.press("role:radio[large]");
 	await application.waitFor("label:Model and effort: large");
 }, 60_000);
+
+test("settles a session once its turn ends, and brings it back without a prompt", async () => {
+	const application = await openApplication();
+	await openSession(application, "Application");
+
+	const run = async (command: string) => {
+		await application.keyboard.press("mod+k");
+		await application.press(`role:option[${command}]`);
+	};
+
+	await application.type(COMPOSER, "The last one");
+	await application.keyboard.press("enter");
+	await application.waitFor("role:button[Allow]");
+	await run("Settle the session when the agent is done");
+	await application.waitFor("id:settlingMark");
+
+	await application.press("role:button[Allow]");
+	await application.waitFor("label:Send");
+	await application.waitUntil(() => application.texts().includes("2"));
+	expect(application.count("id:settlingMark")).toBe(0);
+
+	await run("Bring the session back");
+	await application.waitUntil(() => application.texts().includes("1"));
+	expect(application.count("text:The last one")).toBe(1);
+}, 60_000);

@@ -7,19 +7,25 @@ export type AgentName = "claudeCode" | "pi" | "unknown";
  */
 export type SessionState = "waiting" | "active" | "working" | "settled";
 
-/** What the person can do with a session that runs no turn: put it out of the way, or make it active again. */
+/** What the person can do with a session: put it out of the way, or take that back. */
 export type Settling = "settle" | "bringBack";
 
-/**
- * What the person can do with a session now. A host settles one that runs a turn only when that ends (D-0041) and does
- * not say that it will, so nothing offers it before.
- */
-export function settlingOf(session: Pick<Partial<Session>, "state" | "keepsState"> | undefined): Settling | undefined {
-	if (session?.keepsState) return undefined;
+/** What the person can do with a session now. One that runs a turn settles when that ends, and until then it can be kept. */
+export function settlingOf(session: Partial<Session> | undefined): Settling | undefined {
+	if (!session?.state || session.keepsState) return undefined;
 
-	if (session?.state === "active") return "settle";
+	return session.state === "settled" || session.settlesAfterTurn ? "bringBack" : "settle";
+}
 
-	return session?.state === "settled" ? "bringBack" : undefined;
+/** What that does, as the key of its text in `session`. */
+export function settlingName(
+	session: Partial<Session> | undefined,
+): "settle" | "settleAfterTurn" | "keep" | "bringBack" {
+	const hasTurn = session?.state === "working" || session?.state === "waiting";
+
+	if (hasTurn) return session.settlesAfterTurn ? "keep" : "settleAfterTurn";
+
+	return session?.state === "settled" ? "bringBack" : "settle";
 }
 
 export type Session = {
@@ -38,6 +44,9 @@ export type Session = {
 
 	/** The person cannot settle it or bring it back now, because its host is away or has no way to do it. */
 	keepsState?: boolean;
+
+	/** The person settled it while a turn runs, so it is out of the way once that ends. */
+	settlesAfterTurn?: boolean;
 
 	/** The minutes since the session last changed. */
 	ageMinutes: number;

@@ -26,6 +26,13 @@ function rowOf(group: SessionState, session: string): string {
 	return `${group}/${session}`;
 }
 
+/** What a session is after the person settled it or took that back. One with a turn stays where it is until that ends. */
+function stateAfter({ state }: Session, settling: Settling) {
+	if (state === "working" || state === "waiting") return settling === "settle" ? "settlesAfterTurn" : "staysAfterTurn";
+
+	return settling === "settle" ? "settled" : "active";
+}
+
 type SessionListProperties = {
 	sessions: Session[];
 
@@ -186,7 +193,7 @@ export function SessionList(properties: SessionListProperties) {
 			properties.onSettling(session.identifier, settling);
 		});
 
-		announce(t(`sessionRow.${settling === "settle" ? "settled" : "active"}`));
+		announce(t(`sessionRow.${stateAfter(session, settling)}`));
 	};
 
 	// Only an opening brings a row in sight. A key in the search or a session that changes its group leaves the list as the

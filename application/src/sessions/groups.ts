@@ -29,8 +29,7 @@ export function groupSessions(
 ): SessionGroup[] {
 	return STATES.flatMap((state) => {
 		const members = sessions.filter(
-			(session) =>
-				session.state === state || (movedFrom.get(session.identifier) === state && settlingOf(session) !== undefined),
+			(session) => session.state === state || (movedFrom.get(session.identifier) === state && canComeBack(session)),
 		);
 
 		if (members.length === 0) return [];
@@ -40,4 +39,9 @@ export function groupSessions(
 
 		return [{ state, sessions: members, count: members.filter((session) => session.state === state).length }];
 	});
+}
+
+/** Whether a session that left its group can go back with a press. One with a turn is where the turn puts it. */
+function canComeBack(session: Session): boolean {
+	return (session.state === "active" || session.state === "settled") && settlingOf(session) !== undefined;
 }

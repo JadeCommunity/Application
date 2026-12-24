@@ -17,6 +17,9 @@ type TurnStatusProperties = {
 	turn: HostTurn;
 	agent: AgentName;
 
+	/** The session settles when the turn ends. */
+	settlesAfterTurn: boolean;
+
 	/** Whether a card over the composer shows what the agent asks, which says that it waits. */
 	asks: boolean;
 };
@@ -52,7 +55,11 @@ export function TurnStatus(properties: TurnStatusProperties) {
 	const status = computed(() => {
 		const read = readStatus(properties.turn, agent());
 
-		return read?.kind === "waiting" && properties.asks ? undefined : read;
+		if (read?.kind === "waiting" && properties.asks) return undefined;
+
+		return read?.kind === "working" && properties.settlesAfterTurn
+			? { ...read, text: t("turn.workingThenSettles", { agent: agent() }) }
+			: read;
 	});
 	const failure = () => {
 		const shown = status();
