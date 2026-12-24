@@ -5,6 +5,7 @@
 	"sideEffects": false,
 	"exports": {
 		"./focus-ring": "./src/focus-ring.ts",
+		"./press-scale": "./src/press-scale.ts",
 		"./*": "./src/components/*/index.tsx"
 	},
 	"dependencies": {

@@ -94,9 +94,10 @@ test("lists the views in an empty panel and under the +, and gives each tab of o
 	expect(names(application).filter((name) => name === "Find a file")).toHaveLength(1);
 	expect(application.value("Find a file")).toBe("first");
 
-	// From the field of one view, Tab leaves the panel, past the field of the other.
+	// From the field of one view, Tab leaves the panel, past the field of the other. The first three stops are under and in
+	// the composer: the button that stops the turn, the model and the mode.
 	await application.press("label:Prompt");
-	await pressKeys(application, "tab", "tab", "tab", "tab", "a", "tab", "tab", "b");
+	await pressKeys(application, "tab", "tab", "tab", "tab", "tab", "tab", "tab", "a", "tab", "tab", "b");
 	expect(application.value("Find a file")).toBe("firsta");
 	await application.press("role:tab[Files 2]");
 	expect(application.value("Find a file")).toBe("");
@@ -144,13 +145,13 @@ test("keeps the panel and the tabs of each session, and one width for all", asyn
 	await application.type("Find a file", "shell");
 	await application.drag("label:Resize the panel", { x: -60 });
 
-	await application.press("Run plugins in JavaScript");
+	await application.press("Update the threat model");
 	expect(sides(application)).toEqual([true, false]);
 	expect(names(application)).not.toContain("Find a file");
 
 	await application.press("Show the panel");
 	await application.press("Files >> nth=0");
-	expect(application.shows("Files of Run plugins in JavaScript")).toBe(true);
+	expect(application.shows("Files of Update the threat model")).toBe(true);
 	expect([tabs(application), width(application, "viewPanel")]).toEqual([["Files *"], 500]);
 
 	await application.type("Prompt", "Go on");
@@ -230,10 +231,10 @@ test("says that a view went away, and shows it again when it comes back", async 
 test("opens, chooses and closes tabs by keyboard, which never loses its place", async () => {
 	const application = await open("./window.tsx", WINDOW);
 
-	// From the prompt, the stops are the +, the button that hides the panel and the first view.
+	// From the prompt, the stops are the three of the composer, the +, the button that hides the panel and the first view.
 	await application.press("Show the panel");
 	await application.press("label:Prompt");
-	await pressKeys(application, "tab", "tab", "tab", "enter");
+	await pressKeys(application, "tab", "tab", "tab", "tab", "tab", "tab", "enter");
 	expect(tabs(application)).toEqual(["Files *"]);
 
 	// The keyboard is on the new tab, and the + is the next stop.

@@ -81,6 +81,10 @@ test("keeps what the person writes, and sends nothing", async () => {
 	expect(application.value("label:Prompt")).toBe("Use the new names");
 	expect(application.enabled("label:Send")).toBe(false);
 	expect(application.enabled("label:New session")).toBe(false);
+
+	// Under the composer is only what the host says: the project, which a session keeps.
+	expect(application.shows("label:Project: Application")).toBe(true);
+	for (const control of ["project", "model", "mode"]) expect(application.count(`id:${control}Picker`)).toBe(0);
 });
 
 test("tells of a lost host after two seconds, and keeps everything that the person reads and writes", async () => {

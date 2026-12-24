@@ -133,6 +133,7 @@ for (const { locale, prompt, resize, draft, name } of [
 test("takes the mark away with the message that was sent", async () => {
 	const application = await open("../../src/samples.tsx", WINDOW);
 
+	await application.press("Update the threat model");
 	await application.type("Prompt", "Go on");
 	await application.press("Send");
 	await application.press("Run plugins in JavaScript");

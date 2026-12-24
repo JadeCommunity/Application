@@ -1,0 +1,245 @@
+import type { AccessibilityNode, App } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+
+const PROJECT = "id:projectPicker";
+const MODEL = "id:modelPicker";
+const MODE = "id:modePicker";
+
+function readable(node: AccessibilityNode | null): AccessibilityNode[] {
+	return node === null ? [] : [node, ...node.children.flatMap(readable)];
+}
+
+function names(application: App, role: string): string[] {
+	return readable(application.accessibility()).flatMap((view) => (view.role === role ? [view.name] : []));
+}
+
+/** What a control under the composer says to screen readers. */
+function label(application: App, about: string): string | undefined {
+	return names(application, "button").find((name) => name.startsWith(`${about}: `));
+}
+
+async function type(application: App, text: string) {
+	for (const key of text) await application.keyboard.press(key === " " ? "space" : key);
+}
+
+async function openNewSession(entry = "./controls.tsx"): Promise<App> {
+	const application = await open(entry, WINDOW);
+
+	await application.keyboard.press("mod+n");
+
+	return application;
+}
+
+/** Opens the list of the projects with the keyboard: Tab passes the button that sends, which is off without a text. */
+async function openProjects(application: App) {
+	await application.press("label:Prompt");
+	await application.keyboard.press("tab");
+	await application.keyboard.press("space");
+	await application.waitFor("label:Search projects");
+}
+
+test("searches the projects, picks one and gives the caret to the composer, with the keyboard alone", async () => {
+	const application = await openNewSession();
+	expect(label(application, "Project")).toBe("Project: Application");
+
+	await openProjects(application);
+	expect(names(application, "option")).toEqual([
+		"Application, /Users/person/Developer/Application",
+		"Host, /Users/person/Developer/Host",
+		"Plugins, /Users/person/Developer/Plugins",
+		"Documentation, /Users/person/Developer/Documentation",
+		"Prototype, It is no longer in its place.",
+		"No project, Runs in a temporary folder.",
+		"New project",
+	]);
+
+	await type(application, "plug");
+	expect(names(application, "option")).toEqual(["Plugins, /Users/person/Developer/Plugins", "New project"]);
+
+	await application.keyboard.press("enter");
+	expect([label(application, "Project"), names(application, "option")]).toEqual(["Project: Plugins", []]);
+
+	await type(application, "go");
+	expect(application.value("Prompt")).toBe("go");
+
+	await application.keyboard.press("enter");
+	expect(names(application, "button")).toContain("go, Working. Plugins, Claude Code on MacBook Pro");
+});
+
+test("takes the project away from a new session, and never offers one that is gone", async () => {
+	const application = await openNewSession();
+
+	await application.press(PROJECT);
+	expect(application.enabled("role:option[Prototype, It is no longer in its place.]")).toBe(false);
+
+	await application.press("text:No project");
+	expect(label(application, "Project")).toBe("Project: No project");
+
+	// The press gave the caret back.
+	await type(application, "go");
+	await application.keyboard.press("enter");
+	expect(names(application, "button")).toContain("go, Working. No project, Claude Code on MacBook Pro");
+
+	// A session that started keeps what it has, so there is nothing to press.
+	expect([application.count(PROJECT), application.shows("label:Project: No project")]).toEqual([0, true]);
+});
+
+test("says what a search without a result means, and adds a project that the new session takes", async () => {
+	const application = await openNewSession();
+
+	await openProjects(application);
+	await type(application, "zz");
+	expect(application.shows("No project matches “zz”.")).toBe(true);
+	expect(names(application, "option")).toEqual(["New project"]);
+
+	// Escape empties the search before it closes the list.
+	await application.keyboard.press("escape");
+	expect(names(application, "option")).toHaveLength(7);
+	await application.keyboard.press("escape");
+	expect(names(application, "option")).toEqual([]);
+
+	await application.press(PROJECT);
+	await application.press("text:New project");
+	expect(label(application, "Project")).toBe("Project: Notes");
+
+	await application.press(PROJECT);
+	expect(names(application, "option")).toContain("Notes, /Users/person/Documents/Notes");
+});
+
+for (const { locale, prompt, label: about, search, texts } of [
+	{
+		locale: "en-US",
+		prompt: "Prompt",
+		label: "Project: No project",
+		search: "Search projects",
+		texts: ["No projects yet.", "No project", "Runs in a temporary folder.", "New project"],
+	},
+	{
+		locale: "pt-BR",
+		prompt: "Prompt",
+		label: "Projeto: Sem projeto",
+		search: "Buscar projetos",
+		texts: ["Nenhum projeto ainda.", "Sem projeto", "Roda em uma pasta temporária.", "Novo projeto"],
+	},
+])
+	test(`says that there are no projects yet, and sends all the same, in ${locale}`, async () => {
+		const application = await open("../without-sessions.tsx", { ...WINDOW, locale });
+
+		await application.press(`label:${about}`);
+		await application.waitFor(`label:${search}`);
+		for (const text of texts) expect([text, application.shows(`text:${text}`)]).toEqual([text, true]);
+
+		await application.keyboard.press("escape");
+		await application.type(prompt, "go");
+		await application.keyboard.press("enter");
+		expect([application.value(prompt), application.count("text:go")]).toEqual(["", 3]);
+	});
+
+test("tells that a project was not added, until the person closes that", async () => {
+	const application = await openNewSession();
+
+	await application.host.send("failing", true);
+	await application.press(PROJECT);
+	await application.press("text:New project");
+	expect(application.shows("Jade could not add the project. Try again.")).toBe(true);
+	expect(label(application, "Project")).toBe("Project: Application");
+
+	await application.press("label:Close");
+	await type(application, "a");
+	expect([application.shows("text:/^Jade could not/"), application.value("Prompt")]).toEqual([false, "a"]);
+});
+
+test("picks a model with its agent and its effort in one panel, and starts the next session with them", async () => {
+	const application = await openNewSession();
+	expect(label(application, "Model and effort")).toBe("Model and effort: Opus 5.5, High");
+
+	await application.press(MODEL);
+	expect(names(application, "radio")).toEqual([
+		"Opus 5.5",
+		"Sonnet 5.5",
+		"Haiku 5.5",
+		"GPT-5.5",
+		"Gemini 3.5 Pro",
+		"GPT-5.5 Codex",
+		"Low",
+		"Medium",
+		"High",
+		"Max",
+	]);
+
+	// An agent that needs the person says what for, and cannot be picked.
+	expect(application.shows("Run codex login in a terminal to sign in.")).toBe(true);
+	expect(application.enabled("role:radio[GPT-5.5 Codex]")).toBe(false);
+
+	await application.press("role:radio[Haiku 5.5]");
+	expect(application.shows("This model has no levels of effort.")).toBe(true);
+
+	// The panel is still there for the effort. Pi has no modes, so their control goes.
+	await application.press("role:radio[GPT-5.5]");
+	await application.press("role:radio[Low]");
+	expect(label(application, "Model and effort")).toBe("Model and effort: GPT-5.5, Low");
+	expect(application.count(MODE)).toBe(0);
+
+	await application.keyboard.press("escape");
+	await application.type("Prompt", "go");
+	await application.keyboard.press("enter");
+	expect(names(application, "button")).toContain("go, Working. Application, Pi on MacBook Pro");
+	expect(label(application, "Model and effort")).toBe("Model and effort: GPT-5.5, Low");
+
+	await application.keyboard.press("mod+n");
+	expect(label(application, "Model and effort")).toBe("Model and effort: GPT-5.5, Low");
+});
+
+test("changes the model and the mode of a session that started, among those of its agent", async () => {
+	const application = await open("./controls.tsx", WINDOW);
+
+	await application.press("Update the threat model");
+	await application.press(MODEL);
+	expect(names(application, "radio").slice(0, 3)).toEqual(["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"]);
+	expect(application.shows("role:radio[GPT-5.5]")).toBe(false);
+
+	await application.press("role:radio[Sonnet 5.5]");
+	await application.press("role:radio[Max]");
+	expect(label(application, "Model and effort")).toBe("Model and effort: Sonnet 5.5, Max");
+	await application.keyboard.press("escape");
+
+	await application.press(MODE);
+	await application.press("role:menuitemradio[Plan]");
+	expect(label(application, "Permission mode")).toBe("Permission mode: Plan");
+	await type(application, "a");
+	expect(application.value("Prompt")).toBe("a");
+
+	await application.host.send("failing", true);
+	await application.press(MODE);
+	await application.press("role:menuitemradio[Ask]");
+	expect(application.shows("Jade could not change that in the session. Try again.")).toBe(true);
+	expect(label(application, "Permission mode")).toBe("Permission mode: Plan");
+});
+
+test("sends nothing while a turn runs, and stops that with the button in the same place", async () => {
+	const application = await open("./controls.tsx", WINDOW);
+
+	await application.press("Run plugins in JavaScript");
+	await application.type("Prompt", "next");
+	await application.keyboard.press("enter");
+	expect([application.value("Prompt"), application.count("text:next")]).toEqual(["next", 1]);
+
+	await application.press("label:Stop");
+	expect(application.enabled("label:Send")).toBe(true);
+	expect(names(application, "button")).toContain(
+		"Run plugins in JavaScript, Active, 4 minutes ago. Host, Pi on MacBook Pro",
+	);
+
+	await application.keyboard.press("enter");
+	expect(application.value("Prompt")).toBe("");
+
+	// The second press of a double one on Send does not stop what the first one sent.
+	await application.press("label:Stop");
+	expect(application.count("label:Stop")).toBe(1);
+	await application.wait(600);
+	await application.press("label:Stop");
+	expect(application.count("label:Stop")).toBe(0);
+});

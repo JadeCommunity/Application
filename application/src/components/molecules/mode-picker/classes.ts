@@ -1,0 +1,18 @@
+import { tv } from "tailwind-variants/lite";
+
+import { pickerCheck, pickerItem, pickerPopup, pickerPopupEnding } from "../../picker-look";
+
+export const modePickerClasses = tv({
+	slots: {
+		// In a narrow composer the icon stands for the name.
+		icon: "@md/composer:hidden",
+		name: "text-foreground shrink-0 text-[13px] @max-md/composer:hidden",
+		popup: [pickerPopup, "w-[340px] p-1"],
+		popupEnding: pickerPopupEnding,
+		item: [pickerItem, "py-1.5"],
+		texts: "min-w-0 flex-1",
+		title: "text-foreground text-[13px]/5",
+		detail: "text-tertiary text-xs/4",
+		check: pickerCheck,
+	},
+});

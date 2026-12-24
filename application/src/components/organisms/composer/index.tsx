@@ -1,0 +1,200 @@
+import type { ComposerChoices } from "../../../sessions/choices";
+import type { ComposerArrival, Surface } from "./arrival";
+import type { InputRef, ViewRef } from "nsh";
+
+import { Field } from "@jade/components/field";
+import { Tooltip } from "@jade/components/tooltip";
+import { platform, Text, View } from "nsh";
+import { t } from "nsh/i18n";
+
+import { nameProject } from "../../../sessions/state";
+import { ProjectMark } from "../../atoms/project-mark";
+import { ModePicker } from "../../molecules/mode-picker";
+import { ModelPicker } from "../../molecules/model-picker";
+import { ProjectPicker } from "../../molecules/project-picker";
+import { SendButton } from "../../molecules/send-button";
+import { pickerSide } from "../../picker-room";
+import { COMPOSER_MOVE } from "./arrival";
+import { composerClasses } from "./classes";
+
+/** What the field is made of over a transcript. Linux draws no blur, so nothing may show through there. */
+const FLOATING_SURFACE = platform.select<Surface>({ ios: "glass", macos: "glass", linux: "card" }) ?? "frosted";
+
+/** The second press of a double one comes within this time on every desktop, and must not stop what the first one sent. */
+const DOUBLE_PRESS_MILLISECONDS = 500;
+
+type ComposerProperties = {
+	/**
+	 * The session that it writes to, or that its first message starts. A composer that takes the place of another one of
+	 * the same session in the same turn moves from there to its own, as if both were one.
+	 */
+	session: string;
+
+	/** The session has started. The composer lies over its transcript, and shows it through glass or a blur. */
+	started: boolean;
+
+	/** Moves what is in the field with it, when it comes from the place of another composer. */
+	arrival?: ComposerArrival;
+
+	choices: ComposerChoices;
+
+	/** What the person wrote and did not send. */
+	draft: string;
+	onDraftChange: (text: string) => void;
+
+	/** Takes the focus as it shows. */
+	autoFocus?: boolean;
+
+	/** Takes the input, such as to focus it. */
+	inputRef?: (input: InputRef) => void;
+
+	/**
+	 * Shows the whole draft, however long, for a text that the person did not write. Return then starts a line, and only
+	 * the button sends. Without it, the field grows up to a limit and Return sends.
+	 */
+	wholeDraft?: boolean;
+
+	/** What screen readers read about the draft, such as where it came from. */
+	describedBy?: ViewRef;
+
+	/** The person pressed Escape in the input. Without it, Escape takes the focus from the input. */
+	onEscape?: () => void;
+
+	/** A message cannot be sent now. The person goes on writing, and the draft stays. */
+	sendDisabled?: boolean;
+
+	/** Takes the message, and the height of the field with it. The owner of the draft clears it. */
+	onSend: (text: string, height: number) => void;
+
+	/** Ends the turn that runs. While there is one nothing is sent, and the text stays (D-0086). */
+	onStop?: () => void;
+};
+
+/** The place to write, with what the session runs with in a row under it. */
+export function Composer(properties: ComposerProperties) {
+	let input: InputRef | undefined;
+	let composing = false;
+	let sendsComposed = false;
+	let height = 0;
+	let sentAt = 0;
+
+	const surface = () => (properties.started ? FLOATING_SURFACE : "card");
+	const classes = () => composerClasses({ surface: surface(), wholeDraft: properties.wholeDraft });
+
+	const placement = () => pickerSide(properties.started);
+
+	const isRunning = () => properties.onStop !== undefined;
+	const cannotSend = () => properties.sendDisabled === true || isRunning() || properties.draft.trim() === "";
+	const focus = () => input?.focus();
+
+	const send = () => {
+		// The button is disabled once the draft is empty, and would take the focus of the keyboard with it.
+		focus();
+		sentAt = Date.now();
+		properties.onSend(properties.draft.trim(), height);
+	};
+
+	const submit = () => {
+		if (cannotSend()) return;
+
+		// The draft lacks the word that an input method still composes, so the message waits until the word is in it.
+		if (composing) {
+			sendsComposed = true;
+			input?.commitComposition();
+
+			return;
+		}
+
+		send();
+	};
+
+	const stop = () => {
+		focus();
+
+		if (Date.now() - sentAt > DOUBLE_PRESS_MILLISECONDS) properties.onStop?.();
+	};
+
+	const change = (text: string) => {
+		properties.onDraftChange(text);
+
+		if (!sendsComposed) return;
+
+		sendsComposed = false;
+		send();
+	};
+
+	const projectLabel = () => t("projectPicker.label", { project: nameProject(properties.choices.projectName) });
+
+	return (
+		<View class={classes().base()}>
+			<View onLayout={({ bounds }) => (height = bounds.size.height)}>
+				<Field
+					value={properties.draft}
+					label={t("composer.prompt.label")}
+					describedBy={properties.describedBy}
+					placeholder={t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder")}
+					end={
+						<View class={classes().send()} style={properties.arrival?.controls()}>
+							<SendButton stops={isRunning()} disabled={cannotSend()} onSend={submit} onStop={stop} />
+						</View>
+					}
+					testID="composer"
+					sharedElement={properties.session}
+					sharedTransition={COMPOSER_MOVE}
+					class={classes().field()}
+					style={properties.arrival?.fill(surface())}
+					inputClass={classes().prompt()}
+					autoFocus={properties.autoFocus}
+					ref={(element) => {
+						input = element;
+						properties.inputRef?.(element);
+					}}
+					multiline
+					returnStartsLine={properties.wholeDraft}
+					onChange={change}
+					onComposingChange={(isComposing) => (composing = isComposing)}
+					onEscape={properties.onEscape}
+					onSubmit={submit}
+				/>
+			</View>
+			<View
+				testID="composerFoot"
+				sharedElement={`${properties.session}-foot`}
+				sharedTransition={COMPOSER_MOVE}
+				class={classes().foot()}
+			>
+				<If
+					when={properties.choices.project}
+					else={
+						<View
+							accessible
+							accessibilityLabel={projectLabel()}
+							tooltip={<Tooltip label={projectLabel()} placement={placement()} />}
+							class={classes().project()}
+						>
+							<ProjectMark project={properties.choices.projectName} />
+							<Text class={classes().projectName()}>{nameProject(properties.choices.projectName)}</Text>
+						</View>
+					}
+				>
+					{(choice) => (
+						<ProjectPicker
+							choice={choice()}
+							name={properties.choices.projectName}
+							placement={placement()}
+							onPick={focus}
+						/>
+					)}
+				</If>
+				<View class={classes().choices()}>
+					<If when={properties.choices.model}>
+						{(choice) => <ModelPicker choice={choice()} placement={placement()} />}
+					</If>
+					<If when={properties.choices.mode}>
+						{(choice) => <ModePicker choice={choice()} placement={placement()} onPick={focus} />}
+					</If>
+				</View>
+			</View>
+		</View>
+	);
+}

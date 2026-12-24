@@ -295,7 +295,8 @@ test("shows what a search finds in the folded group, and folds it again after th
 	expect(list(application)).toEqual(["# Settled 1", "Replay the recordings of Pi: Settled"]);
 
 	// Nothing to fold: what the search found shows.
-	expect(readable(application.accessibility()).filter(({ expanded }) => expanded !== undefined)).toEqual([]);
+	const headings = readable(application.accessibility()).filter(({ name }) => name === "Settled 1");
+	expect(headings.map(({ expanded }) => expanded)).toEqual([undefined]);
 
 	await application.keyboard.press("escape");
 	expect(list(application).at(-1)).toBe("# Settled 1");

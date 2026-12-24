@@ -7,8 +7,13 @@ import { defaultThemes, refusedTokens } from "../../src/themes/theme";
 
 const { dark, light } = defaultThemes;
 
-function openWindow(colorScheme: ThemeKind): Promise<App> {
-	return open("./window.tsx", { platform: "macos", width: 1200, height: 780, colorScheme });
+async function openWindow(colorScheme: ThemeKind): Promise<App> {
+	const application = await open("./window.tsx", { platform: "macos", width: 1200, height: 780, colorScheme });
+
+	// No turn runs in it, so there is a button that is off.
+	await application.press("Update the threat model");
+
+	return application;
 }
 
 /** What the window draws with the tokens `tertiary` and `muted`: the title of a group and the button that is off. */
