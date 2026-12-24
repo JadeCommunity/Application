@@ -1,5 +1,7 @@
+use crate::SubscriptionError;
 use crate::session::SessionReading;
 use crate::session::keeper::SessionKeeper;
+use crate::session::keeper::fail;
 use jade_protocol::MessageIdentifier;
 use jade_protocol::SessionSnapshot;
 use jade_protocol::ToolCall;
@@ -37,6 +39,48 @@ pub fn live(sequence: u64) -> Result<(SessionKeeper, SessionReading), Box<dyn Er
 	keeper.receive(&mut reading, sequence, snapshot()?);
 
 	return Ok((keeper, reading));
+}
+
+/// The topic of a session as a client follows it, for the tests of what the interface makes of it.
+pub struct Topic {
+	pub reading: SessionReading,
+	keeper: SessionKeeper,
+}
+
+impl Topic {
+	/// A session that waits for its first snapshot.
+	pub fn new() -> Self {
+		return Self { reading: SessionReading::empty(), keeper: SessionKeeper::new() };
+	}
+
+	/// A session that took the recorded snapshot at `sequence`.
+	pub fn live(sequence: u64) -> Result<Self, Box<dyn Error>> {
+		let (keeper, reading) = live(sequence)?;
+
+		return Ok(Self { reading, keeper });
+	}
+
+	/// Takes the update that follows the last one.
+	pub fn receive(&mut self, update: Value) -> TestResult {
+		let next = self.keeper.sequence().ok_or("the session has no snapshot yet")? + 1;
+
+		return self.receive_at(next, update);
+	}
+
+	pub fn receive_at(&mut self, sequence: u64, recorded: Value) -> TestResult {
+		self.receive_update(sequence, update(recorded)?);
+
+		return Ok(());
+	}
+
+	pub fn receive_update(&mut self, sequence: u64, update: Update) {
+		self.keeper.receive(&mut self.reading, sequence, update);
+	}
+
+	/// Ends the topic, as when the host refuses it.
+	pub fn fail(&mut self, error: SubscriptionError) {
+		fail(&mut self.reading, error);
+	}
 }
 
 pub fn state(reading: &SessionReading) -> Result<&SessionSnapshot, Box<dyn Error>> {

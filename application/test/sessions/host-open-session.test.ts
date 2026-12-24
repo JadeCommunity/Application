@@ -1,0 +1,130 @@
+import type { HostAsk, HostClosedAsk, HostEntry, HostOption, OpenSessionChanges } from "jade-client";
+
+import { describe, expect, test } from "nsh/test";
+
+import { applySessionChanges, optionOf, UNOPENED_SESSION } from "../../src/sessions/host-open-session";
+
+const NOTHING: OpenSessionChanges = { status: "ready", closed: [] };
+
+const message = (identifier: string, text: string): HostEntry => ({
+	kind: "message",
+	identifier,
+	role: "agent",
+	blocks: [{ kind: "text", text }],
+});
+
+const entries = [message("m-1", "Hello"), message("m-2", "I am "), message("m-3", "Done")];
+
+const OPEN = applySessionChanges(UNOPENED_SESSION, {
+	status: "ready",
+	transcript: { length: 3, entries: entries.map((entry, index) => ({ index, entry })), pieces: [] },
+	turn: { state: "running", startedAt: 1 },
+	options: [],
+	waiting: [],
+	closed: [],
+});
+
+describe("the transcript", () => {
+	test("is there after the first changes", () => {
+		expect(UNOPENED_SESSION.transcript).toEqual([]);
+		expect(OPEN.transcript).toEqual(entries);
+		expect(OPEN.turn).toEqual({ state: "running", startedAt: 1 });
+	});
+
+	test("goes on with a piece, and keeps every other entry as it was", () => {
+		const { transcript } = applySessionChanges(OPEN, {
+			...NOTHING,
+			transcript: { length: 3, entries: [], pieces: [{ index: 1, block: 0, kind: "text", text: "on it." }] },
+		});
+
+		expect(transcript[1]).toEqual(message("m-2", "I am on it."));
+		expect(transcript[0]).toBe(OPEN.transcript[0]);
+		expect(transcript[2]).toBe(OPEN.transcript[2]);
+
+		// The one before stays as it was, because a signal compares the two.
+		expect(OPEN.transcript[1]).toEqual(message("m-2", "I am "));
+	});
+
+	test("takes the pieces of one message in order, and starts a block with one of another kind", () => {
+		const { transcript } = applySessionChanges(OPEN, {
+			...NOTHING,
+			transcript: {
+				length: 3,
+				entries: [],
+				pieces: [
+					{ index: 1, block: 0, kind: "text", text: "on it." },
+					{ index: 1, block: 1, kind: "thinking", text: "Is that so?" },
+				],
+			},
+		});
+
+		expect(transcript[1]).toMatchObject({
+			blocks: [
+				{ kind: "text", text: "I am on it." },
+				{ kind: "thinking", text: "Is that so?" },
+			],
+		});
+	});
+
+	test("takes new entries at its end, and other ones in their place", () => {
+		const { transcript } = applySessionChanges(OPEN, {
+			...NOTHING,
+			transcript: {
+				length: 4,
+				entries: [
+					{ index: 0, entry: message("m-1", "Hi") },
+					{ index: 3, entry: message("m-4", "More") },
+				],
+				pieces: [],
+			},
+		});
+
+		expect(transcript).toEqual([message("m-1", "Hi"), entries[1], entries[2], message("m-4", "More")]);
+	});
+
+	test("loses the entries that the host lost", () => {
+		const { transcript } = applySessionChanges(OPEN, {
+			...NOTHING,
+			transcript: { length: 1, entries: [], pieces: [] },
+		});
+
+		expect(transcript).toEqual([entries[0]]);
+	});
+
+	test("stays while the host is away, and says why it stopped", () => {
+		const loading = applySessionChanges(OPEN, { status: "loading", closed: [] });
+		expect(loading).toEqual({ ...OPEN, status: "loading" });
+		expect(loading.transcript).toBe(OPEN.transcript);
+
+		const failed = applySessionChanges(OPEN, { status: "failed", failure: { kind: "sessionNotFound" }, closed: [] });
+		expect(failed.failure).toEqual({ kind: "sessionNotFound" });
+		expect(applySessionChanges(failed, NOTHING).failure).toBeUndefined();
+	});
+});
+
+test("keeps what stopped waiting, and only what waits now", () => {
+	const ask: HostAsk = { kind: "permission", identifier: "a-1", title: "Run it", options: [] };
+	const closed: HostClosedAsk = {
+		kind: "permission",
+		identifier: "a-1",
+		title: "Run it",
+		status: "answered",
+		answeredBy: "Phone",
+	};
+
+	const waiting = applySessionChanges(OPEN, { ...NOTHING, waiting: [ask] });
+	expect(waiting.waiting).toEqual([ask]);
+	expect(applySessionChanges(waiting, NOTHING).waiting).toEqual([ask]);
+
+	const answered = applySessionChanges(waiting, { ...NOTHING, waiting: [], closed: [closed] });
+	expect([answered.waiting, answered.closed]).toEqual([[], [closed]]);
+	expect(applySessionChanges(answered, NOTHING).closed).toEqual([closed]);
+});
+
+test("finds the option about the model, and none that the agent does not have", () => {
+	const model: HostOption = { identifier: "model", category: "model", name: "Model", value: "small", choices: [] };
+	const session = applySessionChanges(OPEN, { ...NOTHING, options: [model] });
+
+	expect(optionOf(session, "model")).toEqual(model);
+	expect(optionOf(session, "mode")).toBeUndefined();
+});

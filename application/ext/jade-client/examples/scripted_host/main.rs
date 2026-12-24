@@ -125,6 +125,7 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 		_ = terminate.recv() => Ok(Ending::Stop),
 		() = until_removed(folder) => Ok(Ending::Stop),
 		result = samples => result.map(|()| return Ending::Restart),
+		result = samples::answer_elsewhere(folder) => result.map(|()| return Ending::Stop),
 		result = server.serve(listener) => result.map(|()| return Ending::Stop).map_err(Into::into),
 	};
 
