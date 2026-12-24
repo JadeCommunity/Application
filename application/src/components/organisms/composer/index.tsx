@@ -201,6 +201,8 @@ export function Composer(properties: ComposerProperties) {
 					testID="composer"
 					sharedElement={properties.session}
 					sharedTransition={COMPOSER_MOVE}
+					// `arrival` moves what is in the field, so NSH moves only its frame.
+					sharedResize="clip"
 					class={classes().field()}
 					style={properties.arrival?.fill(surface())}
 					inputClass={classes().prompt()}
