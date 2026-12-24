@@ -260,6 +260,8 @@ request:
   no: "No"
   # Stands in an empty field for the answer.
   answer: Write an answer
+  # The last item under the options of the agent, for an answer that is none of them. It holds a field.
+  ownAnswer: Another answer
   sendAnswer: Send the answer
   dismiss: Dismiss the question
   # The reason is one of "failures.reasons".

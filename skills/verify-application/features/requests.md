@@ -7,11 +7,12 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 - `request-permission` shows what the agent wants to do in full, with the answers that it offers. A long command scrolls, and the answers stay in sight.
 - `request-one` and `request-confirm` answer with one press of an option.
 - `request-several` lets the person pick options and sends them with a button, which is off while none is picked.
+- `request-own` takes an answer in the words of the person, in the last item under the options, when the agent says that it takes one. With one option, Return or the button in the field sends the text. With several, the text goes with the picked options, by the button for both, and Return starts a line.
 - `request-text` answers with a text. Return sends it in one line, and starts a line where the agent takes several.
 - `request-dismiss` closes a question without an answer, with the X of the card.
 - `request-count` says how many wait while there is more than one. The oldest shows, and the next one takes its place.
 - `request-safe` answers nothing with Return in the composer, whose text stays through every answer. After an answer the caret is there.
-- `request-draft` keeps what the person picked or wrote while another session is open.
+- `request-draft` keeps what the person picked or wrote, an own answer too, while another session is open.
 - `request-failed` says that an answer did not reach the agent. The card stays, and the same answer can be given again.
 - `request-elsewhere` says which client answered, when it was another one. It stays until the person closes it, or stands over the next request until that is answered.
 - `request-motion` brings the card out from behind the composer and takes it back, with the end of the transcript on its edge all the way. The transcript of a person who reads further up stays.
@@ -64,6 +65,35 @@ Preconditions: the first session of the samples is open, with its five requests.
   await application.keyboard.press("k");
   expect(application.value(prompt)).toBe("Half a sentencek");
   await shot("answered");
+  STEPS
+  ```
+
+- `request-own` and `request-draft`. Run it again with `--size 720x480`, where the field is under what the list shows at first.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests-own" --everywhere <<'STEPS'
+  const own = label("request.ownAnswer");
+  const send = `role:button[${t("request.sendAnswer")}]`;
+  await application.press("role:button[Allow]");
+  await application.waitFor("text:Close it");
+  await application.wait(700);
+  await shot("one");
+  await application.type(own, "Close it under 800 points");
+  await application.press("text:Update the threat model");
+  await application.press("text:Draw the shell on NSH");
+  expect(application.value(own)).toBe("Close it under 800 points");
+  await application.press(own);
+  await shot("one-written");
+  await application.keyboard.press("enter");
+  await application.waitFor("text:macOS");
+  await application.wait(700);
+  await shot("several");
+  await application.press("text:Linux");
+  await application.type(own, "An iPad");
+  expect(application.enabled(send)).toBe(true);
+  await shot("several-written");
+  await application.press(send);
+  await application.waitFor(`role:button[${t("request.yes")}]`);
   STEPS
   ```
 
@@ -136,6 +166,7 @@ Preconditions: the first session of the samples is open, with its five requests.
 ## Gotchas
 
 - The options, the commands and the names of the answers come from the agent, so they are the same in every language. Only yes and no are ours.
+- An extension of Pi takes only its options, so its questions have no field.
 - `press` scrolls an option into sight first, so a list in a small window moves under it.
 - `motion` gets one frame alone while the screen of the Mac is locked. Slow the motion 40 times then, press, and take pictures with `application.window("main").screenshot(path)` in the steps: each one waits two seconds and has a frame of its own.
 - A real agent names its options itself, and an extension of Pi can put a number and a description in one text.

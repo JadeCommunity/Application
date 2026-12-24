@@ -25,6 +25,10 @@ export const requestCardClasses = tv({
 		options: "min-h-0 shrink",
 		// The corners share their center with those of the button inside: its 8 points, the padding and the border.
 		answer: "bg-card corner-squircle shrink-0 flex-row items-end gap-2 rounded-[13px] p-1 pl-3",
+		// The mark with which a field follows its caret reaches past the item, and would give the list more to scroll.
+		ownAnswer: "overflow-hidden",
+		// In the column of the checkboxes, on the line of the title.
+		ownAnswerIcon: "text-muted-foreground shrink-0",
 		answerInput: "placeholder:text-muted-foreground min-w-0 flex-1 py-1 text-[13px]/5",
 	},
 	variants: {

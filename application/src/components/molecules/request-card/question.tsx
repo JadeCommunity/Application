@@ -4,9 +4,10 @@ import type { HostAnswer } from "jade-client";
 
 import { Button } from "@jade/components/button";
 import { Field } from "@jade/components/field";
+import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { SegmentedList, SegmentedListItem } from "@jade/components/segmented-list";
-import { arrowUpIcon } from "@jade/icons";
+import { arrowUpIcon, pencilIcon } from "@jade/icons";
 import { Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
@@ -28,7 +29,7 @@ type QuestionInputProperties = {
 	onAnswer: (answer: HostAnswer) => void;
 };
 
-/** The way to answer a question: one option, several, yes or no, or a text. */
+/** The way to answer a question: one option, several, yes or no, or a text, which can also go with options. */
 export function QuestionInput(properties: QuestionInputProperties) {
 	const choice = () => {
 		const { input } = properties.question;
@@ -69,17 +70,28 @@ export function QuestionInput(properties: QuestionInputProperties) {
 		properties.onDraftChange({ ...properties.draft, options: picked ? [...others, option] : others });
 	};
 
-	/** The picked options in the order of the question. */
-	const sendOptions = () => {
+	const write = (next: string) => properties.onDraftChange({ ...properties.draft, text: next });
+	const hasText = () => isWritten(properties.draft.text);
+
+	/** The picked options in the order of the question, with what the person wrote beside them. */
+	const sendSeveral = () => {
 		const options = choice()?.options.flatMap(({ identifier }) =>
 			properties.draft.options.includes(identifier) ? [identifier] : [],
 		);
 
-		properties.onAnswer({ kind: "choice", options: options ?? [] });
+		properties.onAnswer({
+			kind: "choice",
+			options: options ?? [],
+			text: hasText() ? properties.draft.text : undefined,
+		});
+	};
+
+	const sendOwnAnswer = () => {
+		if (hasText()) properties.onAnswer({ kind: "choice", options: [], text: properties.draft.text });
 	};
 
 	const sendText = () => {
-		if (isWritten(properties.draft.text)) properties.onAnswer({ kind: "text", text: properties.draft.text });
+		if (hasText()) properties.onAnswer({ kind: "text", text: properties.draft.text });
 	};
 
 	return (
@@ -100,6 +112,9 @@ export function QuestionInput(properties: QuestionInputProperties) {
 									/>
 								)}
 							</Each>
+							<If when={choice()?.takesText}>
+								<OwnAnswer text={properties.draft.text} onChange={write} onSend={sendOwnAnswer} />
+							</If>
 						</SegmentedList>
 					</Scroll>
 				)}
@@ -119,14 +134,17 @@ export function QuestionInput(properties: QuestionInputProperties) {
 										/>
 									)}
 								</Each>
+								<If when={several().takesText}>
+									<OwnAnswer text={properties.draft.text} onChange={write} />
+								</If>
 							</SegmentedList>
 						</Scroll>
 						<View class={classes().answers()}>
 							<Button
 								label={t("request.sendAnswer")}
 								variant="primary"
-								disabled={properties.draft.options.length === 0}
-								onPress={sendOptions}
+								disabled={properties.draft.options.length === 0 && !hasText()}
+								onPress={sendSeveral}
 							/>
 						</View>
 					</>
@@ -145,18 +163,61 @@ export function QuestionInput(properties: QuestionInputProperties) {
 						// What takes several lines is written as in an editor, where Return does not end it.
 						returnStartsLine={input().multiline}
 						end={
-							<IconButton
-								icon={arrowUpIcon}
-								label={t("request.sendAnswer")}
-								disabled={!isWritten(properties.draft.text)}
-								onPress={sendText}
-							/>
+							<IconButton icon={arrowUpIcon} label={t("request.sendAnswer")} disabled={!hasText()} onPress={sendText} />
 						}
-						onChange={(next) => properties.onDraftChange({ ...properties.draft, text: next })}
+						onChange={write}
 						onSubmit={sendText}
 					/>
 				)}
 			</If>
 		</>
+	);
+}
+
+type OwnAnswerProperties = {
+	text: string;
+	onChange: (text: string) => void;
+
+	/** Sends the text alone. Without it the text goes with the options that the person picked, by the button for both. */
+	onSend?: () => void;
+};
+
+/**
+ * The last item of a list of options, where the person answers in their own words. It is a row with a field, because an
+ * item that is pressed holds no other control.
+ */
+function OwnAnswer(properties: OwnAnswerProperties) {
+	const classes = () => requestCardClasses();
+
+	return (
+		<SegmentedListItem
+			testID="ownAnswer"
+			class={classes().ownAnswer()}
+			title={t("request.ownAnswer")}
+			leading={properties.onSend ? undefined : <Icon glyph={pencilIcon} size={16} class={classes().ownAnswerIcon()} />}
+		>
+			<Field
+				value={properties.text}
+				label={t("request.ownAnswer")}
+				placeholder={t("request.answer")}
+				class={classes().answer()}
+				inputClass={classes().answerInput()}
+				multiline
+				// Where the text goes with options, Return sends nothing before the person has picked them all.
+				returnStartsLine={!properties.onSend}
+				end={
+					properties.onSend && (
+						<IconButton
+							icon={arrowUpIcon}
+							label={t("request.sendAnswer")}
+							disabled={!isWritten(properties.text)}
+							onPress={() => properties.onSend?.()}
+						/>
+					)
+				}
+				onChange={properties.onChange}
+				onSubmit={properties.onSend}
+			/>
+		</SegmentedListItem>
 	);
 }
