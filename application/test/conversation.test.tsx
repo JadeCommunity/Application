@@ -319,10 +319,8 @@ test("lets the transcript pass behind the composer, and takes a press anywhere i
 	expect(application.value("Prompt")).toBe("a");
 });
 
-test("takes the presses and the scrolls beside a request, which is narrower than the transcript behind it", async () => {
-	const application = await openWindow({ height: 480 });
-
-	await application.press("text:Rich answer >> nth=0");
+/** The agent of the rich answer asks something, and its card has come to rest. */
+async function ask(application: App) {
 	await application.host.send("ask", {
 		kind: "question",
 		identifier: "keep",
@@ -331,6 +329,42 @@ test("takes the presses and the scrolls beside a request, which is narrower than
 	});
 
 	await application.wait(500);
+}
+
+test("follows a request that comes and goes at the end of the transcript, and stays where a person reads further up", async () => {
+	const application = await openWindow({ height: 480 });
+	const last = "text:This removes the file.";
+	const bottomOf = (selector: string) => {
+		const frame = application.layout(selector);
+
+		return (frame?.y ?? 0) + (frame?.height ?? 0);
+	};
+
+	await application.press("text:Rich answer >> nth=0");
+	const rest = bottomOf(last);
+
+	await ask(application);
+	expect(bottomOf(last)).toBeLessThan(application.layout("id:attachment")?.y ?? 0);
+
+	await application.press("role:button[No]");
+	await application.wait(500);
+	expect(bottomOf(last)).toBe(rest);
+
+	await application.scroll("id:transcript", -240);
+	const place = bottomOf("text:A task that waits");
+	await ask(application);
+	expect(bottomOf("text:A task that waits")).toBe(place);
+
+	await application.press("role:button[No]");
+	await application.wait(500);
+	expect(bottomOf("text:A task that waits")).toBe(place);
+});
+
+test("takes the presses and the scrolls beside a request, which is narrower than the transcript behind it", async () => {
+	const application = await openWindow({ height: 480 });
+
+	await application.press("text:Rich answer >> nth=0");
+	await ask(application);
 	const card = application.layout("id:attachment");
 
 	// The first column of the table starts before the card does.
