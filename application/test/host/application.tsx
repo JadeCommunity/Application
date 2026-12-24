@@ -65,6 +65,11 @@ const connection: HostConnection = {
 
 		return { kind: "done" };
 	},
+	bringBackSession: async (session) => {
+		await call(`bring back ${session}`);
+
+		return { kind: "done" };
+	},
 	pickFolder: async () => {
 		await call("pick a folder");
 

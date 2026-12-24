@@ -37,6 +37,9 @@ const AGENTS: [(&str, &str); 5] =
 
 const MISSING: &str = "missing";
 
+/// The file that an agent writes in the folder where it runs, which tells a test where that is.
+const PROCESS_FILE: &str = "process";
+
 /// The time between two parts of an answer.
 const PAUSE_MILLISECONDS: u32 = 50;
 
@@ -134,6 +137,7 @@ pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Resu
 		"start": [
 			line(&json!({ "type": "session", "identifier": "scripted" })),
 			line(&json!({ "type": "options", "model": "small" })),
+			{ "processFile": PROCESS_FILE },
 		],
 		"models": [line(&json!({ "type": "models", "models": models() }))],
 		"prompt": steps,

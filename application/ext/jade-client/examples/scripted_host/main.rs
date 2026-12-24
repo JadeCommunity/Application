@@ -105,6 +105,7 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 		environment,
 		statuses.clone(),
 		Arc::clone(&projects) as Arc<dyn ProjectFolders>,
+		state.session_folders(DEFAULT_PROFILE)?,
 		SessionOptions::default(),
 		store,
 	)?;

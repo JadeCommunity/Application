@@ -12,6 +12,7 @@ use jade_protocol::SessionCreateError;
 use jade_protocol::SessionPromptError;
 use jade_protocol::SessionSetConfigurationOptionError;
 use jade_protocol::SessionSettleError;
+use jade_protocol::method::SessionBringBackError;
 use jade_protocol::method::reason;
 use nsh_core::prelude::JsObject;
 use nsh_core::prelude::PropEnum;
@@ -138,6 +139,7 @@ from_reasons! {
 	SessionPromptError { SessionNotFound, SessionNotOpen, TurnRunning, ProjectFolderMissing, AgentNotReady }
 	SessionCancelError { SessionNotFound, SessionNotOpen }
 	SessionSettleError { SessionNotFound }
+	SessionBringBackError { SessionNotFound }
 	SessionSetConfigurationOptionError {
 		SessionNotFound,
 		SessionNotOpen,

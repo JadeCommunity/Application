@@ -20,6 +20,7 @@ function session(identifier: string, changes: Partial<HostSession> = {}): HostSe
 		title: identifier,
 		state: "active",
 		waitingForPerson: false,
+		settlesAfterTurn: false,
 		updatedAt: 0,
 		linesAdded: 0,
 		linesRemoved: 0,
@@ -191,21 +192,15 @@ test("keeps the sessions in sight when the host comes back with a version that i
 	expect(application.shows("text:asked: try again")).toBe(true);
 });
 
-test("settles a session on the host, and offers nothing that the host cannot do", async () => {
+test("settles a session on the host, and brings it back", async () => {
 	const application = await openConnected([session("Quiet")]);
 
-	const settle = async (name: string) => {
+	const run = async (command: string) => {
 		await application.keyboard.press("mod+k");
-		const isOffered = application.enabled(`role:option[${name}]`);
-
-		if (isOffered) await application.press(`role:option[${name}]`);
-
-		if (!isOffered) await application.keyboard.press("escape");
-
-		return isOffered;
+		await application.press(`role:option[${command}]`);
 	};
 
-	expect(await settle("Settle the session")).toBe(true);
+	await run("Settle the session");
 	expect(application.shows("text:asked: settle Quiet")).toBe(true);
 
 	// The list changes with the host, and not before.
@@ -213,8 +208,8 @@ test("settles a session on the host, and offers nothing that the host cannot do"
 	await application.host.send("lists", { projects: PROJECTS, sessions: [session("Quiet", { state: "settled" })] });
 	expect(application.shows("role:header[Active]")).toBe(false);
 
-	// The protocol has no method that brings it back.
-	expect(await settle("Bring the session back")).toBe(false);
+	await run("Bring the session back");
+	expect(application.shows("text:asked: settle Quiet, bring back Quiet")).toBe(true);
 });
 
 test("does not settle a session while the host is away", async () => {
