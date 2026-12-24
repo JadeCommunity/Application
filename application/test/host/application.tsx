@@ -42,6 +42,7 @@ const connection: HostConnection = {
 
 		return () => {};
 	},
+	onAgents: () => () => {},
 	onProjects: (listener) => {
 		listeners.projects = listener;
 
@@ -63,6 +64,14 @@ const connection: HostConnection = {
 
 		return { kind: "done" };
 	},
+	pickFolder: async () => {
+		await call("pick a folder");
+
+		return { kind: "cancelled" };
+	},
+	addProject: (folder) => refuse(`add ${folder}`),
+	renameProject: (project) => refuse(`rename ${project}`),
+	removeProject: (project) => refuse(`remove ${project}`),
 	tryAgain: () => {
 		listeners.state({ kind: "connecting" });
 

@@ -64,6 +64,12 @@ pub enum ListState {
 pub struct HostProject {
 	pub identifier: String,
 	pub name: String,
+
+	/// The absolute path of the folder, on the computer of the host.
+	pub folder: String,
+
+	/// Whether the folder is still there. No session starts in a project without its folder.
+	pub folder_exists: bool,
 }
 
 /// Where a session is. `unknown` is a state of a newer host.
@@ -179,7 +185,12 @@ impl ListState {
 
 impl From<&Project> for HostProject {
 	fn from(project: &Project) -> Self {
-		return Self { identifier: project.identifier.to_string(), name: project.name.clone() };
+		return Self {
+			identifier: project.identifier.to_string(),
+			name: project.name.clone(),
+			folder: project.folder.clone(),
+			folder_exists: project.folder_exists,
+		};
 	}
 }
 
