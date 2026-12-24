@@ -201,6 +201,7 @@ export const requests: Readonly<Record<string, HostAsk[]>> = {
 			input: {
 				kind: "choice",
 				multiple: false,
+				takesText: true,
 				options: [
 					{ identifier: "open", label: "Keep it open", description: "The conversation gets narrower." },
 					{ identifier: "close", label: "Close it", description: "A button brings it back." },
@@ -216,6 +217,7 @@ export const requests: Readonly<Record<string, HostAsk[]>> = {
 			input: {
 				kind: "choice",
 				multiple: true,
+				takesText: true,
 				options: [
 					{ identifier: "macos", label: "macOS", description: "In a real window." },
 					{ identifier: "windows", label: "Windows", description: "Without a window." },

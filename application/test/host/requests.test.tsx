@@ -130,16 +130,23 @@ test("answers a question, and dismisses one", async () => {
 	const answer = (data: HostAnswer) =>
 		ask(application, "answer", { project: "host", question: "question", answer: data });
 
-	const accepted: HostAnswer[] = [{ kind: "choice", options: ["yes"] }, { kind: "dismissed" }];
+	const accepted: HostAnswer[] = [
+		{ kind: "choice", options: ["yes"] },
+		{ kind: "choice", options: [], text: "Later" },
+		{ kind: "dismissed" },
+	];
 
 	for (const good of accepted) {
 		expect(await ask(application, "prompt", { project: "host", text: "Go on" })).toEqual(DONE);
 		await application.waitFor("text:Host, pi: waits");
 
-		// The question is a choice of one option.
+		// The question is a choice of one option, or a text in its place.
 		expect(await answer({ kind: "confirmation", confirmed: true })).toEqual(failed("answerInvalid"));
 		expect(await answer({ kind: "text", text: "yes" })).toEqual(failed("answerInvalid"));
 		expect(await answer({ kind: "choice", options: ["yes", "no"] })).toEqual(failed("answerInvalid"));
+		expect(await answer({ kind: "choice", options: ["yes"], text: "Later" })).toEqual(failed("answerInvalid"));
+		expect(await answer({ kind: "choice", options: [], text: " " })).toEqual(failed("answerInvalid"));
+		expect(await answer({ kind: "choice", options: [] })).toEqual(failed("answerInvalid"));
 
 		expect(await answer(good)).toEqual(DONE);
 		await application.waitFor("text:Host, pi: active");

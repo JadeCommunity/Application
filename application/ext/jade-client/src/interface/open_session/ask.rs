@@ -74,6 +74,10 @@ pub enum HostQuestionInput {
 
 		/// Whether the person can pick more than one.
 		multiple: bool,
+
+		/// Whether the agent takes a text of the person: in place of an option, or beside the picked ones when the person can
+		/// pick more than one.
+		takes_text: bool,
 	},
 
 	/// Yes or no.
@@ -185,6 +189,7 @@ impl From<&QuestionInput> for HostQuestionInput {
 			QuestionInput::Choice(choice) => Self::Choice {
 				options: choice.options.iter().map(HostQuestionOption::from).collect(),
 				multiple: choice.multiple,
+				takes_text: choice.takes_text,
 			},
 			QuestionInput::Confirmation(_) => Self::Confirmation,
 			QuestionInput::Text(text) => Self::Text {
