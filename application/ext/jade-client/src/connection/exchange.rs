@@ -113,8 +113,17 @@ impl Exchange {
 					request = request.with_idempotency_key(key);
 				}
 
-				if let Some(link) = link {
-					link.send(&request);
+				let frame = Frame::from_json(&request).ok();
+
+				// No connection carries it, and the client would lose each one that tries (T-0022).
+				if let Some(length) = frame.as_ref().and_then(Frame::excessive_length) {
+					reply_with(reply, Err(Failure::Host(ErrorObject::message_too_long(length))));
+
+					return;
+				}
+
+				if let (Some(link), Some(frame)) = (link, frame) {
+					link.send_frame(frame);
 				}
 
 				self.pending

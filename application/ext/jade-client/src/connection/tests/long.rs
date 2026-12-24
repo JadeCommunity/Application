@@ -1,5 +1,6 @@
 //! Messages that do not fit in a frame (T-0151): the updates that arrive in
-//! parts, and the answers that the host cannot send.
+//! parts, the answers that the host cannot send, and the requests that the
+//! client does not send.
 
 use super::support::Echo;
 use super::support::Harness;
@@ -93,6 +94,36 @@ async fn connection_fails_only_the_request_whose_answer_does_not_fit_in_a_frame(
 
 	assert_eq!(error.code, error_code::MESSAGE_TOO_LONG);
 	assert_eq!(within(client.request::<Echo>(&Value::Null)).await??, Value::Null);
+	assert_eq!(proxy.accepted(), 1, "the connection stays");
+
+	return Ok(());
+}
+
+/// A request that no frame carries, which once ended each connection that tried to send it.
+#[tokio::test]
+async fn connection_refuses_a_request_that_does_not_fit_in_a_frame_and_goes_on() -> TestResult {
+	let harness = Harness::new()?;
+	let mut host = TestHost::new(8);
+	host.serve(&harness.state_directory)?;
+
+	let proxy = harness.proxy()?;
+	let client = Client::start(harness.through_proxy());
+	let long = Value::String("a".repeat(MAXIMUM_PAYLOAD_LENGTH));
+
+	// The first one comes before there is a connection, and the second while there is one.
+	for _ in 0..2 {
+		let error = within(client.request::<Echo>(&long))
+			.await?
+			.expect_err("the request does not fit");
+
+		let RequestError::Host(error) = error else {
+			return Err(format!("the request fails with the error of the protocol: {error}").into());
+		};
+
+		assert_eq!(error.code, error_code::MESSAGE_TOO_LONG);
+		assert_eq!(within(client.request::<Echo>(&Value::Null)).await??, Value::Null);
+	}
+
 	assert_eq!(proxy.accepted(), 1, "the connection stays");
 
 	return Ok(());
