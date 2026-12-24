@@ -22,6 +22,8 @@ pub use self::turn::HostSessionError;
 pub use self::turn::HostStopReason;
 pub use self::turn::HostTurn;
 pub use self::turn::HostTurnState;
+pub use self::usage::HostCost;
+pub use self::usage::HostUsage;
 
 use self::share::OpenSessionShare;
 use super::share::Share;
@@ -41,6 +43,7 @@ mod option;
 mod share;
 mod transcript;
 mod turn;
+mod usage;
 
 #[cfg(test)]
 mod tests;

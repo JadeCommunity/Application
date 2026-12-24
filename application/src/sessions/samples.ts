@@ -10,6 +10,7 @@ import type {
 	HostProject,
 	HostStopReason,
 	HostTurn,
+	HostUsage,
 	RequestFailure,
 	RequestOutcome,
 } from "jade-client";
@@ -32,6 +33,9 @@ export type SampleSession = Session & {
 
 	/** What its last turn ended with, when it runs none. */
 	turn?: Omit<HostTurn, "state">;
+
+	/** What its agent says about its context and its cost. */
+	usage?: HostUsage;
 };
 
 /** What the samples offer to choose from, and what their agents ask. */
@@ -60,6 +64,9 @@ export type SampleSessions = SessionSource & {
 	/** Changes the transcript of a session, as its agent does. */
 	changeTranscript: (identifier: string, change: (transcript: HostEntry[]) => HostEntry[]) => void;
 
+	/** The agent of a session says how much it used. */
+	setUsage: (identifier: string, usage: HostUsage) => void;
+
 	/** The agent of a session asks for one thing more. */
 	ask: (session: string, request: HostAsk) => void;
 
@@ -74,7 +81,7 @@ export type SampleSessions = SessionSource & {
 };
 
 /** What a session has besides what the list shows of it. */
-type Details = Pick<SampleSession, "transcript" | "turn"> & {
+type Details = Pick<SampleSession, "transcript" | "turn" | "usage"> & {
 	start: HostNewSession;
 	waiting: HostAsk[];
 	closed: HostClosedAsk[];
@@ -88,7 +95,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	const folderOf = (name: string | undefined) => projects().find((project) => project.name === name)?.folder;
 
 	const all = signal<Session[]>(
-		initial.map(({ transcript: _transcript, turn: _turn, ...session }) => ({
+		initial.map(({ transcript: _transcript, turn: _turn, usage: _usage, ...session }) => ({
 			...session,
 			folder: folderOf(session.project),
 		})),
@@ -98,11 +105,12 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 	const details = signal<ReadonlyMap<string, Details>>(
 		new Map(
-			initial.map(({ identifier, agent, transcript, turn }) => [
+			initial.map(({ identifier, agent, transcript, turn, usage }) => [
 				identifier,
 				{
 					transcript,
 					turn,
+					usage,
 					start: starts[identifier] ?? { agent: agentIdentifier(agent) ?? "" },
 					waiting: requests[identifier] ?? [],
 					closed: [],
@@ -223,7 +231,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 			if (!session) return UNOPENED_SESSION;
 
-			const { transcript, turn, waiting, closed } = session;
+			const { transcript, turn, waiting, closed, usage = {} } = session;
 
 			return {
 				status: "ready",
@@ -232,6 +240,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 				options: optionsOf(session),
 				waiting,
 				closed,
+				usage,
 			};
 		},
 		createSession: async (start) => {
@@ -315,6 +324,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		},
 		changeTranscript: (identifier, update) =>
 			changeDetails(identifier, ({ transcript }) => ({ transcript: update(transcript) })),
+		setUsage: (identifier, usage) => changeDetails(identifier, () => ({ usage })),
 		ask: (session, asked) =>
 			batch(() => {
 				changeDetails(session, ({ waiting }) => ({ waiting: [...waiting, asked] }));

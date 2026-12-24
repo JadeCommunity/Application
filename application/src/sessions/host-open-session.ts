@@ -5,6 +5,7 @@ import type {
 	HostOption,
 	HostOptionCategory,
 	HostTurn,
+	HostUsage,
 	ListState,
 	OpenSessionChanges,
 	RequestFailure,
@@ -33,6 +34,9 @@ export type OpenHostSession = {
 
 	/** What stopped waiting since the session is open, in order. */
 	closed: readonly HostClosedAsk[];
+
+	/** The tokens in its context and its cost, as far as its agent says them. */
+	usage: HostUsage;
 };
 
 /** A session of which the host has brought nothing yet. */
@@ -42,6 +46,7 @@ export const UNOPENED_SESSION: OpenHostSession = {
 	options: [],
 	waiting: [],
 	closed: [],
+	usage: {},
 };
 
 /** The open session with what changed in it. A part without a change stays the same object. */
@@ -56,6 +61,7 @@ export function applySessionChanges(session: OpenHostSession, changes: OpenSessi
 		options: changes.options ?? session.options,
 		waiting: changes.waiting ?? session.waiting,
 		closed: changes.closed.length > 0 ? [...session.closed, ...changes.closed] : session.closed,
+		usage: changes.usage ?? session.usage,
 	};
 }
 

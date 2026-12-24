@@ -121,6 +121,15 @@ test("keeps what stopped waiting, and only what waits now", () => {
 	expect(applySessionChanges(answered, NOTHING).closed).toEqual([closed]);
 });
 
+test("takes the usage whole, and keeps it until the agent says another", () => {
+	const usage = { usedTokens: 1200, contextWindow: 200_000, cost: { amount: 0.01, currency: "USD" } };
+	expect(OPEN.usage).toEqual({});
+
+	const used = applySessionChanges(OPEN, { ...NOTHING, usage });
+	expect(applySessionChanges(used, NOTHING).usage).toEqual(usage);
+	expect(applySessionChanges(used, { ...NOTHING, usage: { usedTokens: 5 } }).usage).toEqual({ usedTokens: 5 });
+});
+
 test("finds the option about the model, and none that the agent does not have", () => {
 	const model: HostOption = { identifier: "model", category: "model", name: "Model", value: "small", choices: [] };
 	const session = applySessionChanges(OPEN, { ...NOTHING, options: [model] });

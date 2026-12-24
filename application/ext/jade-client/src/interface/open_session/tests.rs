@@ -7,6 +7,7 @@ use super::HostEntry;
 use super::HostPiece;
 use super::HostStopReason;
 use super::HostTurnState;
+use super::HostUsage;
 use super::OpenSessionChanges;
 use super::TranscriptChanges;
 use super::share::OpenSessionShare;
@@ -51,7 +52,7 @@ fn chunk(kind: &str, text: &str) -> Value {
 fn transcript(change: Option<OpenSessionChanges>) -> Result<TranscriptChanges, Box<dyn Error>> {
 	let change = change.ok_or("nothing changed")?;
 
-	assert_eq!((&change.turn, &change.options, &change.waiting), (&None, &None, &None));
+	assert_eq!((&change.turn, &change.options, &change.waiting, &change.usage), (&None, &None, &None, &None));
 
 	return Ok(change.transcript.ok_or("the transcript did not change")?);
 }
@@ -125,6 +126,7 @@ fn a_session_without_a_snapshot_says_only_that_it_loads() {
 			turn: None,
 			options: None,
 			waiting: None,
+			usage: None,
 			closed: Vec::new(),
 		})
 	);
@@ -258,6 +260,29 @@ fn a_request_waits_until_a_client_answers_it() -> TestResult {
 	assert_eq!((*status, answered_by.as_deref()), (HostAskStatus::Answered, Some("Phone")));
 	assert_eq!(option.as_ref().map(|option| return option.name.as_str()), Some("Allow"));
 	assert_eq!(share.update(&topic.reading), None);
+
+	return Ok(());
+}
+
+#[test]
+fn the_usage_comes_whole_when_it_changes() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = OpenSessionShare::default();
+	let usage = |share: &mut OpenSessionShare, topic: &Topic| {
+		return share.update(&topic.reading).and_then(|changes| return changes.usage);
+	};
+
+	let first = usage(&mut share, &topic).ok_or("the snapshot has the usage")?;
+	assert_eq!((first.used_tokens, first.context_window), (Some(1200), Some(200_000)));
+	assert_eq!(first.cost.map(|cost| return (cost.amount, cost.currency)), Some((0.01, "USD".to_owned())));
+
+	topic.receive(chunk("text", " now"))?;
+	assert_eq!(usage(&mut share, &topic), None);
+
+	// What the agent does not say any more is gone.
+	topic.receive(json!({ "kind": "session/usage", "session": "session-1", "usage": { "usedTokens": 5 } }))?;
+
+	assert_eq!(usage(&mut share, &topic), Some(HostUsage { used_tokens: Some(5), context_window: None, cost: None }));
 
 	return Ok(());
 }
