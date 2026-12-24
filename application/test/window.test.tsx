@@ -124,8 +124,21 @@ test("goes from the search into 23 sessions with one Tab, through them with the 
 	await press("tab", "down", "down", "enter");
 	await application.waitUntil(() => application.count("text:Answered 1") === 2);
 
+	// The stops after the list are the settings, the ring of the context and the prompt.
 	await application.press("label:Search sessions");
-	await press("tab", "end", "tab", "tab", "tab", "a");
+	await press("tab", "end", "tab", "tab");
+
+	const hasCard = () => application.count("text:Session cost") === 1;
+
+	// The second time shows that Escape left the keyboard on the ring.
+	for (let opening = 0; opening < 2; opening += 1) {
+		await press("space");
+		await application.waitUntil(hasCard);
+		await press("escape");
+		await application.waitUntil(() => !hasCard());
+	}
+
+	await press("tab", "a");
 	expect(application.value("label:Prompt")).toBe("a");
 });
 
