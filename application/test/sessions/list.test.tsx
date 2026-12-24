@@ -191,9 +191,10 @@ test("goes through 23 sessions with one stop of Tab, and opens the one where Ret
 	await pressKeys(application, "enter");
 	expect(openTitle(application)).toBe("Answered 1");
 
-	// One more Tab leaves the list, for the button of the settings, the step in the conversation and then the composer.
+	// One more Tab leaves the list, for the button of the settings and then the composer. The step in the conversation has
+	// nothing to open, so Tab does not stop at it.
 	await application.press("label:Search sessions");
-	await pressKeys(application, "tab", "down", "tab", "tab", "tab", "a");
+	await pressKeys(application, "tab", "down", "tab", "tab", "a");
 	expect([openTitle(application), application.value("Prompt")]).toEqual(["Answered 1", "a"]);
 });
 

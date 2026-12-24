@@ -42,6 +42,18 @@ function isInSight(application: App, text: string): boolean {
 
 const TO_END = "label:Go to the last message";
 
+test("has an arrow on each line that opens, and none on a line that has nothing to open", async () => {
+	const application = await open("./transcripts.tsx", WINDOW);
+	await application.press("text:Stopped >> nth=0");
+
+	expect(application.count("role:button[sleep 600, not done]")).toBe(0);
+	expect(application.count("label:sleep 600, not done")).toBe(1);
+	expect(application.count("id:openingArrow")).toBe(0);
+
+	await application.press("text:Long run >> nth=0");
+	expect(application.count("id:openingArrow")).toBe(5);
+});
+
 test("shows the last steps of a long run, and all of them with a press", async () => {
 	const application = await openSession("Long run");
 

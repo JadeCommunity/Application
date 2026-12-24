@@ -5,6 +5,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 ## Sub-features
 
 - `conversation-steps` has one line for each thing that the agent did: what it thought, or a tool call. The line of what runs now is stronger, and one that failed, waits or was not done says so.
+- `conversation-arrow` has an arrow on each line that opens, also on that of the earlier steps, which is stronger under the pointer and with the keyboard. A tool without an output has none, and its line does nothing.
 - `conversation-open-step` opens a line to its output or to the changes of files. The line stays where it is, also at the end of the transcript.
 - `conversation-run` shows the last three steps of a run of more than five, and the others with a press. A step that the person opened stays in sight as the run grows.
 - `conversation-large` opens an output of 50,000 lines and a change of 5,000 without a wait that a person notices.

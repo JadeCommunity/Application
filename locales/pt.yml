@@ -133,8 +133,6 @@ step:
     running: em andamento
     failed: falhou
     cancelled: não realizada
-  waitsForOutput: Ainda não há nada para mostrar.
-  withoutOutput: Não houve saída.
 # What the agent does now, under the last message, and why it stopped. The agent is its name, such as Claude Code.
 turn:
   working: "%{agent} está trabalhando"

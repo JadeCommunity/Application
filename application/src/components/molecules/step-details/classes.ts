@@ -12,6 +12,5 @@ export const stepDetailsClasses = tv({
 		thinking: "text-muted-foreground text-[13px]/5",
 		path: "text-muted-foreground text-xs",
 		changes: "max-h-96",
-		empty: "text-tertiary text-xs",
 	},
 });
