@@ -6,7 +6,7 @@ import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 import { expect, open, test } from "nsh/test";
 
 import { defaultThemes } from "../../src/themes/theme";
-import { contrast } from "../colors";
+import { contrast, over } from "../colors";
 import { NO_CLAIM } from "../host/no-claim";
 import { declaredSettings } from "./declared";
 
@@ -515,6 +515,26 @@ for (const [width, height, beside] of [
 		}
 	});
 
+/** The radius of each corner of every setting: top left, top right, bottom right, bottom left. */
+const corners = (application: App) =>
+	Array.from({ length: application.count("id:setting") }, (_, index) =>
+		application.viewStyle(`id:setting >> nth=${index}`)?.cornerRadii?.join(" "),
+	);
+
+test("draws each group of settings as one segmented list", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.host.send("page");
+	await application.press("label:Settings");
+	expect(corners(application)).toEqual(["16 16 4 4", "4 4 4 4", "4 4 16 16"]);
+
+	await application.press("role:tab[Plugins]");
+	expect(corners(application)).toEqual(["16 16 4 4", "4 4 4 4", "4 4 4 4", "4 4 4 4", "4 4 16 16"]);
+
+	await application.type("label:Search settings", "language");
+	await application.keyboard.press("enter");
+	expect(corners(application)).toEqual(["16 16 16 16"]);
+});
+
 for (const colorScheme of ["light", "dark"] as const)
 	test(`marks the open page as the open session is marked in ${colorScheme}, also under the pointer`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, colorScheme });
@@ -556,11 +576,17 @@ for (const { kind, colors } of [light, dark])
 		const application = await withPreferences("{}", kind);
 		await openAtModes(application);
 
-		const picked = { edge: 2, edgeColor: `${colors.primary}ff`, fill: undefined, name: `${colors.foreground}ff` };
+		const picked = {
+			edge: 2,
+			edgeColor: `${colors.primary}ff`,
+			fill: `${colors.card}ff`,
+			name: `${colors.foreground}ff`,
+		};
+
 		const other = {
 			edge: 1,
 			edgeColor: `${colors.border}ff`,
-			fill: undefined,
+			fill: `${colors.card}ff`,
 			name: `${colors["muted-foreground"]}ff`,
 		};
 		const looks = () => MODES.map((mode) => card(application, mode));
@@ -593,11 +619,18 @@ for (const { kind, colors } of [light, dark])
 			await application.hover(`text:${mode}`);
 			const { fill, ...rest } = card(application, mode);
 
-			expect(fill).toBe(`${colors.muted}ff`);
-			expect({ ...rest, fill: undefined }).toEqual(before);
-		}
+			expect({ ...rest, fill: before.fill }).toEqual(before);
 
-		expect(contrast(colors["muted-foreground"], colors.muted)).toBeGreaterThan(4.5);
+			// The fill lies over that of the setting, which lies over the panel.
+			const setting = over(
+				application.viewStyle("id:setting >> nth=0")?.backgroundColor ?? undefined,
+				colors.background,
+			);
+
+			const hovered = over(fill ?? undefined, setting);
+			expect(contrast(hovered, setting)).toBeGreaterThan(1.1);
+			expect(contrast(colors["muted-foreground"], hovered)).toBeGreaterThan(4.5);
+		}
 	});
 
 test("is one stop of the keyboard, where the arrows change the mode", async () => {
@@ -699,10 +732,10 @@ for (const [width, height] of [
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
 		await application.press("label:Settings");
 
-		// The pictures of the modes take the whole row, which has 17 points before and after them.
+		// The pictures of the modes take the whole row, which has 16 points before and after them.
 		const page = place(application, "role:tabpanel[Appearance]");
 		const modes = place(application, "label:Mode");
-		const row = { start: modes.x - 17, end: modes.x + modes.width + 17 };
+		const row = { start: modes.x - 16, end: modes.x + modes.width + 16 };
 		expect(row.end - row.start).toBeLessThanOrEqual(720);
 		expect(row.start - page.x).toBe(page.x + page.width - row.end);
 	});

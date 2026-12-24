@@ -4,7 +4,7 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 
 ## Sub-features
 
-- `settings-sections` shows the settings of a page under headings, each one with what it does, and the path of the page above them.
+- `settings-sections` shows the settings of a page under headings, each group as one segmented list and each setting with what it does, and the path of the page above them.
 - `settings-open` opens the window of the settings or brings the open one to the front, and `settings-close` closes it and gives the focus back.
 - `settings-beside` leaves the main window usable while the settings are open. A shortcut acts in the window that has the keyboard, and closing the main window closes both.
 - `settings-search` leaves in the list the pages that hold the words of the field above it, in their titles, sentences and options.
@@ -27,7 +27,7 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 
 Preconditions: none. `drive` starts from the default preferences and keeps nothing.
 
-- `settings-open`, `settings-appearance` and `settings-language`, at the first size and at the smallest. Look for text that is cut, a heading that is not on the line of the texts under it, window buttons that are not on the line of the header, and a card that is hard to tell from the page.
+- `settings-open`, `settings-appearance` and `settings-language`, at the first size and at the smallest. Look for text that is cut, a heading that is not on the line of the texts under it, window buttons that are not on the line of the header, a setting that is hard to tell from the page, and large corners anywhere but at the ends of a group.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings" --everywhere <<'STEPS'

@@ -1,5 +1,6 @@
 import type { SettingsSection } from "../../../settings/pages";
 
+import { SegmentedList } from "@jade/components/segmented-list";
 import { platform, Text, View } from "nsh";
 
 import { Setting } from "../../molecules/setting";
@@ -9,7 +10,7 @@ type SettingsSectionsProperties = {
 	sections: readonly SettingsSection[];
 };
 
-/** The content of a page of the settings: each section with its heading and, under it, its settings in one card. */
+/** The content of a page of the settings: each section with its heading and, under it, its settings as one segmented list. */
 export function SettingsSections(properties: SettingsSectionsProperties) {
 	const classes = () => settingsSectionsClasses({ touch: !platform.desktop });
 
@@ -21,9 +22,9 @@ export function SettingsSections(properties: SettingsSectionsProperties) {
 						<Text role="header" accessibilityLevel={2} class={classes().title()}>
 							{section().title()}
 						</Text>
-						<View class={classes().card()}>
+						<SegmentedList>
 							<Each of={section().settings}>{(setting) => <Setting setting={setting()} />}</Each>
-						</View>
+						</SegmentedList>
 					</View>
 				)}
 			</Each>
