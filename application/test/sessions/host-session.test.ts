@@ -73,8 +73,8 @@ test("keeps the identifier of a project that the host no longer lists", () => {
 });
 
 test("names no project for a session without one", () => {
-	expect(map({ project: undefined }).project).toBe("");
-	expect(map({ project: null }).project).toBe("");
+	expect(map({ project: undefined }).project).toBeUndefined();
+	expect(map({ project: null }).project).toBeUndefined();
 });
 
 test("does not take an agent of another plugin for one that it knows", () => {

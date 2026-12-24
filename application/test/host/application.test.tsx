@@ -220,6 +220,14 @@ test("settles a session on the host, and brings it back", async () => {
 	expect(application.shows("text:asked: settle Quiet, bring back Quiet")).toBe(true);
 });
 
+test("says that a session of the host has no project", async () => {
+	const application = await openConnected([session("Quiet", { project: undefined })]);
+
+	expect(application.shows("label:Project: No project")).toBe(true);
+	expect(application.count("id:projectMark")).toBe(0);
+	expect(application.shows("text:/")).toBe(false);
+});
+
 test("does not settle a session while the host is away", async () => {
 	const application = await openConnected([session("Quiet")]);
 
