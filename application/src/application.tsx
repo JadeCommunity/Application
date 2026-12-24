@@ -16,6 +16,7 @@ import { t } from "nsh/i18n";
 import { commandRegistry } from "./commands/registry";
 import { NoSession } from "./components/atoms/no-session";
 import { conversationWidth } from "./components/conversation-width";
+import { ContextRing } from "./components/molecules/context-ring";
 import { HostBanner } from "./components/molecules/host-banner";
 import { HostProblem } from "./components/molecules/host-problem";
 import { SessionPath } from "./components/molecules/session-path";
@@ -383,7 +384,19 @@ export function Application(properties: ApplicationProperties) {
 				panelTitle={
 					<If
 						when={newSession()}
-						else={<If when={session()}>{(open) => <SessionPath project={open().project} title={open().title} />}</If>}
+						else={
+							<If when={session()}>
+								{(open) => (
+									<>
+										<SessionPath project={open().project} title={open().title} />
+										{/* Each session has its own ring, so that it moves only as its own context changes. */}
+										<Each of={[open().identifier]} key={(identifier) => identifier}>
+											{(identifier) => <ContextRing usage={sessions.opened(identifier()).usage} />}
+										</Each>
+									</>
+								)}
+							</If>
+						}
 					>
 						{() => <SessionPath project={unstarted()?.project} title={t("newSession.title")} />}
 					</If>

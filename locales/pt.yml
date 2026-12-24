@@ -105,6 +105,16 @@ host:
     text: "O host precisa da versão %{host} do protocolo, e o Jade tem a %{application}. Feche o Jade e abra de novo. Se não resolver, atualize o Jade."
 agent:
   unknown: Agente desconhecido
+# How full the context of a session is, on the ring in its header. The tokens are short numbers, such as "84 mil". A
+# screen reader reads the lines of one ring one after the other, with commas.
+context:
+  filled: "Contexto %{percentage} cheio"
+  almostFull: "Contexto quase cheio, %{percentage}"
+  tokens: "Tokens: %{used} de %{window}"
+  # The agent does not say how many tokens the context holds, or how many are in it.
+  used: "Tokens no contexto: %{used}"
+  window: "Tokens que cabem no contexto: %{window}"
+  cost: "Custo da sessão: %{cost}"
 conversation:
   toEnd: Ir para a última mensagem
 # Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".

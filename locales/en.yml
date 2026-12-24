@@ -87,6 +87,16 @@ host:
     text: "The host needs version %{host} of the protocol, and Jade has %{application}. Close Jade and open it again. If that does not help, update Jade."
 agent:
   unknown: Unknown agent
+# How full the context of a session is, on the ring in its header. The tokens are short numbers, such as "84K". A screen
+# reader reads the lines of one ring one after the other, with commas.
+context:
+  filled: "Context %{percentage} full"
+  almostFull: "Context almost full, %{percentage}"
+  tokens: "Tokens: %{used} of %{window}"
+  # The agent does not say how many tokens the context holds, or how many are in it.
+  used: "Tokens in the context: %{used}"
+  window: "Tokens that the context holds: %{window}"
+  cost: "Session cost: %{cost}"
 conversation:
   toEnd: Go to the last message
 # Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".

@@ -1,4 +1,5 @@
 import type { Session } from "./session";
+import type { HostCost } from "jade-client";
 
 import { locale } from "nsh";
 import { t } from "nsh/i18n";
@@ -8,9 +9,31 @@ const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
 const MILLISECONDS_PER_MINUTE = 60_000;
 
+const CURRENCY_CODE = /^[A-Z]{3}$/i;
+
 /** A count with the separators of the language that shows. */
 export function formatCount(count: number): string {
 	return count.toLocaleString(shownLocale());
+}
+
+/** A large count in a few characters, such as `84K`. */
+export function formatShortCount(count: number): string {
+	return count.toLocaleString(shownLocale(), { notation: "compact" });
+}
+
+/** A part from 0 to 1 as a whole percentage. It rounds down, so that only the whole is `100%`. */
+export function formatPercentage(part: number): string {
+	return (Math.floor(part * 100) / 100).toLocaleString(shownLocale(), { style: "percent" });
+}
+
+/** An amount of money, such as `$0.31`. One under a cent keeps its first digit that is not zero. */
+export function formatCost({ amount, currency }: HostCost): string {
+	const digits = amount > 0 && amount < 0.01 ? { maximumSignificantDigits: 1 } : {};
+
+	// `Intl` throws on what does not look like the code of a currency, and an agent may count in credits.
+	if (!CURRENCY_CODE.test(currency)) return `${amount.toLocaleString(shownLocale(), digits)} ${currency}`;
+
+	return amount.toLocaleString(shownLocale(), { style: "currency", currency, ...digits });
 }
 
 /** An age in minutes, as short as it can be: `now`, its largest whole unit, such as `2h`, or its date after a week. */

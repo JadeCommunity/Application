@@ -15,6 +15,7 @@ export const sessions: SampleSession[] = [
 		ageMinutes: 0,
 		linesAdded: 312,
 		linesRemoved: 18,
+		usage: { usedTokens: 84_210, contextWindow: 200_000, cost: { amount: 0.31, currency: "USD" } },
 		transcript: [
 			personMessage("1", "Draw a simple shell for the new application, so that I can see it."),
 			agentMessage(
@@ -42,6 +43,7 @@ export const sessions: SampleSession[] = [
 		ageMinutes: 4,
 		linesAdded: 86,
 		linesRemoved: 40,
+		usage: { usedTokens: 174_500, contextWindow: 200_000, cost: { amount: 1.94, currency: "USD" } },
 		transcript: [
 			personMessage("1", "Start with the runner."),
 			agentMessage("2", "I am adding the crate `jade-runner` and its build for `wasm32-wasip2`."),
@@ -108,6 +110,7 @@ export const sessions: SampleSession[] = [
 		ageMinutes: 1440,
 		linesAdded: 24,
 		linesRemoved: 9,
+		usage: { usedTokens: 9800, contextWindow: 200_000 },
 		transcript: [
 			personMessage("1", "Name the new repositories in the threat model."),
 			agentMessage("2", "Done. It names Host and Plugins now."),

@@ -13,7 +13,7 @@ The tasks of `devenv.nix` run from the root of the repository:
 - `application:format`: `oxfmt --check .`
 - `application:lint`: `oxlint --deny-warnings`, after `application:check`, which writes the types that oxlint reads.
 - `application:check`: `nsh check`, after the build. `nsh check` succeeds with warnings, so the task and the hook fail on one, such as a text that one language of `locales/` lacks.
-- `application:test`: `nsh test` on `application.test.tsx`, `header.test.tsx`, `conversation.test.tsx`, `sides.test.tsx`, `views/view-panel.test.tsx`, `themes/apply.test.tsx`, `components/segmented-list.test.tsx`, `commands/command-center.test.tsx`, `host/application.test.tsx`, both tests in `links/`, the eleven in `sessions/` and both in `settings/`, all in `application/test/`, after the build. `nsh test` takes one file, so a new test file is one more command.
+- `application:test`: `nsh test` on `application.test.tsx`, `header.test.tsx`, `conversation.test.tsx`, `sides.test.tsx`, `views/view-panel.test.tsx`, `themes/apply.test.tsx`, `components/segmented-list.test.tsx`, `commands/command-center.test.tsx`, `host/application.test.tsx`, both tests in `links/`, the twelve in `sessions/` and both in `settings/`, all in `application/test/`, after the build. `nsh test` takes one file, so a new test file is one more command.
 - `application:packages-check`: `bun run check`, which type checks each package, after the build.
 - `application:packages-test`: `bun run test`, which runs the tests of each package and those of `application/scripts/`, after the build.
 - `application:rust-format`: `cargo fmt --check`.
