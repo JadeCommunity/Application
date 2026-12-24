@@ -31,7 +31,9 @@ mount(() => (
 			onSelect={(identifier) => selected.set(identifier)}
 			settledOpen={settledOpen()}
 			onSettledOpenChange={(open) => settledOpen.set(open)}
-			onSettling={(identifier, settling) => sessions[settling](identifier)}
+			onSettling={(identifier, settling) =>
+				void (settling === "settle" ? sessions.settleSession(identifier) : sessions.bringBackSession(identifier))
+			}
 			canStartSession={false}
 			onNewSession={() => {}}
 			onOpenSettings={() => {}}

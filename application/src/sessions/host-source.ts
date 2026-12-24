@@ -1,11 +1,13 @@
+import type { OpenHostSession } from "./host-open-session";
 import type { SessionSource } from "./source";
-import type { HostConnection, HostProject, HostSession } from "jade-client";
+import type { HostAgent, HostConnection, HostProject, HostSession } from "jade-client";
 
-import { cleanup, computed, signal } from "nsh";
+import { cleanup, computed, effect, signal } from "nsh";
 import { t } from "nsh/i18n";
 
 import { applyChanges } from "../host/changes";
 import { createHostLink } from "../host/link";
+import { applySessionChanges, UNOPENED_SESSION } from "./host-open-session";
 import { toSession } from "./host-session";
 
 /** How often the ages of the sessions go on without a change of the host. */
@@ -14,9 +16,14 @@ const AGE_INTERVAL_MILLISECONDS = 30_000;
 /** The sessions of the host of this computer, as they change. */
 export function createHostSessions(connection: HostConnection): SessionSource {
 	const host = createHostLink(connection);
+	const agents = signal<ReadonlyMap<string, HostAgent>>(new Map());
 	const projects = signal<ReadonlyMap<string, HostProject>>(new Map());
 	const sessions = signal<ReadonlyMap<string, HostSession>>(new Map());
 	const now = signal(Date.now());
+
+	// The host follows one session at a time.
+	const followed = signal<string>();
+	const opened = signal<{ identifier: string; session: OpenHostSession }>();
 
 	// A list that loads again after the host restarted keeps what it had, so it was loaded all the same.
 	const isLoaded = signal(false);
@@ -32,6 +39,8 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 
 		for (const listener of listeners.splice(0)) listener();
 	};
+
+	connection.onAgents((changes) => agents.update((current) => applyChanges(current, changes)));
 
 	connection.onProjects((changes) => {
 		projects.update((current) => applyChanges(current, changes));
@@ -62,6 +71,20 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		return isLoaded() ? [...sessions().values()].map((session) => toSession(session, context)) : [];
 	});
 
+	// NSH ends what follows a host with the effect that began it, so this one alone does it, whoever opens a session.
+	effect(() => {
+		const identifier = followed();
+
+		if (identifier === undefined) return undefined;
+
+		return connection.openSession(identifier, (changes) => {
+			opened.update((current) => ({
+				identifier,
+				session: applySessionChanges(current?.identifier === identifier ? current.session : UNOPENED_SESSION, changes),
+			}));
+		});
+	});
+
 	return {
 		all,
 		isLoaded,
@@ -70,12 +93,32 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 
 			listeners.push(listener);
 		},
-		hasMessages: false,
 		hostName: () => t("host.local"),
-		send: () => {},
-		start: () => {},
-		settle: (identifier) => void connection.settleSession(identifier),
-		bringBack: (identifier) => void connection.bringBackSession(identifier),
+		agents: () => [...agents().values()],
+		projects: () => [...projects().values()],
+		open: (identifier) => followed.set(identifier),
+		opened: (identifier) => {
+			const current = opened();
+
+			return current?.identifier === identifier ? current.session : UNOPENED_SESSION;
+		},
+		createSession: (start) => connection.createSession(start),
+		sendPrompt: (session, text) => connection.sendPrompt(session, text),
+		cancelTurn: (session) => connection.cancelTurn(session),
+		chooseOption: (session, option, value) => connection.chooseOption(session, option, value),
+		answerPermission: (session, request, option) => connection.answerPermission(session, request, option),
+		answerQuestion: (session, question, answer) => connection.answerQuestion(session, question, answer),
+		settleSession: (session) => connection.settleSession(session),
+		bringBackSession: (session) => connection.bringBackSession(session),
+		newProject: async () => {
+			const picked = await connection.pickFolder(t("projectPicker.add"));
+
+			if (picked.kind === "cancelled") return undefined;
+
+			if (picked.kind === "failed") return { kind: "failed", failure: { kind: "other", reason: picked.reason } };
+
+			return connection.addProject(picked.folder);
+		},
 		host,
 	};
 }

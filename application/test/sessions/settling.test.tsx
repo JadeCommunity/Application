@@ -45,13 +45,13 @@ async function runCommand(application: App, name: string) {
 	await application.press(`role:option[${name}]`);
 }
 
-test("moves a session between the states only as the person and its turns do", () => {
+test("moves a session between the states only as the person and its turns do", async () => {
 	const samples = createSamples(data);
 	const sessions = createSessions(samples);
 	const stateOf = (identifier: string) => sessions.find(identifier)?.state;
 
 	// The turn ends.
-	sessions.settle("runner");
+	await sessions.settleSession("runner");
 	expect(stateOf("runner")).toBe("working");
 	samples.endTurn("runner");
 	expect(stateOf("runner")).toBe("active");
@@ -62,18 +62,18 @@ test("moves a session between the states only as the person and its turns do", (
 	]);
 
 	// Settle and bring back.
-	sessions.settle("runner");
+	await sessions.settleSession("runner");
 	expect(stateOf("runner")).toBe("settled");
-	sessions.bringBack("runner");
+	await sessions.bringBackSession("runner");
 	expect(stateOf("runner")).toBe("active");
 
 	// What waits for the person is not out of the way, and an answer to it keeps its wait.
-	sessions.settle("shell");
-	sessions.send("shell", "Yes");
+	await sessions.settleSession("shell");
+	await sessions.sendPrompt("shell", "Yes");
 	expect(stateOf("shell")).toBe("waiting");
 
 	// A prompt clears the mark of a settled one (D-0041).
-	sessions.send("recordings", "Once more");
+	await sessions.sendPrompt("recordings", "Once more");
 	expect(sessions.find("recordings")).toMatchObject({ state: "working", ageMinutes: 0 });
 });
 

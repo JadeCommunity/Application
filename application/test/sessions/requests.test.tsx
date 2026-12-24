@@ -1,15 +1,14 @@
-import type { AgentRequest, QuestionInput } from "../../src/sessions/control-source";
+import type { HostAsk, HostQuestionInput } from "jade-client";
 import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
-const PERMISSION: AgentRequest = {
+const PERMISSION: HostAsk = {
 	kind: "permission",
 	identifier: "permission",
 	title: "Run bun test",
-	toolCall: { identifier: "call", title: "Run the tests" },
 	options: [
 		{ identifier: "allow", name: "Allow", kind: "allowOnce" },
 		{ identifier: "reject", name: "Reject", kind: "rejectOnce" },
@@ -18,15 +17,15 @@ const PERMISSION: AgentRequest = {
 
 const SYSTEMS = ["macOS", "Windows", "Linux"].map((label) => ({ identifier: label.toLowerCase(), label }));
 
-function ask(input: QuestionInput, identifier = "question"): AgentRequest {
+function ask(input: HostQuestionInput, identifier = "question"): HostAsk {
 	return { kind: "question", identifier, title: `Which ${identifier}?`, input };
 }
 
-const ONE = ask({ type: "choice", multiple: false, options: SYSTEMS }, "one");
-const SEVERAL = ask({ type: "choice", multiple: true, options: SYSTEMS }, "several");
+const ONE = ask({ kind: "choice", multiple: false, options: SYSTEMS }, "one");
+const SEVERAL = ask({ kind: "choice", multiple: true, options: SYSTEMS }, "several");
 
 /** The application with the session open whose agent asks. The caret is in its composer. */
-async function openAsking(requests: AgentRequest[], options?: OpenOptions): Promise<App> {
+async function openAsking(requests: HostAsk[], options?: OpenOptions): Promise<App> {
 	const application = await open("./controls.tsx", { ...WINDOW, ...options });
 
 	await application.press("text:Update the threat model");
@@ -75,7 +74,7 @@ test("sends the options that the person picked, and leaves the text in the compo
 	await application.press("role:checkbox[Windows]");
 	await application.press(send);
 
-	expect(answers(application)).toEqual(['{"type":"choice","options":["macos","linux"]}']);
+	expect(answers(application)).toEqual(['{"kind":"choice","options":["macos","linux"]}']);
 	expect([await shows(application, "Which several?"), application.value("Prompt")]).toEqual([false, "half"]);
 
 	// The caret is back where it was.
@@ -87,8 +86,8 @@ for (const request of [
 	PERMISSION,
 	ONE,
 	SEVERAL,
-	ask({ type: "confirmation" }),
-	ask({ type: "text", multiline: false }),
+	ask({ kind: "confirmation" }),
+	ask({ kind: "text", multiline: false }),
 ])
 	test(`answers nothing with Return in the composer: ${request.kind} ${request.identifier}`, async () => {
 		const application = await openAsking([request]);
@@ -101,20 +100,20 @@ for (const request of [
 for (const { request, press, stops, answer } of [
 	{ request: PERMISSION, press: "Allow", stops: 2, answer: "allow" },
 	{ request: PERMISSION, press: "Reject", stops: 1, answer: "reject" },
-	{ request: ONE, press: "Windows", stops: 2, answer: '{"type":"choice","options":["windows"]}' },
+	{ request: ONE, press: "Windows", stops: 2, answer: '{"kind":"choice","options":["windows"]}' },
 	{
-		request: ask({ type: "confirmation" }),
+		request: ask({ kind: "confirmation" }),
 		press: "Yes",
 		stops: 2,
-		answer: '{"type":"confirmation","confirmed":true}',
+		answer: '{"kind":"confirmation","confirmed":true}',
 	},
 	{
-		request: ask({ type: "confirmation" }),
+		request: ask({ kind: "confirmation" }),
 		press: "No",
 		stops: 1,
-		answer: '{"type":"confirmation","confirmed":false}',
+		answer: '{"kind":"confirmation","confirmed":false}',
 	},
-	{ request: SEVERAL, press: "Dismiss the question", stops: 4, answer: '{"type":"dismissed"}' },
+	{ request: SEVERAL, press: "Dismiss the question", stops: 4, answer: '{"kind":"dismissed"}' },
 ])
 	for (const way of ["pointer", "keyboard"])
 		test(`answers with one press of ${press} with the ${way}, and gives the caret to the composer`, async () => {
@@ -132,12 +131,12 @@ for (const { request, press, stops, answer } of [
 
 			await type(application, "k");
 			expect(application.value("Prompt")).toBe("k");
-			expect(await shows(application, "Run the tests")).toBe(false);
+			expect(await shows(application, "The agent asks for permission")).toBe(false);
 			expect(application.count(button)).toBe(0);
 		});
 
 test("answers with a text, by Return in one line and by the button in several", async () => {
-	const application = await openAsking([ask({ type: "text", multiline: false, placeholder: "main" }, "branch")]);
+	const application = await openAsking([ask({ kind: "text", multiline: false, placeholder: "main" }, "branch")]);
 	const field = "label:Which branch?";
 
 	await application.press(field);
@@ -146,10 +145,10 @@ test("answers with a text, by Return in one line and by the button in several", 
 
 	await type(application, "next");
 	await application.keyboard.press("enter");
-	expect(answers(application)).toEqual(['{"type":"text","text":"next"}']);
+	expect(answers(application)).toEqual(['{"kind":"text","text":"next"}']);
 	expect(await shows(application, "Which branch?")).toBe(false);
 
-	await application.host.send("ask", ask({ type: "text", multiline: true, initialText: "One" }, "notes"));
+	await application.host.send("ask", ask({ kind: "text", multiline: true, initialText: "One" }, "notes"));
 	await application.press("label:Which notes?");
 	await application.keyboard.press("end");
 	await application.keyboard.press("enter");
@@ -157,16 +156,22 @@ test("answers with a text, by Return in one line and by the button in several", 
 	expect(application.value("label:Which notes?")).toBe("One\ntwo");
 
 	await application.press("label:Send the answer");
-	expect(answers(application).at(-1)).toBe('{"type":"text","text":"One\\ntwo"}');
+	expect(answers(application).at(-1)).toBe('{"kind":"text","text":"One\\ntwo"}');
 });
 
 test("counts the requests that wait, and shows the oldest", async () => {
 	const application = await openAsking([PERMISSION, ONE]);
-	expect([application.shows("text:Run the tests"), application.shows("text:1 of 2")]).toEqual([true, true]);
+	expect([application.shows("text:The agent asks for permission"), application.shows("text:1 of 2")]).toEqual([
+		true,
+		true,
+	]);
 
 	await application.press("role:button[Allow]");
 	expect(await shows(application, "Which one?")).toBe(true);
-	expect([application.shows("text:Run the tests"), application.shows("text:/ of /")]).toEqual([false, false]);
+	expect([application.shows("text:The agent asks for permission"), application.shows("text:/ of /")]).toEqual([
+		false,
+		false,
+	]);
 });
 
 test("keeps what the person picked while another session is open", async () => {
@@ -184,9 +189,9 @@ test("keeps what the person picked while another session is open", async () => {
 
 test("says that an answer did not arrive, keeps it, and sends it again", async () => {
 	const application = await openAsking([SEVERAL]);
-	const failure = "The answer did not reach the agent. Try again.";
+	const failure = "The answer did not reach the agent. The host is away. Try again once Jade is connected to it.";
 
-	await application.host.send("failing", true);
+	await application.host.send("failing", { kind: "hostAway" });
 	await application.press("role:checkbox[Linux]");
 	await application.press("role:button[Send the answer]");
 	expect(await shows(application, failure)).toBe(true);

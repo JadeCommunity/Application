@@ -1,8 +1,9 @@
-import type { HostSession } from "jade-client";
+import type { HostAgent, HostEntry, HostSession, HostTurn, OpenSessionChanges } from "jade-client";
 import type { App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
+import { agentMessage, personMessage } from "../../src/sessions/messages";
 import { NO_CLAIM, NO_CLAIM_REASON } from "./no-claim";
 
 /** The clock stands still until the test moves it, so that a wait of the application takes no time. */
@@ -10,7 +11,16 @@ const WINDOW = { platform: "macos", width: 1200, height: 780, clock: {} } as con
 
 const LOG_FILE = "/state/jade/logs/host.log";
 
-const PROJECTS = [{ identifier: "p-1", name: "Application" }];
+const PROJECTS = [{ identifier: "p-1", name: "Application", folder: "/work/application", folderExists: true }];
+
+const AGENTS: HostAgent[] = [
+	{
+		identifier: "claude-code",
+		name: "Claude Code",
+		state: "ready",
+		models: [{ value: "opus", name: "Opus", efforts: [{ value: "high", name: "High" }], defaultEffort: "high" }],
+	},
+];
 
 function session(identifier: string, changes: Partial<HostSession> = {}): HostSession {
 	return {
@@ -35,11 +45,11 @@ async function openApplication(options: OpenOptions = {}): Promise<App> {
 }
 
 /** Opens the application on a host that has `sessions`. */
-async function openConnected(sessions = SESSIONS): Promise<App> {
-	const application = await openApplication();
+async function openConnected(sessions = SESSIONS, options?: OpenOptions): Promise<App> {
+	const application = await openApplication(options);
 
 	await application.host.send("state", { kind: "connected" });
-	await application.host.send("lists", { projects: PROJECTS, sessions });
+	await application.host.send("lists", { agents: AGENTS, projects: PROJECTS, sessions });
 
 	return application;
 }
@@ -56,35 +66,211 @@ test("says nothing of the sessions before the host has given them", async () => 
 	await application.host.send("state", { kind: "connected" });
 	await application.host.send("lists", { projects: [], sessions: [] });
 	expect(application.shows("text:Connecting to the host…")).toBe(false);
-	expect(application.shows("text:There are no sessions yet.")).toBe(true);
 
-	// Nothing that this version cannot do is offered.
-	expect(application.shows("text:This version of Jade cannot start a session yet.")).toBe(true);
-	expect(application.enabled("label:New session")).toBe(false);
+	// A profile without a session opens on a new one.
+	expect(application.count("text:New session")).toBe(2);
 });
 
-test("opens the first session of the list once the host gives them, and says that its messages do not show", async () => {
+/** Everything that a host says of a session, for the first time. */
+function whole(entries: HostEntry[], changes: Partial<OpenSessionChanges> = {}): OpenSessionChanges {
+	return {
+		status: "ready",
+		transcript: { length: entries.length, entries: entries.map((entry, index) => ({ index, entry })), pieces: [] },
+		turn: { state: "idle", stopReason: "turnEnded" },
+		options: [],
+		waiting: [],
+		closed: [],
+		...changes,
+	};
+}
+
+/** What the host was asked for, in order. */
+function asked(application: App): string[] {
+	const text = application.texts().find((shown) => shown.startsWith("asked: ")) ?? "";
+
+	return text.slice("asked: ".length).split(", ").filter(Boolean);
+}
+
+test("opens the first session of the list once the host gives them, with its messages", async () => {
 	const application = await openConnected();
 
 	expect(application.shows("role:header[Waiting for you]")).toBe(true);
 	expect(application.shows("text:Application >> nth=1")).toBe(true);
 	expect(application.count("text:Waits")).toBe(2);
-	expect(application.shows("text:/does not show or send their messages yet/")).toBe(true);
+	expect(asked(application)).toEqual(["open Waits"]);
+
+	await application.host.send("session", whole([personMessage("1", "Go"), agentMessage("2", "I am ")]));
+	await application.host.send("session", {
+		status: "ready",
+		transcript: { length: 2, entries: [], pieces: [{ index: 1, block: 0, kind: "text", text: "on it." }] },
+		closed: [],
+	});
+
+	for (const text of ["Go", "I am on it."]) expect(application.shows(`text:${text}`)).toBe(true);
+
+	// Before its agent said what it offers there is only the project, which a session keeps.
+	expect(application.shows("label:Project: Application")).toBe(true);
+	for (const control of ["project", "model", "mode"]) expect(application.count(`id:${control}Picker`)).toBe(0);
 });
 
-test("keeps what the person writes, and sends nothing", async () => {
+test("says why a session cannot be opened", async () => {
 	const application = await openConnected();
+
+	await application.host.send("session", { status: "failed", failure: { kind: "sessionNotFound" }, closed: [] });
+	expect(application.shows("text:The host does not have this session any more.")).toBe(true);
+});
+
+const QUIET = [session("Quiet")];
+
+test("sends a message, keeps the text until the host took it, and keeps what the person wrote meanwhile", async () => {
+	const application = await openConnected(QUIET);
+	await application.host.send("session", whole([personMessage("1", "Go")]));
 
 	await application.type("label:Prompt", "Use the new names");
 	await application.keyboard.press("enter");
-
+	expect(asked(application)).toEqual(["open Quiet", "send Use the new names to Quiet"]);
 	expect(application.value("label:Prompt")).toBe("Use the new names");
-	expect(application.enabled("label:Send")).toBe(false);
-	expect(application.enabled("label:New session")).toBe(false);
+	expect(application.enabled("label:Sending…")).toBe(false);
 
-	// Under the composer is only what the host says: the project, which a session keeps.
-	expect(application.shows("label:Project: Application")).toBe(true);
-	for (const control of ["project", "model", "mode"]) expect(application.count(`id:${control}Picker`)).toBe(0);
+	// Nothing goes twice.
+	await application.keyboard.press("enter");
+	expect(asked(application)).toHaveLength(2);
+
+	await application.type("label:Prompt", "x");
+	await application.host.send("answer", {});
+	expect(application.value("label:Prompt")).toBe("x");
+	expect(application.enabled("label:Send")).toBe(true);
+});
+
+test("keeps the text that the host did not take, and says why", async () => {
+	const application = await openConnected([...QUIET, session("Other", { updatedAt: -1 })]);
+
+	await application.type("label:Prompt", "Go on");
+	await application.keyboard.press("enter");
+	await application.host.send("answer", { failure: { kind: "turnRunning" } });
+
+	const failure = "text:/^Jade could not send the message\\. The agent is still working/";
+	expect([application.value("label:Prompt"), application.shows(failure)]).toEqual(["Go on", true]);
+
+	// It is about this session, and shows only there.
+	await application.press("text:Other");
+	expect(application.shows(failure)).toBe(false);
+	await application.press("text:Quiet");
+	expect(application.shows(failure)).toBe(true);
+
+	await application.keyboard.press("enter");
+	expect(application.shows(failure)).toBe(false);
+});
+
+/** The application with a text in a new session, which was sent. */
+async function openStarting(): Promise<App> {
+	const application = await openConnected(QUIET);
+
+	await application.keyboard.press("mod+n");
+	await application.type("label:Prompt", "Draw the shell");
+	await application.keyboard.press("enter");
+
+	return application;
+}
+
+const STARTED = session("s-9", { title: "Its own title", updatedAt: 1, state: "working" });
+const RUNNING: HostTurn = { state: "running" };
+
+test("starts a session on the host, and keeps its text in the middle until the host took it", async () => {
+	const application = await openStarting();
+	const lists = { agents: AGENTS, projects: PROJECTS, sessions: [...QUIET, STARTED] };
+
+	expect(asked(application).slice(1)).toEqual(["create p-1 claude-code opus high"]);
+	const middle = application.layout("id:composer")?.y ?? 0;
+
+	// The host can take its time, and lists the session before its first message is there.
+	await application.wait(3000);
+	await application.host.send("answer", { session: STARTED });
+	await application.host.send("lists", lists);
+	expect(asked(application).slice(2)).toEqual(["open s-9", "send Draw the shell to s-9"]);
+	expect(application.layout("id:composer")?.y).toBe(middle);
+	expect(application.value("label:Prompt")).toBe("Draw the shell");
+	expect([application.count("text:Its own title"), application.count("text:New session")]).toEqual([0, 2]);
+
+	await application.host.send("session", whole([personMessage("1", "Draw the shell")], { turn: RUNNING }));
+	await application.host.send("answer", {});
+	await application.wait(1000);
+
+	expect(application.layout("id:composer")?.y).toBeGreaterThan(middle);
+	expect([application.value("label:Prompt"), application.count("text:New session")]).toEqual(["", 0]);
+	expect([application.count("text:Its own title"), application.count("text:Draw the shell")]).toEqual([2, 1]);
+	expect(application.count("label:Stop")).toBe(1);
+
+	// The host follows the session once, and not again as it comes to the front.
+	expect(asked(application)).toHaveLength(4);
+});
+
+test("keeps the text of a session that the host did not start, and says why", async () => {
+	const application = await openStarting();
+	const failure = "text:/^Jade could not start the session\\. The folder of the project is not in its place: .work.a/";
+
+	await application.host.send("answer", { failure: { kind: "projectFolderMissing", folder: "/work/a" } });
+	expect([application.value("label:Prompt"), application.shows(failure)]).toEqual(["Draw the shell", true]);
+
+	await application.press("text:Quiet");
+	expect(application.shows(failure)).toBe(false);
+
+	await application.press("text:New session");
+	await application.keyboard.press("enter");
+	expect(asked(application).filter((name) => name.startsWith("create"))).toHaveLength(2);
+});
+
+test("opens the session with its text when the host started it and did not take the message", async () => {
+	const application = await openStarting();
+
+	await application.host.send("answer", { session: STARTED });
+	await application.host.send("lists", { projects: PROJECTS, sessions: [...QUIET, STARTED] });
+	await application.host.send("answer", { failure: { kind: "agentNotReady", state: "missing", hint: "Install it." } });
+
+	expect(application.count("text:Its own title")).toBe(2);
+	expect(application.value("label:Prompt")).toBe("Draw the shell");
+	expect(application.shows("text:Jade could not send the message. Install it.")).toBe(true);
+});
+
+test("leaves a person where they went while the session starts", async () => {
+	const application = await openStarting();
+
+	await application.press("text:Quiet");
+	await application.type("label:Prompt", "Something else");
+	await application.host.send("answer", { session: STARTED });
+	await application.host.send("lists", { projects: PROJECTS, sessions: [...QUIET, STARTED] });
+	await application.host.send("answer", {});
+
+	expect(application.value("label:Prompt")).toBe("Something else");
+	expect([application.count("text:Quiet"), application.count("text:New session")]).toEqual([2, 0]);
+	expect(asked(application)).not.toContain("open s-9");
+
+	await application.press("text:Its own title");
+	expect([application.value("label:Prompt"), asked(application).at(-1)]).toEqual(["", "open s-9"]);
+});
+
+test("sends nothing while the host is away, and goes on when it is back", async () => {
+	const application = await openConnected(QUIET);
+
+	await application.type("label:Prompt", "Go on");
+	await application.host.send("state", { kind: "reconnecting" });
+	await application.keyboard.press("enter");
+	expect([application.enabled("label:Send"), application.value("label:Prompt")]).toEqual([false, "Go on"]);
+
+	await application.host.send("state", { kind: "connected" });
+	await application.keyboard.press("enter");
+	expect(asked(application).at(-1)).toBe("send Go on to Quiet");
+});
+
+test("stops a turn, and says when the host could not", async () => {
+	const application = await openConnected(QUIET);
+	await application.host.send("session", whole([personMessage("1", "Go")], { turn: RUNNING }));
+
+	await application.press("label:Stop");
+	expect(asked(application).at(-1)).toBe("cancel Quiet");
+
+	await application.host.send("answer", { failure: { kind: "sessionNotOpen" } });
+	expect(application.shows("text:/^Jade could not stop the agent\\. The agent is not running/")).toBe(true);
 });
 
 test("tells of a lost host after two seconds, and keeps everything that the person reads and writes", async () => {
@@ -101,7 +287,7 @@ test("tells of a lost host after two seconds, and keeps everything that the pers
 	expect(application.value("label:Prompt")).toBe("Half a sentence");
 
 	await application.press("role:button[Open the log]");
-	expect(application.shows("text:asked: open the log")).toBe(true);
+	expect(asked(application).at(-1)).toBe("open the log");
 
 	// The press gave the caret back.
 	await application.keyboard.press("backspace");
@@ -197,7 +383,7 @@ test("keeps the sessions in sight when the host comes back with a version that i
 	expect(application.texts().some((text) => text.startsWith("The host needs version 2"))).toBe(true);
 
 	await application.press("role:button[Try again]");
-	expect(application.shows("text:asked: try again")).toBe(true);
+	expect(asked(application).at(-1)).toBe("try again");
 });
 
 test("settles a session on the host, and brings it back", async () => {
@@ -209,7 +395,7 @@ test("settles a session on the host, and brings it back", async () => {
 	};
 
 	await run("Settle the session");
-	expect(application.shows("text:asked: settle Quiet")).toBe(true);
+	expect(asked(application).at(-1)).toBe("settle Quiet");
 
 	// The list changes with the host, and not before.
 	expect(application.shows("role:header[Active]")).toBe(true);
@@ -217,7 +403,7 @@ test("settles a session on the host, and brings it back", async () => {
 	expect(application.shows("role:header[Active]")).toBe(false);
 
 	await run("Bring the session back");
-	expect(application.shows("text:asked: settle Quiet, bring back Quiet")).toBe(true);
+	expect(asked(application).at(-1)).toBe("bring back Quiet");
 });
 
 test("says that a session of the host has no project", async () => {

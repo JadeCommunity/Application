@@ -1,27 +1,112 @@
-import type { ControlData, SampleControls } from "./control-samples";
-import type { Project, SessionStart } from "./control-source";
-import type { Message, Session, SessionState } from "./session";
-import type { SessionSource } from "./source";
+import type { Session, SessionState } from "./session";
+import type { Agent, SessionSource, SessionStart } from "./source";
+import type {
+	HostAsk,
+	HostClosedAsk,
+	HostEntry,
+	HostOption,
+	HostProject,
+	HostStopReason,
+	HostTurn,
+	RequestFailure,
+	RequestOutcome,
+} from "jade-client";
 
-import { signal } from "nsh";
+import { batch, signal } from "nsh";
+import { t } from "nsh/i18n";
 
-import { findAgent } from "./agents";
-import { createSampleControls } from "./control-samples";
-import { agents } from "./fixtures";
+import { agentIdentifier, findAgent } from "./agents";
+import { agents as defaultAgents } from "./fixtures";
+import { UNOPENED_SESSION } from "./host-open-session";
+import { personMessage } from "./messages";
 
 const HOST = "MacBook Pro";
 
-/** Sessions that live in the application alone. They stand in for a host in the tests and in `verify-application`. */
-export type SampleSessions = SessionSource & {
-	controls: SampleControls;
+const DONE: RequestOutcome = { kind: "done" };
 
-	/** The turn of a session ended. It is active until the person settles it. */
-	endTurn: (identifier: string) => void;
+/** A session of the samples with its transcript, which a host gives apart from its list. */
+export type SampleSession = Session & {
+	transcript: HostEntry[];
+
+	/** What its last turn ended with, when it runs none. */
+	turn?: Omit<HostTurn, "state">;
 };
 
-/** The sessions with their controls. Without `data`, the projects are those of the sessions, and no agent asks. */
-export function createSamples(initial: Session[], data: Partial<ControlData> = {}): SampleSessions {
-	const all = signal(initial);
+/** What the samples offer to choose from, and what their agents ask. */
+export type SampleData = {
+	agents: Agent[];
+	projects: HostProject[];
+
+	/** What "New project" brings, one each time, in the place of a folder that the person picks. */
+	newProjects: HostProject[];
+
+	/** What the agents wait for, by the identifier of the session. */
+	requests: Readonly<Record<string, HostAsk[]>>;
+
+	/** What sessions started with. One that is not here has the first model of its agent. */
+	starts: Readonly<Record<string, SessionStart>>;
+};
+
+/** Sessions that live in the application alone. They stand in for a host in the tests and in `verify-application`. */
+export type SampleSessions = SessionSource & {
+	/** The turn of a session ended. It is active until the person settles it. */
+	endTurn: (identifier: string, end?: Omit<HostTurn, "state">) => void;
+
+	/** Changes the transcript of a session, as its agent does. */
+	changeTranscript: (identifier: string, change: (transcript: HostEntry[]) => HostEntry[]) => void;
+
+	/** The agent of a session asks for one thing more. */
+	ask: (session: string, request: HostAsk) => void;
+
+	/** Another client answers the first request of a session. */
+	answerElsewhere: (session: string, name?: string) => void;
+
+	/** Every request fails with this from now on, as with a host that is away, until there is no failure. */
+	setFailure: (failure: RequestFailure | undefined) => void;
+
+	/** Every request takes this long from now on, in milliseconds. */
+	setDelay: (delay: number) => void;
+};
+
+/** What a session has besides what the list shows of it. */
+type Details = Pick<SampleSession, "transcript" | "turn"> & {
+	start: SessionStart;
+	waiting: HostAsk[];
+	closed: HostClosedAsk[];
+};
+
+/** The sessions with what they offer. Without `data`, the projects are those of the sessions, and no agent asks. */
+export function createSamples(initial: SampleSession[], data: Partial<SampleData> = {}): SampleSessions {
+	const { agents = defaultAgents, requests = {}, starts = {} } = data;
+	const projects = signal(data.projects ?? projectsOf(initial));
+	const folderOf = (name: string | undefined) => projects().find((project) => project.name === name)?.folder;
+
+	const all = signal<Session[]>(
+		initial.map(({ transcript: _transcript, turn: _turn, ...session }) => ({
+			...session,
+			folder: folderOf(session.project),
+		})),
+	);
+
+	const newProjects = [...(data.newProjects ?? [])];
+
+	const details = signal<ReadonlyMap<string, Details>>(
+		new Map(
+			initial.map(({ identifier, agent, transcript, turn }) => [
+				identifier,
+				{
+					transcript,
+					turn,
+					start: starts[identifier] ?? { agent: agentIdentifier(agent) ?? "" },
+					waiting: requests[identifier] ?? [],
+					closed: [],
+				},
+			]),
+		),
+	);
+
+	let failure: RequestFailure | undefined;
+	let delay = 0;
 
 	const change = (identifier: string, update: (session: Session) => Session) => {
 		all.update((sessions) =>
@@ -29,67 +114,213 @@ export function createSamples(initial: Session[], data: Partial<ControlData> = {
 		);
 	};
 
-	const changeState = (identifier: string, from: SessionState, to: SessionState) => {
-		change(identifier, (session) => (session.state === from ? { ...session, state: to } : session));
+	const changeDetails = (identifier: string, changes: (current: Details) => Partial<Details>) => {
+		details.update((current) => {
+			const held = current.get(identifier);
+
+			return held ? new Map(current).set(identifier, { ...held, ...changes(held) }) : current;
+		});
 	};
 
 	const setState = (identifier: string, state: SessionState) =>
 		change(identifier, (session) => ({ ...session, state }));
 
-	const controls = createSampleControls(
-		{ agents, projects: projectsOf(initial), ...data },
-		{
-			resume: (session) => setState(session, "working"),
-			wait: (session) => setState(session, "waiting"),
-			end: (session) => setState(session, "active"),
-			agentOf: (session) => all().find((candidate) => candidate.identifier === session)?.agent ?? "unknown",
-		},
-	);
+	const stateOf = (identifier: string) => all().find((session) => session.identifier === identifier)?.state;
 
-	const send = (identifier: string, text: string) => {
-		change(identifier, (session) => {
-			const message: Message = { identifier: String(session.transcript.length + 1), role: "person", text };
-			const answered = { ...session, transcript: [...session.transcript, message] };
-
-			// The turn of one that waits goes on, and so does its wait.
-			return session.state === "waiting" ? answered : { ...answered, state: "working", ageMinutes: 0 };
+	const endTurn = (identifier: string, turn: Details["turn"] = { stopReason: "turnEnded" }) =>
+		batch(() => {
+			changeDetails(identifier, () => ({ turn }));
+			change(identifier, (session) => ({ ...session, state: "active" }));
 		});
+
+	/** Takes time as a host does: the answer never comes in the same turn of the engine. */
+	const pass = () => (delay > 0 ? new Promise<void>((resolve) => setTimeout(resolve, delay)) : Promise.resolve());
+
+	const request = async (run: () => void): Promise<RequestOutcome> => {
+		await pass();
+
+		if (failure) return { kind: "failed", failure };
+
+		batch(run);
+
+		return DONE;
 	};
 
-	const start = (identifier: string, choice: SessionStart, text: string) => {
-		const session: Session = {
-			identifier,
-			project: controls.projects().find((project) => project.identifier === choice.project)?.name,
-			title: text.split("\n", 1)[0],
-			host: HOST,
-			agent: findAgent(choice.agent),
-			state: "working",
-			ageMinutes: 0,
-			linesAdded: 0,
-			linesRemoved: 0,
-			transcript: [{ identifier: "1", role: "person", text }],
-		};
+	const optionsOf = ({ start }: Details): HostOption[] => {
+		const agent = agents.find((candidate) => candidate.identifier === start.agent);
+		const model = agent?.models.find((candidate) => candidate.value === start.model?.model) ?? agent?.models.at(0);
+		const effort = start.model?.effort ?? model?.defaultEffort ?? model?.efforts.at(0)?.value;
+		const mode = start.mode ?? agent?.modes?.at(0)?.value;
+		const option = (category: "model" | "effort" | "mode", value: string, choices: HostOption["choices"]) => ({
+			identifier: category,
+			category,
+			name: category,
+			value,
+			choices,
+		});
 
-		controls.start(identifier, choice);
-		all.update((sessions) => [session, ...sessions]);
+		return [
+			...(agent && model ? [option("model", model.value, agent.models)] : []),
+			...(model && effort && model.efforts.length > 0 ? [option("effort", effort, model.efforts)] : []),
+			...(agent?.modes && mode ? [option("mode", mode, agent.modes)] : []),
+		];
+	};
+
+	const choose = (start: SessionStart, option: string, value: string): SessionStart => {
+		if (option === "mode") return { ...start, mode: value };
+
+		const models = agents.find((candidate) => candidate.identifier === start.agent)?.models ?? [];
+		const model = start.model?.model ?? models.at(0)?.value ?? "";
+
+		if (option === "effort") return { ...start, model: { model, effort: value } };
+
+		// The effort stays when the other model takes it too.
+		const effort = start.model?.effort ?? models.find((candidate) => candidate.value === model)?.defaultEffort;
+		const next = models.find((candidate) => candidate.value === value);
+		const keepsEffort = next?.efforts.some((candidate) => candidate.value === effort) === true;
+
+		return { ...start, model: { model: value, effort: keepsEffort ? effort : undefined } };
+	};
+
+	/** Takes what waits away. The turn goes on once nothing does. */
+	const close = (session: string, identifier: string, closed?: HostClosedAsk) => {
+		changeDetails(session, (current) => ({
+			waiting: current.waiting.filter((waiting) => waiting.identifier !== identifier),
+			closed: closed ? [...current.closed, closed] : current.closed,
+		}));
+
+		if (details().get(session)?.waiting.length === 0) setState(session, "working");
+	};
+
+	const turnOf = (identifier: string, turn: Details["turn"]): HostTurn => {
+		const state = stateOf(identifier);
+
+		if (state === "waiting") return { state: "waitingForAnswer" };
+
+		return state === "working" ? { state: "running" } : { state: "idle", stopReason: "turnEnded", ...turn };
 	};
 
 	return {
 		all,
 		isLoaded: () => true,
 		whenLoaded: (listener) => listener(),
-		hasMessages: true,
 		hostName: () => HOST,
-		controls,
-		send,
-		start,
-		endTurn: (identifier) => changeState(identifier, "working", "active"),
-		settle: (identifier) => changeState(identifier, "active", "settled"),
-		bringBack: (identifier) => changeState(identifier, "settled", "active"),
+		agents: () => agents,
+		projects,
+		open: () => {},
+		opened: (identifier) => {
+			const session = details().get(identifier);
+
+			if (!session) return UNOPENED_SESSION;
+
+			const { transcript, turn, waiting, closed } = session;
+
+			return {
+				status: "ready",
+				transcript,
+				turn: turnOf(identifier, turn),
+				options: optionsOf(session),
+				waiting,
+				closed,
+			};
+		},
+		createSession: async (start) => {
+			const identifier = crypto.randomUUID();
+
+			const outcome = await request(() => {
+				const project = projects().find((candidate) => candidate.identifier === start.project);
+				const session: Session = {
+					identifier,
+					project: project?.name,
+					folder: project?.folder,
+					title: t("newSession.title"),
+					host: HOST,
+					agent: findAgent(start.agent),
+					state: "active",
+					ageMinutes: 0,
+					linesAdded: 0,
+					linesRemoved: 0,
+				};
+
+				all.update((sessions) => [session, ...sessions]);
+				details.update((current) =>
+					new Map(current).set(identifier, { transcript: [], start, waiting: [], closed: [] }),
+				);
+			});
+
+			return outcome.kind === "done" ? { kind: "done", session: { identifier } } : outcome;
+		},
+		sendPrompt: (identifier, text) =>
+			request(() => {
+				const count = details().get(identifier)?.transcript.length ?? 0;
+
+				changeDetails(identifier, ({ transcript }) => ({
+					transcript: [...transcript, personMessage(String(count + 1), text)],
+				}));
+
+				change(identifier, (session) => {
+					// The turn of one that waits goes on, and so does its wait.
+					if (session.state === "waiting") return session;
+
+					const title = count === 0 ? text.split("\n", 1)[0] : session.title;
+
+					return { ...session, title, state: "working", ageMinutes: 0 };
+				});
+			}),
+		cancelTurn: (session) =>
+			request(() => {
+				changeDetails(session, () => ({ waiting: [] }));
+				endTurn(session, { stopReason: "cancelled" satisfies HostStopReason });
+			}),
+		chooseOption: (session, option, value) =>
+			request(() => changeDetails(session, ({ start }) => ({ start: choose(start, option, value) }))),
+		answerPermission: (session, identifier) => request(() => close(session, identifier)),
+		answerQuestion: (session, identifier) => request(() => close(session, identifier)),
+		settleSession: (identifier) =>
+			request(() => {
+				if (stateOf(identifier) === "active") setState(identifier, "settled");
+			}),
+		bringBackSession: (identifier) =>
+			request(() => {
+				if (stateOf(identifier) === "settled") setState(identifier, "active");
+			}),
+		newProject: async () => {
+			const project = newProjects.shift();
+
+			const outcome = await request(() => {
+				if (project) projects.update((current) => [...current, project]);
+			});
+
+			if (outcome.kind === "failed") return outcome;
+
+			return project && { kind: "done", project };
+		},
+		endTurn: (identifier, end) => {
+			if (stateOf(identifier) === "working") endTurn(identifier, end);
+		},
+		changeTranscript: (identifier, update) =>
+			changeDetails(identifier, ({ transcript }) => ({ transcript: update(transcript) })),
+		ask: (session, asked) =>
+			batch(() => {
+				changeDetails(session, ({ waiting }) => ({ waiting: [...waiting, asked] }));
+				setState(session, "waiting");
+			}),
+		answerElsewhere: (session, answeredBy) => {
+			const [asked] = details().get(session)?.waiting ?? [];
+			const { kind, identifier, title } = asked;
+
+			batch(() => close(session, identifier, { kind, identifier, title, status: "answered", answeredBy }));
+		},
+		setFailure: (next) => {
+			failure = next;
+		},
+		setDelay: (next) => {
+			delay = next;
+		},
 	};
 }
 
-function projectsOf(sessions: Session[]): Project[] {
+function projectsOf(sessions: Session[]): HostProject[] {
 	const names = new Set(sessions.flatMap(({ project }) => (project === undefined ? [] : [project])));
 
 	return [...names].map((name) => ({

@@ -1,12 +1,22 @@
+import type { StartedFrom } from "../../../navigation/state";
 import type { ComposerChoices } from "../../../sessions/choices";
+import type { OpenHostSession } from "../../../sessions/host-open-session";
 import type { SessionRequests } from "../../../sessions/requests";
-import type { ReadingPlace, Session } from "../../../sessions/session";
-import type { InputRef, ListRef, MotionSpec, ScrollEvent } from "nsh";
+import type { Session } from "../../../sessions/session";
+import type { Reading, TranscriptRow } from "../../../sessions/transcript";
+import type { Accessor, InputRef, ListRef, MotionSpec, ScrollEvent, ViewRef } from "nsh";
 
-import { createMotion, effect, List, signal, untracked, View, windowSize } from "nsh";
+import { IconButton } from "@jade/components/icon-button";
+import { arrowDownIcon } from "@jade/icons";
+import { batch, computed, createMotion, inputModality, List, signal, untracked, View, windowSize } from "nsh";
+import { t } from "nsh/i18n";
 
+import { explainReason } from "../../../sessions/failures";
+import { createTranscriptReader, rowOf, toggle } from "../../../sessions/transcript";
 import { NoSession } from "../../atoms/no-session";
 import { Message } from "../../molecules/message";
+import { StepRun } from "../../molecules/step-run";
+import { TurnStatus } from "../../molecules/turn-status";
 import { bindPageKeys, PAGE } from "../../page-keys";
 import { Composer } from "../composer";
 import { createComposerArrival } from "../composer/arrival";
@@ -15,6 +25,9 @@ import { createTranscriptRoom } from "./room";
 
 /** How close to the end of the transcript, in points, still counts as its end. */
 const END_REACH = 24;
+
+/** The space between a line that the keyboard reaches and the composer, in points. */
+const LINE_SPACE = 8;
 
 // better-motion: 8 points is its distance for a page that comes in. The composer goes much further, and takes longer.
 const ENTRANCE_MILLISECONDS = 250;
@@ -29,20 +42,17 @@ const ENTRANCE: MotionSpec = {
 type ConversationProperties = {
 	session: Session;
 
+	/** What the session holds, as far as its host has brought it. */
+	opened: OpenHostSession;
+
 	/**
-	 * The height of the field of the new session, when that has just become this one. The composer then comes from its
-	 * place there, and the message comes in. Any other session shows at once.
+	 * The composer of the new session, when that has just become this one. The composer then comes from its place there, and
+	 * the message comes in. Any other session shows at once.
 	 */
-	startedFrom?: number;
+	startedFrom?: StartedFrom;
 
-	/** Why the messages do not show and none can be sent, in place of the transcript. The person can write all the same. */
-	unavailable?: string;
-
-	/** Where the person left the transcript. Without one it opens at its end. */
-	place?: ReadingPlace;
-
-	/** The person scrolled to a place, or to the end when there is none. */
-	onPlaceChange: (place: ReadingPlace | undefined) => void;
+	/** Where the person left the transcript, and what they opened in it. It takes what they do from here on. */
+	reading: Reading;
 
 	/** What the person wrote in the composer and did not send. */
 	draft: string;
@@ -56,8 +66,14 @@ type ConversationProperties = {
 
 	choices: ComposerChoices;
 
-	/** What the agent of the session waits for, when the source of the sessions says it. */
-	requests?: SessionRequests;
+	/** What the agent of the session waits for. */
+	requests: SessionRequests;
+
+	/** The last message is on its way to the host, and no other one can go. */
+	isSending: boolean;
+
+	/** The host takes no message now. The person goes on writing. */
+	sendDisabled: boolean;
 
 	onSend: (text: string) => void;
 
@@ -67,30 +83,58 @@ type ConversationProperties = {
 
 /** The screen of an open session. The layout that shows it draws the title above it and the surface under it. */
 export function Conversation(properties: ConversationProperties) {
+	let input: InputRef | undefined;
 	let transcript: ListRef | undefined;
 	let position: ScrollEvent | undefined;
-	let isAtEnd = properties.place === undefined;
 
 	const classes = () => conversationClasses();
-	const { place, startedFrom } = properties;
+	const { reading, startedFrom } = properties;
+	const isAtEnd = signal(reading.place === undefined);
+
+	// What the person opened stays under the pointer, so the list does not follow its end until they are there again.
+	const holdsPlace = signal(false);
 	const entrance = startedFrom === undefined ? undefined : createMotion({ enter: ENTRANCE });
-	const arrival = startedFrom === undefined ? undefined : createComposerArrival(startedFrom);
+	const arrival = startedFrom === undefined ? undefined : createComposerArrival(startedFrom.fieldHeight);
+
+	const read = createTranscriptReader();
+	const rows = computed(() => read(properties.opened.transcript));
+
+	/** The transcript shows once the host has brought it, and stays while the host is away. */
+	const isThere = computed(() => properties.opened.turn !== undefined);
+	const isRunning = computed(() => properties.opened.turn?.state === "running");
 
 	// The composer floats over the transcript, and its height changes with the draft and with what the agent asks.
 	// Until the first layout it is about that of the window, so that a card has its place from the first frame.
 	const height = signal(untracked(windowSize).height);
-	const room = createTranscriptRoom(height, () => isAtEnd);
+	const room = createTranscriptRoom(height, () => untracked(isAtEnd));
 
-	effect(() => {
-		if (place) transcript?.scrollToIndex({ index: place.message, viewOffset: -place.offset, animated: false });
-	});
+	/** Brings the person back to where they left the transcript, once that is there. */
+	const returnToPlace = (list: ListRef) => {
+		transcript = list;
+
+		const { place } = reading;
+
+		if (place)
+			queueMicrotask(() =>
+				list.scrollToIndex({ index: rowOf(untracked(rows), place.entry), viewOffset: -place.offset, animated: false }),
+			);
+	};
+
+	/** Finds whether the end of a transcript of `contentHeight` points is in sight. */
+	const findEnd = (contentHeight: number, { size, offset }: ScrollEvent) => {
+		batch(() => {
+			isAtEnd.set(contentHeight - size.height - offset.y <= END_REACH);
+
+			if (isAtEnd()) holdsPlace.set(false);
+		});
+	};
 
 	const follow = async (event: ScrollEvent) => {
 		position = event;
-		isAtEnd = event.contentSize.height - event.size.height - event.offset.y <= END_REACH;
+		findEnd(event.contentSize.height, event);
 
-		if (isAtEnd) {
-			properties.onPlaceChange(undefined);
+		if (isAtEnd()) {
+			reading.place = undefined;
 
 			return;
 		}
@@ -98,7 +142,7 @@ export function Conversation(properties: ConversationProperties) {
 		const top = await transcript?.measureScrollPosition();
 
 		// The transcript may have moved on while it was measured.
-		if (top && position === event) properties.onPlaceChange({ message: top.index, offset: top.offset });
+		if (top && position === event) reading.place = { entry: rows().at(top.index)?.entry ?? 0, offset: top.offset };
 	};
 
 	const turnPage = (direction: 1 | -1) => {
@@ -113,35 +157,118 @@ export function Conversation(properties: ConversationProperties) {
 
 	bindPageKeys(turnPage);
 
+	const showEnd = () => transcript?.scrollToEnd({ animated: false });
+
+	const goToEnd = () => {
+		showEnd();
+
+		// The button goes with the press, and the caret would be nowhere.
+		input?.focus();
+	};
+
 	const send = (text: string) => {
 		properties.onSend(text);
-		transcript?.scrollToEnd({ animated: false });
+		showEnd();
+	};
+
+	/** Brings a line that the keyboard reached out from behind the composer, which floats over it. */
+	const keepClear = async (line: ViewRef) => {
+		if (inputModality() !== "keyboard") return;
+
+		const [measured, view] = await Promise.all([line.measure(), transcript?.measure()]);
+
+		if (!measured || !view) return;
+
+		const bottom = measured.pagePosition.y + measured.bounds.size.height;
+		const hidden = bottom + LINE_SPACE - (view.pagePosition.y + view.bounds.size.height - room.height());
+
+		if (hidden > 0) transcript?.scrollTo({ y: (position?.offset.y ?? 0) + hidden, animated: false });
+	};
+
+	const open = (key: string) => {
+		batch(() => {
+			holdsPlace.set(true);
+			toggle(reading, key);
+		});
+	};
+
+	const drawRow = (row: Accessor<TranscriptRow>, index: Accessor<number>) => (
+		<>
+			<If when={messageOf(row())}>
+				{(message) => (
+					<Message
+						text={message().text}
+						isOfPerson={message().isOfPerson}
+						agent={properties.session.agent}
+						isGrowing={isRunning() && index() === rows().length - 1}
+					/>
+				)}
+			</If>
+			<If when={stepsOf(row())}>
+				{(run) => (
+					<StepRun
+						identifier={run().key}
+						steps={run().steps}
+						folder={properties.session.folder}
+						opened={reading.opened()}
+						onToggle={open}
+						onReach={(line) => void keepClear(line)}
+					/>
+				)}
+			</If>
+		</>
+	);
+
+	/** Why the host stopped following the session, in the place of a transcript that it never brought. */
+	const failureText = () => {
+		const { status, failure } = properties.opened;
+
+		return status === "failed" && failure && !isThere() ? explainReason(failure) : undefined;
 	};
 
 	return (
 		<View class={classes().base()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
 			<View class={classes().reader()} style={{ translate: [0, room.shift] }}>
-				<List
-					ref={(element) => (transcript = element)}
-					each={properties.session.transcript}
-					keyExtractor={(message) => message.identifier}
-					estimatedItemSize={80}
-					initialScrollAtEnd={place === undefined}
-					initialScrollIndex={place?.message}
-					maintainVisibleContentPosition={{ autoscrollToBottomThreshold: END_REACH }}
-					testID="transcript"
-					style={entrance?.style}
-					class={classes().transcript()}
-					contentClass={classes().transcriptContent()}
-					onContentSizeChange={({ size }) => room.setContentHeight(size.height)}
-					// The room of the composer, so that the last message ends above it.
-					footer={() => <View style={{ height: room.height() }} />}
-					onScroll={(event) => void follow(event)}
-				>
-					{(message) => <Message message={message()} agent={properties.session.agent} />}
-				</List>
+				<If when={isThere()}>
+					<List
+						ref={returnToPlace}
+						each={rows()}
+						keyExtractor={(row) => row.key}
+						estimatedItemSize={56}
+						initialScrollAtEnd={reading.place === undefined}
+						initialScrollIndex={reading.place && rowOf(rows(), reading.place.entry)}
+						maintainVisibleContentPosition={holdsPlace() ? undefined : { autoscrollToBottomThreshold: END_REACH }}
+						testID="transcript"
+						style={entrance?.style}
+						class={classes().transcript()}
+						contentClass={classes().transcriptContent()}
+						onContentSizeChange={({ size }) => {
+							room.setContentHeight(size.height);
+
+							if (holdsPlace() && position) findEnd(size.height, position);
+						}}
+						footer={() => (
+							<View>
+								<If when={properties.opened.turn}>
+									{(turn) => (
+										<TurnStatus
+											turn={turn()}
+											agent={properties.session.agent}
+											asks={properties.requests.pending.length > 0}
+										/>
+									)}
+								</If>
+								{/* The room of the composer, so that the last message ends above it. */}
+								<View style={{ height: room.height() }} />
+							</View>
+						)}
+						onScroll={(event) => void follow(event)}
+					>
+						{drawRow}
+					</List>
+				</If>
 			</View>
-			<If when={properties.unavailable}>
+			<If when={failureText()}>
 				{(reason) => (
 					<View class={classes().unavailable()} style={{ bottom: room.height() }}>
 						<NoSession text={reason()} />
@@ -150,6 +277,20 @@ export function Conversation(properties: ConversationProperties) {
 			</If>
 			<View class={classes().ground()} style={{ pointerEvents: "none" }} />
 			<View class={classes().fade()} style={{ pointerEvents: "none" }} />
+			<If when={isThere() && !isAtEnd()}>
+				<View class={classes().toEnd()} style={{ bottom: room.height(), pointerEvents: "box-none" }}>
+					<View class={classes().toEndColumn()} style={{ pointerEvents: "box-none" }}>
+						<View class={classes().toEndSurface()}>
+							<IconButton
+								icon={arrowDownIcon}
+								label={t("conversation.toEnd")}
+								tooltipPlacement="top"
+								onPress={goToEnd}
+							/>
+						</View>
+					</View>
+				</View>
+			</If>
 			<View
 				class={classes().composer()}
 				// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
@@ -160,7 +301,8 @@ export function Conversation(properties: ConversationProperties) {
 			>
 				<Composer
 					started
-					session={properties.session.identifier}
+					// Under the name of the composer that it comes from, NSH moves it from there.
+					session={startedFrom?.composer ?? properties.session.identifier}
 					arrival={arrival}
 					choices={properties.choices}
 					requests={properties.requests}
@@ -168,8 +310,12 @@ export function Conversation(properties: ConversationProperties) {
 					onMove={(growth, transition) => void room.move(growth, transition)}
 					draft={properties.draft}
 					autoFocus={properties.autoFocus}
-					inputRef={properties.inputRef}
-					sendDisabled={properties.unavailable !== undefined}
+					inputRef={(element) => {
+						input = element;
+						properties.inputRef?.(element);
+					}}
+					isSending={properties.isSending}
+					sendDisabled={properties.sendDisabled}
 					onDraftChange={properties.onDraftChange}
 					onSend={send}
 					onStop={properties.onStop}
@@ -177,4 +323,12 @@ export function Conversation(properties: ConversationProperties) {
 			</View>
 		</View>
 	);
+}
+
+function messageOf(row: TranscriptRow) {
+	return row.kind === "message" ? row : undefined;
+}
+
+function stepsOf(row: TranscriptRow) {
+	return row.kind === "steps" ? row : undefined;
 }

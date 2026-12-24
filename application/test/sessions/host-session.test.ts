@@ -9,7 +9,7 @@ const NOW = 1_781_000_000_000;
 const MINUTE = 60_000;
 
 const CONTEXT = {
-	projects: new Map([["p-1", { identifier: "p-1", name: "Application" }]]),
+	projects: new Map([["p-1", { name: "Application", folder: "/work/application" }]]),
 	isConnected: true,
 	host: "Local",
 	untitled: "New session",
@@ -35,6 +35,7 @@ test("shows a session of a host with the names that a person knows", () => {
 	expect(map({})).toEqual({
 		identifier: "s-1",
 		project: "Application",
+		folder: "/work/application",
 		title: "Draw the shell",
 		host: "Local",
 		agent: "claudeCode",
@@ -43,7 +44,6 @@ test("shows a session of a host with the names that a person knows", () => {
 		ageMinutes: 90,
 		linesAdded: 312,
 		linesRemoved: 18,
-		transcript: [],
 	});
 });
 

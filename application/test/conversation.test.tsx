@@ -328,7 +328,7 @@ async function ask(application: App) {
 		kind: "question",
 		identifier: "keep",
 		title: "Keep the file?",
-		input: { type: "confirmation" },
+		input: { kind: "confirmation" },
 	});
 
 	await application.wait(500);
@@ -349,7 +349,9 @@ test("follows a request that comes and goes at the end of the transcript, and st
 	await ask(application);
 	expect(bottomOf(last)).toBeLessThan(application.layout("id:attachment")?.y ?? 0);
 
+	// Under the last message is now that the agent works on the answer, and nothing once its turn ends.
 	await application.press("role:button[No]");
+	await application.host.send("endTurn", "rich");
 	await application.wait(500);
 	expect(bottomOf(last)).toBe(rest);
 

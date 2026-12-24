@@ -22,23 +22,14 @@ export function settlingOf(session: Pick<Partial<Session>, "state" | "keepsState
 	return session?.state === "settled" ? "bringBack" : undefined;
 }
 
-export type Message = {
-	identifier: string;
-	role: "person" | "agent";
-	text: string;
-};
-
-/** Where the person reads in a transcript: the message at the top, and how many points of it are above the edge. */
-export type ReadingPlace = {
-	message: number;
-	offset: number;
-};
-
 export type Session = {
 	identifier: string;
 
 	/** The name of its project. A session without one runs in a temporary folder of its own (D-0143). */
 	project?: string;
+
+	/** The absolute path of the folder of its project, on its host. */
+	folder?: string;
 
 	title: string;
 	host: string;
@@ -52,7 +43,6 @@ export type Session = {
 	ageMinutes: number;
 	linesAdded: number;
 	linesRemoved: number;
-	transcript: Message[];
 };
 
 /** A session that waits for its first message, as the list names it. */

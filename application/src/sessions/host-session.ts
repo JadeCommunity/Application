@@ -7,7 +7,7 @@ const MILLISECONDS_PER_MINUTE = 60_000;
 
 /** What the screens show of a session that the session does not say itself. */
 export type HostContext = {
-	projects: ReadonlyMap<string, Pick<HostProject, "name">>;
+	projects: ReadonlyMap<string, Pick<HostProject, "name" | "folder">>;
 
 	/** Whether the host can take a request now. */
 	isConnected: boolean;
@@ -22,17 +22,17 @@ export type HostContext = {
 	now: number;
 };
 
-/**
- * A session of a host as the screens show it.
- *
- * The host does not send the transcript with its list, so it is empty here (T-0126).
- */
+/** A session of a host as the screens show it. */
 export function toSession(session: HostSession, context: HostContext): Session {
 	const state = toState(session);
+	const project = context.projects.get(session.project ?? "");
 
 	return {
 		identifier: session.identifier,
-		project: toProject(session, context),
+
+		// A project that the host does not list any more keeps its identifier as its name.
+		project: project?.name ?? session.project ?? undefined,
+		folder: project?.folder,
 		title: session.title ?? context.untitled,
 		host: context.host,
 		agent: findAgent(session.agent),
@@ -45,13 +45,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 		ageMinutes: Math.floor(Math.max(0, context.now - session.updatedAt) / MILLISECONDS_PER_MINUTE),
 		linesAdded: session.linesAdded,
 		linesRemoved: session.linesRemoved,
-		transcript: [],
 	};
-}
-
-/** The name of the project of a session, or nothing for a session without one (D-0143). */
-function toProject({ project }: HostSession, context: HostContext): string | undefined {
-	return project ? (context.projects.get(project)?.name ?? project) : undefined;
 }
 
 /**

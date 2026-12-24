@@ -1,0 +1,180 @@
+import type { Navigation } from "../navigation/state";
+import type { Drafts } from "./drafts";
+import type { Failure } from "./failures";
+import type { Settling } from "./session";
+import type { SessionStart } from "./source";
+import type { Sessions } from "./state";
+import type { HostProject, RequestFailure } from "jade-client";
+import type { Accessor } from "nsh";
+
+import { batch, signal } from "nsh";
+
+/** What the person asks of the sessions, and what is on its way. */
+export type SessionActions = {
+	/** What did not happen last, until the person closes it or asks for something else, for what is open now. */
+	failure: Accessor<Failure | undefined>;
+	closeFailure: () => void;
+
+	/**
+	 * Starts the new session with its first message. Its text stays until the host took it, and the person can open
+	 * another session meanwhile. The composer had a field of `fieldHeight` points.
+	 */
+	start: (settings: SessionStart, text: string, fieldHeight: number) => Promise<void>;
+
+	/** Whether that new session starts now. */
+	isStarting: (newSession: string) => boolean;
+
+	/** The session that it becomes, from when the host has it until it has the first message. */
+	becomes: Accessor<string | undefined>;
+
+	/** Sends the draft of a session. It stays until the host took it, with what the person wrote after it. */
+	send: (session: string, text: string) => Promise<void>;
+
+	/** Whether a message of a session is on its way to the host. */
+	isSending: (session: string) => boolean;
+
+	/** Ends the turn of a session, which runs also while it waits for the person. Without one there is nothing to end. */
+	stopOf: (session: string) => (() => void) | undefined;
+
+	chooseOption: (session: string, option: string, value: string) => Promise<void>;
+	changeSettling: (session: string, settling: Settling) => Promise<void>;
+
+	/** Gives the project that the person added, if they did. */
+	createProject: () => Promise<HostProject | undefined>;
+};
+
+/** What came of a request, whatever it gives when it was done. */
+type Outcome = { kind: "done" } | { kind: "failed"; failure: RequestFailure };
+
+/** The one place that asks the source of the sessions for something, other than an answer to an agent. */
+export function createActions(sessions: Sessions, drafts: Drafts, navigation: Navigation): SessionActions {
+	/** One about a session shows only while that is open. */
+	const failure = signal<Failure & { session?: string }>();
+	const sendingTo = signal<ReadonlySet<string>>(new Set());
+	const startingFrom = signal<string>();
+	const becomes = signal<string>();
+
+	const openIdentifier = () => (navigation.newSession() ? drafts.newSession()?.identifier : navigation.session());
+
+	/** Keeps why something did not happen, if it did not. */
+	const tell = (action: Failure["action"], outcome: Outcome | undefined, session?: string) => {
+		if (outcome?.kind === "failed") failure.set({ action, reason: outcome.failure, session });
+	};
+
+	const start = async (settings: SessionStart, text: string, fieldHeight: number) => {
+		const draft = drafts.newSession();
+
+		if (!draft || startingFrom() !== undefined) return;
+
+		const isKept = () => drafts.newSession()?.identifier === draft.identifier;
+		const isInFront = () => navigation.newSession() && isKept();
+
+		failure.set(undefined);
+		startingFrom.set(draft.identifier);
+
+		const created = await sessions.createSession(settings);
+
+		if (created.kind === "failed") {
+			startingFrom.set(undefined);
+			tell("start", created, draft.identifier);
+
+			return;
+		}
+
+		const { identifier } = created.session;
+
+		sessions.starting.remember(settings);
+		becomes.set(identifier);
+
+		// Its transcript is then there when the composer goes down to it.
+		if (isInFront()) sessions.open(identifier);
+
+		const sent = await sessions.sendPrompt(identifier, text);
+
+		batch(() => {
+			const prompt = isKept() ? (drafts.newSession()?.prompt ?? "") : draft.prompt;
+
+			tell("send", sent, identifier);
+			drafts.write(identifier, sent.kind === "done" ? restOf(prompt, draft.prompt) : prompt);
+
+			if (isInFront()) navigation.startSession(identifier, { composer: draft.identifier, fieldHeight });
+
+			if (isKept()) drafts.newSession.set(undefined);
+
+			startingFrom.set(undefined);
+			becomes.set(undefined);
+		});
+	};
+
+	const send = async (session: string, text: string) => {
+		const draft = drafts.read(session);
+
+		failure.set(undefined);
+		sendingTo.update((current) => new Set(current).add(session));
+
+		const outcome = await sessions.sendPrompt(session, text);
+
+		batch(() => {
+			sendingTo.update((current) => new Set([...current].filter((other) => other !== session)));
+			tell("send", outcome, session);
+
+			if (outcome.kind === "done") drafts.write(session, restOf(drafts.read(session), draft));
+		});
+	};
+
+	/** Whether a turn runs. The list says it before the session itself is there. */
+	const hasTurn = (session: string) => {
+		const { turn } = sessions.opened(session);
+
+		if (turn) return turn.state === "running" || turn.state === "waitingForAnswer";
+
+		const state = sessions.find(session)?.state;
+
+		return state === "working" || state === "waiting";
+	};
+
+	const stop = async (session: string) => {
+		failure.set(undefined);
+		tell("stop", await sessions.cancelTurn(session), session);
+	};
+
+	return {
+		failure: () => {
+			const last = failure();
+
+			return last?.session === undefined || last.session === openIdentifier() ? last : undefined;
+		},
+		closeFailure: () => failure.set(undefined),
+		start,
+		isStarting: (newSession) => startingFrom() === newSession,
+		becomes,
+		send,
+		isSending: (session) => sendingTo().has(session),
+		stopOf: (session) => (hasTurn(session) ? () => void stop(session) : undefined),
+		chooseOption: async (session, option, value) => {
+			failure.set(undefined);
+			tell("option", await sessions.chooseOption(session, option, value), session);
+		},
+		changeSettling: async (session, settling) => {
+			failure.set(undefined);
+			tell(
+				settling,
+				await (settling === "settle" ? sessions.settleSession(session) : sessions.bringBackSession(session)),
+			);
+		},
+		createProject: async () => {
+			failure.set(undefined);
+
+			const outcome = await sessions.newProject();
+
+			tell("project", outcome);
+
+			return outcome?.kind === "done" ? outcome.project : undefined;
+		},
+	};
+}
+
+/** What the person wrote after a draft that is on its way. When they changed the draft itself, all of it stays. */
+function restOf(text: string, sent: string): string {
+	return text.startsWith(sent) ? text.slice(sent.length) : text;
+}

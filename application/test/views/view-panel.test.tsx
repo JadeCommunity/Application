@@ -156,7 +156,7 @@ test("keeps the panel and the tabs of each session, and one width for all", asyn
 
 	await application.type("Prompt", "Go on");
 	await application.press("Send");
-	expect(application.shows("3 messages")).toBe(true);
+	expect(application.shows("Files of Update the threat model")).toBe(true);
 
 	await application.press("text:Draw the shell on NSH");
 	expect([tabs(application), width(application, "viewPanel")]).toEqual([["Files *", "Browser"], 500]);

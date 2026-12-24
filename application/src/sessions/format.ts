@@ -41,6 +41,11 @@ export function formatState(session: Session): string {
 	return t(`commandCenter.states.${session.state}`, { age: formatAge(session.ageMinutes) });
 }
 
+/** A text with the paths in `folder` from there on, because the start of a long path hides the name of its file. */
+export function shortenPaths(text: string, folder: string | undefined): string {
+	return folder ? text.replaceAll(`${folder}/`, "") : text;
+}
+
 /** The first letter of a name, as a capital of the language that shows. */
 export function formatInitial(name: string): string {
 	return name.slice(0, 1).toLocaleUpperCase(shownLocale());

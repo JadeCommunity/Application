@@ -23,6 +23,9 @@ type NewSessionProperties = {
 	/** Takes the input of the composer, such as to focus it. */
 	inputRef?: (input: InputRef) => void;
 
+	/** The session starts, and its text stays until the host took it. */
+	isStarting: boolean;
+
 	/** No session can start now. The person can write all the same. */
 	sendDisabled?: boolean;
 
@@ -98,6 +101,7 @@ export function NewSession(properties: NewSessionProperties) {
 					onDraftChange={properties.onPromptChange}
 					autoFocus={properties.autoFocus}
 					inputRef={properties.inputRef}
+					isSending={properties.isStarting}
 					sendDisabled={properties.sendDisabled}
 					wholeDraft={linkPrompt() !== undefined}
 					describedBy={linkPrompt() === undefined ? undefined : notice()}

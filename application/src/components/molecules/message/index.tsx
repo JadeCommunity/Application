@@ -1,4 +1,4 @@
-import type { AgentName, Message as MessageContent } from "../../../sessions/session";
+import type { AgentName } from "../../../sessions/session";
 
 import { Text, View } from "nsh";
 import { TextView } from "nsh/base";
@@ -9,31 +9,39 @@ import { nameAgent } from "../../../sessions/agents";
 import { messageClasses } from "./classes";
 
 type MessageProperties = {
-	message: MessageContent;
+	text: string;
+
+	/** Whether the person wrote it, and not the agent. */
+	isOfPerson: boolean;
 
 	/** The agent that answers in the session. */
 	agent: AgentName;
+
+	/** Whether the agent is still writing it. The marks that it has not closed yet then show as if it had. */
+	isGrowing: boolean;
 };
 
 /** A message of a transcript: what the person wrote in a bubble at the right, and an answer of the agent across. */
 export function Message(properties: MessageProperties) {
 	const classes = () => messageClasses();
-	const author = () => (properties.message.role === "agent" ? nameAgent(properties.agent) : t("message.person"));
+	const author = () => (properties.isOfPerson ? t("message.person") : nameAgent(properties.agent));
 
 	return (
 		<View role="group" accessibilityLabel={author()} class={classes().base()}>
 			<If
-				when={properties.message.role === "agent"}
+				when={!properties.isOfPerson}
 				else={
 					<View class={classes().personPlace()}>
 						<View selectable class={classes().person()}>
-							<Text class={classes().text()}>{properties.message.text}</Text>
+							<Text class={classes().text()}>{properties.text}</Text>
 						</View>
 					</View>
 				}
 			>
 				<TextView
-					markdown={properties.message.text}
+					markdown={properties.text}
+					// Agents end a line where they mean it, as in a verse or an address.
+					options={{ streaming: properties.isGrowing, preserveLineBreaks: true }}
 					selectable
 					onLinkPress={({ url }) => openWebPage(url)}
 					class={classes().text()}

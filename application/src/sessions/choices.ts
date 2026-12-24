@@ -1,12 +1,14 @@
-import type { Agent, AgentModel, Choice, ConfigurationOption, ControlSource, Project } from "./control-source";
 import type { Session } from "./session";
+import type { Agent, SessionSource } from "./source";
 import type { NewSessionSettings, Starting } from "./starting";
+import type { HostChoice, HostModel, HostOption, HostProject } from "jade-client";
 
+import { optionOf } from "./host-open-session";
 import { withModel } from "./starting";
 
 /** The project of a new session, and the others that the person can pick. */
 export type ProjectChoice = {
-	projects: Project[];
+	projects: HostProject[];
 
 	/** The identifier of the one that is picked. A session can run without any. */
 	project?: string;
@@ -23,16 +25,16 @@ export type ModelChoice = {
 	agents: Agent[];
 
 	agent?: string;
-	model?: Choice;
-	efforts: Choice[];
-	effort?: Choice;
-	pickModel: (agent: Agent, model: AgentModel) => void;
+	model?: HostChoice;
+	efforts: HostChoice[];
+	effort?: HostChoice;
+	pickModel: (agent: Agent, model: HostModel) => void;
 	pickEffort: (effort: string) => void;
 };
 
 export type ModeChoice = {
-	modes: Choice[];
-	mode: Choice;
+	modes: HostChoice[];
+	mode: HostChoice;
 	pick: (mode: string) => void;
 };
 
@@ -48,9 +50,6 @@ export type ComposerChoices = {
 	mode?: ModeChoice;
 };
 
-/** A change that did not happen, by what the person asked for. */
-export type ChoiceFailure = "project" | "option" | "stop";
-
 type NewSessionChoicesOptions = {
 	settings: NewSessionSettings;
 	onChange: (settings: NewSessionSettings) => void;
@@ -59,23 +58,19 @@ type NewSessionChoicesOptions = {
 
 /** What a new session can start with. */
 export function newSessionChoices(
-	{ controls, starting }: { controls?: ControlSource; starting: Starting },
+	{ agents: allAgents, projects, starting }: Pick<SessionSource, "agents" | "projects"> & { starting: Starting },
 	{ settings, onChange, onNewProject }: NewSessionChoicesOptions,
 ): ComposerChoices {
-	const projectName = starting.describe(settings).project;
-
-	if (!controls) return { projectName };
-
-	const agents = controls.agents();
+	const agents = allAgents();
 	const agent = agents.find((candidate) => candidate.identifier === settings.agent);
-	const model = agent?.models.find((candidate) => candidate.value === settings.model);
+	const model = agent?.models.find((candidate) => candidate.value === settings.model?.model);
 	const mode = agent?.modes?.find((candidate) => candidate.value === settings.mode);
 
 	return {
-		projectName,
+		projectName: starting.describe(settings).project,
 		project: {
-			projects: controls.projects(),
-			project: settings.project,
+			projects: projects(),
+			project: settings.project ?? undefined,
 			pick: (project) => onChange({ ...settings, project }),
 			create: onNewProject,
 		},
@@ -84,9 +79,9 @@ export function newSessionChoices(
 			agent: agent?.identifier,
 			model,
 			efforts: model?.efforts ?? [],
-			effort: model?.efforts.find((candidate) => candidate.value === settings.effort),
+			effort: model?.efforts.find((candidate) => candidate.value === settings.model?.effort),
 			pickModel: (picked, pickedModel) => onChange(withModel(settings, picked, pickedModel)),
-			pickEffort: (effort) => onChange({ ...settings, effort }),
+			pickEffort: (effort) => onChange({ ...settings, model: model && { model: model.value, effort } }),
 		},
 		mode: mode && {
 			modes: agent?.modes ?? [],
@@ -104,55 +99,52 @@ type SessionChoicesOptions = {
 
 	onUse: (used: NewSessionSettings) => void;
 
-	/** A change did not happen, or another one is on its way and the last failure is over. */
-	onFailureChange: (failure: ChoiceFailure | undefined) => void;
+	/** The person picks a value of an option of the session, such as its model. */
+	onChoose: (option: string, value: string) => void;
 };
 
 /** What a session that started can change, which is what its agent offers. It keeps its project and its agent. */
 export function sessionChoices(
-	controls: ControlSource | undefined,
-	{ session, agent, onUse, onFailureChange }: SessionChoicesOptions,
+	{ agents, opened }: Pick<SessionSource, "agents" | "opened">,
+	{ session, agent, onUse, onChoose }: SessionChoicesOptions,
 ): ComposerChoices {
 	const { project: projectName } = session;
+	const current = (option: HostOption | undefined) => option?.choices.find((choice) => choice.value === option.value);
+	const held = opened(session.identifier);
+	const [modelOption, effortOption, modeOption] = [
+		optionOf(held, "model"),
+		optionOf(held, "effort"),
+		optionOf(held, "mode"),
+	];
 
-	if (!controls) return { projectName };
-
-	const options = controls.options(session.identifier);
-	const find = (category: ConfigurationOption["category"]) => options.find((option) => option.category === category);
-	const current = (option: ConfigurationOption | undefined) =>
-		option?.choices.find((choice) => choice.value === option.currentValue);
-
-	const set = (option: ConfigurationOption | undefined, value: string) => {
-		if (!option) return;
-
-		onFailureChange(undefined);
-		controls.setOption(session.identifier, option.identifier, value).catch(() => onFailureChange("option"));
-	};
-
-	const [modelOption, effortOption, modeOption] = [find("model"), find("thinkingLevel"), find("mode")];
-	const known = controls.agents().find((candidate) => candidate.identifier === agent);
+	const known = agents().find((candidate) => candidate.identifier === agent);
 	const mode = current(modeOption);
 
 	return {
 		projectName,
 		model: modelOption &&
 			known && {
-				agents: [
-					{ ...known, state: "installed", models: modelOption.choices.map((model) => ({ ...model, efforts: [] })) },
-				],
+				agents: [{ ...known, state: "ready", models: modelOption.choices.map((model) => ({ ...model, efforts: [] })) }],
 				agent,
 				model: current(modelOption),
 				efforts: effortOption?.choices ?? [],
 				effort: current(effortOption),
 				pickModel: (_, model) => {
-					onUse({ agent, model: model.value, effort: effortOption?.currentValue });
-					set(modelOption, model.value);
+					onUse({ agent, model: { model: model.value, effort: effortOption?.value } });
+					onChoose(modelOption.identifier, model.value);
 				},
 				pickEffort: (effort) => {
-					onUse({ agent, model: modelOption.currentValue, effort });
-					set(effortOption, effort);
+					if (!effortOption) return;
+
+					onUse({ agent, model: { model: modelOption.value, effort } });
+					onChoose(effortOption.identifier, effort);
 				},
 			},
-		mode: mode && { modes: modeOption?.choices ?? [], mode, pick: (picked) => set(modeOption, picked) },
+		mode: modeOption &&
+			mode && {
+				modes: modeOption.choices,
+				mode,
+				pick: (picked) => onChoose(modeOption.identifier, picked),
+			},
 	};
 }

@@ -1,6 +1,7 @@
 import "@jade/icons/lucide.woff2";
 
-import type { Session, SessionState } from "../../src/sessions/session";
+import type { SampleSession } from "../../src/sessions/samples";
+import type { SessionState } from "../../src/sessions/session";
 
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
@@ -9,6 +10,7 @@ import { Application } from "../../src/application";
 import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
 import { listenToLinks } from "../../src/links/system";
 import { openPreferences } from "../../src/preferences/state";
+import { personMessage } from "../../src/sessions/messages";
 import { createSamples } from "../../src/sessions/samples";
 
 const PROJECTS = ["Application", "Host", "Plugins", "Documentation"];
@@ -24,7 +26,7 @@ function state(index: number): SessionState {
 }
 
 /** 2,000 sessions, the last changed first. The sessions 700 and 1400 wait, and the third has names too long for a row. */
-const sessions = Array.from({ length: 2000 }, (_, index): Session => {
+const sessions = Array.from({ length: 2000 }, (_, index): SampleSession => {
 	const title = `${WORK[index % 5]} ${SUBJECTS[Math.floor(index / 5) % 5]}, session ${index + 1}`;
 
 	return {
@@ -37,7 +39,7 @@ const sessions = Array.from({ length: 2000 }, (_, index): Session => {
 		ageMinutes: index * 7,
 		linesAdded: 0,
 		linesRemoved: 0,
-		transcript: [{ identifier: "1", role: "person", text: `This is ${title}.` }],
+		transcript: [personMessage("1", `This is ${title}.`)],
 	};
 });
 

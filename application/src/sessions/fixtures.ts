@@ -1,8 +1,11 @@
-import type { Agent, AgentRequest, Choice, Project } from "./control-source";
-import type { Session } from "./session";
+import type { SampleSession } from "./samples";
+import type { Agent } from "./source";
+import type { HostAsk, HostChoice, HostProject } from "jade-client";
+
+import { agentMessage, personMessage } from "./messages";
 
 /** The sessions of the tests and of `verify-application`. */
-export const sessions: Session[] = [
+export const sessions: SampleSession[] = [
 	{
 		identifier: "shell",
 		project: "Application",
@@ -14,15 +17,19 @@ export const sessions: Session[] = [
 		linesAdded: 312,
 		linesRemoved: 18,
 		transcript: [
+			personMessage("1", "Draw a simple shell for the new application, so that I can see it."),
+			agentMessage(
+				"2",
+				'The window has two parts:\n\n- The **sidebar** lists the sessions, grouped by state.\n- The **panel** shows the open session, with the composer under it.\n\nThe colours come from `theme.json`, so both appearances share the same views:\n\n```tsx\n<View class="flex-1 flex-row bg-sidebar">\n  <Sidebar />\n  <SessionPanel />\n</View>\n```\n\nShould the sidebar stay open on a narrow window?',
+			),
 			{
-				identifier: "1",
-				role: "person",
-				text: "Draw a simple shell for the new application, so that I can see it.",
-			},
-			{
-				identifier: "2",
-				role: "agent",
-				text: 'The window has two parts:\n\n- The **sidebar** lists the sessions, grouped by state.\n- The **panel** shows the open session, with the composer under it.\n\nThe colours come from `theme.json`, so both appearances share the same views:\n\n```tsx\n<View class="flex-1 flex-row bg-sidebar">\n  <Sidebar />\n  <SessionPanel />\n</View>\n```\n\nShould the sidebar stay open on a narrow window?',
+				kind: "toolCall",
+				identifier: "call-1",
+				title: "Run the tests of the components with their coverage",
+				category: "execute",
+				status: "pending",
+				blocks: [],
+				locations: [],
 			},
 		],
 	},
@@ -37,11 +44,43 @@ export const sessions: Session[] = [
 		linesAdded: 86,
 		linesRemoved: 40,
 		transcript: [
-			{ identifier: "1", role: "person", text: "Start with the runner." },
+			personMessage("1", "Start with the runner."),
+			agentMessage("2", "I am adding the crate `jade-runner` and its build for `wasm32-wasip2`."),
 			{
-				identifier: "2",
-				role: "agent",
-				text: "I am adding the crate `jade-runner` and its build for `wasm32-wasip2`.",
+				kind: "toolCall",
+				identifier: "read",
+				title: "Read /Users/person/Developer/Host/Cargo.toml",
+				category: "read",
+				status: "completed",
+				blocks: [{ kind: "text", text: '[workspace]\nmembers = ["crates/*"]\nresolver = "3"' }],
+				locations: ["/Users/person/Developer/Host/Cargo.toml"],
+			},
+			{
+				kind: "toolCall",
+				identifier: "edit",
+				title: "Edit /Users/person/Developer/Host/crates/jade-runner/src/lib.rs",
+				category: "edit",
+				status: "completed",
+				blocks: [{ kind: "text", text: "The file was changed." }],
+				locations: ["/Users/person/Developer/Host/crates/jade-runner/src/lib.rs"],
+			},
+			{
+				kind: "diff",
+				identifier: "edit",
+				toolCall: "edit",
+				path: "/Users/person/Developer/Host/crates/jade-runner/src/lib.rs",
+				oldText: "pub fn run(source: &str) {\n\ttodo!()\n}\n",
+				newText:
+					"/// Runs a plugin until it ends.\npub fn run(source: &str) -> Result<(), Failure> {\n\treturn Runtime::new()?.evaluate(source);\n}\n",
+			},
+			{
+				kind: "toolCall",
+				identifier: "build",
+				title: "cargo build --package jade-runner --target wasm32-wasip2",
+				category: "execute",
+				status: "running",
+				blocks: [],
+				locations: [],
 			},
 		],
 	},
@@ -56,8 +95,8 @@ export const sessions: Session[] = [
 		linesAdded: 0,
 		linesRemoved: 0,
 		transcript: [
-			{ identifier: "1", role: "person", text: "Do both plugins give the same actions?" },
-			{ identifier: "2", role: "agent", text: "Yes, for all nine recordings." },
+			personMessage("1", "Do both plugins give the same actions?"),
+			agentMessage("2", "Yes, for all nine recordings."),
 		],
 	},
 	{
@@ -71,13 +110,13 @@ export const sessions: Session[] = [
 		linesAdded: 24,
 		linesRemoved: 9,
 		transcript: [
-			{ identifier: "1", role: "person", text: "Name the new repositories in the threat model." },
-			{ identifier: "2", role: "agent", text: "Done. It names Host and Plugins now." },
+			personMessage("1", "Name the new repositories in the threat model."),
+			agentMessage("2", "Done. It names Host and Plugins now."),
 		],
 	},
 ];
 
-const [low, medium, high, maximum]: Choice[] = [
+const [low, medium, high, maximum]: HostChoice[] = [
 	{ value: "low", name: "Low" },
 	{ value: "medium", name: "Medium" },
 	{ value: "high", name: "High" },
@@ -89,7 +128,7 @@ export const agents: Agent[] = [
 	{
 		identifier: "claude-code",
 		name: "Claude Code",
-		state: "installed",
+		state: "ready",
 		models: [
 			{ value: "opus", name: "Opus 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high" },
 			{ value: "sonnet", name: "Sonnet 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high" },
@@ -108,7 +147,7 @@ export const agents: Agent[] = [
 	{
 		identifier: "pi",
 		name: "Pi",
-		state: "installed",
+		state: "ready",
 		models: [
 			{ value: "openai/gpt-5.5", name: "GPT-5.5", efforts: [low, medium, high], defaultEffort: "medium" },
 			{ value: "google/gemini-3.5-pro", name: "Gemini 3.5 Pro", efforts: [low, high] },
@@ -124,7 +163,7 @@ export const agents: Agent[] = [
 ];
 
 /** What "New project" brings, one each time. */
-export const newProjects: Project[] = ["Notes", "Website"].map((name) => ({
+export const newProjects: HostProject[] = ["Notes", "Website"].map((name) => ({
 	identifier: name,
 	name,
 	folder: `/Users/person/Documents/${name}`,
@@ -132,14 +171,14 @@ export const newProjects: Project[] = ["Notes", "Website"].map((name) => ({
 }));
 
 /** What the session that waits asks, one of each kind: a permission, and the four ways to answer a question. */
-export const requests: Readonly<Record<string, AgentRequest[]>> = {
+export const requests: Readonly<Record<string, HostAsk[]>> = {
 	shell: [
 		{
 			kind: "permission",
 			identifier: "coverage",
 			title:
 				"Run bun test packages/components --coverage --coverage-reporter=lcov --coverage-dir=.reports/components && bun run report:coverage",
-			toolCall: { identifier: "call-1", title: "Run the tests of the components with their coverage" },
+			toolCall: "call-1",
 			options: [
 				{ identifier: "allow", name: "Allow", kind: "allowOnce" },
 				{ identifier: "always", name: "Always allow", kind: "allowAlways" },
@@ -152,7 +191,7 @@ export const requests: Readonly<Record<string, AgentRequest[]>> = {
 			title: "Should the sidebar stay open on a narrow window?",
 			detail: "The smallest window has 720 points.",
 			input: {
-				type: "choice",
+				kind: "choice",
 				multiple: false,
 				options: [
 					{ identifier: "open", label: "Keep it open", description: "The conversation gets narrower." },
@@ -167,7 +206,7 @@ export const requests: Readonly<Record<string, AgentRequest[]>> = {
 			title: "Which systems should the tests open?",
 			detail: "Each one takes about a minute.",
 			input: {
-				type: "choice",
+				kind: "choice",
 				multiple: true,
 				options: [
 					{ identifier: "macos", label: "macOS", description: "In a real window." },
@@ -181,13 +220,13 @@ export const requests: Readonly<Record<string, AgentRequest[]>> = {
 			kind: "question",
 			identifier: "commit",
 			title: "Commit the shell now?",
-			input: { type: "confirmation" },
+			input: { kind: "confirmation" },
 		},
 		{
 			kind: "question",
 			identifier: "message",
 			title: "What should the commit message say?",
-			input: { type: "text", multiline: false, placeholder: "Draw the shell" },
+			input: { kind: "text", multiline: false, placeholder: "Draw the shell" },
 		},
 	],
 };

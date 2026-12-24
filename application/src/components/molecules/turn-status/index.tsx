@@ -1,0 +1,113 @@
+import type { AgentName } from "../../../sessions/session";
+import type { HostStopReason, HostTurn } from "jade-client";
+
+import { Icon } from "@jade/components/icon";
+import { circleStopIcon, triangleAlertIcon } from "@jade/icons";
+import { announce, computed, effect, Scroll, Text, untracked, View } from "nsh";
+import { t } from "nsh/i18n";
+
+import { nameAgent } from "../../../sessions/agents";
+import { turnStatusClasses } from "./classes";
+
+/** The ends of a turn that the person has to know of. The others need no word: the answer is there. */
+const TOLD_REASONS = ["cancelled", "limitReached", "refused", "agentExited", "hostStopped"] as const;
+
+type TurnStatusProperties = {
+	turn: HostTurn;
+	agent: AgentName;
+
+	/** Whether a card over the composer shows what the agent asks, which says that it waits. */
+	asks: boolean;
+};
+
+type Status =
+	| { kind: "working" | "waiting"; text: string }
+	| { kind: "stopped"; text: string }
+	| { kind: "failed"; text: string; log: string };
+
+function isTold(reason: HostStopReason | null | undefined): reason is (typeof TOLD_REASONS)[number] {
+	return TOLD_REASONS.some((told) => told === reason);
+}
+
+/** What a turn does now, or why it ended before its answer. A turn that ended well has none. */
+function readStatus({ state, stopReason, error }: HostTurn, agent: string): Status | undefined {
+	if (state === "running") return { kind: "working", text: t("turn.working", { agent }) };
+
+	if (state === "waitingForAnswer") return { kind: "waiting", text: t("turn.waiting", { agent }) };
+
+	// The words of the host, or of the plugin of the agent, say what to do.
+	if (error) return { kind: "failed", text: error.message, log: error.standardError.join("\n").trim() };
+
+	return isTold(stopReason) ? { kind: "stopped", text: t(`turn.${stopReason}`, { agent }) } : undefined;
+}
+
+/**
+ * What the agent does now, under the last message: that it works, that it waits for the person, or why it stopped and what
+ * to do. Screen readers hear each change, and that a turn ended.
+ */
+export function TurnStatus(properties: TurnStatusProperties) {
+	const classes = () => turnStatusClasses();
+	const agent = () => nameAgent(properties.agent);
+	const status = computed(() => {
+		const read = readStatus(properties.turn, agent());
+
+		return read?.kind === "waiting" && properties.asks ? undefined : read;
+	});
+	const failure = () => {
+		const shown = status();
+
+		return shown?.kind === "failed" ? shown : undefined;
+	};
+
+	let told = untracked(() => properties.turn.state);
+
+	effect(() => {
+		const { state } = properties.turn;
+
+		if (state === told) return;
+
+		told = state;
+
+		// What the agent asks is announced with its card.
+		if (state === "waitingForAnswer") return;
+
+		untracked(() => announce(status()?.text ?? t("turn.ended", { agent: agent() })));
+	});
+
+	return (
+		<If when={status()}>
+			{(shown) => (
+				<View testID="turnStatus" class={classes().base()}>
+					<View class={classes().line()}>
+						<View class={classes().mark()}>
+							<If when={shown().kind === "working"}>
+								<View testID="workingMark" class={classes().working()} />
+							</If>
+							<If when={shown().kind === "waiting"}>
+								<View class={classes().waiting()} />
+							</If>
+							<If when={shown().kind === "stopped"}>
+								<Icon glyph={circleStopIcon} size={14} class={classes().stopped()} />
+							</If>
+							<If when={shown().kind === "failed"}>
+								<Icon glyph={triangleAlertIcon} size={14} class={classes().failed()} />
+							</If>
+						</View>
+						<View selectable class="min-w-0 flex-1">
+							<Text class={failure() ? classes().error() : classes().text()}>{shown().text}</Text>
+						</View>
+					</View>
+					<If when={failure()?.log}>
+						{(log) => (
+							<View selectable class={classes().log()}>
+								<Scroll contentClass={classes().logContent()}>
+									<Text class={classes().logText()}>{log()}</Text>
+								</Scroll>
+							</View>
+						)}
+					</If>
+				</View>
+			)}
+		</If>
+	);
+}
