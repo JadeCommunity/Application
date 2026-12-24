@@ -15,13 +15,14 @@ The tasks of `devenv.nix` run from the root of the repository:
 - `application:check`: `nsh check`, after the build. `nsh check` succeeds with warnings, so the task and the hook fail on one, such as a text that one language of `locales/` lacks.
 - `application:test`: `nsh test` on `application.test.tsx`, `header.test.tsx`, `conversation.test.tsx`, `sides.test.tsx`, `views/view-panel.test.tsx`, `themes/apply.test.tsx`, `components/segmented-list.test.tsx`, `commands/command-center.test.tsx`, `host/application.test.tsx`, both tests in `links/`, the eleven in `sessions/` and both in `settings/`, all in `application/test/`, after the build. `nsh test` takes one file, so a new test file is one more command.
 - `application:packages-check`: `bun run check`, which type checks each package, after the build.
-- `application:packages-test`: `bun run test`, which runs each package's tests, after the build.
+- `application:packages-test`: `bun run test`, which runs the tests of each package and those of `application/scripts/`, after the build.
 - `application:rust-format`: `cargo fmt --check`.
 - `application:rust-lint`: Clippy on the Cargo workspace, with every warning an error.
 - `application:rust-test`: `cargo gc test`, after `application:scripted-host`.
 - `application:scripted-host`: builds `examples/scripted_host` of `jade-client`, a real host with the scripted agent of Host and with sessions in each state.
 - `application:host-test`: `nsh test` on `connection.test.tsx`, `requests.test.tsx`, `lists.test.tsx`, `open-session.test.tsx`, `main.test.tsx`, `conversation.test.tsx`, `no-host.test.tsx` and `no-program.test.tsx` in `application/test/host/`, against the scripted host, a program that ends at once and a program that is not there. It gives each a state directory of its own. Run these only with it: they import `own-state.ts`, which stops them without one, because they would use the sessions of the person. `application.test.tsx` beside them plays the host itself, and runs with `application:test`.
 - `application:host`: builds the `jade` that the application starts in development. No check needs it.
+- `application:install`: installs the commit that is checked out as the Jade that the person works in, only from `main` and only when they ask (`README.md`). To try the package itself, use `--input trial=<folder>` with a folder under `/tmp`, which touches nothing of the person. `application/scripts/install/` puts the build in its place and restarts the host when no session works.
 
 `devenv tasks run application:format application:lint application:check application:test application:packages-check application:packages-test application:rust-format application:rust-lint application:rust-test application:host-test` runs every check. CI runs them all, on Linux for a pull request and also on macOS after a merge (D-0079).
 
