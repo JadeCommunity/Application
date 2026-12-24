@@ -85,7 +85,7 @@ async fn main() -> Result<(), Failure> {
 /// Runs one host in `folder`, as `jade serve` does.
 async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure> {
 	let environment = environment();
-	let plugins = Arc::new(plugin::load(&folder.join("scripted"), &environment)?);
+	let plugins = Arc::new(plugin::load(folder, &environment)?);
 	let environment = Arc::new(environment);
 
 	let state = StateDirectory::open(folder)?;
