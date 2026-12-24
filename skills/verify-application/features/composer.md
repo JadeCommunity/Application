@@ -4,7 +4,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 
 ## Sub-features
 
-- `composer-send` adds the message to the transcript, shows it, empties the field and keeps the focus in it.
+- `composer-send` adds the message to the transcript, shows it, empties the field once the host took it and keeps the focus in it.
 - `composer-held` sends nothing with a Return that is still held from before, such as the one that chose a session in the command center or in the list. A held Shift+Return goes on starting lines.
 - `composer-lines` grows with the text up to ten lines and scrolls from there. Shift+Return starts a line, and a pasted text keeps its lines.
 - `composer-compose` ends the word of an input method with Return, and sends it with the button.
@@ -194,13 +194,14 @@ Preconditions: a session is open. The first one of the samples has a request ove
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-choices-fail" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
   await application.press("text:Update the threat model");
-  await application.host.send("failing", true);
+  await application.host.send("failing", { kind: "hostAway" });
   await application.press("id:modePicker");
   await application.press("role:menuitemradio[Plan]");
-  await application.waitFor(`text:${t("failures.option")}`);
+  const failure = t("failures.message", { failure: t("failures.option"), reason: t("failures.reasons.hostAway") });
+  await application.waitFor(`text:${failure}`);
   await shot("failed");
   await application.press(label("failures.close"));
-  expect(application.shows(`text:${t("failures.option")}`)).toBe(false);
+  expect(application.shows(`text:${failure}`)).toBe(false);
   STEPS
   ```
 
@@ -221,7 +222,7 @@ Preconditions: a session is open. The first one of the samples has a request ove
 
 ## Gotchas
 
-- "New project" adds one of two samples without asking for a folder. NSH 0.10.1 has no dialog that gives the path of one, so the bridge to the host brings it (T-0126).
+- "New project" adds one of two samples without asking for a folder. With a host it opens the dialog of the system, which no step can press.
 - With a real host the row has only the project of the session, because the bridge gives nothing to choose yet. [Host](host.md) has that.
 - A press within half a second of a message does not stop its turn. Wait before you press Stop.
 - macOS draws an open list in a window of its own. `shot` has the part of it that is inside the main window, and the list keeps to that.

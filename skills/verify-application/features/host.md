@@ -5,8 +5,9 @@ The application lists the sessions of the host of the computer, and starts one w
 ## Sub-features
 
 - `host-sessions` lists the sessions of a real host, in their groups, as they change. A session without a title is "New session", and its host is "Local".
-- `host-messages` says in place of the transcript that the messages do not show yet. The person can write, and the text stays, but nothing sends it. Under the composer is the project of the session alone, because nothing else can be chosen yet, and no session can start.
-- `host-settle` settles a session on the host. Nothing offers to bring it back, and the command that would is dimmed, because the protocol has no method for it.
+- `host-start` starts a session on the host with its first message, with or without a project. The text and the composer stay in the middle until the host has both, and the composer then goes down.
+- `host-turn` follows a turn: the answer as it comes, what the agent asks, and the button that stops it. A window that opens in the middle of a turn finds it again.
+- `host-settle` settles a session on the host, and brings it back.
 - `host-away` shows a banner under the header once the host has been away for 2 seconds, with a button that opens the log. It goes when the host is back. What the person reads and writes stays.
 - `host-not-started` says in the middle of the panel why no host started, where the log is, and offers to try again and to open the log. The button says while it tries.
 - `host-version` says which side is the older one, in the middle of the panel, or in the banner when a session is open.
@@ -21,7 +22,7 @@ The application lists the sessions of the host of the computer, and starts one w
 
 Preconditions: `devenv tasks run application:scripted-host` built the host of the tests. Every host has a state directory of its own under `/tmp`, and ends when that goes.
 
-- `host-sessions`, `host-messages` and `host-settle`, with a real host. `application/test/host/main.tsx` is the application of a person, and refuses to open without a state directory under `/tmp`. Settling the last active session restarts the scripted host, which is then away for some 6 seconds.
+- `host-sessions` and `host-settle`, with a real host. `application/test/host/main.tsx` is the application of a person, and refuses to open without a state directory under `/tmp`. Settling the last active session restarts the scripted host, which is then away for some 6 seconds.
 
   ```sh
   export JADE_STATE_DIRECTORY=$(mktemp -d /tmp/jaXXXXXX) JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host"
@@ -41,6 +42,28 @@ Preconditions: `devenv tasks run application:scripted-host` built the host of th
   STEPS
   rm -rf "$JADE_STATE_DIRECTORY"; unset JADE_STATE_DIRECTORY JADE_HOST_PROGRAM
   ```
+
+- `host-start` and `host-turn`, with the same variables. The second model picked is that of Pi, which asks a question.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/host-turn" --entry application/test/host/main.tsx <<'STEPS'
+  await application.waitFor(`text:${t("sessionList.groups.settled")}`, { timeout: 30000 });
+  await application.keyboard.press("mod+n");
+  await application.press("id:modelPicker");
+  await application.press("role:radio[Large] >> nth=1");
+  await application.keyboard.press("escape");
+  await application.type(label("composer.prompt.label"), "Which way?");
+  await application.keyboard.press("enter");
+  await application.waitFor(label("request.dismiss"), { timeout: 30000 });
+  await shot("asks");
+  await application.press("role:button[yes]");
+  await application.waitFor("text:Thank you.");
+  await application.waitFor(label("composer.send"));
+  await shot("ended");
+  STEPS
+  ```
+
+- `host-turn` with the agents of the computer. Build `devenv tasks run application:host`, set `JADE_HOST_PROGRAM` to `target/host/debug/jade` and `JADE_STATE_DIRECTORY` to a folder under `/tmp`, and add a project with the event `addProject` of `application/test/host/window.tsx`. Each prompt costs money: pick the cheapest model, and give the agent a folder that holds nothing else. At the end run `target/host/debug/jade stop --state-directory "$JADE_STATE_DIRECTORY"`.
 
 - `host-away`, `host-not-started` and `host-version`. The steps play the host of `application/test/host/application.tsx` with `application.host.send`. The line at the top left is of that window, and says what the host was asked.
 

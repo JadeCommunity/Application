@@ -1,0 +1,70 @@
+# Conversation
+
+The panel shows what the person and the agent wrote, what the agent did on the way, and what it does now.
+
+## Sub-features
+
+- `conversation-steps` has one line for each thing that the agent did: what it thought, or a tool call. The line of what runs now is stronger, and one that failed, waits or was not done says so.
+- `conversation-open-step` opens a line to its output or to the changes of files. The line stays where it is, also at the end of the transcript.
+- `conversation-run` shows the last three steps of a run of more than five, and the others with a press.
+- `conversation-large` opens an output of 50,000 lines and a change of 5,000 without a wait that a person notices.
+- `conversation-status` says under the last message that the agent works, or why it stopped and what to do. It says nothing after an answer, or while a request says that the agent waits.
+- `conversation-follow` keeps the end of an answer in sight while it comes.
+- `conversation-stay` leaves a person who scrolled up where they are, and has a button that goes to the end.
+
+## How to get to it (user POV)
+
+- Open a session. Its transcript opens at the end, or where the person left it.
+- Press the line of a step, or go to it with Shift+Tab from the composer and press Space or Return.
+- Press the round button over the composer, or scroll, to go to the end.
+
+## Driving it with verify.ts
+
+Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sessions have a long run, a stopped turn, an agent that is not signed in and a large output. Its last session works, and the events `say`, `call` and `endTurn` play its agent.
+
+- `conversation-steps`, `conversation-run`, `conversation-open-step`, `conversation-large` and `conversation-status`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation" --everywhere --entry application/test/sessions/transcripts.tsx <<'STEPS'
+  await application.press("text:Long run >> nth=0");
+  await shot("run");
+  await application.press("role:button[Edit src/room.ts]");
+  await application.press(`text:${t("step.earlierWithFailures", { count: "6", failed: "1" })}`);
+  expect(application.shows("text:Read src/list.ts")).toBe(true);
+  await shot("opened");
+  await application.press("text:Stopped >> nth=0");
+  expect(application.shows(`text:${t("turn.cancelled", { agent: "Claude Code" })}`)).toBe(true);
+  await shot("stopped");
+  await application.press("text:Not signed in >> nth=0");
+  await shot("failed");
+  await application.press("text:Large output >> nth=0");
+  await application.press("role:button[cat host.log]");
+  expect(application.layout("id:output").height).toBe(320);
+  await shot("output");
+  STEPS
+  ```
+
+- `conversation-follow` and `conversation-stay`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-follow" --entry application/test/sessions/transcripts.tsx <<'STEPS'
+  const say = async (from, to) => { for (let line = from; line < to; line += 1) await application.host.send("say", `${line}: a line of the answer.\n\n`); };
+  const toEnd = label("conversation.toEnd");
+  await application.press("text:Growing >> nth=0");
+  await say(0, 40);
+  expect(application.count(toEnd)).toBe(0);
+  await shot("followed");
+  await application.scroll("id:transcript", -500);
+  const place = application.layout("text:/^20: /").y;
+  await say(40, 50);
+  expect(application.layout("text:/^20: /").y).toBe(place);
+  await shot("stayed");
+  await application.press(toEnd);
+  expect(application.count(toEnd)).toBe(0);
+  STEPS
+  ```
+
+## Gotchas
+
+- The titles and the outputs come from the agent, so they are the same in every language.
+- A driver of the real window waits until nothing moves, and the mark of a turn that runs always does. A fast answer can end before the next step.

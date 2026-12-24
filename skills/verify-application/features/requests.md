@@ -100,12 +100,12 @@ Preconditions: the first session of the samples is open, with its five requests.
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/requests-answers" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
   const options = ["Red", "Green"].map((name) => ({ identifier: name, label: name }));
-  const question = (identifier) => ({ kind: "question", identifier, title: `Which color, ${identifier}?`, input: { type: "choice", multiple: false, options } });
+  const question = (identifier) => ({ kind: "question", identifier, title: `Which color, ${identifier}?`, input: { kind: "choice", multiple: false, options } });
   await application.press("text:Update the threat model");
   for (const name of ["first", "second"]) await application.host.send("ask", question(name));
-  await application.host.send("failing", true);
+  await application.host.send("failing", { kind: "hostAway" });
   await application.press("role:button[Red]");
-  await application.waitFor(`text:${t("request.failed")}`);
+  await application.waitFor(`text:${t("request.failed", { reason: t("failures.reasons.hostAway") })}`);
   await application.wait(600);
   await shot("failed");
   const answered = `text:${t("request.answeredIn").replace("%{client}", "Jade on the phone")}`;
@@ -138,4 +138,4 @@ Preconditions: the first session of the samples is open, with its five requests.
 - The options, the commands and the names of the answers come from the agent, so they are the same in every language. Only yes and no are ours.
 - `press` scrolls an option into sight first, so a list in a small window moves under it.
 - `motion` gets one frame alone while the screen of the Mac is locked. Slow the motion 40 times then, press, and take pictures with `application.window("main").screenshot(path)` in the steps: each one waits two seconds and has a frame of its own.
-- With a real host there is no card yet (T-0126).
+- A real agent names its options itself, and an extension of Pi can put a number and a description in one text.
