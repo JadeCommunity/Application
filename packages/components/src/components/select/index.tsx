@@ -23,6 +23,9 @@ type SelectProperties = {
 	/** The element whose text screen readers read after the label. */
 	describedBy?: ViewRef | null;
 
+	/** Takes the element of the button, such as to focus it. A phone has none. */
+	ref?: (element: ViewRef) => void;
+
 	/** Where the select sits in its parent, as classes of layout. */
 	class?: string;
 
@@ -43,6 +46,7 @@ function SelectButton(properties: SelectProperties) {
 
 	return (
 		<BaseSelect
+			ref={properties.ref}
 			items={properties.options}
 			value={properties.value}
 			onChange={({ value }) => value !== null && properties.onChange(value)}

@@ -13,9 +13,9 @@ type FieldProperties = {
 	label: string;
 
 	/** A text elsewhere that screen readers read after the label, such as a warning about what the field holds. */
-	describedBy?: ViewRef;
+	describedBy?: ViewRef | null;
 
-	placeholder: string;
+	placeholder?: string;
 
 	/** What stands before the text, such as an icon. */
 	start?: JSX.Element;
@@ -49,6 +49,15 @@ type FieldProperties = {
 	/** Takes the focus as it shows. */
 	autoFocus?: boolean;
 
+	/** Leaves the text as the person types it, without corrections, for what a program reads. */
+	verbatim?: boolean;
+
+	/** Hides the text, such as a secret. */
+	masked?: boolean;
+
+	/** Marks a text that cannot be used, also for screen readers. What stands beside the field says why. */
+	invalid?: boolean;
+
 	/** Makes Return start a line in a field of several. Otherwise Return submits, and Shift+Return starts the line. */
 	returnStartsLine?: boolean;
 
@@ -74,6 +83,9 @@ type FieldProperties = {
 
 	/** The person pressed Down in a field of one line, such as to go on to its results. */
 	onDown?: () => void;
+
+	/** The focus left the input. */
+	onBlur?: () => void;
 };
 
 /**
@@ -86,7 +98,7 @@ export function Field(properties: FieldProperties) {
 	// A field that takes the focus as it shows has its ring from the start, without the fade of a ring that comes.
 	const focused = signal(properties.autoFocus === true);
 	const composing = signal(false);
-	const classes = () => fieldClasses({ focused: focused() });
+	const classes = () => fieldClasses({ focused: focused(), invalid: properties.invalid });
 	const caret = properties.multiline ? createCaretFollower({ value: () => properties.value, focused }) : undefined;
 
 	const change = (text: string) => {
@@ -130,6 +142,9 @@ export function Field(properties: FieldProperties) {
 				}}
 				value={properties.value}
 				multiline={properties.multiline}
+				masked={properties.masked}
+				autoCorrect={!properties.verbatim}
+				autoCapitalize={properties.verbatim ? "none" : "sentences"}
 				autoFocus={properties.autoFocus}
 				submitBehavior={properties.returnStartsLine ? "newline" : "submit"}
 				onChange={({ value }) => change(value)}
@@ -146,10 +161,14 @@ export function Field(properties: FieldProperties) {
 				onCaretMove={({ bounds }) => caret?.move(bounds)}
 				onLayout={({ bounds }) => caret?.setInput(bounds)}
 				onFocus={() => focused.set(true)}
-				onBlur={() => focused.set(false)}
+				onBlur={() => {
+					focused.set(false);
+					properties.onBlur?.();
+				}}
 				placeholder={properties.placeholder}
 				accessibilityLabel={properties.label}
 				accessibilityDescribedBy={properties.describedBy}
+				accessibilityState={{ invalid: properties.invalid }}
 				class={classes().input({ class: properties.inputClass })}
 			/>
 			{properties.end}
