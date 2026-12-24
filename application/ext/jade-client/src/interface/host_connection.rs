@@ -1,10 +1,15 @@
+use super::agent::AgentChanges;
 use super::connection::Connection;
+use super::folder::FolderOutcome;
+use super::folder::pick;
 use super::request::HostAnswer;
 use super::request::HostNewSession;
+use super::request::ProjectOutcome;
 use super::request::RequestFailure;
 use super::request::RequestOutcome;
 use super::request::SessionOutcome;
 use super::request::send;
+use super::values::HostProject;
 use super::values::HostSession;
 use super::values::HostState;
 use super::values::ProjectChanges;
@@ -16,6 +21,10 @@ use jade_protocol::ConfigurationOptionValue;
 use jade_protocol::PermissionAnswerParameters;
 use jade_protocol::PermissionOptionIdentifier;
 use jade_protocol::PermissionRequestIdentifier;
+use jade_protocol::ProjectAddParameters;
+use jade_protocol::ProjectIdentifier;
+use jade_protocol::ProjectRemoveParameters;
+use jade_protocol::ProjectRenameParameters;
 use jade_protocol::PromptContent;
 use jade_protocol::QuestionAnswerParameters;
 use jade_protocol::QuestionIdentifier;
@@ -27,6 +36,9 @@ use jade_protocol::SessionSetConfigurationOptionParameters;
 use jade_protocol::TextContent;
 use jade_protocol::method::Method;
 use jade_protocol::method::PermissionAnswer;
+use jade_protocol::method::ProjectAdd;
+use jade_protocol::method::ProjectRemove;
+use jade_protocol::method::ProjectRename;
 use jade_protocol::method::QuestionAnswer;
 use jade_protocol::method::SessionCancel;
 use jade_protocol::method::SessionCreate;
@@ -56,6 +68,13 @@ impl HostConnection {
 	#[must_use]
 	pub fn on_state(&self, listener: Callback<HostState>) -> Stop {
 		return self.connection.state().follow(listener);
+	}
+
+	/// Follows the agents of the host with their models. The first call brings all of them, and the next ones only what
+	/// changed.
+	#[must_use]
+	pub fn on_agents(&self, listener: Callback<AgentChanges>) -> Stop {
+		return self.connection.agents().follow(listener);
 	}
 
 	/// Follows the projects of the host. The first call brings all of them, and the next ones only what changed.
@@ -148,6 +167,39 @@ impl HostConnection {
 	/// Settles a session (D-0069). One that runs a turn settles when the turn ends.
 	pub async fn settle_session(this: Instance<Self>, session: String) -> RequestOutcome {
 		return request::<SessionSettle>(this, SessionParameters { session: SessionIdentifier::new(session) }).await;
+	}
+
+	/// Shows the dialog of the system that picks a folder of this computer, for `addProject`. `buttonLabel` is the text of the
+	/// button that picks.
+	pub async fn pick_folder(this: Instance<Self>, button_label: String) -> FolderOutcome {
+		// NSH wants the parameter by this name. The dialog needs nothing of the host, and is here so that only the engine
+		// that claimed the host can show it.
+		let _ = this;
+
+		return pick(button_label).await;
+	}
+
+	/// Adds a folder as a project. `folder` is an absolute path on the computer of the host. Without a name, the project has
+	/// that of its folder.
+	pub async fn add_project(this: Instance<Self>, folder: String, name: Option<String>) -> ProjectOutcome {
+		return send::<ProjectAdd>(&client(&this), &ProjectAddParameters { folder, name })
+			.await
+			.map(|project| return HostProject::from(&project))
+			.into();
+	}
+
+	/// Gives a project another name.
+	pub async fn rename_project(this: Instance<Self>, project: String, name: String) -> RequestOutcome {
+		let parameters = ProjectRenameParameters { project: ProjectIdentifier::new(project), name };
+
+		return send::<ProjectRename>(&client(&this), &parameters).await.map(drop).into();
+	}
+
+	/// Removes a project, with its sessions and their transcripts, and ends their agents (D-0045). The folder and what the
+	/// agents keep of their own stay.
+	pub async fn remove_project(this: Instance<Self>, project: String) -> RequestOutcome {
+		return request::<ProjectRemove>(this, ProjectRemoveParameters { project: ProjectIdentifier::new(project) })
+			.await;
 	}
 
 	/// Looks for a host again and starts one when none runs, after the state `notStarted` or `versionNotSupported`. In

@@ -116,6 +116,7 @@ in
 
     JADE_STATE_DIRECTORY="$folder/scripted" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/connection.test.tsx
     JADE_STATE_DIRECTORY="$folder/requests" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/requests.test.tsx
+    JADE_STATE_DIRECTORY="$folder/lists" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/lists.test.tsx
     JADE_STATE_DIRECTORY="$folder/application" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/main.test.tsx
     JADE_STATE_DIRECTORY="$folder/broken" JADE_HOST_PROGRAM="$folder/broken-host" nsh test application/test/host/no-host.test.tsx
     JADE_STATE_DIRECTORY="$folder/none" JADE_HOST_PROGRAM="$folder/no-program" nsh test application/test/host/no-program.test.tsx

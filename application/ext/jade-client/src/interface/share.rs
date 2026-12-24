@@ -1,3 +1,5 @@
+use super::agent::AgentChanges;
+use super::agent::HostAgent;
 use super::values::HostProject;
 use super::values::HostSession;
 use super::values::HostState;
@@ -8,6 +10,7 @@ use crate::Entry;
 use crate::ListStatus;
 use crate::Listing;
 use crate::local_host::LocalHostState;
+use jade_protocol::Agent;
 use jade_protocol::Project;
 use jade_protocol::Session;
 use nsh_core::element::CallbackArgs;
@@ -104,6 +107,27 @@ where
 		self.status = Some(listing.status.clone());
 
 		return Some(Difference { changed, removed });
+	}
+}
+
+/// The agents that a function has.
+#[derive(Debug, Default)]
+pub struct AgentShare(ListShare<Agent>);
+
+impl Share for AgentShare {
+	type Source = Listing<Agent>;
+	type Change = AgentChanges;
+
+	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
+		let difference = self.0.update(source)?;
+		let (status, error) = ListState::of(&source.status);
+
+		return Some(AgentChanges {
+			changed: difference.changed.iter().map(HostAgent::from).collect(),
+			removed: difference.removed.iter().map(ToString::to_string).collect(),
+			status,
+			error,
+		});
 	}
 }
 

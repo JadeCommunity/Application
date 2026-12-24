@@ -23,6 +23,7 @@ function createLostConnection(reason: string): HostConnection {
 
 			return stop;
 		},
+		onAgents: () => stop,
 		onProjects: () => stop,
 		onSessions: () => stop,
 		createSession: refuse,
@@ -32,6 +33,10 @@ function createLostConnection(reason: string): HostConnection {
 		answerPermission: refuse,
 		answerQuestion: refuse,
 		settleSession: refuse,
+		pickFolder: () => Promise.resolve({ kind: "failed", reason }),
+		addProject: refuse,
+		renameProject: refuse,
+		removeProject: refuse,
 		tryAgain: nothing,
 		openLog: nothing,
 	};

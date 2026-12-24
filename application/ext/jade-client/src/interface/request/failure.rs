@@ -1,7 +1,10 @@
 use crate::RequestError;
-use jade_protocol::AgentState;
+use crate::interface::HostAgentState;
 use jade_protocol::PermissionAnswerError;
 use jade_protocol::PermissionRequestStatus;
+use jade_protocol::ProjectAddError;
+use jade_protocol::ProjectRemoveError;
+use jade_protocol::ProjectRenameError;
 use jade_protocol::QuestionAnswerError;
 use jade_protocol::QuestionStatus;
 use jade_protocol::SessionCancelError;
@@ -38,6 +41,14 @@ pub enum RequestFailure {
 		folder: String,
 	},
 
+	/// The computer of the host has no such folder.
+	FolderNotFound {
+		folder: String,
+	},
+
+	/// The name has no letter in it.
+	NameEmpty,
+
 	/// No plugin of the host has the agent.
 	AgentNotFound,
 
@@ -73,24 +84,6 @@ pub enum RequestFailure {
 	Other {
 		reason: String,
 	},
-}
-
-/// Whether an agent can start. `unknown` is a state of a newer host.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PropEnum)]
-pub enum HostAgentState {
-	Ready,
-
-	/// Its program is not on the computer of the host.
-	Missing,
-
-	/// The person has to sign in to it, with the agent itself.
-	SignInRequired,
-
-	/// Its plugin does not support the installed version.
-	VersionUnsupported,
-
-	#[default]
-	Unknown,
 }
 
 /// Where a permission request or a question is. `unknown` is a status of a newer host.
@@ -160,6 +153,9 @@ from_reasons! {
 		PermissionOptionNotFound
 	}
 	QuestionAnswerError { SessionNotFound, QuestionNotFound, QuestionNotPending, AnswerInvalid }
+	ProjectAddError { FolderNotFound, NameEmpty }
+	ProjectRenameError { ProjectNotFound, NameEmpty }
+	ProjectRemoveError { ProjectNotFound }
 }
 
 /// The reasons that say no more than their kind.
@@ -180,6 +176,7 @@ from_plain_reasons! {
 	SessionNotOpen => SessionNotOpen,
 	TurnRunning => TurnRunning,
 	ProjectNotFound => ProjectNotFound,
+	NameEmpty => NameEmpty,
 	AgentNotFound => AgentNotFound,
 	ModelNotOffered => ModelNotOffered,
 	ConfigurationOptionNotFound => OptionNotFound,
@@ -193,6 +190,12 @@ from_plain_reasons! {
 impl From<reason::ProjectFolderMissing> for RequestFailure {
 	fn from(reason: reason::ProjectFolderMissing) -> Self {
 		return Self::ProjectFolderMissing { folder: reason.folder };
+	}
+}
+
+impl From<reason::FolderNotFound> for RequestFailure {
+	fn from(reason: reason::FolderNotFound) -> Self {
+		return Self::FolderNotFound { folder: reason.folder };
 	}
 }
 
@@ -211,18 +214,6 @@ impl From<reason::PermissionRequestNotPending> for RequestFailure {
 impl From<reason::QuestionNotPending> for RequestFailure {
 	fn from(reason: reason::QuestionNotPending) -> Self {
 		return Self::AskNotPending { status: HostAskStatus::from(&reason.status) };
-	}
-}
-
-impl From<&AgentState> for HostAgentState {
-	fn from(state: &AgentState) -> Self {
-		return match state {
-			AgentState::Installed => Self::Ready,
-			AgentState::Missing => Self::Missing,
-			AgentState::SignInRequired => Self::SignInRequired,
-			AgentState::VersionUnsupported => Self::VersionUnsupported,
-			AgentState::Unknown(_) => Self::Unknown,
-		};
 	}
 }
 
@@ -250,10 +241,10 @@ impl From<&QuestionStatus> for HostAskStatus {
 
 #[cfg(test)]
 mod tests {
-	use super::HostAgentState;
 	use super::HostAskStatus;
 	use super::RequestFailure;
 	use crate::RequestError;
+	use crate::interface::HostAgentState;
 	use jade_protocol::AgentIdentifier;
 	use jade_protocol::AgentState;
 	use jade_protocol::ErrorObject;

@@ -2,6 +2,8 @@
 import "./own-state";
 
 import type {
+	FolderOutcome,
+	HostAgent,
 	HostAnswer,
 	HostConnection,
 	HostNewSession,
@@ -9,6 +11,7 @@ import type {
 	HostSession,
 	HostState,
 	ListState,
+	ProjectOutcome,
 	RequestOutcome,
 	SessionOutcome,
 } from "jade-client";
@@ -21,6 +24,7 @@ import { applyChanges } from "../../src/host/changes";
 
 const failure = signal<string>();
 const state = signal<HostState>({ kind: "connecting" });
+const agents = signal<ReadonlyMap<string, HostAgent>>(new Map());
 const projects = signal<ReadonlyMap<string, HostProject>>(new Map());
 const sessions = signal<ReadonlyMap<string, HostSession>>(new Map());
 const status = signal<ListState>("loading");
@@ -30,6 +34,7 @@ const deliveries = signal<number[]>([]);
 
 function follow(host: HostConnection) {
 	host.onState((next) => state.set(next));
+	host.onAgents((changes) => agents.update((current) => applyChanges(current, changes)));
 	host.onProjects((changes) => projects.update((current) => applyChanges(current, changes)));
 
 	host.onSessions((changes) => {
@@ -44,6 +49,15 @@ function describe(session: HostSession): string {
 	const project = projects().get(identifier)?.name ?? identifier;
 
 	return `${project}, ${session.agent}: ${session.waitingForPerson ? "waits" : session.state}`;
+}
+
+/** The state of an agent, what the person can do about it, and its models with their efforts. */
+function describeAgent(agent: HostAgent): string {
+	const models = agent.models.map(
+		(model) => `${model.value} [${model.efforts.map((effort) => effort.value).join(" ")}] ${model.defaultEffort ?? ""}`,
+	);
+
+	return [agent.identifier, agent.state, agent.version, agent.hint, ...models].filter(Boolean).join(" | ");
 }
 
 /** What the host said when it did not start. */
@@ -76,15 +90,18 @@ async function press(action: (host: HostConnection) => Promise<unknown>) {
 	}
 }
 
+/** What comes of a request. */
+type Outcome = RequestOutcome | SessionOutcome | ProjectOutcome | FolderOutcome;
+
 /** What came of the last request that the test sent as an event, or nothing while the host has not answered. */
-const outcome = signal<RequestOutcome | SessionOutcome>();
+const outcome = signal<Outcome>();
 
 /** The session that a test names by its project, which is the newest one of it. */
 function sessionOf(project: string): string {
 	return [...sessions().values()].findLast((session) => session.project === project)?.identifier ?? project;
 }
 
-async function ask(request: (host: HostConnection) => Promise<RequestOutcome | SessionOutcome>) {
+async function ask(request: (host: HostConnection) => Promise<Outcome>) {
 	outcome.set(undefined);
 
 	if (connection) outcome.set(await request(connection));
@@ -110,6 +127,18 @@ host.on<{ project: string; question: string; answer: HostAnswer }>("answer", ({ 
 	ask((host) => host.answerQuestion(sessionOf(project), question, answer)),
 );
 
+host.on<{ folder: string; name?: string }>("addProject", ({ folder, name }) =>
+	ask((host) => host.addProject(folder, name)),
+);
+
+host.on<{ project: string; name: string }>("renameProject", ({ project, name }) =>
+	ask((host) => host.renameProject(project, name)),
+);
+
+host.on<{ project: string }>("removeProject", ({ project }) => ask((host) => host.removeProject(project)));
+
+host.on("pickFolder", () => ask((host) => host.pickFolder("Add project")));
+
 // What `jade-client` gives, as plain texts, without the screens of the application.
 mount(() => (
 	<Window id="main" title="Host">
@@ -121,6 +150,12 @@ mount(() => (
 			<Text testID="status">{status()}</Text>
 			<Text testID="deliveries">{deliveries().join(" ")}</Text>
 			<Text testID="outcome">{outcome() ? JSON.stringify(outcome()) : ""}</Text>
+			<Each of={[...agents().values()]} key={(agent) => agent.identifier}>
+				{(agent) => <Text testID="agent">{describeAgent(agent())}</Text>}
+			</Each>
+			<Each of={[...projects().values()]} key={(project) => project.identifier}>
+				{(project) => <Text testID="project">{`${project().name} | ${project().folder}`}</Text>}
+			</Each>
 			<Each of={[...sessions().values()]} key={(session) => session.identifier}>
 				{(session) => (
 					<View>

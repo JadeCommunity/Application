@@ -1,19 +1,25 @@
 //! What TSX imports from `jade-client` (D-0111). This folder is the only part of the crate that knows NSH.
 //!
 //! `Host.claim()` gives the application its [`HostConnection`], and refuses every other engine of the process (D-0112). The
-//! application follows a part of the host with a function: `onState`, `onProjects` and `onSessions`. The function gets
+//! application follows a part of the host with a function: `onState`, `onAgents`, `onProjects` and `onSessions`. The function gets
 //! what is there now, and after that only what is different from what it had, so an update of one session does not carry
 //! the whole list to TSX.
 //!
 //! What the person asks for is a function such as `sendPrompt`. It resolves with what came of it, and a failure has a kind
 //! that the application writes a text for ([`RequestFailure`]). None of them runs twice on the host.
 
+pub use self::agent::AgentChanges;
+pub use self::agent::HostAgent;
+pub use self::agent::HostAgentState;
+pub use self::agent::HostChoice;
+pub use self::agent::HostModel;
+pub use self::folder::FolderOutcome;
 pub use self::host_connection::HostConnection;
-pub use self::request::HostAgentState;
 pub use self::request::HostAnswer;
 pub use self::request::HostAskStatus;
 pub use self::request::HostModelChoice;
 pub use self::request::HostNewSession;
+pub use self::request::ProjectOutcome;
 pub use self::request::RequestFailure;
 pub use self::request::RequestOutcome;
 pub use self::request::SessionOutcome;
@@ -33,9 +39,11 @@ use nsh_core::prelude::global;
 use nsh_core::prelude::module;
 use std::rc::Rc;
 
+mod agent;
 mod claim;
 mod connection;
 mod feed;
+mod folder;
 mod host_connection;
 mod request;
 mod share;

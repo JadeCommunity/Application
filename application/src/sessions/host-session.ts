@@ -11,7 +11,7 @@ const AGENTS: ReadonlyMap<string, AgentName> = new Map([
 
 /** What the screens show of a session that the session does not say itself. */
 export type HostContext = {
-	projects: ReadonlyMap<string, HostProject>;
+	projects: ReadonlyMap<string, Pick<HostProject, "name">>;
 
 	/** Whether the host can take a request now. */
 	isConnected: boolean;
