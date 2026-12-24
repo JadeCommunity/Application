@@ -46,4 +46,4 @@ mod reading;
 mod task;
 
 #[cfg(test)]
-mod tests;
+pub mod tests;

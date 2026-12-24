@@ -26,6 +26,7 @@ function createLostConnection(reason: string): HostConnection {
 		onAgents: () => stop,
 		onProjects: () => stop,
 		onSessions: () => stop,
+		openSession: () => stop,
 		createSession: refuse,
 		sendPrompt: refuse,
 		cancelTurn: refuse,

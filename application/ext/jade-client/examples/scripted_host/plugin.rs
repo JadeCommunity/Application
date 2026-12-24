@@ -121,7 +121,10 @@ pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Resu
 		Turn::Asks => vec![line(&json!({ "type": "ask" }))],
 		Turn::AsksQuestion => vec![line(&json!({ "type": "question" }))],
 		Turn::GoesOn => vec![line(&json!({ "type": "text", "text": "I am on it." }))],
-		Turn::Ends => vec![line(&json!({ "type": "text", "text": "Done." })), line(&json!({ "type": "done" }))],
+		Turn::Ends => vec![
+			line(&json!({ "type": "text", "text": "Done." })),
+			line(&json!({ "type": "done", "reason": "turnEnded" })),
+		],
 	};
 
 	let pause = json!({ "sleep": PAUSE_MILLISECONDS });
@@ -140,7 +143,7 @@ pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Resu
 			line(&json!({ "type": "text", "text": " you" })),
 			pause,
 			line(&json!({ "type": "text", "text": "." })),
-			line(&json!({ "type": "done" })),
+			line(&json!({ "type": "done", "reason": "turnEnded" })),
 		],
 		"cancel": [line(&json!({ "type": "done", "reason": "cancelled" }))],
 

@@ -7,6 +7,9 @@ use jade_client::List;
 use jade_host::session_store::SessionStore;
 use jade_host::session_store::StoredProject;
 use jade_protocol::AgentIdentifier;
+use jade_protocol::PermissionAnswerParameters;
+use jade_protocol::PermissionOptionIdentifier;
+use jade_protocol::PermissionRequestIdentifier;
 use jade_protocol::ProjectIdentifier;
 use jade_protocol::PromptContent;
 use jade_protocol::Session;
@@ -15,12 +18,15 @@ use jade_protocol::SessionPromptParameters;
 use jade_protocol::SessionState;
 use jade_protocol::TextContent;
 use jade_protocol::Timestamp;
+use jade_protocol::method::PermissionAnswer;
 use jade_protocol::method::SessionCreate;
 use jade_protocol::method::SessionParameters;
 use jade_protocol::method::SessionPrompt;
 use jade_protocol::method::SessionSettle;
 use std::fs;
 use std::path::Path;
+use std::time::Duration;
+use tokio::time::sleep;
 
 /// A session for each state, told apart by its project, because the scripted agent gives no titles.
 struct Sample {
@@ -37,6 +43,12 @@ const SAMPLES: [Sample; 5] = [
 	Sample { project: "Database", agent: "claude-code", turn: Turn::Ends, settled: false },
 	Sample { project: "Documentation", agent: "claude-code", turn: Turn::Ends, settled: true },
 ];
+
+/// The project whose sessions the other device answers.
+const ANSWERED_ELSEWHERE: &str = "documentation";
+
+/// How long the other device takes to answer, which is long enough to see the request wait.
+const ANSWER_PAUSE: Duration = Duration::from_millis(300);
 
 /// Adds a project for each sample to a new database. The folder of each project is in `folder`.
 pub fn add_projects(store: &SessionStore, folder: &Path) -> Result<(), Failure> {
@@ -117,6 +129,42 @@ pub async fn until_none_active(state_directory: &Path) -> Result<(), Failure> {
 		.await?;
 
 	return Ok(());
+}
+
+/// Allows what the sessions of one project ask for, as another device of the person does.
+pub async fn answer_elsewhere(state_directory: &Path) -> Result<(), Failure> {
+	let client = Client::start(ClientConfiguration {
+		name: Some("Phone".to_owned()),
+		..ClientConfiguration::in_state_directory(state_directory)
+	});
+
+	let mut sessions = List::<Session>::start(&client).watch();
+	let waits = |session: &Session| return session.project.as_str() == ANSWERED_ELSEWHERE && session.waiting_for_person;
+
+	loop {
+		let waiting = sessions
+			.wait_for(|listing| return listing.entries.iter().any(waits))
+			.await?
+			.entries
+			.iter()
+			.find(|session| return waits(session))
+			.map(|session| return session.identifier.clone());
+
+		sleep(ANSWER_PAUSE).await;
+
+		if let Some(session) = waiting {
+			// The plugin gives its only request these names.
+			client
+				.request::<PermissionAnswer>(&PermissionAnswerParameters {
+					session,
+					request: PermissionRequestIdentifier::new("request"),
+					option: PermissionOptionIdentifier::new("allow"),
+				})
+				.await?;
+		}
+
+		sessions.wait_for(|listing| return !listing.entries.iter().any(waits)).await?;
+	}
 }
 
 impl Turn {

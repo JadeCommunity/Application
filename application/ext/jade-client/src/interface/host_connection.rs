@@ -2,6 +2,7 @@ use super::agent::AgentChanges;
 use super::connection::Connection;
 use super::folder::FolderOutcome;
 use super::folder::pick;
+use super::open_session::OpenSessionChanges;
 use super::request::HostAnswer;
 use super::request::HostNewSession;
 use super::request::ProjectOutcome;
@@ -88,6 +89,13 @@ impl HostConnection {
 	#[must_use]
 	pub fn on_sessions(&self, listener: Callback<SessionChanges>) -> Stop {
 		return self.connection.sessions().follow(listener);
+	}
+
+	/// Follows one session with its transcript. The first calls bring all of it, and the next ones only what changed. There
+	/// is one open session: opening another ends this one, and so does the function that this returns.
+	#[must_use]
+	pub fn open_session(&self, session: String, listener: Callback<OpenSessionChanges>) -> Stop {
+		return self.connection.open_session().open(SessionIdentifier::new(session), listener);
 	}
 
 	/// Starts a session. Its agent runs when this resolves, and says what it offers a moment later.

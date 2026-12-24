@@ -548,7 +548,7 @@ where
 }
 
 /// Every name of a recording of the model, with the agent that made it.
-fn names() -> Result<Vec<(String, String)>, Box<dyn Error>> {
+pub fn names() -> Result<Vec<(String, String)>, Box<dyn Error>> {
 	let mut names = Vec::new();
 
 	for (agent, folder) in AGENTS {
@@ -646,7 +646,7 @@ fn a_replay_that_repeats_every_update_gives_the_same_state() -> TestResult {
 	return Ok(());
 }
 
-fn recorded(name: &str) -> Result<Vec<(u64, Update)>, Box<dyn Error>> {
+pub fn recorded(name: &str) -> Result<Vec<(u64, Update)>, Box<dyn Error>> {
 	return read_lines(&fs::read_to_string(fixtures().join(format!("{name}.jsonl")))?);
 }
 
