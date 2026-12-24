@@ -218,6 +218,7 @@ export function Shell(properties: ShellProperties) {
 			onTouchCancelCapture={release}
 		>
 			<ResizablePanelGroup
+				disabled={sidebar.doubleClicked()}
 				handleClass={classes().handle()}
 				handleThumbClass={shellClasses({ state: sidebar.state() }).handleGrip()}
 				handleAccessibilityLabel={t("sidebar.resize")}
@@ -235,6 +236,7 @@ export function Shell(properties: ShellProperties) {
 				>
 					{/* A group names all its handles alike, so each side has a group of its own. */}
 					<ResizablePanelGroup
+						disabled={viewPanel.doubleClicked()}
 						handleClass={classes().handle()}
 						handleThumbClass={shellClasses({ state: viewPanel.state() }).handleGrip()}
 						handleAccessibilityLabel={t("viewPanel.resize")}
