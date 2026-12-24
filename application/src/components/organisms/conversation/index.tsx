@@ -3,7 +3,7 @@ import type { ComposerChoices } from "../../../sessions/choices";
 import type { OpenHostSession } from "../../../sessions/host-open-session";
 import type { SessionRequests } from "../../../sessions/requests";
 import type { Session } from "../../../sessions/session";
-import type { Reading, TranscriptRow } from "../../../sessions/transcript";
+import type { Reading, StepForm, TranscriptRow } from "../../../sessions/transcript";
 import type { Accessor, InputRef, ListRef, MotionSpec, ScrollEvent, ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
@@ -12,7 +12,7 @@ import { batch, computed, createMotion, inputModality, List, signal, untracked, 
 import { t } from "nsh/i18n";
 
 import { explainReason } from "../../../sessions/failures";
-import { createTranscriptReader, rowOf, toggle } from "../../../sessions/transcript";
+import { choose, createTranscriptReader, rowOf } from "../../../sessions/transcript";
 import { NoSession } from "../../atoms/no-session";
 import { Message } from "../../molecules/message";
 import { StepRun } from "../../molecules/step-run";
@@ -185,10 +185,11 @@ export function Conversation(properties: ConversationProperties) {
 		if (hidden > 0) transcript?.scrollTo({ y: (position?.offset.y ?? 0) + hidden, animated: false });
 	};
 
-	const open = (key: string) => {
+	const chooseForm = (key: string, form: StepForm | undefined) => {
 		batch(() => {
-			holdsPlace.set(true);
-			toggle(reading, key);
+			if (form !== undefined) holdsPlace.set(true);
+
+			choose(reading, key, form);
 		});
 	};
 
@@ -210,8 +211,9 @@ export function Conversation(properties: ConversationProperties) {
 						identifier={run().key}
 						steps={run().steps}
 						folder={properties.session.folder}
-						opened={reading.opened()}
-						onToggle={open}
+						isGrowing={isRunning() && index() === rows().length - 1}
+						chosen={reading.chosen()}
+						onChoose={chooseForm}
 						onReach={(line) => void keepClear(line)}
 					/>
 				)}

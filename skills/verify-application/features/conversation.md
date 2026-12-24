@@ -5,6 +5,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 ## Sub-features
 
 - `conversation-steps` has one line for each thing that the agent did: what it thought, or a tool call. The line of what runs now is stronger, and one that failed, waits or was not done says so.
+- `conversation-thought` shows the last five lines of a thought under "Thinking" while the agent writes it, and closes them to "Thought" when it ends. They follow the end, and the person can scroll in them, which keeps them until they are at the end again. What the person closes or opens with a press stays so. A thought of one line, or one that comes whole, has only its line.
 - `conversation-arrow` has an arrow on each line that opens, also on that of the earlier steps, which is stronger under the pointer and with the keyboard. A tool without an output has none, and its line does nothing.
 - `conversation-open-step` opens a line to its output or to the changes of files. The line stays where it is, also at the end of the transcript.
 - `conversation-run` shows the last three steps of a run of more than five, and the others with a press. A step that the person opened stays in sight as the run grows.
@@ -23,7 +24,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 
 ## Driving it with verify.ts
 
-Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sessions have a long run, a stopped turn, an agent that is not signed in and a large output. Its last session works, and the events `say`, `call` and `endTurn` play its agent.
+Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sessions have a long run, a stopped turn, an agent that is not signed in and a large output. Its last session works, and the events `say`, `think`, `call` and `endTurn` play its agent.
 
 - `conversation-steps`, `conversation-run`, `conversation-open-step`, `conversation-large` and `conversation-status`.
 
@@ -44,6 +45,23 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await application.press("role:button[cat host.log]");
   expect(application.layout("id:output").height).toBe(320);
   await shot("output");
+  STEPS
+  ```
+
+- `conversation-thought`. For its motions, put the same events into a `record` of `verify.ts motion`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-thought" --everywhere --entry application/test/sessions/transcripts.tsx <<'STEPS'
+  const excerpt = "id:thoughtExcerpt";
+  await application.press("text:Growing >> nth=0");
+  for (let line = 0; line < 12; line += 1) await application.host.send("think", `${line}: I look at how the list keeps its place while the answer grows.\n\n`);
+  await application.waitFor(excerpt);
+  await application.wait(500);
+  await shot("thinking");
+  await application.host.send("call", 1);
+  await application.waitFor(excerpt, { state: "gone" });
+  expect(application.count(`role:button[${t("step.thought")}]`)).toBe(1);
+  await shot("thought");
   STEPS
   ```
 

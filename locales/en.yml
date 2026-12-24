@@ -101,7 +101,9 @@ conversation:
   toEnd: Go to the last message
 # Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".
 step:
-  thinking: Thought
+  # The agent writes the thought now, and then it is over.
+  thinking: Thinking
+  thought: Thought
   change: "Change %{path}"
   # A tool that the agent does not describe. The tool and its server are names, such as web_search and github.
   tool: "Use the tool %{tool}"

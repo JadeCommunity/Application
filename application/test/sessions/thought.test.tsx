@@ -1,0 +1,155 @@
+import type { App, OpenOptions } from "nsh/test";
+
+import { describe, expect, open, test } from "nsh/test";
+
+import { createParagraphReader } from "../../src/components/molecules/thought-excerpt/paragraphs";
+
+const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+const EXCERPT = "id:thoughtExcerpt";
+const LINE = "I look at how the list keeps its place while the answer grows, and at what moves it.";
+
+/** The session whose agent the test plays. */
+async function openGrowing(options?: OpenOptions): Promise<App> {
+	const application = await open("./transcripts.tsx", { ...WINDOW, ...options });
+	await application.press("text:Growing >> nth=0");
+
+	return application;
+}
+
+/** The agent thinks, in pieces, until its excerpt shows. */
+async function think(application: App) {
+	for (let piece = 0; piece < 12; piece += 1) await application.host.send("think", `${piece}: ${LINE}\n\n`);
+
+	await application.waitFor(EXCERPT);
+	await application.wait(400);
+}
+
+const isExpanded = (application: App, title: string) =>
+	application.accessibility(`role:button[${title}]`)?.expanded ?? undefined;
+
+test("shows the last lines of a thought while the agent writes it, and one line after it", async () => {
+	const application = await openGrowing();
+	await think(application);
+
+	expect(application.layout(EXCERPT)?.height).toBe(100);
+	expect(isExpanded(application, "Thinking")).toBe(true);
+	expect(application.layout("text:/^11: /")?.clipped).toBe(false);
+
+	await application.host.send("call", 1);
+	await application.waitFor(EXCERPT, { state: "gone" });
+	expect(isExpanded(application, "Thought")).toBe(false);
+	expect(application.count("role:button[Thinking]")).toBe(0);
+});
+
+test("opens and closes at once for a person who asks for less motion", async () => {
+	const application = await openGrowing({ reducedMotion: true });
+	await think(application);
+	await application.wait(1000);
+
+	await application.host.send("call", 1);
+	await application.wait(50);
+	expect([application.count(EXCERPT), isExpanded(application, "Thought")]).toEqual([0, false]);
+});
+
+test("writes both states of a thought in Portuguese", async () => {
+	const application = await openGrowing({ locale: "pt-BR" });
+	await think(application);
+	expect(application.count("role:button[Pensando]")).toBe(1);
+
+	await application.host.send("endTurn");
+	expect(application.count("role:button[Pensamento]")).toBe(1);
+});
+
+test("keeps a thought closed that the person closed, and open one that they opened", async () => {
+	const application = await openGrowing();
+	await think(application);
+
+	await application.press("role:button[Thinking]");
+	await application.waitFor(EXCERPT, { state: "gone" });
+	await application.host.send("think", LINE);
+	await application.wait(600);
+	expect(isExpanded(application, "Thinking")).toBe(false);
+
+	// The whole of it shows, and goes on doing so after its end.
+	await application.press("role:button[Thinking]");
+	expect([application.count(EXCERPT), application.shows("text:/^0: /")]).toEqual([0, true]);
+
+	await application.host.send("call", 1);
+	await application.wait(1200);
+	expect([isExpanded(application, "Thought"), application.shows("text:/^0: /")]).toEqual([true, true]);
+});
+
+test("shows no excerpt of a thought that is short or comes in one piece", async () => {
+	const application = await openGrowing();
+
+	await application.host.send("think", "I read ");
+	await application.host.send("think", "the file.");
+	await application.wait(600);
+	expect([application.count(EXCERPT), application.count("role:button[Thinking]")]).toEqual([0, 1]);
+
+	await application.host.send("call", 1);
+	await application.host.send("think", `${LINE}\n\n${LINE}`);
+	await application.wait(600);
+	expect(application.count(EXCERPT)).toBe(0);
+});
+
+test("leaves the excerpt to a person who reads in it, until they are at its end again", async () => {
+	const application = await openGrowing();
+	await think(application);
+
+	await application.scroll(EXCERPT, -150);
+	await application.host.send("call", 1);
+	await application.wait(1500);
+	expect([application.count(EXCERPT), isExpanded(application, "Thought")]).toEqual([1, true]);
+
+	await application.scroll(EXCERPT, 1000);
+	await application.waitFor(EXCERPT, { state: "gone" });
+});
+
+test("draws only what is in sight of a long thought", async () => {
+	const application = await openGrowing();
+	await think(application);
+
+	await application.host.send("think", `A paragraph of a long thought. ${LINE}\n\n`.repeat(2000));
+	expect(application.count("text:/^A paragraph of a long thought/")).toBeLessThan(30);
+});
+
+describe("the paragraphs of a thought", () => {
+	const text = [
+		"The first one,\nwith two lines.",
+		"1. One\n\n   More of it.",
+		"2. Two",
+		"```ts\nconst one = 1;\n\nconst two = 2;\n```",
+		"The last one.",
+	].join("\n\n");
+
+	test("end at an empty line, but not in code or in an item of a list", () => {
+		expect(createParagraphReader()(text)).toEqual([
+			"The first one,\nwith two lines.",
+			"1. One\n\n   More of it.",
+			"2. Two",
+			"```ts\nconst one = 1;\n\nconst two = 2;\n```",
+			"The last one.",
+		]);
+	});
+
+	test("are the same however the text came", () => {
+		const read = createParagraphReader();
+
+		for (let length = 0; length <= text.length; length += 1) {
+			const soFar = text.slice(0, length);
+			expect(read(soFar)).toEqual(createParagraphReader()(soFar));
+		}
+
+		// Another text takes the place of the whole.
+		expect(read("Something else.")).toEqual(["Something else."]);
+	});
+
+	test("end with a line when they get long", () => {
+		const long = "A line of a long paragraph.\n".repeat(300);
+		const paragraphs = createParagraphReader()(long);
+
+		expect(paragraphs.length).toBeGreaterThan(3);
+		expect(paragraphs.join("\n")).toBe(long.trimEnd());
+	});
+});
