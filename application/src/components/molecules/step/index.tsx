@@ -1,4 +1,4 @@
-import type { Step as StepContent } from "../../../sessions/transcript";
+import type { Step as StepContent, StepForm } from "../../../sessions/transcript";
 import type { ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
@@ -13,6 +13,8 @@ import { OpeningArrow } from "../../atoms/opening-arrow";
 import { StepDetails } from "../step-details";
 import { countLines } from "../step-details/lines";
 import { hasDetails } from "../step-details/output";
+import { ThoughtExcerpt } from "../thought-excerpt";
+import { createShowing } from "../thought-excerpt/showing";
 import { stepClasses } from "./classes";
 import { iconOf, stateOf, titleOf } from "./look";
 
@@ -22,19 +24,31 @@ type StepProperties = {
 	/** The folder of the project of the session. */
 	folder?: string;
 
-	open: boolean;
-	onOpenChange: () => void;
+	/** Whether it is a thought that the agent writes now. */
+	isWritten: boolean;
+
+	/** The form that the person chose for it, if they did. */
+	chosen?: StepForm;
+
+	/** The person chose a form, or left the step to take its own. */
+	onChoose: (form: StepForm | undefined) => void;
 
 	/** The focus came to the line. */
 	onReach: (line: ViewRef) => void;
 };
 
-/** Something that the agent did, on one line that opens: what it thought, or a tool call with what came of it. */
+/**
+ * Something that the agent did, on one line that opens: what it thought, or a tool call with what came of it. A thought
+ * shows its last lines by itself while the agent writes it, until the person opens or closes it.
+ */
 export function Step(properties: StepProperties) {
 	let line: ViewRef | undefined;
 
 	const isCut = signal(false);
-	const title = () => titleOf(properties.step, properties.folder);
+	const title = () => titleOf(properties.step, properties.folder, properties.isWritten);
+	const thought = () => (properties.step.kind === "thinking" ? properties.step.text : "");
+	const showsExcerpt = createShowing(thought, () => properties.isWritten);
+	const form = (): StepForm => properties.chosen ?? (showsExcerpt() ? "excerpt" : "closed");
 	const opens = computed(() => hasDetails(properties.step));
 	const state = () => stateOf(properties.step);
 	const status = () => (properties.step.kind === "toolCall" ? properties.step.call.status : undefined);
@@ -43,7 +57,7 @@ export function Step(properties: StepProperties) {
 
 	const classes = () =>
 		stepClasses({
-			isRunning: status() === "running",
+			isRunning: status() === "running" || properties.isWritten,
 			hasFailed: status() === "failed",
 			opens: opens(),
 		});
@@ -80,20 +94,28 @@ export function Step(properties: StepProperties) {
 			>
 				<Button
 					ref={(element) => (line = element)}
-					expanded={properties.open}
+					expanded={form() !== "closed"}
 					accessibilityLabel={label()}
 					tooltip={whole()}
 					class={classes().line()}
 					onFocusIn={() => {
 						if (line) properties.onReach(line);
 					}}
-					onPress={properties.onOpenChange}
+					onPress={() => properties.onChoose(form() === "closed" ? "whole" : "closed")}
 				>
 					{content()}
-					<OpeningArrow isOpen={properties.open} />
+					<OpeningArrow isOpen={form() !== "closed"} />
 				</Button>
 			</If>
-			<If when={properties.open}>
+			<If when={properties.step.kind === "thinking"}>
+				<ThoughtExcerpt
+					text={thought()}
+					open={form() === "excerpt"}
+					isWritten={properties.isWritten}
+					onHoldChange={(isHeld) => properties.onChoose(isHeld ? "excerpt" : undefined)}
+				/>
+			</If>
+			<If when={form() === "whole"}>
 				<View class={classes().details()}>
 					<StepDetails step={properties.step} folder={properties.folder} />
 				</View>

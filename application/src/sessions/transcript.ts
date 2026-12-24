@@ -37,38 +37,50 @@ export type Reading = {
 	/** Where they left it. Without a place they were at its end. */
 	place?: ReadingPlace;
 
-	/** The keys of the steps that they opened, and of the runs whose first steps show. */
-	opened: Signal<ReadonlySet<string>>;
+	/** What they chose for steps, by the key of the step, and for runs whose first steps show, by that of the run. */
+	chosen: Signal<Chosen>;
 };
+
+/**
+ * How much of a step shows: its line alone, all that it holds, or the `excerpt` of a thought, which has the height of a few
+ * lines and shows by itself while the agent writes it.
+ */
+export type StepForm = "closed" | "excerpt" | "whole";
+
+/** The forms that the person chose. What is not here has the form that it takes by itself. */
+export type Chosen = ReadonlyMap<string, StepForm>;
 
 /** A run of more steps than this shows only its last ones, so that it does not bury the answers around it. */
 const LONGEST_RUN = 5;
 const LAST_STEPS = 3;
 
 export function createReading(): Reading {
-	return { opened: signal<ReadonlySet<string>>(new Set()) };
+	return { chosen: signal<Chosen>(new Map()) };
 }
 
-/** Opens what is closed, and closes what is open. */
-export function toggle({ opened }: Reading, key: string) {
-	opened.update((current) => {
-		const next = new Set(current);
+/** Keeps the form that the person chose for a step or a run. Without one it goes back to that which it takes by itself. */
+export function choose({ chosen }: Reading, key: string, form: StepForm | undefined) {
+	chosen.update((current) => {
+		if (form !== undefined) return new Map(current).set(key, form);
 
-		if (!next.delete(key)) next.add(key);
-
-		return next;
+		return new Map([...current].filter(([other]) => other !== key));
 	});
+}
+
+/** Whether the person opened a step or a run, and did not close it again. */
+export function isOpened(chosen: Chosen, key: string): boolean {
+	return (chosen.get(key) ?? "closed") !== "closed";
 }
 
 /**
  * How many steps of a run are behind a press. One that the person opened stays in sight, with those after it, so that what
  * they read does not go away as the run grows.
  */
-export function countEarlier(steps: readonly Step[], opened: ReadonlySet<string>): number {
+export function countEarlier(steps: readonly Step[], chosen: Chosen): number {
 	if (steps.length <= LONGEST_RUN) return 0;
 
 	const earlier = steps.length - LAST_STEPS;
-	const firstOpened = steps.findIndex((step) => opened.has(step.key));
+	const firstOpened = steps.findIndex((step) => isOpened(chosen, step.key));
 
 	if (firstOpened === -1 || firstOpened >= earlier) return earlier;
 

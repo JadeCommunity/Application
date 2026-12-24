@@ -170,6 +170,18 @@ host.on<string>("say", (text) =>
 	}),
 );
 
+/** The agent goes on with its last thought, or starts one after anything else. */
+host.on<string>("think", (text) =>
+	samples.changeTranscript("empty", (transcript) => {
+		const last = transcript.at(-1);
+		const [block] = last?.kind === "message" ? last.blocks : [];
+
+		return last?.kind === "message" && block?.kind === "thinking"
+			? [...transcript.slice(0, -1), thought(last.identifier, block.text + text)]
+			: [...transcript, thought(`thought-${transcript.length}`, text)];
+	}),
+);
+
 host.on<number>("call", (count) =>
 	samples.changeTranscript("empty", (transcript) => [
 		...transcript,

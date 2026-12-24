@@ -42,9 +42,12 @@ export function iconOf(step: Step): Glyph {
 	return step.kind === "toolCall" ? ICONS[step.call.category] : ICONS.edit;
 }
 
-/** What a step did, on one line. The paths in `folder`, which is that of the project, start from there. */
-export function titleOf(step: Step, folder: string | undefined): string {
-	if (step.kind === "thinking") return t("step.thinking");
+/**
+ * What a step did, on one line. The paths in `folder`, which is that of the project, start from there. `isWritten` says that
+ * the agent writes the thought now.
+ */
+export function titleOf(step: Step, folder: string | undefined, isWritten: boolean): string {
+	if (step.kind === "thinking") return t(isWritten ? "step.thinking" : "step.thought");
 
 	const title =
 		step.kind === "toolCall" ? nameCall(step.call) : t("step.change", { path: step.changes.at(0)?.path ?? "" });

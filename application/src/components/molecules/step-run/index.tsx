@@ -1,4 +1,4 @@
-import type { Step as StepContent } from "../../../sessions/transcript";
+import type { Chosen, Step as StepContent, StepForm } from "../../../sessions/transcript";
 import type { ViewRef } from "nsh";
 
 import { batch, computed, Text, View } from "nsh";
@@ -6,7 +6,7 @@ import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
-import { countEarlier } from "../../../sessions/transcript";
+import { countEarlier, isOpened } from "../../../sessions/transcript";
 import { OpeningArrow } from "../../atoms/opening-arrow";
 import { Step } from "../step";
 import { stepRunClasses } from "./classes";
@@ -19,9 +19,12 @@ type StepRunProperties = {
 	/** The folder of the project of the session. */
 	folder?: string;
 
-	/** The keys of the steps that are open, and of the runs whose first steps show. */
-	opened: ReadonlySet<string>;
-	onToggle: (key: string) => void;
+	/** Whether the agent works on it now, so that a thought at its end is one that it still writes. */
+	isGrowing: boolean;
+
+	/** What the person chose for the steps, and for the runs whose first steps show. */
+	chosen: Chosen;
+	onChoose: (key: string, form: StepForm | undefined) => void;
 
 	/** The focus came to a line of the run. */
 	onReach: (line: ViewRef) => void;
@@ -34,22 +37,24 @@ type StepRunProperties = {
 export function StepRun(properties: StepRunProperties) {
 	let line: ViewRef | undefined;
 
-	const isOpen = () => properties.opened.has(properties.identifier);
+	const isOpen = () => isOpened(properties.chosen, properties.identifier);
+	const isWritten = (step: StepContent) =>
+		properties.isGrowing && step.kind === "thinking" && step.key === properties.steps.at(-1)?.key;
+
 	const classes = () => stepRunClasses();
 
 	// The line stays where it is while the steps behind it show, also when the person opens one of them.
-	const earlier = computed(() => countEarlier(properties.steps, isOpen() ? new Set() : properties.opened));
+	const earlier = computed(() => countEarlier(properties.steps, isOpen() ? new Map() : properties.chosen));
 
 	/** Shows the first steps, or puts them away. One that is open closes with them, because it would keep them in sight. */
 	const toggleEarlier = () => {
-		const closing = isOpen()
-			? properties.steps.slice(0, earlier()).filter((step) => properties.opened.has(step.key))
-			: [];
+		const wasOpen = isOpen();
+		const closing = wasOpen ? properties.steps.slice(0, earlier()) : [];
 
 		batch(() => {
-			for (const { key } of closing) properties.onToggle(key);
+			for (const { key } of closing) properties.onChoose(key, undefined);
 
-			properties.onToggle(properties.identifier);
+			properties.onChoose(properties.identifier, wasOpen ? "closed" : "whole");
 		});
 	};
 
@@ -85,8 +90,9 @@ export function StepRun(properties: StepRunProperties) {
 					<Step
 						step={step()}
 						folder={properties.folder}
-						open={properties.opened.has(step().key)}
-						onOpenChange={() => properties.onToggle(step().key)}
+						isWritten={isWritten(step())}
+						chosen={properties.chosen.get(step().key)}
+						onChoose={(form) => properties.onChoose(step().key, form)}
 						onReach={properties.onReach}
 					/>
 				)}

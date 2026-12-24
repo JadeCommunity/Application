@@ -4,7 +4,7 @@ import type { HostEntry } from "jade-client";
 import { describe, expect, test } from "nsh/test";
 
 import { agentMessage, personMessage } from "../../src/sessions/messages";
-import { countEarlier, createReading, createTranscriptReader, rowOf, toggle } from "../../src/sessions/transcript";
+import { choose, countEarlier, createReading, createTranscriptReader, rowOf } from "../../src/sessions/transcript";
 
 function call(identifier: string): HostEntry {
 	return {
@@ -79,8 +79,8 @@ describe("the rows", () => {
 	test("have the first steps of a long run behind a press", () => {
 		const [short, long] = [5, 9].map((count) => createTranscriptReader()(calls(count))[0]);
 
-		expect(short.kind === "steps" && countEarlier(short.steps, new Set())).toBe(0);
-		expect(long.kind === "steps" && countEarlier(long.steps, new Set())).toBe(6);
+		expect(short.kind === "steps" && countEarlier(short.steps, new Map())).toBe(0);
+		expect(long.kind === "steps" && countEarlier(long.steps, new Map())).toBe(6);
 	});
 });
 
@@ -127,8 +127,12 @@ test("finds the row that shows an entry, or the last one before it", () => {
 test("keeps what the person opened until they close it", () => {
 	const reading = createReading();
 
-	toggle(reading, "a");
-	toggle(reading, "b");
-	toggle(reading, "a");
-	expect([...reading.opened()]).toEqual(["b"]);
+	choose(reading, "a", "whole");
+	choose(reading, "b", "whole");
+	choose(reading, "a", undefined);
+	choose(reading, "c", "closed");
+	expect([...reading.chosen()]).toEqual([
+		["b", "whole"],
+		["c", "closed"],
+	]);
 });
