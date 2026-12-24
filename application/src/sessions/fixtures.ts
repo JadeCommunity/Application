@@ -1,5 +1,6 @@
+import type { SamplePlugins } from "../plugins/samples";
 import type { SampleSession } from "./samples";
-import type { HostAgent, HostAsk, HostChoice, HostProject } from "jade-client";
+import type { HostAgent, HostAsk, HostChoice, HostPlugin, HostProject } from "jade-client";
 
 import { agentMessage, personMessage } from "./messages";
 
@@ -130,7 +131,9 @@ export const agents: HostAgent[] = [
 	{
 		identifier: "claude-code",
 		name: "Claude Code",
+		plugin: "claude-code",
 		state: "ready",
+		version: "2.1.211",
 		models: [
 			{ value: "opus", name: "Opus 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high" },
 			{ value: "sonnet", name: "Sonnet 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high" },
@@ -156,7 +159,9 @@ export const agents: HostAgent[] = [
 	{
 		identifier: "pi",
 		name: "Pi",
+		plugin: "pi",
 		state: "ready",
+		version: "0.81.0",
 		models: [
 			{ value: "openai/gpt-5.5", name: "GPT-5.5", efforts: [low, medium, high], defaultEffort: "medium" },
 			{ value: "google/gemini-3.5-pro", name: "Gemini 3.5 Pro", efforts: [low, high] },
@@ -166,12 +171,49 @@ export const agents: HostAgent[] = [
 	{
 		identifier: "codex",
 		name: "Codex",
+		plugin: "codex",
 		state: "signInRequired",
 		hint: "Run `codex login` in a terminal to sign in.",
 		models: [{ value: "gpt-5.5-codex", name: "GPT-5.5 Codex", efforts: [low, medium, high] }],
 		modes: [],
 	},
 ];
+
+/** The settings of a plugin with one agent, as a host gives them while nobody changed one. */
+export function standardSettings(program: string): HostPlugin["settings"] {
+	return [
+		{
+			key: "program",
+			title: "Program",
+			description: "The program that starts the agent. A name without a slash is searched on the host's PATH.",
+			source: "default",
+			control: { kind: "text", value: program, default: program, choices: [] },
+		},
+		{
+			key: "arguments",
+			title: "Arguments",
+			description: "Arguments that go after the ones of the plugin.",
+			source: "default",
+			control: { kind: "arguments", value: [] },
+		},
+		{
+			key: "environment",
+			title: "Variables",
+			description: "Variables for this agent only. They win over the ones of the plugin.",
+			source: "default",
+			control: { kind: "variables", value: [] },
+		},
+	];
+}
+
+/** The plugins that come with Jade. */
+export const plugins: SamplePlugins = {
+	all: [
+		{ identifier: "claude-code", version: "0.1.0", builtIn: true, settings: standardSettings("claude") },
+		{ identifier: "pi", version: "0.1.0", builtIn: true, settings: standardSettings("pi") },
+	],
+	failed: [],
+};
 
 /** What "New project" brings, one each time. */
 export const newProjects: HostProject[] = ["Notes", "Website"].map((name) => ({

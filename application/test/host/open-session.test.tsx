@@ -8,7 +8,8 @@ import { expect, open, test } from "nsh/test";
  * their order counts.
  */
 
-const WINDOW = { platform: "macos", width: 800, height: 600 } as const;
+// A test reads only what is in sight.
+const WINDOW = { platform: "macos", width: 800, height: 1600 } as const;
 
 /** A debug host takes some seconds to load its plugin and to bring the sessions to their states. */
 const STARTED = { timeout: 30_000 };

@@ -3,6 +3,9 @@ use super::connection::Connection;
 use super::folder::FolderOutcome;
 use super::folder::pick;
 use super::open_session::OpenSessionChanges;
+use super::plugin::FailedPluginsOutcome;
+use super::plugin::HostSettingValue;
+use super::plugin::PluginChanges;
 use super::request::HostAnswer;
 use super::request::HostNewSession;
 use super::request::ProjectOutcome;
@@ -22,6 +25,7 @@ use jade_protocol::ConfigurationOptionValue;
 use jade_protocol::PermissionAnswerParameters;
 use jade_protocol::PermissionOptionIdentifier;
 use jade_protocol::PermissionRequestIdentifier;
+use jade_protocol::PluginIdentifier;
 use jade_protocol::ProjectAddParameters;
 use jade_protocol::ProjectIdentifier;
 use jade_protocol::ProjectRemoveParameters;
@@ -33,9 +37,11 @@ use jade_protocol::SelectValue;
 use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionPromptParameters;
 use jade_protocol::SessionSetConfigurationOptionParameters;
+use jade_protocol::SettingSetParameters;
 use jade_protocol::TextContent;
 use jade_protocol::method::AgentRefresh;
 use jade_protocol::method::Empty;
+use jade_protocol::method::HostStatus;
 use jade_protocol::method::Method;
 use jade_protocol::method::PermissionAnswer;
 use jade_protocol::method::ProjectAdd;
@@ -49,6 +55,7 @@ use jade_protocol::method::SessionParameters;
 use jade_protocol::method::SessionPrompt;
 use jade_protocol::method::SessionSetConfigurationOption;
 use jade_protocol::method::SessionSettle;
+use jade_protocol::method::SettingSet;
 use nsh_core::prelude::Callback;
 use nsh_core::prelude::Instance;
 use nsh_core::prelude::Stop;
@@ -78,6 +85,13 @@ impl HostConnection {
 	#[must_use]
 	pub fn on_agents(&self, listener: Callback<AgentChanges>) -> Stop {
 		return self.connection.agents().follow(listener);
+	}
+
+	/// Follows the plugins that the host loaded, with their settings. The first call brings all of them, and the next ones
+	/// only what changed.
+	#[must_use]
+	pub fn on_plugins(&self, listener: Callback<PluginChanges>) -> Stop {
+		return self.connection.plugins().follow(listener);
 	}
 
 	/// Follows the projects of the host. The first call brings all of them, and the next ones only what changed.
@@ -183,6 +197,25 @@ impl HostConnection {
 	/// to `onAgents`, and the models of each agent a moment later. It takes about as long as the agents take to start.
 	pub async fn refresh_agents(this: Instance<Self>) -> RequestOutcome {
 		return send::<AgentRefresh>(&client(&this), &Empty {}).await.map(drop).into();
+	}
+
+	/// Gives a setting of a plugin another value, which the host keeps for the profile. Without a value the setting goes back
+	/// to its default. The host then detects its agents again. An agent that runs keeps the values that it started with.
+	pub async fn change_setting(
+		this: Instance<Self>,
+		plugin: String,
+		key: String,
+		value: Option<HostSettingValue>,
+	) -> RequestOutcome {
+		let parameters =
+			SettingSetParameters { plugin: PluginIdentifier::new(plugin), key, value: value.map(Into::into) };
+
+		return send::<SettingSet>(&client(&this), &parameters).await.map(drop).into();
+	}
+
+	/// The plugins that the host did not load. It loads them once, when it starts, so they stay the same until the next host.
+	pub async fn failed_plugins(this: Instance<Self>) -> FailedPluginsOutcome {
+		return send::<HostStatus>(&client(&this), &Empty {}).await.into();
 	}
 
 	/// Shows the dialog of the system that picks a folder of this computer, for `addProject`. `buttonLabel` is the text of the

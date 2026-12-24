@@ -28,10 +28,24 @@ const REASONS: Record<RequestFailure["kind"], RequestFailure> = {
 	askNotFound: { kind: "askNotFound" },
 	askNotPending: { kind: "askNotPending", status: "answered" },
 	answerInvalid: { kind: "answerInvalid" },
+	pluginNotFound: { kind: "pluginNotFound" },
+	settingNotFound: { kind: "settingNotFound" },
+	settingSetInFile: { kind: "settingSetInFile" },
+	settingValueInvalid: { kind: "settingValueInvalid", problem: "30 is above the maximum 20" },
 	other: { kind: "other", reason: "the disk is full" },
 };
 
-const ACTIONS: Failure["action"][] = ["start", "send", "stop", "option", "project", "settle", "bringBack", "refresh"];
+const ACTIONS: Failure["action"][] = [
+	"start",
+	"send",
+	"stop",
+	"option",
+	"project",
+	"settle",
+	"bringBack",
+	"refresh",
+	"setting",
+];
 
 for (const locale of ["en", "pt"] as const)
 	test(`says what did not happen and why, for every reason of a host, in ${locale}`, () => {

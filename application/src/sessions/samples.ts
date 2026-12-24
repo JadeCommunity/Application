@@ -1,3 +1,4 @@
+import type { SamplePlugins } from "../plugins/samples";
 import type { Session, SessionState } from "./session";
 import type { SessionSource } from "./source";
 import type {
@@ -18,8 +19,9 @@ import type {
 import { batch, signal } from "nsh";
 import { t } from "nsh/i18n";
 
+import { createSamplePlugins } from "../plugins/samples";
 import { agentIdentifier, findAgent } from "./agents";
-import { agents as defaultAgents } from "./fixtures";
+import { agents as defaultAgents, plugins as defaultPlugins } from "./fixtures";
 import { UNOPENED_SESSION } from "./host-open-session";
 import { personMessage } from "./messages";
 
@@ -42,6 +44,7 @@ export type SampleSession = Session & {
 export type SampleData = {
 	agents: HostAgent[];
 	projects: HostProject[];
+	plugins: SamplePlugins;
 
 	/** What the agents are after the person had the host look for them again. */
 	refreshedAgents: HostAgent[];
@@ -224,6 +227,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		whenLoaded: (listener) => listener(),
 		hostName: () => HOST,
 		agents,
+		plugins: createSamplePlugins(data.plugins ?? defaultPlugins, request),
 		projects,
 		open: () => {},
 		opened: (identifier) => {

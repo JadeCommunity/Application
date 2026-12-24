@@ -3,6 +3,8 @@ import "@jade/icons/lucide.woff2";
 import type {
 	HostAgent,
 	HostConnection,
+	HostFailedPlugin,
+	HostPlugin,
 	HostProject,
 	HostSession,
 	HostState,
@@ -35,10 +37,11 @@ const calls = signal<string[]>([]);
 const listeners: {
 	state: (state: HostState) => void;
 	agents: Parameters<HostConnection["onAgents"]>[0];
+	plugins: Parameters<HostConnection["onPlugins"]>[0];
 	session: (changes: OpenSessionChanges) => void;
 	projects: Parameters<HostConnection["onProjects"]>[0];
 	sessions: Parameters<HostConnection["onSessions"]>[0];
-} = { state: () => {}, agents: () => {}, session: () => {}, projects: () => {}, sessions: () => {} };
+} = { state: () => {}, agents: () => {}, plugins: () => {}, session: () => {}, projects: () => {}, sessions: () => {} };
 
 const call = (name: string) => {
 	calls.update((names) => [...names, name]);
@@ -48,6 +51,9 @@ const call = (name: string) => {
 
 /** What the host has not answered yet, the oldest first. */
 const unanswered: ((outcome: { kind: "done" } | { kind: "failed"; failure: RequestFailure }) => void)[] = [];
+
+/** The plugins that the host did not load. */
+let failedPlugins: HostFailedPlugin[] = [];
 
 /** The session that the host gives for a new one. */
 let created: HostSession | undefined;
@@ -76,6 +82,11 @@ const connection: HostConnection = {
 	},
 	onAgents: (listener) => {
 		listeners.agents = listener;
+
+		return () => {};
+	},
+	onPlugins: (listener) => {
+		listeners.plugins = listener;
 
 		return () => {};
 	},
@@ -122,6 +133,8 @@ const connection: HostConnection = {
 		return { kind: "done" };
 	},
 	refreshAgents: () => ask("look for the agents"),
+	changeSetting: (plugin, key, value) => ask(`change ${key} of ${plugin} to ${JSON.stringify(value)}`),
+	failedPlugins: () => Promise.resolve({ kind: "done", plugins: failedPlugins }),
 	pickFolder: async () => {
 		await call("pick a folder");
 
@@ -143,6 +156,11 @@ host.on<Lists>("lists", ({ agents = [], projects, sessions, removed = [], status
 	listeners.agents({ changed: agents, removed: [], status });
 	listeners.projects({ changed: projects, removed: [], status });
 	listeners.sessions({ changed: sessions, removed, status });
+});
+
+host.on<{ plugins: HostPlugin[]; failed?: HostFailedPlugin[] }>("plugins", ({ plugins, failed = [] }) => {
+	failedPlugins = failed;
+	listeners.plugins({ changed: plugins, removed: [], status: "ready" });
 });
 
 host.on<OpenSessionChanges>("session", (changes) => listeners.session(changes));

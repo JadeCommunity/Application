@@ -7,6 +7,7 @@ import { t } from "nsh/i18n";
 
 import { applyChanges } from "../host/changes";
 import { createHostLink } from "../host/link";
+import { createHostPlugins } from "../plugins/host-source";
 import { applySessionChanges, UNOPENED_SESSION } from "./host-open-session";
 import { toSession } from "./host-session";
 
@@ -95,6 +96,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		},
 		hostName: () => t("host.local"),
 		agents: () => [...agents().values()],
+		plugins: createHostPlugins(connection, host),
 		projects: () => [...projects().values()],
 		open: (identifier) => followed.set(identifier),
 		opened: (identifier) => {

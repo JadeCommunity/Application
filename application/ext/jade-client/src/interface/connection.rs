@@ -2,6 +2,7 @@ use super::claim::Claim;
 use super::feed::Feed;
 use super::open_session::OpenSession;
 use super::share::AgentShare;
+use super::share::PluginShare;
 use super::share::ProjectShare;
 use super::share::SessionShare;
 use super::share::StateShare;
@@ -38,12 +39,13 @@ pub struct Connection {
 struct Feeds {
 	state: Rc<Feed<StateShare>>,
 	agents: Rc<Feed<AgentShare>>,
+	plugins: Rc<Feed<PluginShare>>,
 	projects: Rc<Feed<ProjectShare>>,
 	sessions: Rc<Feed<SessionShare>>,
 }
 
 /// The tasks that tell TSX what changes, one for each feed and one for the open session.
-type Tasks = [Spawned<()>; 5];
+type Tasks = [Spawned<()>; 6];
 
 impl Connection {
 	/// Connects to the host of `state_directory`, and starts one when none runs. It must be called in a task of the engine.
@@ -91,6 +93,10 @@ impl Connection {
 		return &self.feeds.agents;
 	}
 
+	pub const fn plugins(&self) -> &Rc<Feed<PluginShare>> {
+		return &self.feeds.plugins;
+	}
+
 	pub const fn projects(&self) -> &Rc<Feed<ProjectShare>> {
 		return &self.feeds.projects;
 	}
@@ -109,6 +115,7 @@ impl Feeds {
 		return Self {
 			state: Feed::new(host.watch()),
 			agents: Feed::new(List::start(host.client()).watch()),
+			plugins: Feed::new(List::start(host.client()).watch()),
 			projects: Feed::new(List::start(host.client()).watch()),
 			sessions: Feed::new(List::start(host.client()).watch()),
 		};
@@ -118,6 +125,7 @@ impl Feeds {
 	fn replace(&self, host: &LocalHost) {
 		self.state.replace(host.watch());
 		self.agents.replace(List::start(host.client()).watch());
+		self.plugins.replace(List::start(host.client()).watch());
 		self.projects.replace(List::start(host.client()).watch());
 		self.sessions.replace(List::start(host.client()).watch());
 	}
@@ -141,6 +149,7 @@ fn run(feeds: &Feeds, open_session: &Rc<OpenSession>, client: &Client) -> Tasks 
 		return [
 			spawn(Rc::clone(&feeds.state).run()),
 			spawn(Rc::clone(&feeds.agents).run()),
+			spawn(Rc::clone(&feeds.plugins).run()),
 			spawn(Rc::clone(&feeds.projects).run()),
 			spawn(Rc::clone(&feeds.sessions).run()),
 			spawn(Rc::clone(open_session).run(client.clone())),

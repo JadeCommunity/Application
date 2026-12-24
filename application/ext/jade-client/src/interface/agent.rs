@@ -11,6 +11,10 @@ use nsh_core::prelude::PropEnum;
 pub struct HostAgent {
 	pub identifier: String,
 	pub name: String,
+
+	/// The identifier of the plugin that declares it.
+	pub plugin: String,
+
 	pub state: HostAgentState,
 
 	/// The version of its program, when its plugin read it.
@@ -108,6 +112,7 @@ impl From<&Agent> for HostAgent {
 		return Self {
 			identifier: agent.identifier.to_string(),
 			name: agent.name.clone(),
+			plugin: agent.plugin.to_string(),
 			state: HostAgentState::from(&agent.state),
 			version: agent.version.clone(),
 			hint: agent.hint.clone(),

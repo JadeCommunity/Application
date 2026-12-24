@@ -8,7 +8,8 @@ import { expect, open, test } from "nsh/test";
  * own. `devenv tasks run application:host-test` sets both. The host stays from one test to the next, so their order counts.
  */
 
-const WINDOW = { platform: "macos", width: 800, height: 600 } as const;
+// A test reads only what is in sight.
+const WINDOW = { platform: "macos", width: 800, height: 1600 } as const;
 
 /** A debug host takes some seconds to load its plugin and to bring the sessions to their states. */
 const STARTED = { timeout: 30_000 };

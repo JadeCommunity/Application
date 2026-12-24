@@ -299,6 +299,9 @@ failures:
   settle: Jade could not settle the session.
   bringBack: Jade could not bring the session back.
   refresh: Jade could not look for the agents.
+  setting: Jade could not change the setting.
+  # The host restarted before it answered. The value that shows is the one that it has.
+  settingUnanswered: The host restarted before it answered, so the setting may not have changed. Look at its value here before you try again.
   reasons:
     hostAway: The host is away. Try again once Jade is connected to it.
     unanswered: The host restarted before it answered, so it may have been done all the same. Look at the session before you try again.
@@ -319,5 +322,10 @@ failures:
     askNotFound: The agent does not wait for this any more.
     askNotPending: The agent does not wait for this any more.
     answerInvalid: The agent does not take this answer. Choose another one.
+    pluginNotFound: The host does not have this plugin any more.
+    settingNotFound: The plugin does not have this setting any more.
+    settingSetInFile: The configuration file of the host sets it. Change it there.
+    # The problem is in the words of the host, which are in English.
+    settingValueInvalid: "The host says: %{problem}"
     # The words of the host, which are in English.
     other: "The host says: %{reason}"
