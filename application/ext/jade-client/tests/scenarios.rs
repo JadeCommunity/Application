@@ -9,6 +9,7 @@ use jade_client::Listing;
 use jade_client::local_host::HostProcess;
 use jade_client::local_host::LocalHost;
 use jade_client::local_host::LocalHostState;
+use jade_host::state::DEFAULT_PROFILE;
 use jade_protocol::AgentIdentifier;
 use jade_protocol::Project;
 use jade_protocol::Session;
@@ -258,7 +259,7 @@ async fn a_session_that_the_person_settles_changes_in_the_list() -> TestResult {
 
 /// The process of the agent of each session without a project, which the scripted agent writes in the folder where it runs.
 fn agents_in_folders(state_directory: &Path) -> io::Result<Vec<String>> {
-	return fs::read_dir(state_directory.join("profiles/default/session-folders"))?
+	return fs::read_dir(state_directory.join("profiles").join(DEFAULT_PROFILE).join("session-folders"))?
 		.map(|folder| return fs::read_to_string(folder?.path().join("process")))
 		.collect();
 }
