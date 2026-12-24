@@ -61,7 +61,12 @@ type ApplicationProperties = {
 
 /** The sessions, listed in the sidebar of the shell, and the open one in its panel, with its views beside it. */
 export function Application(properties: ApplicationProperties) {
-	const sessions = createSessions(properties.sessions);
+	const { preferences, change: changePreferences } = properties.preferences;
+	const sessions = createSessions(properties.sessions, {
+		last: () => preferences().lastModel,
+		keep: (lastModel) => changePreferences({ lastModel }),
+	});
+
 	const { host, starting } = sessions;
 	const drafts = createDrafts();
 	const requestsOf = createRequests(sessions, drafts);

@@ -196,6 +196,34 @@ test("picks a model with its agent and its effort in one panel, and starts the n
 	expect(label(application, "Model and effort")).toBe("Model and effort: GPT-5.5, Low");
 });
 
+test("starts on the model used last after the application was closed, and on another one when that is gone", async () => {
+	const application = await openNewSession();
+
+	await application.press(MODEL);
+	await application.press("role:radio[Gemini 3.5 Pro]");
+	await application.press("role:radio[High]");
+	await application.keyboard.press("escape");
+	await application.type("Prompt", "go");
+	await application.keyboard.press("enter");
+
+	const reopen = async (storage: Record<string, string>) => {
+		const next = await open("./controls.tsx", { ...WINDOW, storage });
+		await next.keyboard.press("mod+n");
+
+		return label(next, "Model and effort");
+	};
+
+	const storage = application.storage();
+	expect(await reopen(storage)).toBe("Model and effort: Gemini 3.5 Pro, High");
+
+	const gone = storage["preferences/Default"].replace("google/gemini-3.5-pro", "google/gemini-1");
+	expect(await reopen({ "preferences/Default": gone })).toBe("Model and effort: GPT-5.5, High");
+
+	// Whatever else is there does no harm.
+	for (const lastModel of [5, null, "pi", { agent: "pi", model: 5 }, { agent: 5 }])
+		expect(await reopen({ "preferences/Default": JSON.stringify({ lastModel }) })).toMatch(/^Model and effort: ./);
+});
+
 test("changes the model and the mode of a session that started, among those of its agent", async () => {
 	const application = await open("./controls.tsx", WINDOW);
 

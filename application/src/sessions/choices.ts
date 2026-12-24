@@ -1,6 +1,6 @@
 import type { Session } from "./session";
 import type { SessionSource } from "./source";
-import type { NewSessionSettings, Starting } from "./starting";
+import type { NewSessionSettings, Starting, UsedModel } from "./starting";
 import type { HostAgent, HostChoice, HostModel, HostOption, HostProject } from "jade-client";
 
 import { optionOf } from "./host-open-session";
@@ -107,7 +107,7 @@ type SessionChoicesOptions = {
 	/** The agent of the session in its host. */
 	agent: string | undefined;
 
-	onUse: (used: NewSessionSettings) => void;
+	onUse: (used: UsedModel) => void;
 
 	/** The person picks a value of an option of the session, such as its model. */
 	onChoose: (option: string, value: string) => void;
@@ -139,13 +139,13 @@ export function sessionChoices(
 				efforts: effortOption?.choices ?? [],
 				effort: current(effortOption),
 				pickModel: (_, model) => {
-					onUse({ agent, model: { model: model.value, effort: effortOption?.value } });
+					onUse({ agent: known.identifier, model: { model: model.value, effort: effortOption?.value } });
 					onChoose(modelOption.identifier, model.value);
 				},
 				pickEffort: (effort) => {
 					if (!effortOption) return;
 
-					onUse({ agent, model: { model: modelOption.value, effort } });
+					onUse({ agent: known.identifier, model: { model: modelOption.value, effort } });
 					onChoose(effortOption.identifier, effort);
 				},
 			},
