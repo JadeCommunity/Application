@@ -203,14 +203,17 @@ export function Application(properties: ApplicationProperties) {
 
 		if (!controls || (state !== "working" && state !== "waiting")) return undefined;
 
-		return () => void controls.cancel(identifier).catch(() => failure.set("stop"));
+		return () => {
+			failure.set(undefined);
+			controls.cancel(identifier).catch(() => failure.set("stop"));
+		};
 	};
 
 	/** Throws the new session away. Another one takes its place when there is nothing else to show. */
 	const discardNewSession = async () => {
 		await links.discard();
 
-		if (!session() && !newSession()) showNewSession();
+		if (canStartSession() && !session() && !newSession()) showNewSession();
 	};
 
 	const start = (settings: SessionStart, text: string, fieldHeight: number) => {
@@ -469,7 +472,7 @@ export function Application(properties: ApplicationProperties) {
 														session: shown(),
 														agent: agentIdentifier(shown().agent),
 														onUse: starting.remember,
-														onFailure: (kind) => failure.set(kind),
+														onFailureChange: (kind) => failure.set(kind),
 													})}
 													requests={requestsOf(controls, drafts, shown().identifier)}
 													onSend={(text) => {

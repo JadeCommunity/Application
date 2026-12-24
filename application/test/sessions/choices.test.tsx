@@ -217,6 +217,13 @@ test("changes the model and the mode of a session that started, among those of i
 	await application.press("role:menuitemradio[Ask]");
 	expect(application.shows("Jade could not change that in the session. Try again.")).toBe(true);
 	expect(label(application, "Permission mode")).toBe("Permission mode: Plan");
+
+	// The message goes with the next try.
+	await application.host.send("failing", false);
+	await application.press(MODE);
+	await application.press("role:menuitemradio[Ask]");
+	expect(application.shows("text:/^Jade could not/")).toBe(false);
+	expect(label(application, "Permission mode")).toBe("Permission mode: Ask");
 });
 
 test("sends nothing while a turn runs, and stops that with the button in the same place", async () => {
