@@ -125,6 +125,18 @@ const sessions: SampleSession[] = [
 			agentMessage("2", "Every name is new."),
 		],
 	},
+	{
+		...base,
+		identifier: "tools",
+		title: "Other tools",
+		transcript: [
+			personMessage("1", "Search the web."),
+			call("one", "web_search", { category: "other" }),
+			call("two", "mcp__github__create_issue", { category: "other" }),
+			call("three", "Ask which color to use", { category: "other" }),
+			call("four", "ls", { category: "execute" }),
+		],
+	},
 	{ ...base, identifier: "empty", title: "Growing", state: "working", transcript: [personMessage("1", "Explain it.")] },
 ];
 
