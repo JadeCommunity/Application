@@ -2,8 +2,10 @@
 
 use super::HostAsk;
 use super::HostBlock;
+use super::HostBlockKind;
 use super::HostClosedAsk;
 use super::HostEntry;
+use super::HostMessageImage;
 use super::HostPiece;
 use super::HostStopReason;
 use super::HostTurnState;
@@ -86,7 +88,7 @@ fn apply(entries: &mut Vec<HostEntry>, changes: TranscriptChanges) {
 
 		match blocks.get_mut(piece.block as usize) {
 			Some(block) => block.text.push_str(&piece.text),
-			None => blocks.push(HostBlock { kind: piece.kind, text: piece.text }),
+			None => blocks.push(HostBlock { kind: piece.kind, text: piece.text, image: None }),
 		}
 	}
 }
@@ -328,6 +330,35 @@ fn the_changes_of_a_recording_build_its_transcript() -> TestResult {
 			assert_eq!(entries, expected, "{name}, with a look after each {pause} updates");
 		}
 	}
+
+	return Ok(());
+}
+
+#[test]
+fn an_image_of_a_message_comes_with_its_size_and_no_bytes() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+
+	topic.receive(json!({
+		"kind": "session/message",
+		"session": "session-1",
+		"message": "message-9",
+		"role": "user",
+		"content": [
+			{ "type": "image", "image": "image-1", "mediaType": "image/png", "length": 68, "width": 30, "height": 20 },
+			{ "type": "text", "text": "What is this?" },
+		],
+	}))?;
+
+	let changes = transcript(share.update(&topic.reading))?;
+
+	let HostEntry::Message { blocks, .. } = &changes.entries[0].entry else {
+		return Err("the entry is a message".into());
+	};
+
+	assert_eq!(blocks[0].kind, HostBlockKind::Image);
+	assert_eq!(blocks[0].image, Some(HostMessageImage { identifier: "image-1".to_owned(), width: 30, height: 20 }));
+	assert_eq!((blocks[1].kind, blocks[1].image.as_ref()), (HostBlockKind::Text, None));
 
 	return Ok(());
 }

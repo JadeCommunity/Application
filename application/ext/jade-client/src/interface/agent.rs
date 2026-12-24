@@ -3,6 +3,7 @@ use jade_protocol::Agent;
 use jade_protocol::AgentModel;
 use jade_protocol::AgentState;
 use jade_protocol::ConfigurationOptionChoice;
+use jade_protocol::ImageSupport;
 use nsh_core::prelude::JsObject;
 use nsh_core::prelude::PropEnum;
 
@@ -73,6 +74,11 @@ pub struct HostModel {
 	/// The `value` of the effort that a session gets when the person picks none, when the agent says which.
 	#[prop(skip_none)]
 	pub default_effort: Option<String>,
+
+	/// The media types of the images that a prompt can carry on this model, such as `image/png`. Absent when the model
+	/// takes no images, or when the agent does not say.
+	#[prop(skip_none)]
+	pub images: Option<Vec<String>>,
 }
 
 /// One of the values that the person can pick.
@@ -89,6 +95,10 @@ pub struct HostChoice {
 	/// `true` for a mode in which the agent does everything without asking the person. No other choice has it.
 	#[prop(skip_none)]
 	pub unrestricted: Option<bool>,
+
+	/// The images that a prompt can carry while a model holds, as in `HostModel`. Only a model has them.
+	#[prop(skip_none)]
+	pub images: Option<Vec<String>>,
 }
 
 /// What changed in the list of agents since the last call.
@@ -143,6 +153,7 @@ impl From<&AgentModel> for HostModel {
 			description: model.description.clone(),
 			efforts: model.efforts.iter().map(HostChoice::from).collect(),
 			default_effort: model.default_effort.clone(),
+			images: model.images.as_ref().map(media_types),
 		};
 	}
 }
@@ -154,6 +165,11 @@ impl From<&ConfigurationOptionChoice> for HostChoice {
 			name: choice.name.clone(),
 			description: choice.description.clone(),
 			unrestricted: choice.unrestricted.then_some(true),
+			images: choice.images.as_ref().map(media_types),
 		};
 	}
+}
+
+fn media_types(support: &ImageSupport) -> Vec<String> {
+	return support.media_types.iter().map(ToString::to_string).collect();
 }

@@ -32,6 +32,13 @@ const REASONS: Record<RequestFailure["kind"], RequestFailure> = {
 	settingNotFound: { kind: "settingNotFound" },
 	settingSetInFile: { kind: "settingSetInFile" },
 	settingValueInvalid: { kind: "settingValueInvalid", problem: "30 is above the maximum 20" },
+	imagesNotTaken: { kind: "imagesNotTaken" },
+	imageTypeNotTaken: { kind: "imageTypeNotTaken", position: 0 },
+	imageTooLarge: { kind: "imageTooLarge", position: 1 },
+	imageInvalid: { kind: "imageInvalid", position: 2 },
+	promptTooLarge: { kind: "promptTooLarge" },
+	imageNotFound: { kind: "imageNotFound" },
+	messageTooLong: { kind: "messageTooLong" },
 	other: { kind: "other", reason: "the disk is full" },
 };
 
@@ -62,6 +69,12 @@ for (const locale of ["en", "pt"] as const)
 		expect(texts.filter((text) => text.includes(FOLDER))).toHaveLength(2);
 		expect(texts.at(-1)).toContain("the disk is full");
 	});
+
+test("names an image by its place among the images that the person sees", () => {
+	setLocale("en");
+
+	expect(explainFailure({ action: "send", reason: { kind: "imageTooLarge", position: 1 } })).toContain("Image 2 ");
+});
 
 test("gives the hint of the agent when it has one", () => {
 	setLocale("en");

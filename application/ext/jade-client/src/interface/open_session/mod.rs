@@ -13,6 +13,7 @@ pub use self::transcript::HostBlock;
 pub use self::transcript::HostBlockKind;
 pub use self::transcript::HostEntry;
 pub use self::transcript::HostEntryChange;
+pub use self::transcript::HostMessageImage;
 pub use self::transcript::HostPiece;
 pub use self::transcript::HostRole;
 pub use self::transcript::HostToolCategory;
