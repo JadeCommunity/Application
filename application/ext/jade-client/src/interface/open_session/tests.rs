@@ -1,0 +1,308 @@
+//! What TSX gets of a session, on recorded updates and no connection.
+
+use super::HostAsk;
+use super::HostBlock;
+use super::HostClosedAsk;
+use super::HostEntry;
+use super::HostPiece;
+use super::HostStopReason;
+use super::HostTurnState;
+use super::OpenSessionChanges;
+use super::TranscriptChanges;
+use super::share::OpenSessionShare;
+use crate::SessionReading;
+use crate::SubscriptionError;
+use crate::interface::HostAskStatus;
+use crate::interface::ListState;
+use crate::interface::RequestFailure;
+use crate::interface::share::Share;
+use crate::session::tests::recordings::names;
+use crate::session::tests::recordings::recorded;
+use crate::session::tests::support::SNAPSHOT;
+use crate::session::tests::support::TestResult;
+use crate::session::tests::support::Topic;
+use crate::session::tests::support::state;
+use crate::session::tests::support::value;
+use jade_protocol::ErrorObject;
+use jade_protocol::error_code;
+use serde_json::Value;
+use serde_json::json;
+use std::error::Error;
+
+/// A function of TSX that follows the recorded session, and has all of it.
+fn follower(topic: &Topic) -> OpenSessionShare {
+	let mut share = OpenSessionShare::default();
+	share.update(&topic.reading);
+
+	return share;
+}
+
+fn chunk(kind: &str, text: &str) -> Value {
+	return json!({
+		"kind": "session/messageChunk",
+		"session": "session-1",
+		"message": "message-2",
+		"role": "assistant",
+		"content": { "type": kind, "text": text },
+	});
+}
+
+/// What changed in the transcript, when nothing else did.
+fn transcript(change: Option<OpenSessionChanges>) -> Result<TranscriptChanges, Box<dyn Error>> {
+	let change = change.ok_or("nothing changed")?;
+
+	assert_eq!((&change.turn, &change.options, &change.waiting), (&None, &None, &None));
+
+	return Ok(change.transcript.ok_or("the transcript did not change")?);
+}
+
+fn texts(pieces: &[HostPiece]) -> Vec<(u32, u32, &str)> {
+	return pieces
+		.iter()
+		.map(|piece| return (piece.index, piece.block, piece.text.as_str()))
+		.collect();
+}
+
+fn places(changes: &TranscriptChanges) -> Vec<u32> {
+	return changes.entries.iter().map(|change| return change.index).collect();
+}
+
+/// What TSX does with the changes of a transcript.
+fn apply(entries: &mut Vec<HostEntry>, changes: TranscriptChanges) {
+	entries.truncate(changes.length as usize);
+
+	for change in changes.entries {
+		match entries.get_mut(change.index as usize) {
+			Some(entry) => *entry = change.entry,
+			None => entries.push(change.entry),
+		}
+	}
+
+	for piece in changes.pieces {
+		let HostEntry::Message { blocks, .. } = &mut entries[piece.index as usize] else {
+			panic!("a piece goes to a message");
+		};
+
+		match blocks.get_mut(piece.block as usize) {
+			Some(block) => block.text.push_str(&piece.text),
+			None => blocks.push(HostBlock { kind: piece.kind, text: piece.text }),
+		}
+	}
+}
+
+#[test]
+fn the_first_changes_are_the_whole_session() -> TestResult {
+	let topic = Topic::live(20)?;
+	let changes = OpenSessionShare::default()
+		.update(&topic.reading)
+		.ok_or("a new follower has nothing")?;
+
+	assert_eq!((changes.status, changes.failure), (ListState::Ready, None));
+
+	let transcript = changes.transcript.ok_or("no transcript")?;
+	assert_eq!((transcript.length, places(&transcript)), (4, vec![0, 1, 2, 3]));
+	assert_eq!(changes.turn.map(|turn| return turn.state), Some(HostTurnState::Running));
+	assert_eq!(changes.waiting, Some(Vec::new()));
+
+	let options = changes.options.ok_or("no options")?;
+	assert_eq!((options[0].identifier.as_str(), options[0].value.as_str()), ("model", "haiku"));
+
+	return Ok(());
+}
+
+#[test]
+fn a_session_without_a_snapshot_says_only_that_it_loads() {
+	let mut share = OpenSessionShare::default();
+	let topic = Topic::new();
+	let changes = share.update(&topic.reading);
+
+	assert_eq!(
+		changes,
+		Some(OpenSessionChanges {
+			status: ListState::Loading,
+			failure: None,
+			transcript: None,
+			turn: None,
+			options: None,
+			waiting: None,
+			closed: Vec::new(),
+		})
+	);
+	assert_eq!(share.update(&topic.reading), None);
+}
+
+#[test]
+fn a_piece_of_an_answer_carries_only_its_text() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+
+	topic.receive(chunk("text", "the té"))?;
+	let changes = transcript(share.update(&topic.reading))?;
+	assert_eq!((texts(&changes.pieces), places(&changes)), (vec![(1, 0, "the té")], vec![]));
+
+	// The pieces that come close together are one.
+	topic.receive(chunk("text", "sts"))?;
+	topic.receive(chunk("text", " now"))?;
+	assert_eq!(texts(&transcript(share.update(&topic.reading))?.pieces), [(1, 0, "sts now")]);
+
+	assert_eq!(share.update(&topic.reading), None);
+
+	return Ok(());
+}
+
+#[test]
+fn a_piece_of_another_kind_starts_a_block() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+
+	topic.receive(chunk("text", "tests"))?;
+	topic.receive(chunk("thinking", "Which ones?"))?;
+	topic.receive(chunk("text", "All"))?;
+
+	let changes = transcript(share.update(&topic.reading))?;
+	assert_eq!(texts(&changes.pieces), [(1, 0, "tests"), (1, 1, "Which ones?"), (1, 2, "All")]);
+
+	return Ok(());
+}
+
+#[test]
+fn a_message_that_comes_whole_as_it_grows_carries_only_its_new_text() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+	let message = |text: &str| {
+		return json!({
+			"kind": "session/message",
+			"session": "session-1",
+			"message": "message-2",
+			"role": "assistant",
+			"content": [{ "type": "text", "text": text }],
+		});
+	};
+
+	topic.receive(message("Running the tests"))?;
+	assert_eq!(texts(&transcript(share.update(&topic.reading))?.pieces), [(1, 0, "the tests")]);
+
+	// The agent wrote something else in its place.
+	topic.receive(message("Done"))?;
+	let changes = transcript(share.update(&topic.reading))?;
+	assert_eq!((texts(&changes.pieces), places(&changes)), (vec![], vec![1]));
+
+	return Ok(());
+}
+
+#[test]
+fn an_entry_that_changed_comes_alone() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+
+	topic.receive(json!({
+		"kind": "session/toolCall", "session": "session-1", "toolCall": "tool-1", "status": "completed",
+	}))?;
+
+	let changes = transcript(share.update(&topic.reading))?;
+	assert_eq!((changes.length, places(&changes)), (4, vec![2]));
+
+	return Ok(());
+}
+
+#[test]
+fn a_new_snapshot_brings_only_what_is_different() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+	let mut snapshot = value(SNAPSHOT)?;
+
+	// A host that restarted ended the turn, and lost the last change.
+	snapshot["turn"] = json!({ "state": "idle", "stopReason": "hostStopped" });
+	snapshot["transcript"][2]["status"] = json!("cancelled");
+	snapshot["transcript"].as_array_mut().ok_or("no transcript")?.pop();
+	topic.receive_at(90, snapshot)?;
+
+	let changes = share.update(&topic.reading).ok_or("the session changed")?;
+	let transcript = changes.transcript.ok_or("the transcript changed")?;
+	assert_eq!((transcript.length, places(&transcript)), (3, vec![2]));
+	assert_eq!(changes.turn.and_then(|turn| return turn.stop_reason), Some(HostStopReason::HostStopped));
+	assert_eq!(changes.options, None);
+
+	return Ok(());
+}
+
+#[test]
+fn a_request_waits_until_a_client_answers_it() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+	let mut request = json!({
+		"kind": "session/permissionRequest",
+		"session": "session-1",
+		"request": "request-1",
+		"title": "Run touch marker.txt",
+		"options": [{ "identifier": "allow", "name": "Allow", "kind": "allowOnce" }],
+		"status": "pending",
+	});
+
+	topic.receive(request.clone())?;
+	let changes = share.update(&topic.reading).ok_or("a request came")?;
+	assert!(matches!(changes.waiting.as_deref(), Some([HostAsk::Permission { .. }])));
+
+	request["status"] = json!("answered");
+	request["selectedOption"] = json!("allow");
+	request["answeredBy"] = json!({ "name": "Phone" });
+	topic.receive(request)?;
+
+	let changes = share.update(&topic.reading).ok_or("the request closed")?;
+	assert_eq!((changes.waiting, changes.transcript), (Some(Vec::new()), None));
+
+	let [HostClosedAsk::Permission { status, answered_by, option, .. }] = changes.closed.as_slice() else {
+		return Err("one permission request closed".into());
+	};
+
+	assert_eq!((*status, answered_by.as_deref()), (HostAskStatus::Answered, Some("Phone")));
+	assert_eq!(option.as_ref().map(|option| return option.name.as_str()), Some("Allow"));
+	assert_eq!(share.update(&topic.reading), None);
+
+	return Ok(());
+}
+
+#[test]
+fn a_session_that_is_gone_says_so() {
+	let mut topic = Topic::new();
+	topic.fail(SubscriptionError::Rejected(ErrorObject::new(error_code::UNKNOWN_TOPIC, "no topic")));
+
+	let changes = OpenSessionShare::default().update(&topic.reading);
+
+	assert_eq!(
+		changes.map(|changes| return (changes.status, changes.failure)),
+		Some((ListState::Failed, Some(RequestFailure::SessionNotFound)))
+	);
+}
+
+/// The recordings of Claude Code and Pi, with a reader that looks after each update and with slower ones.
+#[test]
+fn the_changes_of_a_recording_build_its_transcript() -> TestResult {
+	for (_, name) in names()? {
+		for pause in [1, 2, 7] {
+			let mut topic = Topic::new();
+			let mut share = OpenSessionShare::default();
+			let mut entries = Vec::new();
+			let mut look = |reading: &SessionReading| {
+				if let Some(changes) = share.update(reading).and_then(|changes| return changes.transcript) {
+					apply(&mut entries, changes);
+				}
+			};
+
+			for (count, (sequence, update)) in (1..).zip(recorded(&name)?) {
+				topic.receive_update(sequence, update);
+
+				if count % pause == 0 {
+					look(&topic.reading);
+				}
+			}
+
+			look(&topic.reading);
+
+			let expected: Vec<HostEntry> = state(&topic.reading)?.transcript.iter().map(HostEntry::from).collect();
+			assert_eq!(entries, expected, "{name}, with a look after each {pause} updates");
+		}
+	}
+
+	return Ok(());
+}

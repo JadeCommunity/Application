@@ -27,6 +27,23 @@ pub enum HostAnswer {
 	Dismissed,
 }
 
+impl HostAnswer {
+	/// An answer that another client gave, or `None` for a kind of a newer host.
+	pub(in crate::interface) fn of(answer: &QuestionAnswer) -> Option<Self> {
+		return match answer {
+			QuestionAnswer::Choice(choice) => {
+				Some(Self::Choice { options: choice.options.iter().map(ToString::to_string).collect() })
+			}
+			QuestionAnswer::Confirmation(confirmation) => {
+				Some(Self::Confirmation { confirmed: confirmation.confirmed })
+			}
+			QuestionAnswer::Text(text) => Some(Self::Text { text: text.text.clone() }),
+			QuestionAnswer::Dismissed(_) => Some(Self::Dismissed),
+			QuestionAnswer::Unknown(_) => None,
+		};
+	}
+}
+
 impl From<HostAnswer> for QuestionAnswer {
 	fn from(answer: HostAnswer) -> Self {
 		return match answer {
@@ -47,7 +64,7 @@ mod tests {
 	use serde_json::json;
 
 	#[test]
-	fn each_kind_of_answer_reaches_the_host_as_its_protocol_has_it() {
+	fn each_kind_of_answer_crosses_as_the_protocol_has_it() {
 		let answers = [
 			(
 				HostAnswer::Choice { options: vec!["yes".to_owned(), "no".to_owned()] },
@@ -59,9 +76,10 @@ mod tests {
 		];
 
 		for (answer, expected) in answers {
-			let sent = serde_json::to_value(QuestionAnswer::from(answer)).expect("an answer is JSON");
+			let sent = QuestionAnswer::from(answer.clone());
 
-			assert_eq!(sent, expected);
+			assert_eq!(HostAnswer::of(&sent), Some(answer));
+			assert_eq!(serde_json::to_value(sent).expect("an answer is JSON"), expected);
 		}
 	}
 }

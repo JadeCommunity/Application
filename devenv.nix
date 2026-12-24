@@ -50,7 +50,7 @@ in
 
   # The tests that open no window. application/test/window.test.tsx writes captures of the real one, with --target macos
   # --headless.
-  tasks."application:test".exec = "nsh test application/test/application.test.tsx && nsh test application/test/header.test.tsx && nsh test application/test/conversation.test.tsx && nsh test application/test/sides.test.tsx && nsh test application/test/views/view-panel.test.tsx && nsh test application/test/themes/apply.test.tsx && nsh test application/test/components/segmented-list.test.tsx && nsh test application/test/links/route.test.ts && nsh test application/test/links/state.test.tsx && nsh test application/test/commands/command-center.test.tsx && nsh test application/test/settings/settings.test.tsx && nsh test application/test/settings/search.test.tsx && nsh test application/test/host/application.test.tsx && nsh test application/test/sessions/host-session.test.ts && nsh test application/test/sessions/list.test.tsx && nsh test application/test/sessions/settling.test.tsx && nsh test application/test/sessions/new-session.test.tsx";
+  tasks."application:test".exec = "nsh test application/test/application.test.tsx && nsh test application/test/header.test.tsx && nsh test application/test/conversation.test.tsx && nsh test application/test/sides.test.tsx && nsh test application/test/views/view-panel.test.tsx && nsh test application/test/themes/apply.test.tsx && nsh test application/test/components/segmented-list.test.tsx && nsh test application/test/links/route.test.ts && nsh test application/test/links/state.test.tsx && nsh test application/test/commands/command-center.test.tsx && nsh test application/test/settings/settings.test.tsx && nsh test application/test/settings/search.test.tsx && nsh test application/test/host/application.test.tsx && nsh test application/test/sessions/host-session.test.ts && nsh test application/test/sessions/host-open-session.test.ts && nsh test application/test/sessions/list.test.tsx && nsh test application/test/sessions/settling.test.tsx && nsh test application/test/sessions/new-session.test.tsx";
   tasks."application:test".cwd = toString ./.;
   tasks."application:test".after = [ "application:build" ];
 
@@ -117,6 +117,7 @@ in
     JADE_STATE_DIRECTORY="$folder/scripted" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/connection.test.tsx
     JADE_STATE_DIRECTORY="$folder/requests" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/requests.test.tsx
     JADE_STATE_DIRECTORY="$folder/lists" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/lists.test.tsx
+    JADE_STATE_DIRECTORY="$folder/open-session" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/open-session.test.tsx
     JADE_STATE_DIRECTORY="$folder/application" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/main.test.tsx
     JADE_STATE_DIRECTORY="$folder/broken" JADE_HOST_PROGRAM="$folder/broken-host" nsh test application/test/host/no-host.test.tsx
     JADE_STATE_DIRECTORY="$folder/none" JADE_HOST_PROGRAM="$folder/no-program" nsh test application/test/host/no-program.test.tsx

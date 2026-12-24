@@ -3,7 +3,8 @@
 //! `Host.claim()` gives the application its [`HostConnection`], and refuses every other engine of the process (D-0112). The
 //! application follows a part of the host with a function: `onState`, `onAgents`, `onProjects` and `onSessions`. The function gets
 //! what is there now, and after that only what is different from what it had, so an update of one session does not carry
-//! the whole list to TSX.
+//! the whole list to TSX. `openSession` does the same for one session with its transcript, in which a piece of an answer
+//! carries only the text of the piece.
 //!
 //! What the person asks for is a function such as `sendPrompt`. It resolves with what came of it, and a failure has a kind
 //! that the application writes a text for ([`RequestFailure`]). None of them runs twice on the host.
@@ -15,6 +16,28 @@ pub use self::agent::HostChoice;
 pub use self::agent::HostModel;
 pub use self::folder::FolderOutcome;
 pub use self::host_connection::HostConnection;
+pub use self::open_session::HostAsk;
+pub use self::open_session::HostBlock;
+pub use self::open_session::HostBlockKind;
+pub use self::open_session::HostClosedAsk;
+pub use self::open_session::HostEntry;
+pub use self::open_session::HostEntryChange;
+pub use self::open_session::HostOption;
+pub use self::open_session::HostOptionCategory;
+pub use self::open_session::HostPermissionKind;
+pub use self::open_session::HostPermissionOption;
+pub use self::open_session::HostPiece;
+pub use self::open_session::HostQuestionInput;
+pub use self::open_session::HostQuestionOption;
+pub use self::open_session::HostRole;
+pub use self::open_session::HostSessionError;
+pub use self::open_session::HostStopReason;
+pub use self::open_session::HostToolCategory;
+pub use self::open_session::HostToolStatus;
+pub use self::open_session::HostTurn;
+pub use self::open_session::HostTurnState;
+pub use self::open_session::OpenSessionChanges;
+pub use self::open_session::TranscriptChanges;
 pub use self::request::HostAnswer;
 pub use self::request::HostAskStatus;
 pub use self::request::HostModelChoice;
@@ -45,6 +68,7 @@ mod connection;
 mod feed;
 mod folder;
 mod host_connection;
+mod open_session;
 mod request;
 mod share;
 mod values;

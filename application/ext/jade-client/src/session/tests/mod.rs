@@ -5,6 +5,6 @@
 
 mod host;
 mod keeper;
-mod recordings;
+pub mod recordings;
 mod scenarios;
-mod support;
+pub mod support;
