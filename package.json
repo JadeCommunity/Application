@@ -26,7 +26,7 @@
 		"check": "bun run --filter './packages/*' check",
 		"format": "oxfmt",
 		"lint": "oxlint --deny-warnings",
-		"test": "bun run --filter './packages/*' test"
+		"test": "bun run --filter './packages/*' --filter './application' test"
 	},
 	"devDependencies": {
 		"@jade/lint": "workspace:*",

@@ -3,7 +3,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "bun scripts/theme.ts"
+		"build": "bun scripts/theme.ts",
+		"test": "bun test scripts"
 	},
 	"dependencies": {
 		"@jade/components": "workspace:*",
