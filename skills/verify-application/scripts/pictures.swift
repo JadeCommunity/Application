@@ -53,19 +53,14 @@ final class FrameWriter: NSObject, SCStreamOutput {
 }
 
 /// Begins to film the window of a process. It fails while the window opens, and now and then for no reason that it gives.
-func startStream(process: pid_t, region: [Double], scale: Double, writer: FrameWriter) async throws -> SCStream? {
+func startStream(process: pid_t, writer: FrameWriter) async throws -> SCStream? {
 	let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
 	guard let window = content.windows.first(where: { $0.owningApplication?.processID == process && $0.title?.isEmpty == false })
 	else { return nil }
 
-	let frame = region.count == 4
-		? CGRect(x: region[0], y: region[1], width: region[2], height: region[3])
-		: CGRect(origin: .zero, size: window.frame.size)
-
 	let configuration = SCStreamConfiguration()
-	configuration.sourceRect = frame
-	configuration.width = Int(frame.width * scale)
-	configuration.height = Int(frame.height * scale)
+	configuration.width = Int(window.frame.width * 2)
+	configuration.height = Int(window.frame.height * 2)
 	configuration.minimumFrameInterval = CMTime(value: 1, timescale: 60)
 	configuration.pixelFormat = kCVPixelFormatType_32BGRA
 	configuration.showsCursor = false
@@ -79,17 +74,16 @@ func startStream(process: pid_t, region: [Double], scale: Double, writer: FrameW
 	return stream
 }
 
-/// record <process> <folder> <x,y,width,height in points, or window> <pixels a point>: films until standard input ends.
+/// record <process> <folder>: films until standard input ends.
 func record(_ arguments: [String]) async throws {
-	guard let process = pid_t(arguments[0]), let scale = Double(arguments[3]) else { fail("record takes a process") }
+	guard let process = pid_t(arguments[0]) else { fail("record takes a process") }
 
-	let region = arguments[2].split(separator: ",").compactMap { Double($0) }
 	let writer = FrameWriter(folder: arguments[1])
 	var stream: SCStream?
 	var problem = "it opened no window"
 	for _ in 0..<50 where stream == nil {
 		do {
-			stream = try await startStream(process: process, region: region, scale: scale, writer: writer)
+			stream = try await startStream(process: process, writer: writer)
 		} catch {
 			problem = error.localizedDescription
 		}
@@ -105,14 +99,25 @@ func record(_ arguments: [String]) async throws {
 	try? await stream.stopCapture()
 }
 
-/// sheet <picture to write> <columns> <moment of the start> <frame>...: each frame carries its milliseconds since the start.
+/// sheet <picture to write> <columns> <largest width of a frame> <width of the window, in points>
+/// <x,y,width,height of the part to show, in points, or window> <moment of the start> <frame>...: each frame carries its
+/// milliseconds since the start.
 func sheet(_ arguments: [String]) throws {
-	guard let columns = Int(arguments[1]), let start = Int(arguments[2]) else { fail("sheet takes columns and a start") }
+	guard let columns = Int(arguments[1]), let largest = Double(arguments[2]), let points = Double(arguments[3]),
+		let start = Int(arguments[5])
+	else { fail("sheet takes columns, two widths, a region and a start") }
 
-	let files = Array(arguments.dropFirst(3))
+	let files = Array(arguments.dropFirst(6))
 	let label = 22
 	let first = read(files[0])
-	let (width, height) = (first.width + 8, first.height + label + 8)
+	let scale = Double(first.width) / points
+	let region = arguments[4].split(separator: ",").compactMap { Double($0) }.map { $0 * scale }
+	let part = region.count == 4
+		? CGRect(x: region[0], y: region[1], width: region[2], height: region[3])
+		: CGRect(x: 0, y: 0, width: first.width, height: first.height)
+	let shrinking = min(1, largest / part.width)
+	let size = CGSize(width: (part.width * shrinking).rounded(), height: (part.height * shrinking).rounded())
+	let (width, height) = (Int(size.width) + 8, Int(size.height) + label + 8)
 	let rows = (files.count + columns - 1) / columns
 	let context = canvas(width: width * columns, height: height * rows)
 	context.setFillColor(CGColor(gray: 0.45, alpha: 1))
@@ -122,10 +127,11 @@ func sheet(_ arguments: [String]) throws {
 	for (index, file) in files.enumerated() {
 		let left = index % columns * width
 		let bottom = (rows - 1 - index / columns) * height
-		context.draw(read(file), in: CGRect(x: left + 4, y: bottom + 4, width: first.width, height: first.height))
-		let moment = Int(URL(fileURLWithPath: file).deletingPathExtension().lastPathComponent) ?? start
+		guard let frame = read(file).cropping(to: part) else { fail("\(file) has nothing in that region") }
+		context.draw(frame, in: CGRect(origin: CGPoint(x: left + 4, y: bottom + 4), size: size))
+		let moment = file.split(separator: ".").dropLast().last.flatMap { Int($0.split(separator: "/").last ?? "") } ?? start
 		("\(moment - start) ms" as NSString).draw(
-			at: CGPoint(x: left + 6, y: bottom + first.height + 5),
+			at: CGPoint(x: left + 6, y: bottom + Int(size.height) + 5),
 			withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 15, weight: .medium), .foregroundColor: NSColor.white])
 	}
 

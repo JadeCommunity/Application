@@ -20,11 +20,8 @@ export type Settings = {
 	height: number;
 	lessMotion: boolean;
 
-	/** A recorder films the window. */
-	recorded: boolean;
-
-	/** How many times slower the motions of the application are. */
-	slower: number;
+	/** What takes the frames of a motion: a recorder that films the window, or the steps, which write them to a folder. */
+	frames?: "filmed" | { folder: string };
 
 	/** The steps go to a session that runs already, which takes no options. */
 	attached: boolean;
@@ -38,6 +35,9 @@ export type Region = { x: number; y: number; width: number; height: number };
 export type Message =
 	| { kind: "shot"; name: string; moving: Region[] }
 	| { kind: "record"; name: string; start: number; end: number };
+
+/** How many frames of a motion a contact sheet has at most. */
+export const SHEET_FRAMES = 20;
 
 /** Starts the lines of the output that carry a message. */
 export const MESSAGE_PREFIX = "@verify ";

@@ -158,7 +158,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
 - The change of the appearance. Every surface of the main window, which the recorder films, changes in the same frame.
 
   ```sh
-  skills/verify-application/scripts/verify.ts motion "$evidence/settings-dark" <<'STEPS'
+  skills/verify-application/scripts/verify.ts motion "$evidence/settings-dark" --live <<'STEPS'
   await application.press(label("sessionList.settings"));
   await application.wait(500);
   await record("dark", 60, () => application.press(`text:${t("settings.appearance.mode.dark")}`));

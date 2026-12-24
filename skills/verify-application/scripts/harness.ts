@@ -1,10 +1,10 @@
 import type { Message, Region, Settings, Variant } from "./protocol";
 // Runs in the test that verify.ts writes: it opens the application and gives the steps what they use.
-import type { App, OpenOptions } from "nsh/test";
+import type { App, Clock, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
-import { MESSAGE_PREFIX } from "./protocol";
+import { MESSAGE_PREFIX, SHEET_FRAMES } from "./protocol";
 
 export type Tools = {
 	application: App;
@@ -19,10 +19,8 @@ export type Tools = {
 	/** Writes a picture of the main window, or of the one with that identifier, once it is quiet. */
 	shot: (name: string, window?: string) => Promise<void>;
 
-	/** Runs an action and lets the application go on until `milliseconds`, times `slower`, have passed. */
+	/** Runs an action, and takes the frames of what moves in the `milliseconds` after it. */
 	record: (name: string, milliseconds: number, action: () => Promise<void>) => Promise<void>;
-
-	slower: number;
 };
 
 /** The selectors of what moves while nothing happens, which a comparison leaves out. */
@@ -57,6 +55,9 @@ async function openVariant(settings: Settings, variant: Variant): Promise<App> {
 
 		// A real window reads the languages of this machine unless the test names them.
 		localeSettings: { languages: [variant.language] },
+
+		// Only a clock of its own can stand still while a frame is taken.
+		clock: settings.frames instanceof Object ? {} : undefined,
 	};
 
 	const application = await open(settings.entry, options);
@@ -111,17 +112,46 @@ function createTools(application: App, settings: Settings, variant: Variant): To
 		tell({ kind: "shot", name: `${state}-${suffix}`, moving: window === "main" ? moving() : [] });
 	};
 
-	const record = async (motion: string, milliseconds: number, action: () => Promise<void>) => {
+	const film = async (name: string, milliseconds: number, action: () => Promise<void>) => {
 		// A picture waits until the last motion has come to rest. A press would wait for it too, and start this one late.
 		await application.screenshot();
 
 		const start = Date.now();
 		await action();
-		await application.wait(Math.max(0, start + milliseconds * settings.slower + PRESS_MILLISECONDS - Date.now()));
-		tell({ kind: "record", name: `${motion}-${suffix}`, start, end: Date.now() });
+		await application.wait(Math.max(0, start + milliseconds + PRESS_MILLISECONDS - Date.now()));
+		tell({ kind: "record", name, start, end: Date.now() });
 	};
 
-	return { application, expect, t, label, shot, record, slower: settings.slower };
+	/** The clock stands still while a frame is taken, so the frames are an equal time apart, however long each takes. */
+	const step = async (clock: Clock, folder: string, name: string, end: number, action: () => Promise<void>) => {
+		const take = (moment: number) => application.window("main").screenshot(`${folder}/${name}.${moment}.png`);
+
+		await take(0);
+		clock.pause();
+		await action();
+
+		for (let frame = 1, last = 0; frame < SHEET_FRAMES; frame += 1) {
+			const moment = Math.round((end * frame) / (SHEET_FRAMES - 1));
+			await clock.runFor(moment - last);
+			await take(moment);
+			last = moment;
+		}
+
+		clock.resume();
+		tell({ kind: "record", name, start: 0, end });
+	};
+
+	const record = async (motion: string, milliseconds: number, action: () => Promise<void>) => {
+		const { frames } = settings;
+		const name = `${motion}-${suffix}`;
+
+		if (application.clock && frames instanceof Object)
+			return step(application.clock, frames.folder, name, milliseconds, action);
+
+		return film(name, milliseconds, action);
+	};
+
+	return { application, expect, t, label, shot, record };
 }
 
 export function verify(steps: (tools: Tools) => Promise<void>, settings: Settings) {
@@ -131,7 +161,7 @@ export function verify(steps: (tools: Tools) => Promise<void>, settings: Setting
 			async () => {
 				const application = await openVariant(settings, variant);
 
-				if (settings.recorded) await application.wait(RECORDER_MILLISECONDS);
+				if (settings.frames === "filmed") await application.wait(RECORDER_MILLISECONDS);
 
 				await steps(createTools(application, settings, variant));
 			},

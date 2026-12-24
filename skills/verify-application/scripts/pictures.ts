@@ -45,8 +45,8 @@ export function pictures(...parameters: string[]): string {
 }
 
 /** Films the window of a process until its standard input ends. */
-export function film(host: string, folder: string, region: string, scale: number): ChildProcess {
-	return spawn(build(), ["record", host, folder, region, String(scale)], { stdio: ["pipe", "ignore", "inherit"] });
+export function film(host: string, folder: string): ChildProcess {
+	return spawn(build(), ["record", host, folder], { stdio: ["pipe", "ignore", "inherit"] });
 }
 
 /** Ends a recorder, and waits for its last frames. */
