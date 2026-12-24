@@ -8,14 +8,15 @@ export const buttonClasses = tv({
 		base: [
 			focusRing,
 			pressScale,
-			"group corner-squircle disabled:bg-muted h-7 shrink-0 cursor-default items-center justify-center rounded-lg px-3",
+			"group corner-squircle disabled:bg-foreground/6 h-7 shrink-0 cursor-default items-center justify-center rounded-lg px-3",
 		],
 		label: "group-disabled:text-tertiary text-[13px] font-medium",
 	},
 	variants: {
 		variant: {
+			// A veil, so that it stands out from a muted card as much as from the panel.
 			secondary: {
-				base: "bg-muted hover:bg-tertiary/20 active:bg-tertiary/30",
+				base: "bg-foreground/8 hover:bg-foreground/12 active:bg-foreground/18",
 				label: "text-foreground",
 			},
 			primary: {
