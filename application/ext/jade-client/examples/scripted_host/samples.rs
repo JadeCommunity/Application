@@ -78,7 +78,7 @@ pub async fn start_sessions(state_directory: &Path) -> Result<(), Failure> {
 
 		let created = client
 			.request::<SessionCreate>(&SessionCreateParameters {
-				project: ProjectIdentifier::new(sample.project.to_lowercase()),
+				project: Some(ProjectIdentifier::new(sample.project.to_lowercase())),
 				agent: AgentIdentifier::new(sample.agent),
 				model: None,
 			})
@@ -139,7 +139,8 @@ pub async fn answer_elsewhere(state_directory: &Path) -> Result<(), Failure> {
 	});
 
 	let mut sessions = List::<Session>::start(&client).watch();
-	let waits = |session: &Session| return session.project.as_str() == ANSWERED_ELSEWHERE && session.waiting_for_person;
+	let project = ProjectIdentifier::new(ANSWERED_ELSEWHERE);
+	let waits = |session: &Session| return session.project.as_ref() == Some(&project) && session.waiting_for_person;
 
 	loop {
 		let waiting = sessions

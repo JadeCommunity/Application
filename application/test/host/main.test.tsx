@@ -42,4 +42,10 @@ test("starts a host, lists its sessions, and shows them again after the host was
 	await application.waitFor("role:header[Working]", { state: "gone" });
 	expect(application.shows("role:header[Waiting for you]")).toBe(false);
 	expect(application.shows("role:header[Active]")).toBe(true);
+
+	// The session that is open is the last one that was settled.
+	await application.keyboard.press("mod+k");
+	await application.press("role:option[Bring the session back]");
+	await application.keyboard.press("mod+k");
+	await application.waitFor("role:option[Settle the session]");
 }, 90_000);
