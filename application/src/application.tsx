@@ -439,7 +439,19 @@ export function Application(properties: ApplicationProperties) {
 								<If
 									when={session()}
 									else={
-										<If when={hostProblem()} else={<NoSession text={emptyPanelText()} />}>
+										<If
+											when={hostProblem()}
+											else={
+												<NoSession
+													text={emptyPanelText()}
+													action={
+														canStartSession()
+															? { label: t("sessionList.newSession"), onPress: showNewSession }
+															: undefined
+													}
+												/>
+											}
+										>
 											{(problem) => (
 												<HostProblem
 													state={problem()}

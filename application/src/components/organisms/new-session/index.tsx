@@ -8,6 +8,8 @@ import { linkIcon, trash2Icon } from "@jade/icons";
 import { announce, computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { isReady } from "../../../sessions/starting";
+import { NoAgent } from "../../molecules/no-agent";
 import { fadeWithLessMotion } from "../../motion";
 import { bindPageKeys, PAGE } from "../../page-keys";
 import { Composer } from "../composer";
@@ -45,6 +47,8 @@ type NewSessionProperties = {
  * its text and only the button under it sends, so whoever sends the prompt has had all of it on the screen.
  */
 export function NewSession(properties: NewSessionProperties) {
+	let input: InputRef | undefined;
+	let hasRefreshed = false;
 	let scroll: ScrollRef | undefined;
 	let height = 0;
 	let top = 0;
@@ -61,6 +65,21 @@ export function NewSession(properties: NewSessionProperties) {
 
 		// A live region would say nothing, because it shows together with its text.
 		untracked(() => announce(`${t("newSession.fromLink.title")}. ${t("newSession.fromLink.text")}`));
+	});
+
+	/** The agents, when the host has some and none of them can start. */
+	const withoutAgent = () => {
+		const { model } = properties.choices;
+
+		return model && model.agents.length > 0 && !model.agents.some(isReady) ? model : undefined;
+	};
+
+	// The button goes with the notice once an agent can start, and the caret would be nowhere.
+	effect(() => {
+		if (withoutAgent() || !hasRefreshed) return;
+
+		hasRefreshed = false;
+		input?.focus();
 	});
 
 	bindPageKeys((direction) => {
@@ -93,6 +112,9 @@ export function NewSession(properties: NewSessionProperties) {
 						<IconButton icon={trash2Icon} label={t("newSession.discard")} onPress={properties.onDiscard} />
 					</View>
 				</If>
+				<If when={withoutAgent()}>
+					{(choice) => <NoAgent choice={choice()} onRefresh={() => (hasRefreshed = true)} />}
+				</If>
 				<Composer
 					started={false}
 					session={properties.draft.identifier}
@@ -100,7 +122,10 @@ export function NewSession(properties: NewSessionProperties) {
 					draft={properties.draft.prompt}
 					onDraftChange={properties.onPromptChange}
 					autoFocus={properties.autoFocus}
-					inputRef={properties.inputRef}
+					inputRef={(element) => {
+						input = element;
+						properties.inputRef?.(element);
+					}}
 					isSending={properties.isStarting}
 					sendDisabled={properties.sendDisabled}
 					wholeDraft={linkPrompt() !== undefined}
