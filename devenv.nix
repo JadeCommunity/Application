@@ -28,6 +28,16 @@ let
   # built from there, so they always match jade-protocol.
   findHost = ''
     host="$(cargo metadata --locked --format-version 1 | ${lib.getExe pkgs.jq} --raw-output '.packages[] | select(.name == "jade-host").manifest_path | rtrimstr("/crates/jade-host/Cargo.toml")')"
+
+    # Cargo takes what it downloaded as never changing. Two revisions of Host have the same names in one target directory, so
+    # after a change of the revision it would link the old libraries.
+    prepare_target() {
+      if [ "$(cat "$1/host-revision" 2>/dev/null)" != "$host" ]; then
+        rm -rf "$1"
+        mkdir -p "$1"
+        printf '%s\n' "$host" > "$1/host-revision"
+      fi
+    }
   '';
 in
 {
@@ -91,6 +101,7 @@ in
   # Builds that program. Its build embeds the components of the default plugins, so they come first, as in host:plugins.
   tasks."application:host".exec = ''
     ${findHost}
+    prepare_target target/host
     packages="$(${lib.getExe pkgs.yq-go} --input-format toml --output-format json "$host/crates/jade/default-plugins.toml" | ${lib.getExe pkgs.jq} --raw-output '.plugin[] | "--package", .package')"
     cargo build --locked --manifest-path "$host/Cargo.toml" --target-dir target/host --target wasm32-wasip2 $packages
     cargo build --locked --manifest-path "$host/Cargo.toml" --target-dir target/host --package jade
@@ -100,6 +111,7 @@ in
   # Builds the host of the tests, with the scripted plugin and the scripted agent of Host.
   tasks."application:scripted-host".exec = ''
     ${findHost}
+    prepare_target target/scripted
     cargo build --locked --manifest-path "$host/test-plugins/scripted/Cargo.toml" --target-dir target/scripted --target wasm32-wasip2
     cargo build --locked --manifest-path "$host/test-plugins/scripted-agent/Cargo.toml" --target-dir target/scripted
     cargo gc build --locked --package jade-client --example scripted_host
