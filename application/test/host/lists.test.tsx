@@ -1,4 +1,10 @@
-import type { FolderOutcome, ProjectOutcome, RequestOutcome } from "jade-client";
+import type {
+	FailedPluginsOutcome,
+	FolderOutcome,
+	HostSettingValue,
+	ProjectOutcome,
+	RequestOutcome,
+} from "jade-client";
 import type { App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -9,7 +15,8 @@ import { expect, open, test } from "nsh/test";
  * counts.
  */
 
-const WINDOW = { platform: "macos", width: 800, height: 600 } as const;
+// A test reads only what is in sight.
+const WINDOW = { platform: "macos", width: 800, height: 1600 } as const;
 
 /** A debug host takes some seconds to load its plugin and to bring the sessions to their states. */
 const STARTED = { timeout: 30_000 };
@@ -31,18 +38,25 @@ function outcome(application: App): string | undefined {
 }
 
 /** What the requests of the window take. */
-type Values = { folder?: string; name?: string; project?: string };
+type Values = {
+	folder?: string;
+	name?: string;
+	project?: string;
+	plugin?: string;
+	key?: string;
+	value?: HostSettingValue;
+};
 
 /** Sends the request `name` of the window, and gives what came of it. */
 async function ask(
 	application: App,
 	name: string,
 	data: Values = {},
-): Promise<ProjectOutcome | RequestOutcome | FolderOutcome> {
+): Promise<FailedPluginsOutcome | ProjectOutcome | RequestOutcome | FolderOutcome> {
 	await application.host.send(name, data);
 	await application.waitUntil(() => outcome(application) !== undefined, STARTED);
 
-	return JSON.parse(outcome(application) ?? "") as ProjectOutcome | RequestOutcome | FolderOutcome;
+	return JSON.parse(outcome(application) ?? "") as Awaited<ReturnType<typeof ask>>;
 }
 
 /** The names of the projects, in the order of the host. */
@@ -108,4 +122,88 @@ test("says so when the system has no dialog that picks a folder", async () => {
 
 	// A test without a window has none. What the person picks is in the tests of `folder.rs`.
 	expect(await ask(application, "pickFolder")).toMatchObject({ kind: "failed" });
+});
+
+/** The settings of a plugin, each as its key, its kind, its value, where that comes from and what is wrong with it. */
+function settings(application: App, plugin: string): string[] {
+	return application.texts().flatMap((text) => (text.startsWith(`${plugin}.`) ? [text.slice(plugin.length + 1)] : []));
+}
+
+test("lists the plugins with their settings, and says which one did not load", async () => {
+	const application = await openWindow();
+	await application.waitFor("text:plugin | single | 0.2.0 | false", STARTED);
+
+	expect(settings(application, "scripted")).toEqual([
+		'greeting | text | "Hello from the file" | file',
+		'tone | text | "calm" | default',
+		"limit | integer | 20 | file | 300 is above the maximum 100",
+		"speed | number | 0.5 | default",
+		"verbose | boolean | false | default",
+	]);
+
+	expect(settings(application, "single")).toEqual([
+		'program | text | "no-single-agent" | default',
+		"arguments | arguments | [] | default",
+		"environment | variables | [] | default",
+	]);
+
+	// Its manifest has no name, so the host says where it is.
+	const failed = await ask(application, "failedPlugins");
+	expect("plugins" in failed && failed.plugins.map(({ plugin }) => plugin.split("/").at(-1))).toEqual(["broken"]);
+});
+
+test("changes a setting of each kind, and takes each back to its default", async () => {
+	const application = await openWindow();
+	await application.waitFor("text:plugin | single | 0.2.0 | false", STARTED);
+
+	const changes: [string, string, HostSettingValue, string, string][] = [
+		["scripted", "tone", { kind: "text", value: "loud" }, 'text | "loud"', 'text | "calm"'],
+		["scripted", "speed", { kind: "number", value: 0.75 }, "number | 0.75", "number | 0.5"],
+		["scripted", "verbose", { kind: "boolean", value: true }, "boolean | true", "boolean | false"],
+		[
+			"single",
+			"program",
+			{ kind: "text", value: "/usr/bin/true" },
+			'text | "/usr/bin/true"',
+			'text | "no-single-agent"',
+		],
+		[
+			"single",
+			"arguments",
+			{ kind: "arguments", value: ["--a", "b c"] },
+			'arguments | ["--a","b c"]',
+			"arguments | []",
+		],
+		[
+			"single",
+			"environment",
+			{ kind: "variables", value: [{ name: "REGION", value: "south" }] },
+			'variables | [{"name":"REGION","value":"south"}]',
+			"variables | []",
+		],
+	];
+
+	for (const [plugin, key, value, changed, fallback] of changes) {
+		expect(await ask(application, "changeSetting", { plugin, key, value })).toEqual(DONE);
+		await application.waitUntil(() => settings(application, plugin).includes(`${key} | ${changed} | profile`));
+
+		expect(await ask(application, "changeSetting", { plugin, key })).toEqual(DONE);
+		await application.waitUntil(() => settings(application, plugin).includes(`${key} | ${fallback} | default`));
+	}
+});
+
+test("says why it does not change a setting", async () => {
+	const application = await openWindow();
+	const change = (plugin: string, key: string, value: HostSettingValue) =>
+		ask(application, "changeSetting", { plugin, key, value });
+
+	const failed = (kind: string, details = {}) => ({ kind: "failed", failure: { kind, ...details } });
+	const loud: HostSettingValue = { kind: "text", value: "loud" };
+
+	expect(await change("nothing", "tone", loud)).toEqual(failed("pluginNotFound"));
+	expect(await change("scripted", "nothing", loud)).toEqual(failed("settingNotFound"));
+	expect(await change("scripted", "greeting", loud)).toEqual(failed("settingSetInFile"));
+	expect(await change("single", "program", { kind: "text", value: " " })).toEqual(
+		failed("settingValueInvalid", { problem: "the program cannot be empty" }),
+	);
 });

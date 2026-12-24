@@ -23,12 +23,17 @@ use jade_host::project::Projects;
 use jade_host::project::add_project_methods;
 use jade_host::session_store::DATABASE_FILE_NAME;
 use jade_host::session_store::SessionStore;
+use jade_host::settings::ProfileSettings;
+use jade_host::settings::add_setting_methods;
 use jade_host::socket::Router;
 use jade_host::socket::Server;
 use jade_host::socket::UnixSocketListener;
 use jade_host::state::DEFAULT_PROFILE;
 use jade_host::state::HostLock;
 use jade_host::state::StateDirectory;
+use jade_host::status::StatusSources;
+use jade_host::status::add_host_status;
+use jade_host::status::host_status;
 use std::env;
 use std::error::Error;
 use std::path::Path;
@@ -85,11 +90,21 @@ async fn main() -> Result<(), Failure> {
 /// Runs one host in `folder`, as `jade serve` does.
 async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure> {
 	let environment = environment();
-	let plugins = Arc::new(plugin::load(folder, &environment)?);
-	let environment = Arc::new(environment);
-
 	let state = StateDirectory::open(folder)?;
 	let store = Arc::new(SessionStore::open(&state.profile(DEFAULT_PROFILE).join(DATABASE_FILE_NAME))?);
+	let configuration = plugin::configuration()?;
+	let plugins = Arc::new(plugin::load(folder, &environment, &configuration, &store.settings()?)?);
+	let listener = UnixSocketListener::bind_in(&state)?;
+
+	let status = host_status(&StatusSources {
+		version: env!("CARGO_PKG_VERSION"),
+		state_directory: &state,
+		socket: listener.path(),
+		plugins: &plugins,
+		environment: &environment,
+	});
+
+	let environment = Arc::new(environment);
 	let is_new = store.projects()?.is_empty();
 
 	if is_new {
@@ -99,6 +114,9 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 	let projects = Projects::new(Arc::clone(&store));
 	let listing = ListingOptions::new(state.listing());
 	let statuses = AgentStatuses::detect(Arc::clone(&plugins), Arc::clone(&environment), listing).await;
+
+	let settings =
+		ProfileSettings::new(Arc::clone(&plugins), configuration.plugins, Arc::clone(&store), statuses.clone());
 
 	let sessions = Sessions::new(
 		plugins,
@@ -110,9 +128,11 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 		store,
 	)?;
 
-	let listener = UnixSocketListener::bind_in(&state)?;
-	let router = add_session_methods(add_agent_methods(Router::new(), &statuses), &sessions);
-	let server = Server::new(add_project_methods(router, &projects, &sessions));
+	let work = sessions.clone();
+	let router = add_host_status(Router::new(), status, move || return work.work());
+	let router = add_session_methods(add_agent_methods(router, &statuses), &sessions);
+	let router = add_setting_methods(add_project_methods(router, &projects, &sessions), &settings);
+	let server = Server::new(router);
 
 	let samples = async {
 		if is_new {

@@ -1,5 +1,7 @@
 use super::agent::AgentChanges;
 use super::agent::HostAgent;
+use super::plugin::HostPlugin;
+use super::plugin::PluginChanges;
 use super::values::HostProject;
 use super::values::HostSession;
 use super::values::HostState;
@@ -11,6 +13,7 @@ use crate::ListStatus;
 use crate::Listing;
 use crate::local_host::LocalHostState;
 use jade_protocol::Agent;
+use jade_protocol::PluginSettings;
 use jade_protocol::Project;
 use jade_protocol::Session;
 use nsh_core::element::CallbackArgs;
@@ -124,6 +127,27 @@ impl Share for AgentShare {
 
 		return Some(AgentChanges {
 			changed: difference.changed.iter().map(HostAgent::from).collect(),
+			removed: difference.removed.iter().map(ToString::to_string).collect(),
+			status,
+			error,
+		});
+	}
+}
+
+/// The plugins that a function has, with their settings.
+#[derive(Debug, Default)]
+pub struct PluginShare(ListShare<PluginSettings>);
+
+impl Share for PluginShare {
+	type Source = Listing<PluginSettings>;
+	type Change = PluginChanges;
+
+	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
+		let difference = self.0.update(source)?;
+		let (status, error) = ListState::of(&source.status);
+
+		return Some(PluginChanges {
+			changed: difference.changed.iter().map(HostPlugin::from).collect(),
 			removed: difference.removed.iter().map(ToString::to_string).collect(),
 			status,
 			error,

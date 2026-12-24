@@ -4,12 +4,15 @@ import { t } from "nsh/i18n";
 
 /** Something that the person asked for and that did not happen, and why. */
 export type Failure = {
-	action: "start" | "send" | "stop" | "option" | "project" | "settle" | "bringBack" | "refresh";
+	action: "start" | "send" | "stop" | "option" | "project" | "settle" | "bringBack" | "refresh" | "setting";
 	reason: RequestFailure;
 };
 
 /** What did not happen, for the person: why, and what to do about it. */
 export function explainFailure({ action, reason }: Failure): string {
+	// The value that shows is the one that the host has, so there is no session to look at.
+	if (action === "setting" && reason.kind === "unanswered") return t("failures.settingUnanswered");
+
 	return t("failures.message", { failure: t(`failures.${action}`), reason: explainReason(reason) });
 }
 
@@ -22,6 +25,9 @@ export function explainReason(reason: RequestFailure): string {
 		case "agentNotReady":
 			// The hint is of the plugin of the agent, in its words, with its commands between backquotes.
 			return reason.hint?.replaceAll("`", "") ?? t("failures.reasons.agentNotReady");
+		case "settingValueInvalid":
+			// The host says it in its own words, which are in English.
+			return t("failures.reasons.settingValueInvalid", { problem: reason.problem });
 		case "other":
 			// The host says it in its own words, which are in English.
 			return t("failures.reasons.other", { reason: reason.reason });

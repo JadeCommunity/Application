@@ -24,6 +24,7 @@ function createLostConnection(reason: string): HostConnection {
 			return stop;
 		},
 		onAgents: () => stop,
+		onPlugins: () => stop,
 		onProjects: () => stop,
 		onSessions: () => stop,
 		openSession: () => stop,
@@ -36,6 +37,8 @@ function createLostConnection(reason: string): HostConnection {
 		settleSession: refuse,
 		bringBackSession: refuse,
 		refreshAgents: refuse,
+		changeSetting: refuse,
+		failedPlugins: refuse,
 		pickFolder: () => Promise.resolve({ kind: "failed", reason }),
 		addProject: refuse,
 		renameProject: refuse,

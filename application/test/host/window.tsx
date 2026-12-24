@@ -2,6 +2,7 @@
 import "./own-state";
 
 import type {
+	FailedPluginsOutcome,
 	FolderOutcome,
 	HostAgent,
 	HostAnswer,
@@ -10,8 +11,11 @@ import type {
 	HostConnection,
 	HostEntry,
 	HostNewSession,
+	HostPlugin,
 	HostProject,
 	HostSession,
+	HostSetting,
+	HostSettingValue,
 	HostState,
 	ListState,
 	OpenSessionChanges,
@@ -30,6 +34,7 @@ import { applySessionChanges, UNOPENED_SESSION } from "../../src/sessions/host-o
 const failure = signal<string>();
 const state = signal<HostState>({ kind: "connecting" });
 const agents = signal<ReadonlyMap<string, HostAgent>>(new Map());
+const plugins = signal<ReadonlyMap<string, HostPlugin>>(new Map());
 const projects = signal<ReadonlyMap<string, HostProject>>(new Map());
 const sessions = signal<ReadonlyMap<string, HostSession>>(new Map());
 const status = signal<ListState>("loading");
@@ -40,6 +45,7 @@ const deliveries = signal<number[]>([]);
 function follow(host: HostConnection) {
 	host.onState((next) => state.set(next));
 	host.onAgents((changes) => agents.update((current) => applyChanges(current, changes)));
+	host.onPlugins((changes) => plugins.update((current) => applyChanges(current, changes)));
 	host.onProjects((changes) => projects.update((current) => applyChanges(current, changes)));
 
 	host.onSessions((changes) => {
@@ -69,6 +75,13 @@ function describeAgent(agent: HostAgent): string {
 	const modes = names.length > 0 ? `modes ${names.join(" ")}, ${agent.defaultMode ?? ""}` : "";
 
 	return [agent.identifier, agent.state, agent.version, agent.hint, ...models, modes].filter(Boolean).join(" | ");
+}
+
+/** A setting with its kind, its value, where that comes from and what is wrong with it. */
+function describeSetting({ key, source, control, problem }: HostSetting): string {
+	const value = control.kind === "unknown" ? undefined : JSON.stringify(control.value);
+
+	return [key, control.kind, value, source, problem].filter(Boolean).join(" | ");
 }
 
 /** What the host said when it did not start. */
@@ -102,7 +115,7 @@ async function press(action: (host: HostConnection) => Promise<unknown>) {
 }
 
 /** What comes of a request. */
-type Outcome = RequestOutcome | SessionOutcome | ProjectOutcome | FolderOutcome;
+type Outcome = FailedPluginsOutcome | RequestOutcome | SessionOutcome | ProjectOutcome | FolderOutcome;
 
 /** What came of the last request that the test sent as an event, or nothing while the host has not answered. */
 const outcome = signal<Outcome>();
@@ -202,6 +215,12 @@ host.on<{ project: string }>("removeProject", ({ project }) => ask((host) => hos
 
 host.on("refresh", () => ask((host) => host.refreshAgents()));
 
+host.on<{ plugin: string; key: string; value?: HostSettingValue }>("changeSetting", ({ plugin, key, value }) =>
+	ask((host) => host.changeSetting(plugin, key, value)),
+);
+
+host.on("failedPlugins", () => ask((host) => host.failedPlugins()));
+
 host.on("pickFolder", () => ask((host) => host.pickFolder("Add project")));
 
 // What `jade-client` gives, as plain texts, without the screens of the application.
@@ -243,6 +262,16 @@ mount(() => (
 							<Text>Settle</Text>
 						</View>
 					</View>
+				)}
+			</Each>
+			<Each of={[...plugins().values()]} key={(plugin) => plugin.identifier}>
+				{(plugin) => (
+					<>
+						<Text>{`plugin | ${plugin().identifier} | ${plugin().version} | ${plugin().builtIn}`}</Text>
+						<Each of={plugin().settings} key={(setting) => setting.key}>
+							{(setting) => <Text>{`${plugin().identifier}.${describeSetting(setting())}`}</Text>}
+						</Each>
+					</>
 				)}
 			</Each>
 			<View role="button" accessibilityLabel="Try again" onPress={() => press((host) => host.tryAgain())}>

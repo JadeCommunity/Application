@@ -1,7 +1,10 @@
 use super::Failure;
+use jade_host::configuration::Configuration;
+use jade_host::configuration::ConfigurationError;
 use jade_host::environment::HostEnvironment;
 use jade_host::plugin::PluginHost;
 use jade_host::plugin::PluginLimits;
+use jade_host::session_store::StoredSettings;
 use serde_json::Value;
 use serde_json::json;
 use std::fs;
@@ -26,6 +29,58 @@ pub enum Turn {
 }
 
 const PLUGIN: &str = "scripted";
+
+/// A plugin with one agent, so with the standard settings of one. Its program is not there.
+const SINGLE: &str = "single";
+
+/// A plugin that the host cannot load.
+const BROKEN: &str = "broken";
+
+/// What the configuration file says. The value of `limit` is not valid.
+const CONFIGURATION: &str = r#"
+[plugins.scripted.settings]
+greeting = "Hello from the file"
+limit = 300
+"#;
+
+/// The settings that the plugin declares, one of each type.
+const SETTINGS: &str = r#"
+[[settings]]
+key = "greeting"
+title = "Greeting"
+description = "What the agent says first."
+type = "text"
+default = "Hello"
+
+[[settings]]
+key = "tone"
+title = "Tone"
+type = "text"
+default = "calm"
+choices = [{ value = "calm", label = "Calm" }, { value = "loud", label = "Loud" }]
+
+[[settings]]
+key = "limit"
+title = "Limit"
+type = "integer"
+default = 20
+minimum = 1
+maximum = 100
+
+[[settings]]
+key = "speed"
+title = "Speed"
+type = "number"
+default = 0.5
+minimum = 0
+maximum = 1
+
+[[settings]]
+key = "verbose"
+title = "Verbose"
+type = "boolean"
+default = false
+"#;
 
 /// The folder of the plugin, in the state directory.
 const FOLDER: &str = "scripted";
@@ -59,17 +114,27 @@ fn script(state_directory: &Path, agent: &str) -> PathBuf {
 	return state_directory.join(FOLDER).join(format!("{agent}.json"));
 }
 
-/// Loads the plugin of the scripted agents, from a copy in `state_directory`.
-pub fn load(state_directory: &Path, environment: &HostEnvironment) -> Result<PluginHost, Failure> {
-	let component = built("wasm32-wasip2/debug/jade_test_plugin_scripted.wasm")?;
+/// What the configuration file of the host would say.
+pub fn configuration() -> Result<Configuration, ConfigurationError> {
+	return Configuration::parse(CONFIGURATION);
+}
+
+/// Loads the plugins from a copy in `state_directory`, with their settings from the configuration and from `stored`, the
+/// values that the profile keeps.
+pub fn load(
+	state_directory: &Path,
+	environment: &HostEnvironment,
+	configuration: &Configuration,
+	stored: &StoredSettings,
+) -> Result<PluginHost, Failure> {
 	let agent = built("debug/jade-scripted-agent")?;
-
 	let plugins = state_directory.join(FOLDER).join("plugins");
-	let plugin = plugins.join(PLUGIN);
 
-	fs::create_dir_all(&plugin)?;
-	fs::copy(component, plugin.join("plugin.wasm"))?;
-	fs::write(plugin.join("plugin.toml"), manifest(&agent, state_directory))?;
+	write_plugin(&plugins.join(PLUGIN), &manifest(&agent, state_directory))?;
+	write_plugin(&plugins.join(SINGLE), &single_manifest())?;
+
+	fs::create_dir_all(plugins.join(BROKEN))?;
+	fs::write(plugins.join(BROKEN).join("plugin.toml"), format!("identifier = \"{BROKEN}\""))?;
 
 	// The host asks an agent for its models before any session starts.
 	for (agent, _) in AGENTS {
@@ -78,13 +143,45 @@ pub fn load(state_directory: &Path, environment: &HostEnvironment) -> Result<Plu
 		}
 	}
 
-	let host = PluginHost::load(&plugins, PluginLimits::default(), environment.clone())?;
+	let mut host = PluginHost::load(&plugins, PluginLimits::default(), environment.clone())?;
 
-	if !host.failures().is_empty() {
-		return Err(format!("the scripted plugin does not load: {:?}", host.failures()).into());
+	if host.failures().len() != 1 {
+		return Err(format!("only the broken plugin does not load: {:?}", host.failures()).into());
 	}
 
+	host.configure(configuration, stored);
+
 	return Ok(host);
+}
+
+/// Writes the scripted plugin to `folder`, with another manifest.
+fn write_plugin(folder: &Path, manifest: &str) -> Result<(), Failure> {
+	let component = built("wasm32-wasip2/debug/jade_test_plugin_scripted.wasm")?;
+
+	fs::create_dir_all(folder)?;
+	fs::copy(component, folder.join("plugin.wasm"))?;
+	fs::write(folder.join("plugin.toml"), manifest)?;
+
+	return Ok(());
+}
+
+fn single_manifest() -> String {
+	return format!(
+		r#"
+identifier = "{SINGLE}"
+name = "Single"
+version = "0.2.0"
+host_api_version = "0.6.0"
+exports = ["driver"]
+component = "plugin.wasm"
+
+[[agents]]
+identifier = "{SINGLE}"
+name = "Single"
+program = "no-single-agent"
+install_hint = "Build it too."
+"#
+	);
 }
 
 fn manifest(agent: &Path, state_directory: &Path) -> String {
@@ -114,7 +211,8 @@ version = "0.1.0"
 host_api_version = "0.6.0"
 exports = ["driver"]
 component = "plugin.wasm"
-{agents}"#
+{agents}
+{SETTINGS}"#
 	);
 }
 

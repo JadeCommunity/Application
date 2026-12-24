@@ -12,6 +12,7 @@ use jade_protocol::SessionCreateError;
 use jade_protocol::SessionPromptError;
 use jade_protocol::SessionSetConfigurationOptionError;
 use jade_protocol::SessionSettleError;
+use jade_protocol::SettingSetError;
 use jade_protocol::method::NoError;
 use jade_protocol::method::SessionBringBackError;
 use jade_protocol::method::reason;
@@ -87,6 +88,21 @@ pub enum RequestFailure {
 
 	/// The permission request or the question does not take the answer.
 	AnswerInvalid,
+
+	/// The host has no such plugin any more.
+	PluginNotFound,
+
+	/// The plugin has no such setting any more.
+	SettingNotFound,
+
+	/// The configuration file of the host sets the setting, so nobody can change it here.
+	SettingSetInFile,
+
+	/// The setting does not take the value.
+	SettingValueInvalid {
+		/// Why, in the words of the host.
+		problem: String,
+	},
 
 	/// Anything else, in the words of the host or of the library.
 	Other {
@@ -181,6 +197,7 @@ from_reasons! {
 	ProjectAddError { FolderNotFound, NameEmpty }
 	ProjectRenameError { ProjectNotFound, NameEmpty }
 	ProjectRemoveError { ProjectNotFound }
+	SettingSetError { PluginNotFound, SettingNotFound, SettingSetInFile, SettingValueInvalid }
 }
 
 /// The reasons that say no more than their kind.
@@ -212,6 +229,9 @@ from_plain_reasons! {
 	PermissionOptionNotFound => AnswerInvalid,
 	QuestionNotFound => AskNotFound,
 	AnswerInvalid => AnswerInvalid,
+	PluginNotFound => PluginNotFound,
+	SettingNotFound => SettingNotFound,
+	SettingSetInFile => SettingSetInFile,
 }
 
 impl From<reason::ProjectFolderMissing> for RequestFailure {
@@ -229,6 +249,12 @@ impl From<reason::FolderNotFound> for RequestFailure {
 impl From<reason::AgentNotReady> for RequestFailure {
 	fn from(reason: reason::AgentNotReady) -> Self {
 		return Self::AgentNotReady { state: HostAgentState::from(&reason.state), hint: reason.hint };
+	}
+}
+
+impl From<reason::SettingValueInvalid> for RequestFailure {
+	fn from(reason: reason::SettingValueInvalid) -> Self {
+		return Self::SettingValueInvalid { problem: reason.problem };
 	}
 }
 

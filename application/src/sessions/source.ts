@@ -1,4 +1,5 @@
 import type { HostLink } from "../host/link";
+import type { PluginSource } from "../plugins/source";
 import type { OpenHostSession } from "./host-open-session";
 import type { Session } from "./session";
 import type {
@@ -52,6 +53,9 @@ export type SessionSource = SessionRequests & {
 
 	/** The agents of the host with their models, whether they can start a session or not. */
 	agents: Accessor<HostAgent[]>;
+
+	/** The plugins of the host, with their settings. */
+	plugins: PluginSource;
 
 	projects: Accessor<HostProject[]>;
 

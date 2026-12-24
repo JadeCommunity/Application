@@ -17,6 +17,7 @@ const AGENTS: HostAgent[] = [
 	{
 		identifier: "claude-code",
 		name: "Claude Code",
+		plugin: "claude-code",
 		state: "ready",
 		models: [{ value: "opus", name: "Opus", efforts: [{ value: "high", name: "High" }], defaultEffort: "high" }],
 		modes: [

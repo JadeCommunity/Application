@@ -317,6 +317,9 @@ failures:
   settle: O Jade não conseguiu encerrar a sessão.
   bringBack: O Jade não conseguiu reabrir a sessão.
   refresh: O Jade não conseguiu procurar os agentes.
+  setting: O Jade não conseguiu mudar a configuração.
+  # The host restarted before it answered. The value that shows is the one that it has.
+  settingUnanswered: O host reiniciou antes de responder, então a configuração pode não ter mudado. Veja o valor dela aqui antes de tentar de novo.
   reasons:
     hostAway: O host está fora do ar. Tente de novo quando o Jade se conectar a ele.
     unanswered: O host reiniciou antes de responder, então o pedido pode ter sido feito mesmo assim. Veja a sessão antes de tentar de novo.
@@ -337,5 +340,10 @@ failures:
     askNotFound: O agente não espera mais por isto.
     askNotPending: O agente não espera mais por isto.
     answerInvalid: O agente não aceita esta resposta. Escolha outra.
+    pluginNotFound: O host não tem mais este plugin.
+    settingNotFound: O plugin não tem mais esta configuração.
+    settingSetInFile: O arquivo de configuração do host a define. Mude lá.
+    # The problem is in the words of the host, which are in English.
+    settingValueInvalid: "O host diz: %{problem}"
     # The words of the host, which are in English.
     other: "O host diz: %{reason}"
