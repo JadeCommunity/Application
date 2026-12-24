@@ -1,0 +1,134 @@
+import type { Step, TranscriptRow } from "../../src/sessions/transcript";
+import type { HostEntry } from "jade-client";
+
+import { describe, expect, test } from "nsh/test";
+
+import { agentMessage, personMessage } from "../../src/sessions/messages";
+import { countEarlier, createReading, createTranscriptReader, rowOf, toggle } from "../../src/sessions/transcript";
+
+function call(identifier: string): HostEntry {
+	return {
+		kind: "toolCall",
+		identifier,
+		title: identifier,
+		category: "read",
+		status: "completed",
+		blocks: [],
+		locations: [],
+	};
+}
+
+function change(identifier: string, toolCall?: string): HostEntry {
+	return { kind: "diff", identifier, toolCall, path: `${identifier}.ts`, newText: "new" };
+}
+
+const calls = (count: number) => Array.from({ length: count }, (_, index) => call(`call-${index}`));
+
+/** A row in a few words: a message, or the steps of a run. */
+function describeRow(row: TranscriptRow): string {
+	if (row.kind === "message") return `${row.isOfPerson ? "person" : "agent"}: ${row.text}`;
+
+	return row.steps.map(describeStep).join(", ");
+}
+
+function describeStep(step: Step): string {
+	const paths = step.kind === "thinking" ? [] : step.changes.map(({ path }) => path);
+
+	return [step.kind === "toolCall" ? step.call.identifier : step.kind, ...paths].join(" ");
+}
+
+const read = (transcript: HostEntry[]) => createTranscriptReader()(transcript).map(describeRow);
+
+describe("the rows", () => {
+	test("keep what the person wrote, what the agent did and its answer apart", () => {
+		const thinking: HostEntry = {
+			kind: "message",
+			identifier: "m-2",
+			role: "agent",
+			blocks: [
+				{ kind: "thinking", text: "Is it there?" },
+				{ kind: "text", text: "It is." },
+				{ kind: "unknown", text: "" },
+			],
+		};
+
+		expect(read([personMessage("m-1", "Look"), call("a"), thinking, call("b")])).toEqual([
+			"person: Look",
+			"a, thinking",
+			"agent: It is.",
+			"b",
+		]);
+	});
+
+	test("have no place for what says nothing", () => {
+		expect(read([agentMessage("m-1", " \n"), { kind: "unknown" }, call("a")])).toEqual(["a"]);
+	});
+
+	test("put a change with its tool call, also when others come between them", () => {
+		expect(read([call("a"), call("b"), change("one", "b"), change("two", "a"), change("three", "a")])).toEqual([
+			"a two.ts three.ts, b one.ts",
+		]);
+	});
+
+	test("give a change without its tool call a step of its own", () => {
+		const transcript = [call("a"), agentMessage("m-1", "Done"), change("one", "a"), change("two")];
+
+		expect(read(transcript)).toEqual(["a", "agent: Done", "change one.ts, change two.ts"]);
+	});
+
+	test("have the first steps of a long run behind a press", () => {
+		const [short, long] = [5, 9].map((count) => createTranscriptReader()(calls(count))[0]);
+
+		expect(short.kind === "steps" && countEarlier(short.steps)).toBe(0);
+		expect(long.kind === "steps" && countEarlier(long.steps)).toBe(6);
+	});
+});
+
+describe("a transcript that grows", () => {
+	const start = [personMessage("m-1", "Go"), call("a"), agentMessage("m-2", "One"), ...calls(4)];
+
+	/** The rows after each of the transcripts, by the same reader. */
+	const follow = (...transcripts: HostEntry[][]) => {
+		const reader = createTranscriptReader();
+
+		return transcripts.map((transcript) => reader(transcript));
+	};
+
+	for (const [name, next] of [
+		["a new answer", [...start, agentMessage("m-3", "Two")]],
+		["more steps than a run shows", [...start, call("b"), call("c")]],
+		["a change of an earlier step", [...start, change("one", "call-1")]],
+		["an answer that goes on", start.with(2, agentMessage("m-2", "One more"))],
+		["what the host lost", start.slice(0, 3)],
+		["another transcript", [agentMessage("m-9", "Else")]],
+		["nothing", []],
+	] as const)
+		test(`has the rows of a new one after ${name}`, () => {
+			const [, rows] = follow(start, [...next]);
+
+			expect(rows.map(describeRow)).toEqual(read([...next]));
+		});
+
+	test("keeps the rows of what did not change", () => {
+		const [before, after] = follow(start, [...start, agentMessage("m-3", "Two")]);
+
+		expect(before.slice(0, 3).every((row, index) => row === after[index])).toBe(true);
+	});
+});
+
+test("finds the row that shows an entry, or the last one before it", () => {
+	const rows = createTranscriptReader()([personMessage("m-1", "Go"), ...calls(8), agentMessage("m-2", "Done")]);
+
+	expect(rows.map(({ entry }) => entry)).toEqual([0, 1, 9]);
+	expect([0, 4, 9, 20].map((entry) => rowOf(rows, entry))).toEqual([0, 1, 2, 2]);
+	expect(rowOf([], 3)).toBe(0);
+});
+
+test("keeps what the person opened until they close it", () => {
+	const reading = createReading();
+
+	toggle(reading, "a");
+	toggle(reading, "b");
+	toggle(reading, "a");
+	expect([...reading.opened()]).toEqual(["b"]);
+});
