@@ -1,0 +1,185 @@
+import type { JSX, ViewRef } from "nsh";
+
+import { checkIcon } from "@jade/icons";
+import { context, platform, Text, View } from "nsh";
+import { Button, Checkbox, Radio, RadioGroup } from "nsh/base";
+
+import { Icon } from "../icon";
+import { segmentedListClasses, segmentedListItemClasses } from "./classes";
+
+type SegmentedListProperties = {
+	/** What the items are about, for screen readers. A choice needs it. */
+	label?: string;
+
+	/** The element whose text screen readers read after each item of a single choice. */
+	describedBy?: ViewRef | null;
+
+	/** Makes its items one choice, where picking one leaves the others. Read once, as the list is made. */
+	singleChoice?: boolean;
+
+	/** Where the list sits in its parent, as classes of layout. */
+	class?: string;
+
+	/** The items, one right after the other: a view around several of them takes their corners. */
+	children?: JSX.Element;
+};
+
+type ItemContent = {
+	title: string;
+
+	/** A sentence under the title. */
+	detail?: string;
+
+	/** Takes the element of the detail, such as to describe the control of a row by it. */
+	detailRef?: (element: ViewRef) => void;
+
+	/** What stands before the texts, such as an icon. */
+	leading?: JSX.Element;
+
+	/**
+	 * What stands after the texts. In a row it is the control, which goes under them in a list narrower than 448 points. An
+	 * item that is pressed is one element for screen readers, so it holds no other control, here or in its content.
+	 */
+	trailing?: JSX.Element;
+
+	/** What the item shows under its texts, over their whole width. */
+	children?: JSX.Element;
+
+	/** The name that tests find the item by. */
+	testID?: string;
+
+	/** Changes to the item, as classes. */
+	class?: string;
+};
+
+type RowProperties = { onPress?: undefined; checked?: undefined; onChange?: undefined };
+
+type ButtonProperties = { onPress: () => void; checked?: undefined; onChange?: undefined };
+
+type ChoiceProperties = { onPress?: undefined; checked: boolean; onChange: (checked: boolean) => void };
+
+type SegmentedListItemProperties = ItemContent & (RowProperties | ButtonProperties | ChoiceProperties);
+
+/** Whether the list around an item is one choice. */
+const SingleChoice = context(false);
+
+/**
+ * A list where each item has a surface of its own, with the shape of the segmented list of Material 3 (D-0144): a small gap
+ * divides the items, and only the outer corners of the first and of the last are large. The place of an item among the
+ * others gives it its corners, so they follow as items come and go.
+ */
+export function SegmentedList(properties: SegmentedListProperties) {
+	const classes = () => segmentedListClasses().base({ class: properties.class });
+
+	if (properties.singleChoice)
+		return (
+			<RadioGroup
+				axis="vertical"
+				accessibilityLabel={properties.label}
+				accessibilityDescribedBy={properties.describedBy}
+				class={classes()}
+			>
+				<SingleChoice.Provider value={true}>{properties.children}</SingleChoice.Provider>
+			</RadioGroup>
+		);
+
+	return (
+		<View role={properties.label ? "group" : undefined} accessibilityLabel={properties.label} class={classes()}>
+			{properties.children}
+		</View>
+	);
+}
+
+/**
+ * An item of a `SegmentedList`. With `onPress` it is a button. With `checked` it is a choice: a radio in a list of a single
+ * choice, and otherwise a checkbox. Without either it is a row, which holds a control and answers no press itself. What it is
+ * stays as it was made.
+ */
+export function SegmentedListItem(properties: SegmentedListItemProperties) {
+	const kind = kindOf(properties, SingleChoice());
+
+	// Each read of the children would make them again.
+	const free = properties.children;
+
+	const classes = () =>
+		segmentedListItemClasses({
+			kind,
+			pressable: kind !== "row",
+			tall: Boolean(free),
+			touch: !platform.desktop,
+		});
+
+	const base = () => classes().base({ class: properties.class });
+
+	const content = () => (
+		<>
+			{properties.leading}
+			<View class={classes().body()}>
+				<View class={classes().content()}>
+					<View class={classes().texts()}>
+						<Text class={classes().title()}>{properties.title}</Text>
+						<If when={properties.detail}>
+							{(detail) => (
+								<Text ref={properties.detailRef} class={classes().detail()}>
+									{detail()}
+								</Text>
+							)}
+						</If>
+					</View>
+					{free}
+				</View>
+				{properties.trailing}
+			</View>
+		</>
+	);
+
+	switch (kind) {
+		case "row":
+			return (
+				<View testID={properties.testID} class={base()}>
+					{content()}
+				</View>
+			);
+		case "button":
+			return (
+				<Button testID={properties.testID} class={base()} onPress={() => properties.onPress?.()}>
+					{content()}
+				</Button>
+			);
+		case "radio":
+			return (
+				<Radio
+					testID={properties.testID}
+					checked={properties.checked}
+					class={base()}
+					onChange={({ checked }) => properties.onChange?.(checked)}
+				>
+					<View class={classes().indicator()}>
+						<View class={classes().mark()} />
+					</View>
+					{content()}
+				</Radio>
+			);
+		case "checkbox":
+			return (
+				<Checkbox
+					testID={properties.testID}
+					checked={properties.checked}
+					class={base()}
+					indicatorClass={classes().indicator()}
+					indicator={<Icon glyph={checkIcon} size={12} class={classes().mark()} />}
+					onChange={({ checked }) => properties.onChange?.(checked)}
+				>
+					{content()}
+				</Checkbox>
+			);
+	}
+}
+
+function kindOf(properties: SegmentedListItemProperties, isSingleChoice: boolean) {
+	if (properties.onPress) return "button";
+
+	if (properties.checked === undefined) return "row";
+
+	return isSingleChoice ? "radio" : "checkbox";
+}
