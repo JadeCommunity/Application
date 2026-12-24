@@ -125,7 +125,7 @@ Preconditions: the sidebar is open.
 - `sessions-fold`, the motion. The heading turns its arrow while the rows show from the top down. With `--less-motion` they fade in where they are, and go at once.
 
   ```sh
-  skills/verify-application/scripts/verify.ts motion "$evidence/sessions-fold" --region 0,60,262,720 --entry application/test/sessions/crowded.tsx <<'STEPS'
+  skills/verify-application/scripts/verify.ts motion "$evidence/sessions-fold" --region 0,60,302,720 --entry application/test/sessions/crowded.tsx <<'STEPS'
   const heading = `text:${t("sessionList.groups.settled")}`;
   await record("unfold", 400, () => application.press(heading));
   await record("fold", 400, () => application.press(heading));
@@ -287,7 +287,7 @@ Preconditions: the sidebar is open.
 - `sessions-first-message`. The composer stays one object: its edge, its button and its fill go down together, and it shrinks to one line on the way. Look at each frame, then run it again with `--live`, with `--dark` and in the other sizes. With `--less-motion` it is `sessions-first-message-less-motion`.
 
   ```sh
-  skills/verify-application/scripts/verify.ts motion "$evidence/sessions-first-message" --region 262,40,940,740 <<'STEPS'
+  skills/verify-application/scripts/verify.ts motion "$evidence/sessions-first-message" --region 302,40,898,740 <<'STEPS'
   const prompt = label("composer.prompt.label");
   await application.press(label("sessionList.newSession"));
   await application.paste(prompt, { text: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10" });

@@ -204,7 +204,7 @@ function Permission(properties: PermissionProperties) {
 }
 
 /**
- * NSH 0.10.1 wraps a line after a hyphen, which leaves the `--` of a flag alone at its end. A word joiner forbids that.
+ * NSH wraps a line after a hyphen, which leaves the `--` of a flag alone at its end. A word joiner forbids that.
  * It would also be in what the person copies, so the text cannot be selected.
  */
 function keepFlagsWhole(command: string): string {
