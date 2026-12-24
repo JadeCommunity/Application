@@ -19,7 +19,7 @@ A person picks the appearance, a theme for each appearance and the language. Eac
 - Press the button at the bottom left of the sidebar, press Command and comma, or run "Open the settings" from the command center.
 - Do the same again to bring an open window to the front, on the page where it was.
 - Close with Command+W or the red button. Escape does not close the window.
-- Drag the window by the row of its buttons or by the header of the page. It can be as small as 576 by 384 points.
+- Drag the window by the row of its buttons or by the header of the page. It can be as small as 576 by 384 points. The column of the pages has 300 points, and narrows to 200 in a window of less than 676, so that the page keeps 376.
 - Inside, the focus starts on the open page. Tab goes from there to each control, and Shift+Tab to the search. The arrows change the page and the mode.
 - In the search, Return opens the first result and Down goes to the list. Escape clears the words.
 

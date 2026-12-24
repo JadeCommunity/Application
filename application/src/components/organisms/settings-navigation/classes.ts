@@ -3,7 +3,8 @@ import { tv } from "tailwind-variants/lite";
 
 export const settingsNavigationClasses = tv({
 	slots: {
-		base: "w-[200px] px-2",
+		// In a small window it narrows before the page does.
+		base: "w-[300px] min-w-[200px] shrink px-2",
 		pages: "flex-1",
 		pagesContent: "gap-0.5 pt-2 pb-2",
 		page: [
