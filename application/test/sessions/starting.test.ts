@@ -5,12 +5,13 @@ import { expect, test } from "nsh/test";
 
 import { agents, sessions } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
-import { createStarting, withModel } from "../../src/sessions/starting";
+import { withModel } from "../../src/sessions/starting";
+import { createSessions } from "../../src/sessions/state";
 
 const [claudeCode, pi, codex] = agents;
 
 function startingWith(initial: SampleSession[], offered: HostAgent[] = agents) {
-	return createStarting(createSamples(initial, { agents: offered }));
+	return createSessions(createSamples(initial, { agents: offered })).starting;
 }
 
 test("takes the project of the open session, or the last one used, or none", () => {
@@ -38,9 +39,9 @@ test("starts with the model used last, and with the effort and the mode that go 
 		mode: "default",
 	});
 
-	starting.remember({ agent: "claude-code", model: { model: "sonnet", effort: "low" }, mode: "acceptEdits" });
+	starting.remember({ agent: "claude-code", model: { model: "sonnet", effort: "low" } });
 
-	// Only the session that got it runs with less to ask.
+	// The mode is that of the agent, whatever the last session ran in.
 	expect(starting.complete({})).toMatchObject({ model: { model: "sonnet", effort: "low" }, mode: "default" });
 
 	starting.remember({ agent: "pi", model: { model: "google/gemini-3.5-pro", effort: "high" } });

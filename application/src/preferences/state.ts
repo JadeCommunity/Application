@@ -36,18 +36,22 @@ export async function openPreferences(
 		readSystem,
 	);
 
-	effect(() => {
-		const { language } = preferences();
+	// Each follows its own part, so that another choice, such as the model used last, applies neither again.
+	const language = computed(() => preferences().language);
+	const themes = computed(() => preferences().themes);
 
-		setLocale(language === "system" ? null : language);
+	effect(() => {
+		const chosen = language();
+
+		setLocale(chosen === "system" ? null : chosen);
 	});
 
 	// The default themes are applied too: application/theme.json can be older than them until the next build.
 	effect(() => {
-		const { themes } = preferences();
+		const { dark, light } = themes();
 
-		applyTheme(findTheme("dark", themes.dark).theme);
-		applyTheme(findTheme("light", themes.light).theme);
+		applyTheme(findTheme("dark", dark).theme);
+		applyTheme(findTheme("light", light).theme);
 	});
 
 	return {

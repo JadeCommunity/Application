@@ -1,6 +1,7 @@
 import type { Session, UnstartedSession } from "./session";
 import type { SessionSource } from "./source";
 import type { HostAgent, HostModel, HostNewSession } from "jade-client";
+import type { Accessor } from "nsh";
 
 import { t } from "nsh/i18n";
 
@@ -8,6 +9,15 @@ import { agentIdentifier, findAgent } from "./agents";
 
 /** What a new session starts with so far. It has no agent while the host has none that can start. */
 export type NewSessionSettings = Partial<HostNewSession>;
+
+/** An agent that a session ran, with the model and its effort. */
+export type UsedModel = Pick<HostNewSession, "agent" | "model">;
+
+/** Where the model that was used last is kept (D-0101). */
+export type ModelMemory = {
+	last: Accessor<UsedModel | undefined>;
+	keep: (used: UsedModel) => void;
+};
 
 /** How new sessions start: in which project, and with what until the person picks something else. */
 export type Starting = {
@@ -24,7 +34,7 @@ export type Starting = {
 	complete: (settings: NewSessionSettings) => NewSessionSettings;
 
 	/** Keeps the model that a session uses, for the next new one (D-0101). */
-	remember: (used: NewSessionSettings) => void;
+	remember: (used: UsedModel) => void;
 
 	/** The new session as the list names it. */
 	describe: (settings: NewSessionSettings) => UnstartedSession;
@@ -58,9 +68,7 @@ export function withModel(
 	};
 }
 
-export function createStarting({ all, agents, projects, hostName }: SessionSource): Starting {
-	let last: NewSessionSettings | undefined;
-
+export function createStarting({ all, agents, projects, hostName }: SessionSource, memory: ModelMemory): Starting {
 	const byAge = () => all().toSorted((first, second) => first.ageMinutes - second.ageMinutes);
 
 	const findProject = (name: string) => projects().find((project) => project.name === name)?.identifier;
@@ -77,6 +85,7 @@ export function createStarting({ all, agents, projects, hostName }: SessionSourc
 		complete: (settings) => {
 			if (settings.model) return settings;
 
+			const last = memory.last();
 			const ready = agents().filter(isReady);
 			const [newest] = byAge();
 			const identifiers = settings.agent
@@ -86,16 +95,14 @@ export function createStarting({ all, agents, projects, hostName }: SessionSourc
 
 			if (!agent) return settings;
 
-			// The mode is not kept: one that asks for less is a choice for one session.
 			const used = agent.identifier === last?.agent ? last : undefined;
 			const model = agent.models.find((candidate) => candidate.value === used?.model?.model);
 
 			return withModel({ ...settings, model: used?.model }, agent, model);
 		},
 
-		remember: (used) => {
-			last = used;
-		},
+		// The mode is not kept: one that asks for less is a choice for one session.
+		remember: ({ agent, model }) => memory.keep({ agent, model }),
 
 		describe: ({ project, agent }) => ({
 			// A project that went away keeps its identifier as its name, as in a session.
