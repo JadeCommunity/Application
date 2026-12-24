@@ -105,6 +105,9 @@ pub struct HostSession {
 	/// Whether a permission request or a question waits for the person.
 	pub waiting_for_person: bool,
 
+	/// Whether it settles when its turn ends, because the person settled it while the turn runs.
+	pub settles_after_turn: bool,
+
 	/// When it last changed, in milliseconds since the start of 1970.
 	pub updated_at: u64,
 
@@ -210,10 +213,11 @@ impl From<&Session> for HostSession {
 		return Self {
 			identifier: session.identifier.to_string(),
 			agent: session.agent.to_string(),
-			project: Some(session.project.to_string()),
+			project: session.project.as_ref().map(ToString::to_string),
 			title: session.title.clone(),
 			state: HostSessionState::from(&session.state),
 			waiting_for_person: session.waiting_for_person,
+			settles_after_turn: session.settles_after_turn,
 			updated_at: session.updated_at.0,
 			lines_added: session.lines_added,
 			lines_removed: session.lines_removed,
