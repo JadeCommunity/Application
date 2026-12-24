@@ -1,6 +1,6 @@
 # Composer
 
-The composer under the transcript takes a message and adds it to the open session.
+The composer under the transcript takes a message and adds it to the open session. The row under it says what the session runs with, and is where the person chooses that.
 
 ## Sub-features
 
@@ -9,30 +9,38 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-lines` grows with the text up to ten lines and scrolls from there. Shift+Return starts a line, and a pasted text keeps its lines.
 - `composer-compose` ends the word of an input method with Return, and sends it with the button.
 - `composer-floats` lets the transcript pass behind its glass, blurred, and leaves the last message whole above it at the end.
-- `composer-model` shortens a long name of a model, and shows all of it in a tooltip.
+- `composer-stop` has a button that stops the turn in the place of Send while one runs. Return sends nothing then, and the text stays. Right after a message the button takes no press, so that a double press on Send stops nothing.
+- `composer-project` picks the project of a new session from a list with a search, no project at all, and a new project. A session that started shows its project and cannot change it.
+- `composer-no-project` sends without a project, also when there is none yet. The composer, the list and the command center say so, and the header has the title alone.
+- `composer-model` picks the model with its agent, and the effort, in one panel. A session that started has the models of its own agent. A long name is cut, and a tooltip has all of it.
+- `composer-mode` picks when the agent asks for permission. It shows only for an agent that has modes.
+- `composer-choices-fail` says over the conversation that a change did not happen, until the person closes that.
+- `composer-width` has the text, the code, the tables and the composer between the same two edges, 720 points apart or as far as the panel lets them.
 - `composer-empty` keeps Send disabled while the field has only spaces.
 
 ## How to get to it (user POV)
 
 - Press the field at the bottom of the panel, or in the middle of a [new session](sessions.md), type, and press the button with the arrow.
 - Press Return in the field. In a new session whose text came from a link, only the button sends.
+- Press the project at the left of the row under the field, or the model or the mode at its right. Tab goes there from the field. In the list of the projects, type to search, and press the arrows and Return. Escape empties the search and then closes the list.
 
 ## Driving it with verify.ts
 
-Preconditions: a session is open.
+Preconditions: a session is open. The first one of the samples has a request over its composer and a turn that runs, so the steps open another. [Requests](requests.md) has that card.
 
 - `composer-empty` and `composer-send` with the button.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-send" --everywhere <<'STEPS'
   const prompt = label("composer.prompt.label");
+  await application.press("text:Update the threat model");
   expect(application.enabled(label("composer.send"))).toBe(false);
   await shot("empty");
   await application.type(prompt, "Keep it open");
   await shot("written");
   await application.press(label("composer.send"));
   await application.waitFor("text:Keep it open");
-  expect([application.value(prompt), application.enabled(label("composer.send"))]).toEqual(["", false]);
+  expect([application.value(prompt), application.count(label("composer.stop"))]).toEqual(["", 1]);
   await shot("sent");
   STEPS
   ```
@@ -42,6 +50,7 @@ Preconditions: a session is open.
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-return" <<'STEPS'
   const prompt = label("composer.prompt.label");
+  await application.press("text:Update the threat model");
   await application.type(prompt, "Keep it open");
   await application.keyboard.press("enter");
   expect(application.value(prompt)).toBe("");
@@ -58,13 +67,15 @@ Preconditions: a session is open.
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-lines" --everywhere <<'STEPS'
   const prompt = label("composer.prompt.label");
   const height = () => application.layout(prompt).height;
-  const line = height();
+  await application.press("text:Update the threat model");
+  const line = 20;
+  const one = height();
   await application.press(prompt);
   for (const key of ["a", "shift+enter", "b"]) await application.keyboard.press(key);
-  expect([application.value(prompt), height()]).toEqual(["a\nb", 2 * line]);
+  expect([application.value(prompt), height()]).toEqual(["a\nb", one + line]);
   await application.paste(prompt, { text: "\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12" });
   await application.wait(300);
-  expect(height()).toBe(10 * line);
+  expect(height()).toBe(one + 9 * line);
   await shot("ten-lines");
   STEPS
   ```
@@ -74,6 +85,7 @@ Preconditions: a session is open.
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-compose" <<'STEPS'
   const prompt = label("composer.prompt.label");
+  await application.press("text:Update the threat model");
   await application.type(prompt, "abc");
   await application.compose(prompt, "hao");
   await application.press(label("composer.send"));
@@ -85,7 +97,7 @@ Preconditions: a session is open.
   STEPS
   ```
 
-- `composer-floats`. A link in the table stands beside the composer, and a press on it opens it. Look at what passes behind, in each picture.
+- `composer-floats` and `composer-width`. Look at what passes behind in each picture, and at both edges of the text, the code, the table and the composer.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-floats" --everywhere --entry application/test/conversations.tsx <<'STEPS'
@@ -96,12 +108,103 @@ Preconditions: a session is open.
   await application.setViewport(1200, 480);
   await application.scroll("id:transcript", -300);
   await shot("table");
-  await application.press("text:application", { position: { x: 4, y: 8 } });
-  expect(application.openedUrls()).toEqual(["https://example.com/file"]);
+  const sides = (selector) => { const { x, width } = application.layout(selector); return [x, x + width]; };
+  expect(sides("text:/^A paragraph after them/")).toEqual(sides("id:composer"));
   STEPS
   ```
 
-- `composer-model`. The entry has a session whose model has a long name.
+- `composer-stop`. The text stays through Return and through the stop.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-stop" --everywhere <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  await application.press("text:Run plugins in JavaScript");
+  await application.type(prompt, "The next one");
+  await application.keyboard.press("enter");
+  expect(application.value(prompt)).toBe("The next one");
+  await shot("working");
+  await application.press(label("composer.stop"));
+  await application.waitFor(label("composer.send"));
+  expect(application.value(prompt)).toBe("The next one");
+  await shot("stopped");
+  STEPS
+  ```
+
+- `composer-project` and `composer-no-project`, by keyboard. Each list stays inside the window, also with `--size 720x480`, where it opens over the composer.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-project" --everywhere <<'STEPS'
+  const press = async (...keys) => { for (const key of keys) await application.keyboard.press(key); };
+  const list = async () => { await press("tab", "space"); await application.waitFor(label("projectPicker.search")); await application.wait(300); };
+  await application.press(label("sessionList.newSession"));
+  await list();
+  await shot("projects");
+  await press("z", "z");
+  await application.waitFor(`text:${t("projectPicker.notFound").replace("%{search}", "zz")}`);
+  await shot("not-found");
+  await press("backspace", "backspace", "p", "l", "u", "g", "enter");
+  expect(application.shows(label("projectPicker.label").replace("%{project}", "Plugins"))).toBe(true);
+  await shot("picked");
+  await list();
+  await press("down", "down", "enter", "g", "o", "enter");
+  await application.waitFor("text:go");
+  expect(application.shows(label("projectPicker.label").replace("%{project}", t("project.none")))).toBe(true);
+  await shot("without-project");
+  STEPS
+  ```
+
+- `composer-no-project` for a person who has no project and no session.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-first" --everywhere --entry application/test/without-sessions.tsx <<'STEPS'
+  await shot("first");
+  await application.press("id:projectPicker");
+  await application.waitFor(`text:${t("projectPicker.empty")}`);
+  await application.wait(300);
+  await shot("no-projects");
+  STEPS
+  ```
+
+- `composer-model` and `composer-mode`. Pi has no modes, so their control goes with its model.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-choices" --everywhere <<'STEPS'
+  await application.press(label("sessionList.newSession"));
+  await application.press("id:modelPicker");
+  await application.wait(400);
+  await shot("models");
+  await application.press("role:radio[Haiku 5.5]");
+  await application.waitFor(`text:${t("modelPicker.withoutEffort")}`);
+  await shot("no-effort");
+  await application.press("role:radio[GPT-5.5]");
+  await application.press("role:radio[Low]");
+  expect(application.count("id:modePicker")).toBe(0);
+  await application.press("role:radio[Opus 5.5]");
+  await application.keyboard.press("escape");
+  await application.press("id:modePicker");
+  await application.wait(400);
+  await shot("modes");
+  await application.press("role:menuitemradio[Plan]");
+  expect(application.shows(label("modePicker.label").replace("%{mode}", "Plan"))).toBe(true);
+  STEPS
+  ```
+
+- `composer-choices-fail`. The entry stops taking what the person asks for with `failing`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-choices-fail" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
+  await application.press("text:Update the threat model");
+  await application.host.send("failing", true);
+  await application.press("id:modePicker");
+  await application.press("role:menuitemradio[Plan]");
+  await application.waitFor(`text:${t("failures.option")}`);
+  await shot("failed");
+  await application.press(label("failures.close"));
+  expect(application.shows(`text:${t("failures.option")}`)).toBe(false);
+  STEPS
+  ```
+
+- `composer-model`, with a long name. The entry has a session whose model has one.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-model" --entry application/test/conversations.tsx <<'STEPS'
@@ -111,13 +214,17 @@ Preconditions: a session is open.
   const model = "text:Claude Opus 5.5 with a million tokens of context";
   expect(application.layout(model)).toMatchObject({ clipped: false });
   await application.hover(model);
-  await application.waitUntil(() => application.count(model) === 2);
+  await application.waitUntil(() => application.texts().some((text) => text.endsWith("a million tokens of context, Extra high")));
   await shot("model");
   STEPS
   ```
 
 ## Gotchas
 
+- "New project" adds one of two samples without asking for a folder. NSH 0.10.1 has no dialog that gives the path of one, so the bridge to the host brings it (T-0126).
+- With a real host the row has only the project of the session, because the bridge gives nothing to choose yet. [Host](host.md) has that.
+- A press within half a second of a message does not stop its turn. Wait before you press Stop.
+- macOS draws an open list in a window of its own. `shot` has the part of it that is inside the main window, and the list keeps to that.
 - While the field holds a text, `text:` also matches the field. Check that the field is empty before you count the message.
 - `submit` stands for the Return of a keyboard on the screen, which a desktop ignores. Press `enter` instead.
 - No step holds a key, so `composer-held` has no recipe. T-0139 proved it with a library in the AppKit host that posted the repeats of macOS. Try it by hand: leave a text in a session, open another, and hold Return on the first one in the command center.

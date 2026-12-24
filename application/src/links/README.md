@@ -28,7 +28,7 @@ What the person was writing stays in its own session.
 jade://new-session?project=Host&prompt=Read%20the%20runner.%0A%0AThen%20say%20what%20is%20missing.
 ```
 
-- `project` is the name of a project that Jade lists. It is never a path.
+- `project` is the name of a project that Jade lists. It is never a path. A link cannot start a session without a project.
 - `prompt` is the text, of up to 4,000 characters. A line break is `%0A`.
 
 Both are needed. Encode them as a form does, with `URLSearchParams` or `encodeURIComponent`: a `+` that is not encoded is a space.

@@ -44,6 +44,7 @@ Preconditions: none. The buttons and the tooltips need the real window.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/window-tooltips" --everywhere <<'STEPS'
+  await application.press("text:Update the threat model");
   for (const key of ["sidebar.hide", "sessionList.newSession", "sessionList.settings", "composer.send"]) {
     await application.hover(label(key));
     await application.waitFor(`text:${t(key)}`);

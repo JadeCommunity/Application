@@ -5,7 +5,7 @@ How a person reaches each feature of the application, and what proves that it wo
 ## Before every recipe
 
 - Run the commands from the root of the worktree, after Launch in [SKILL.md](../SKILL.md), which sets `PATH` and `evidence`.
-- Each command opens an application of its own at 1200 by 780 points, with the first session open and the sidebar at 260 points. Nothing carries over to the next.
+- Each command opens an application of its own at 1200 by 780 points, with the first session open, which has a request over its composer, and the sidebar at 260 points. Nothing carries over to the next.
 - The sessions are those of `application/src/sessions/fixtures.ts`. Their titles are data, so they are the same in every language.
 
 ## Features
@@ -14,7 +14,8 @@ How a person reaches each feature of the application, and what proves that it wo
 - [View panel](view-panel.md): the views beside a session, their tabs, and the room for both sides.
 - [Sessions](sessions.md): the groups, opening and settling one, the keyboard and the search.
 - [Command center](command-center.md): Command+K, the search over sessions and commands, and the keys of the commands.
-- [Composer](composer.md): writing and sending a message.
+- [Composer](composer.md): writing and sending a message, stopping a turn, and the project, the model and the mode of a session.
+- [Requests](requests.md): what the agent asks over the composer, and the answers.
 - [Settings](settings.md): the appearance, the themes, the language, and what is kept.
 - [Host](host.md): the sessions of a real host, and what the person is told while it is away or does not start.
 - [Links](links.md): what a `jade://` link opens, the text that it brings and the messages.

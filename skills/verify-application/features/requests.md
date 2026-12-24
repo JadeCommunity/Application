@@ -1,0 +1,141 @@
+# Requests
+
+What the agent asks is a card on the top edge of the composer: a permission, or a question with one option, several, yes or no, or a text. The person goes on writing in the composer under it, and nothing there answers it.
+
+## Sub-features
+
+- `request-permission` shows what the agent wants to do in full, with the answers that it offers. A long command scrolls, and the answers stay in sight.
+- `request-one` and `request-confirm` answer with one press of an option.
+- `request-several` lets the person pick options and sends them with a button, which is off while none is picked.
+- `request-text` answers with a text. Return sends it in one line, and starts a line where the agent takes several.
+- `request-dismiss` closes a question without an answer, with the X of the card.
+- `request-count` says how many wait while there is more than one. The oldest shows, and the next one takes its place.
+- `request-safe` answers nothing with Return in the composer, whose text stays through every answer. After an answer the caret is there.
+- `request-draft` keeps what the person picked or wrote while another session is open.
+- `request-failed` says that an answer did not reach the agent. The card stays, and the same answer can be given again.
+- `request-elsewhere` says which client answered, when it was another one. It stays until the person closes it, or stands over the next request until that is answered.
+- `request-motion` brings the card out from behind the composer and takes it back, with the end of the transcript on its edge all the way. The transcript of a person who reads further up stays.
+- `request-less-motion` fades the card in and out in its place.
+
+## How to get to it (user POV)
+
+- Open a session under Waiting for you. The first one of the samples asks five things, one of each kind.
+- Press an answer. On the keyboard, press Shift+Tab in the composer to go back to the card, and Space or Return on an answer.
+
+## Driving it with verify.ts
+
+Preconditions: the first session of the samples is open, with its five requests.
+
+- `request-permission`, `request-one`, `request-several`, `request-confirm`, `request-text`, `request-count` and `request-safe`, by pointer. Run it again with `--size 720x480`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests" --everywhere <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  const position = (count) => `text:${t("request.position").replace("%{position}", "1").replace("%{count}", count)}`;
+  await application.type(prompt, "Half a sentence");
+  await application.keyboard.press("enter");
+  expect(application.shows(position("5"))).toBe(true);
+  await shot("permission");
+  await application.press("role:button[Allow]");
+  await application.waitFor(position("4"));
+  await application.wait(600);
+  await shot("one");
+  await application.press("text:Close it");
+  await application.waitFor(position("3"));
+  const send = `role:button[${t("request.sendAnswer")}]`;
+  expect(application.enabled(send)).toBe(false);
+  await application.press("text:macOS");
+  await application.press("text:Linux");
+  await application.wait(600);
+  await shot("several");
+  await application.press(send);
+  await application.waitFor(position("2"));
+  await application.wait(600);
+  await shot("confirm");
+  await application.press(`role:button[${t("request.no")}]`);
+  const field = "label:What should the commit message say?";
+  await application.waitFor(field);
+  await application.type(field, "Draw the shell");
+  await application.wait(600);
+  await shot("text");
+  await application.keyboard.press("enter");
+  await application.wait(600);
+  expect([application.count("id:request"), application.value(prompt)]).toEqual([0, "Half a sentence"]);
+  await application.keyboard.press("k");
+  expect(application.value(prompt)).toBe("Half a sentencek");
+  await shot("answered");
+  STEPS
+  ```
+
+- The same by keyboard, with `request-dismiss`. Look for one ring in each picture.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests-keyboard" --dark <<'STEPS'
+  const press = async (...keys) => { for (const key of keys) await application.keyboard.press(key); };
+  await application.press(label("composer.prompt.label"));
+  await press("shift+tab", "shift+tab", "shift+tab");
+  await shot("allow");
+  await press("space");
+  await application.waitFor("text:Close it");
+  await application.wait(600);
+  await press("shift+tab", "shift+tab");
+  await shot("option");
+  await press("enter");
+  await application.waitFor("text:Android");
+  await application.wait(600);
+  await press("shift+tab", "shift+tab", "space", "tab", "tab");
+  await shot("send");
+  await press("space");
+  await application.waitFor(`role:button[${t("request.yes")}]`);
+  await application.wait(600);
+  await press("shift+tab", "shift+tab", "shift+tab");
+  await shot("dismiss");
+  await press("space");
+  await application.waitFor("label:What should the commit message say?");
+  STEPS
+  ```
+
+- `request-failed` and `request-elsewhere`. The entry plays the host and another client.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests-answers" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
+  const options = ["Red", "Green"].map((name) => ({ identifier: name, label: name }));
+  const question = (identifier) => ({ kind: "question", identifier, title: `Which color, ${identifier}?`, input: { type: "choice", multiple: false, options } });
+  await application.press("text:Update the threat model");
+  for (const name of ["first", "second"]) await application.host.send("ask", question(name));
+  await application.host.send("failing", true);
+  await application.press("role:button[Red]");
+  await application.waitFor(`text:${t("request.failed")}`);
+  await application.wait(600);
+  await shot("failed");
+  const answered = `text:${t("request.answeredIn").replace("%{client}", "Jade on the phone")}`;
+  await application.host.send("answerElsewhere", "Jade on the phone");
+  await application.waitFor("text:Which color, second?");
+  await application.wait(600);
+  expect(application.shows(answered)).toBe(true);
+  await shot("elsewhere-next");
+  await application.host.send("answerElsewhere", "Jade on the phone");
+  await application.wait(600);
+  await shot("elsewhere");
+  await application.press(label("request.close"));
+  await application.wait(600);
+  expect(application.count("id:request")).toBe(0);
+  STEPS
+  ```
+
+- `request-motion`. The card never leaves the edge of the composer, and no line of the transcript passes behind it. With `--less-motion` it is `request-less-motion`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts motion "$evidence/request-motion" --region 262,40,940,740 <<'STEPS'
+  await record("next", 450, () => application.press("role:button[Allow]"));
+  for (let question = 0; question < 3; question += 1) await application.press(label("request.dismiss"));
+  await record("leave", 350, () => application.press(label("request.dismiss")));
+  STEPS
+  ```
+
+## Gotchas
+
+- The options, the commands and the names of the answers come from the agent, so they are the same in every language. Only yes and no are ours.
+- `press` scrolls an option into sight first, so a list in a small window moves under it.
+- `motion` gets one frame alone while the screen of the Mac is locked. Slow the motion 40 times then, press, and take pictures with `application.window("main").screenshot(path)` in the steps: each one waits two seconds and has a frame of its own.
+- With a real host there is no card yet (T-0126).
