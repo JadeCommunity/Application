@@ -264,7 +264,7 @@ for (const { locale, ...texts } of LANGUAGES)
 				await capture(`keyboard-${key}`);
 			}
 
-			await application.drag(`label:${texts.resize}`, { x: -40 });
+			await application.drag(`label:${texts.resize}`, { x: -80 });
 			await application.wait(300);
 			await capture("narrowest");
 

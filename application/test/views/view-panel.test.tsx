@@ -438,7 +438,7 @@ test("shows only the side that opened last in a window without room for both, an
 	await application.setViewport(1200, 780);
 	expect([sides(application), width(application, "sidebar"), width(application, "viewPanel")]).toEqual([
 		[true, true],
-		260,
+		300,
 		440,
 	]);
 });
@@ -448,14 +448,14 @@ test("narrows the panel to its smallest width before the conversation, in a wind
 	const columns = () => ["sidebar", "panelHeader", "viewPanel"].map((region) => width(application, region));
 
 	for (const [windowWidth, sidebar, header, panel] of [
-		[1440, 260, 736, 440],
-		[1200, 260, 496, 440],
-		[1140, 260, 496, 380],
-		[1080, 260, 496, 320],
-		[1000, 260, 416, 320],
+		[1440, 300, 696, 440],
+		[1200, 300, 456, 440],
+		[1140, 300, 456, 380],
+		[1080, 300, 456, 320],
+		[1000, 300, 376, 320],
 		[860, 220, 316, 320],
 		[720, undefined, 389, 320],
-		[1200, 260, 496, 440],
+		[1200, 300, 456, 440],
 	]) {
 		await application.setViewport(windowWidth ?? 0, 600);
 		expect([windowWidth, ...columns()]).toEqual([windowWidth, sidebar, header, panel]);
@@ -463,14 +463,14 @@ test("narrows the panel to its smallest width before the conversation, in a wind
 
 	// A sidebar that takes more of the window leaves less for the panel first, also during its drag.
 	await application.drag("label:Resize the sidebar", { x: 60 });
-	expect(columns()).toEqual([320, 496, 380]);
-	await application.dragAndHold("label:Resize the sidebar", { x: 60 });
-	expect(columns()).toEqual([380, 496, 320]);
+	expect(columns()).toEqual([360, 456, 380]);
+	await application.dragAndHold("label:Resize the sidebar", { x: 40 });
+	expect(columns()).toEqual([400, 456, 340]);
 	await application.drop();
 
 	await application.press("Hide the sidebar");
-	await application.setViewport(900, 600);
-	expect(columns()).toEqual([undefined, 489, 400]);
+	await application.setViewport(860, 600);
+	expect(columns()).toEqual([undefined, 449, 400]);
 });
 
 test("keeps the panel as wide as the person drags it, and gives back in a small window what that took", async () => {
@@ -479,28 +479,28 @@ test("keeps the panel as wide as the person drags it, and gives back in a small 
 	const edge = "label:Resize the panel";
 
 	await application.drag(edge, { x: -120 });
-	expect(columns()).toEqual([260, 376, 560]);
+	expect(columns()).toEqual([300, 336, 560]);
 
-	// The person chose 378 points for the conversation, so it keeps them while the panel can get narrower.
-	for (const [windowWidth, header, panel] of [
-		[1100, 376, 460],
-		[900, 316, 320],
-		[1200, 376, 560],
+	// The person chose 338 points for the conversation, so it keeps them while the panel can get narrower.
+	for (const [windowWidth, sidebar, header, panel] of [
+		[1100, 300, 336, 460],
+		[900, 260, 316, 320],
+		[1200, 300, 336, 560],
 	]) {
 		await application.setViewport(windowWidth, 600);
-		expect(columns()).toEqual([260, header, panel]);
+		expect(columns()).toEqual([sidebar, header, panel]);
 	}
 
 	// A drag takes the edge from where it is drawn, also where the window made the panel narrower.
 	await application.setViewport(1100, 600);
 	await application.drag(edge, { x: 40 });
-	expect(columns()).toEqual([260, 416, 420]);
+	expect(columns()).toEqual([300, 376, 420]);
 
 	await application.press(edge);
 	await application.press(edge);
-	expect(columns()).toEqual([260, 496, 340]);
+	expect(columns()).toEqual([300, 456, 340]);
 	await application.setViewport(1200, 600);
-	expect(columns()).toEqual([260, 496, 440]);
+	expect(columns()).toEqual([300, 456, 440]);
 });
 
 for (const reducedMotion of [false, true])
@@ -516,7 +516,7 @@ for (const reducedMotion of [false, true])
 		// The side that makes room leaves it at once. A fade in its place would squeeze the conversation between both.
 		const [, during] = columns();
 		await application.wait(1000);
-		expect([during, columns()]).toEqual([449, [260, 449, undefined]]);
+		expect([during, columns()]).toEqual([409, [300, 409, undefined]]);
 	});
 
 test("speaks Portuguese", async () => {

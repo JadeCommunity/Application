@@ -108,7 +108,7 @@ for (const { locale, prompt, resize, draft, name } of [
 		const application = await open("./crowded.tsx", { ...WINDOW, locale });
 		const mark = `text:${pencilIcon}`;
 
-		await application.drag(`label:${resize}`, { x: -40 });
+		await application.drag(`label:${resize}`, { x: -80 });
 		await application.press("text:/^Corrigir a sessão/ >> nth=0");
 		await application.type(prompt, "Half a sentence");
 		expect(application.count(mark)).toBe(0);

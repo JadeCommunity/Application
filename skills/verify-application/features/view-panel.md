@@ -14,7 +14,7 @@ The panel at the right of a session shows views, such as files or a browser, eac
 - `view-panel-caret` gives the caret back to the composer after a press that hides or shows the panel.
 - `view-panel-session` keeps the panel and the tabs of each session, and one width for all. A new session has no panel, and what the person did in the others waits behind it.
 - `view-panel-missing` says that a view went away, and shows it again when it comes back. The panel and its tabs stay also when no other view is left, without the +.
-- `view-panel-room` narrows the panel to its 320 points before the conversation gets under 498, in a window smaller than 1200 or beside a wider sidebar. A drag of the edge can leave the conversation less, and it then keeps that. In a window narrower than 860 points only the side that opened last shows.
+- `view-panel-room` narrows the panel to its 320 points before the conversation gets under 458, in a window smaller than 1200 or beside a wider sidebar. A drag of the edge can leave the conversation less, and it then keeps that. In a window narrower than 860 points only the side that opened last shows.
 
 ## How to get to it (user POV)
 
@@ -168,7 +168,7 @@ Preconditions: `--entry application/test/views/window.tsx`, which registers thre
   const widths = () => ["panelHeader", "viewPanel"].map((region) => application.layout(`id:${region}`).width);
   await application.press(label("viewPanel.show"));
   await application.press("text:Files");
-  for (const [width, ...expected] of [[1200, 496, 440], [1140, 496, 380], [1000, 416, 320]]) {
+  for (const [width, ...expected] of [[1200, 456, 440], [1140, 456, 380], [1000, 376, 320]]) {
     await application.setViewport(width, 600);
     expect(widths()).toEqual(expected);
   }
