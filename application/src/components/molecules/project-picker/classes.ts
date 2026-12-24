@@ -5,8 +5,8 @@ import { pickerCheck, pickerItem, pickerPopup, pickerPopupEnding } from "../../p
 export const projectPickerClasses = tv({
 	slots: {
 		// The view that NSH puts around the button. A long name gives way before that of the model, because the header says it
-		// too.
-		place: "min-w-0 shrink-[5]",
+		// too. The mark and the chevron keep their room.
+		place: "min-w-[50px] shrink-[5]",
 		name: "text-foreground min-w-0 shrink truncate text-[13px] @max-[340px]/composer:hidden",
 		// The line under the search goes from edge to edge, so the padding is that of the list alone.
 		popup: [pickerPopup, "w-[320px]"],

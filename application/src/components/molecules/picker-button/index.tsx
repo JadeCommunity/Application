@@ -17,6 +17,9 @@ type PickerButtonProperties = {
 	/** The side of the button where the list and the tooltip go. */
 	placement: "top" | "bottom";
 
+	/** The edge of the button that its tooltip lines up with, which is the outer one: macOS would let it hang outside. */
+	align: "start" | "end";
+
 	/** Hides the chevron in the narrowest composer. */
 	narrow?: boolean;
 
@@ -37,7 +40,14 @@ export function PickerButton(properties: PickerButtonProperties) {
 		<Button
 			testID={properties.testID}
 			accessibilityLabel={properties.label}
-			tooltip={<Tooltip label={properties.label} placement={properties.placement} disabled={properties.open} />}
+			tooltip={
+				<Tooltip
+					label={properties.label}
+					placement={properties.placement}
+					align={properties.align}
+					disabled={properties.open}
+				/>
+			}
 			class={classes().base({ class: properties.class })}
 		>
 			{properties.children}

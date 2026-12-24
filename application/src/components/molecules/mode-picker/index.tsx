@@ -40,6 +40,7 @@ export function ModePicker(properties: ModePickerProperties) {
 					label={t("modePicker.label", { mode: properties.choice.mode.name })}
 					open={isOpen()}
 					placement={properties.placement}
+					align="end"
 					narrow
 					class="shrink-0"
 				>

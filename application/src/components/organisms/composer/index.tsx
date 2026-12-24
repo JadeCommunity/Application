@@ -219,7 +219,7 @@ export function Composer(properties: ComposerProperties) {
 						<View
 							accessible
 							accessibilityLabel={projectLabel()}
-							tooltip={<Tooltip label={projectLabel()} placement={placement()} />}
+							tooltip={<Tooltip label={projectLabel()} placement={placement()} align="start" />}
 							class={classes().project()}
 						>
 							<ProjectMark project={properties.choices.projectName} />
