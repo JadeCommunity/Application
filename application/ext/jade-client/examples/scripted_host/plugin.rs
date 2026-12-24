@@ -30,8 +30,12 @@ const PLUGIN: &str = "scripted";
 /// The folder of the plugin, in the state directory.
 const FOLDER: &str = "scripted";
 
-/// The agents, each with its name. The plugin says of `old` that its version is not supported.
-const AGENTS: [(&str, &str); 3] = [("claude-code", "Claude Code"), ("pi", "Pi"), ("old", "Old")];
+/// The agents, each with its name. The plugin says of `old` that its version is not supported, and of `signed-out` that the
+/// person has to sign in. The program of `missing` is not there.
+const AGENTS: [(&str, &str); 5] =
+	[("claude-code", "Claude Code"), ("pi", "Pi"), ("old", "Old"), ("signed-out", "Signed out"), (MISSING, "Missing")];
+
+const MISSING: &str = "missing";
 
 /// The time between two parts of an answer.
 const PAUSE_MILLISECONDS: u32 = 50;
@@ -91,8 +95,9 @@ identifier = "{identifier}"
 name = "{name}"
 program = "{program}"
 arguments = ["--script", "{script}"]
+install_hint = "Build it first."
 "#,
-				program = agent.display(),
+				program = if *identifier == MISSING { "no-such-agent".into() } else { agent.display().to_string() },
 				script = script(state_directory, identifier).display(),
 			);
 		})

@@ -1,9 +1,9 @@
 //! What the person asks the host to do, and what came of it.
 
 pub use self::answer::HostAnswer;
-pub use self::failure::HostAgentState;
 pub use self::failure::HostAskStatus;
 pub use self::failure::RequestFailure;
+pub use self::outcome::ProjectOutcome;
 pub use self::outcome::RequestOutcome;
 pub use self::outcome::SessionOutcome;
 pub use self::session::HostModelChoice;

@@ -1,4 +1,5 @@
 use super::RequestFailure;
+use crate::interface::HostProject;
 use crate::interface::HostSession;
 use nsh_core::prelude::JsObject;
 
@@ -28,9 +29,29 @@ pub enum SessionOutcome {
 	},
 }
 
+/// What came of adding a project.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+#[prop(tag = "kind")]
+pub enum ProjectOutcome {
+	/// The project is there. A folder that was a project already gives that one, with its old name.
+	Done {
+		project: HostProject,
+	},
+
+	Failed {
+		failure: RequestFailure,
+	},
+}
+
 impl From<Result<(), RequestFailure>> for RequestOutcome {
 	fn from(result: Result<(), RequestFailure>) -> Self {
 		return result.map_or_else(|failure| return Self::Failed { failure }, |()| return Self::Done);
+	}
+}
+
+impl From<Result<HostProject, RequestFailure>> for ProjectOutcome {
+	fn from(result: Result<HostProject, RequestFailure>) -> Self {
+		return result.map_or_else(|failure| return Self::Failed { failure }, |project| return Self::Done { project });
 	}
 }
 

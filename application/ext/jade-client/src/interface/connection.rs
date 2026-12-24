@@ -1,5 +1,6 @@
 use super::claim::Claim;
 use super::feed::Feed;
+use super::share::AgentShare;
 use super::share::ProjectShare;
 use super::share::SessionShare;
 use super::share::StateShare;
@@ -34,12 +35,13 @@ pub struct Connection {
 /// The parts of the host that functions of TSX follow.
 struct Feeds {
 	state: Rc<Feed<StateShare>>,
+	agents: Rc<Feed<AgentShare>>,
 	projects: Rc<Feed<ProjectShare>>,
 	sessions: Rc<Feed<SessionShare>>,
 }
 
 /// The tasks that tell TSX what changes, one for each feed.
-type Tasks = [Spawned<()>; 3];
+type Tasks = [Spawned<()>; 4];
 
 impl Connection {
 	/// Connects to the host of `state_directory`, and starts one when none runs. It must be called in a task of the engine.
@@ -81,6 +83,10 @@ impl Connection {
 		return &self.feeds.state;
 	}
 
+	pub const fn agents(&self) -> &Rc<Feed<AgentShare>> {
+		return &self.feeds.agents;
+	}
+
 	pub const fn projects(&self) -> &Rc<Feed<ProjectShare>> {
 		return &self.feeds.projects;
 	}
@@ -94,6 +100,7 @@ impl Feeds {
 	fn new(host: &LocalHost) -> Self {
 		return Self {
 			state: Feed::new(host.watch()),
+			agents: Feed::new(List::start(host.client()).watch()),
 			projects: Feed::new(List::start(host.client()).watch()),
 			sessions: Feed::new(List::start(host.client()).watch()),
 		};
@@ -102,6 +109,7 @@ impl Feeds {
 	/// Takes the parts from another connection. `run` has to start again for it.
 	fn replace(&self, host: &LocalHost) {
 		self.state.replace(host.watch());
+		self.agents.replace(List::start(host.client()).watch());
 		self.projects.replace(List::start(host.client()).watch());
 		self.sessions.replace(List::start(host.client()).watch());
 	}
@@ -114,6 +122,7 @@ impl Feeds {
 		return Owner::detached().run(|| {
 			return [
 				spawn(Rc::clone(&self.state).run()),
+				spawn(Rc::clone(&self.agents).run()),
 				spawn(Rc::clone(&self.projects).run()),
 				spawn(Rc::clone(&self.sessions).run()),
 			];
