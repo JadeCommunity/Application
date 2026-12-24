@@ -32,7 +32,8 @@ export function SendButton(properties: SendButtonProperties) {
 	return (
 		<Button
 			accessibilityLabel={label()}
-			tooltip={<Tooltip label={label()} />}
+			// Under the button it would cover the row of the composer.
+			tooltip={<Tooltip label={label()} placement="top" />}
 			disabled={look() === "nothing"}
 			class={classes().base()}
 			onPress={() => (properties.stops ? properties.onStop() : properties.onSend())}

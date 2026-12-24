@@ -81,6 +81,13 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 		{ id: NEW, label: t("projectPicker.create"), group: status() },
 	]);
 
+	/** Over the button the list grows up, so it keeps its height while a search narrows it, and the search never moves. */
+	const wholeHeight = () => {
+		const { projects } = properties.choice;
+
+		return properties.placement === "top" ? listHeight(projects.length + 1, projects.length === 0, room()) : undefined;
+	};
+
 	const choose = (identifier: string) => {
 		isOpen.set(false);
 		properties.onPick();
@@ -144,7 +151,10 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 				searchBarClass={classes().searchBar()}
 				searchClass={classes().search()}
 				listClass={classes().list()}
-				listStyle={{ maxHeight: listHeight(items().length - 1, status() !== undefined, room()) }}
+				listStyle={{
+					minHeight: wholeHeight(),
+					maxHeight: wholeHeight() ?? listHeight(items().length - 1, status() !== undefined, room()),
+				}}
 				groupClass={classes().status()}
 				itemClass={classes().item()}
 				searchPrefix={<Icon glyph={searchIcon} size={14} class={classes().searchIcon()} />}
