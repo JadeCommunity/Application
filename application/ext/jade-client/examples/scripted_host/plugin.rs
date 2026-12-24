@@ -155,7 +155,13 @@ pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Resu
 		"configure": [line(&json!({ "type": "options", "model": "large" }))],
 	});
 
-	return fs::write(script(state_directory, agent), steps.to_string());
+	// An agent can start while its steps change, so it finds the old ones or the new ones, and never half of a file.
+	let path = script(state_directory, agent);
+	let incoming = path.with_extension("incoming");
+
+	fs::write(&incoming, steps.to_string())?;
+
+	return fs::rename(incoming, path);
 }
 
 /// What `agent` offers a new session. The models are those that the plugin gives the option of a session. As with the real
