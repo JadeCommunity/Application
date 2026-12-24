@@ -470,6 +470,17 @@ test("opens the session of a link once the host has given it", async () => {
 	expect(application.count("text:Quiet")).toBe(2);
 });
 
+for (const [locale, name] of [
+	["en-US", "Development"],
+	["pt-BR", "Desenvolvimento"],
+])
+	test(`says in the place of the profile that it is the copy in development, in ${locale}`, async () => {
+		const application = await open("../../src/main.tsx", { ...WINDOW, locale, modules: NO_CLAIM });
+
+		expect(application.shows(`text:${name}`)).toBe(true);
+		expect(application.shows("text:Default")).toBe(false);
+	});
+
 test("says why it has no host when it cannot claim one", async () => {
 	const application = await open("../../src/main.tsx", { ...WINDOW, modules: NO_CLAIM });
 

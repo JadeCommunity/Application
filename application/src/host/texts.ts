@@ -1,9 +1,16 @@
 import type { HostState, HostVersions } from "jade-client";
 
+import { appInfo } from "nsh";
 import { t } from "nsh/i18n";
 
-/** What a state of the host means, for the person: what happened, and why or what to do. */
-export function explainHost(state: HostState): { title: string; reason: string } {
+/**
+ * What a state of the host means, for the person: what happened, and why or what to do. The installed application has its
+ * host in it, so it says another thing than a copy in development when an old one still runs.
+ */
+export function explainHost(
+	state: HostState,
+	isDevelopment = appInfo().development,
+): { title: string; reason: string } {
 	switch (state.kind) {
 		case "notStarted":
 			// The host says it in its own words, which are in English.
@@ -13,7 +20,7 @@ export function explainHost(state: HostState): { title: string; reason: string }
 			const versions = { application: formatVersions(state.application), host: formatVersions(state.host) };
 
 			return isHostOlder
-				? { title: t("host.older.title"), reason: t("host.older.text", versions) }
+				? { title: t("host.older.title"), reason: t(`host.older.${isDevelopment ? "text" : "installed"}`, versions) }
 				: { title: t("host.newer.title"), reason: t("host.newer.text", versions) };
 		}
 		default:
