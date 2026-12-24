@@ -4,6 +4,7 @@ use super::option::HostOption;
 use super::transcript::TranscriptChanges;
 use super::transcript::TranscriptShare;
 use super::turn::HostTurn;
+use super::usage::HostUsage;
 use crate::SessionReading;
 use crate::SessionStatus;
 use crate::SubscriptionError;
@@ -17,11 +18,12 @@ use jade_protocol::SessionError;
 use jade_protocol::SessionSnapshot;
 use jade_protocol::Turn;
 use jade_protocol::TurnTimes;
+use jade_protocol::Usage;
 use jade_protocol::error_code;
 use nsh_core::prelude::JsObject;
 
 /// What changed in the session that is open since the last call. A part that is not there did not change.
-#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+#[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct OpenSessionChanges {
 	pub status: ListState,
 
@@ -43,6 +45,10 @@ pub struct OpenSessionChanges {
 	#[prop(skip_none)]
 	pub waiting: Option<Vec<HostAsk>>,
 
+	/// All that the agent says about the context and the cost. What it says now takes the place of all it said before.
+	#[prop(skip_none)]
+	pub usage: Option<HostUsage>,
+
 	/// What stopped waiting since the last call, in order. What waited when the host stopped is not here.
 	pub closed: Vec<HostClosedAsk>,
 }
@@ -55,6 +61,7 @@ pub struct OpenSessionShare {
 	turn: Option<TurnParts>,
 	options: Option<Vec<ConfigurationOption>>,
 	waiting: Option<(Vec<PermissionRequest>, Vec<Question>)>,
+	usage: Option<Usage>,
 
 	/// How many of the asks that closed it has.
 	closed: usize,
@@ -78,6 +85,7 @@ impl Share for OpenSessionShare {
 			turn: None,
 			options: None,
 			waiting: None,
+			usage: None,
 			closed: source.closed.iter().skip(self.closed).map(HostClosedAsk::from).collect(),
 		};
 
@@ -86,6 +94,7 @@ impl Share for OpenSessionShare {
 			change.turn = self.update_turn(state);
 			change.options = self.update_options(state);
 			change.waiting = self.update_waiting(state);
+			change.usage = self.update_usage(state);
 		}
 
 		self.status = Some(source.status.clone());
@@ -96,6 +105,7 @@ impl Share for OpenSessionShare {
 			|| change.turn.is_some()
 			|| change.options.is_some()
 			|| change.waiting.is_some()
+			|| change.usage.is_some()
 			|| !change.closed.is_empty();
 
 		return is_change.then_some(change);
@@ -145,6 +155,16 @@ impl OpenSessionShare {
 		let questions = state.questions.iter().map(HostAsk::from);
 
 		return Some(requests.chain(questions).collect());
+	}
+
+	fn update_usage(&mut self, state: &SessionSnapshot) -> Option<HostUsage> {
+		if self.usage.as_ref() == Some(&state.usage) {
+			return None;
+		}
+
+		self.usage = Some(state.usage.clone());
+
+		return Some(HostUsage::from(&state.usage));
 	}
 }
 
