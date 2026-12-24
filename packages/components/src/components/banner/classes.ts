@@ -5,7 +5,7 @@ export const bannerClasses = tv({
 		base: "items-center px-6 pt-4 pb-2",
 		// The corners share their center with those of the button inside: its 8 points, the padding and the border.
 		surface:
-			"border-border bg-card corner-squircle w-full max-w-[560px] flex-row items-start gap-2 rounded-[21px] border p-3 transition-opacity duration-150 ease-out",
+			"border-border bg-card corner-squircle w-full flex-row items-start gap-2 rounded-[21px] border p-3 transition-opacity duration-150 ease-out",
 		starting: "opacity-0",
 		// In the middle of the first line, which is as high as a button.
 		mark: "h-7 shrink-0 justify-center pl-1",
