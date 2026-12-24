@@ -20,6 +20,9 @@ type BannerProperties = {
 	close?: { label: string; onPress: () => void };
 
 	class?: string;
+
+	/** The width of the message, which is that of the content under it, as classes. Without one it takes all the room. */
+	surfaceClass?: string;
 };
 
 /**
@@ -34,7 +37,7 @@ export function Banner(properties: BannerProperties) {
 			<Toast
 				role="status"
 				accessibilityLabel={properties.text}
-				class={classes().surface()}
+				class={classes().surface({ class: properties.surfaceClass })}
 				startingClass={classes().starting()}
 				swipeDirection={properties.close ? "right" : null}
 				onDismissRequest={properties.close?.onPress}

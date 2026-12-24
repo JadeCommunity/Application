@@ -4,6 +4,7 @@ import { Banner } from "@jade/components/banner";
 import { t } from "nsh/i18n";
 
 import { explainHost } from "../../../host/texts";
+import { conversationWidth } from "../../conversation-width";
 
 type HostBannerProperties = {
 	host: HostLink;
@@ -36,7 +37,9 @@ export function HostBanner(properties: HostBannerProperties) {
 			{(notice) => {
 				const texts = () => explainHost(notice());
 
-				return <Banner attention text={texts().reason || texts().title} action={action()} />;
+				return (
+					<Banner attention text={texts().reason || texts().title} action={action()} surfaceClass={conversationWidth} />
+				);
 			}}
 		</If>
 	);

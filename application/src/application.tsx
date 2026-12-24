@@ -14,6 +14,7 @@ import { t } from "nsh/i18n";
 
 import { commandRegistry } from "./commands/registry";
 import { NoSession } from "./components/atoms/no-session";
+import { conversationWidth } from "./components/conversation-width";
 import { HostBanner } from "./components/molecules/host-banner";
 import { HostProblem } from "./components/molecules/host-problem";
 import { SessionPath } from "./components/molecules/session-path";
@@ -349,6 +350,7 @@ export function Application(properties: ApplicationProperties) {
 											composerInput?.focus();
 										},
 									}}
+									surfaceClass={conversationWidth}
 								/>
 							)}
 						</If>

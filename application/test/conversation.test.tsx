@@ -214,7 +214,7 @@ test("shortens a long name of a model inside the composer, and shows it whole in
 	await application.waitUntil(() => application.count(model) === 2);
 });
 
-test("keeps the lines of text as wide as the composer, and gives code and tables more room", async () => {
+test("gives text, code, tables and the composer both edges in common, in a wide panel and in the smallest", async () => {
 	const application = await openWindow();
 	const sides = (selector: string) => {
 		const frame = application.layout(selector);
@@ -224,14 +224,23 @@ test("keeps the lines of text as wide as the composer, and gives code and tables
 
 	await application.press("text:Rich answer >> nth=0");
 
-	const composer = application.layout("id:composer");
-	expect(composer?.width).toBe(560);
-	expect(sides("text:/^A paragraph after them/")).toEqual(sides("id:composer"));
-	expect(application.layout("text:Show me every part")?.x).toBeGreaterThan(composer?.x ?? 0);
-	expect(application.layout("text:/^application.src/")?.x).toBeLessThan(composer?.x ?? 0);
+	expect(application.layout("id:composer")?.width).toBe(720);
 
-	await application.setViewport(720, 480);
-	expect(sides("text:/^A paragraph after them/")).toEqual(sides("id:composer"));
+	for (const [width, height] of [
+		[1200, 780],
+		[720, 480],
+	]) {
+		await application.setViewport(width, height);
+		const composer = application.layout("id:composer");
+		expect(sides("text:/^A paragraph after them/")).toEqual(sides("id:composer"));
+
+		// The code and the first cell of the table stand in their boxes, the padding and the border away from the edge.
+		for (const box of ["text:/The comment of a person/", "text:/^application.src/"])
+			expect((application.layout(box)?.x ?? 0) - (composer?.x ?? 0)).toBeLessThan(20);
+
+		// What the person wrote ends at the same edge, and never starts at the other.
+		expect(application.layout("text:Show me every part")?.x).toBeGreaterThan((composer?.x ?? 0) + 40);
+	}
 });
 
 for (const colorScheme of ["light", "dark"] as const)
@@ -281,7 +290,7 @@ test("leaves the transcript where it is while the keyboard is in the settings", 
 	expect(seen(application, "Question number 12")).toBeUndefined();
 });
 
-test("lets the transcript pass behind the composer, and takes the presses beside it", async () => {
+test("lets the transcript pass behind the composer, and takes a press anywhere in that", async () => {
 	const application = await openWindow({ height: 480 });
 
 	await application.press("text:Rich answer >> nth=0");
@@ -291,14 +300,6 @@ test("lets the transcript pass behind the composer, and takes the presses beside
 	expect((transcript?.y ?? 0) + (transcript?.height ?? 0)).toBeGreaterThan(
 		(composer?.y ?? 0) + (composer?.height ?? 0),
 	);
-
-	// The table is wider than the composer, so its first column stands beside it.
-	const cell = "text:/^application.src/";
-	await application.scroll("id:transcript", -300);
-	expect(application.layout(cell)?.x).toBeLessThan(composer?.x ?? 0);
-	expect(application.layout(cell)?.y).toBeGreaterThan(composer?.y ?? 0);
-	await application.press("text:application", { position: { x: 4, y: 8 } });
-	expect(application.openedUrls()).toEqual(["https://example.com/file"]);
 
 	await application.press("id:composer", { position: { x: 20, y: 60 } });
 	await application.keyboard.press("a");

@@ -1,11 +1,14 @@
 import { tv } from "tailwind-variants/lite";
 
+import { conversationWidth } from "../../conversation-width";
+
 export const messageClasses = tv({
 	slots: {
-		// Code and tables take all of it. What a person reads as text is narrower, so that its lines are easy to follow.
-		base: "w-full max-w-[680px] self-center",
-		prose: "w-full max-w-[560px] self-center",
-		person: "bg-muted corner-squircle max-w-[520px] self-end rounded-xl px-4 py-2.5",
+		base: [conversationWidth, "self-center"],
+		// A line of about 75 characters is easy to follow. The space at the left keeps a long message apart from an answer in
+		// a narrow panel too.
+		personPlace: "w-full pl-10",
+		person: "bg-muted corner-squircle max-w-[560px] self-end rounded-xl px-4 py-2.5",
 		// The boxes that TextView draws around parts of a message have round corners of their own.
 		box: "corner-squircle",
 		// The keywords and the removed lines of NSH have too little contrast on `muted`, its color for a block of code.

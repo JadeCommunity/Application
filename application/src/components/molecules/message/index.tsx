@@ -25,7 +25,7 @@ export function Message(properties: MessageProperties) {
 			<If
 				when={properties.message.role === "agent"}
 				else={
-					<View class={classes().prose()}>
+					<View class={classes().personPlace()}>
 						<View selectable class={classes().person()}>
 							<Text class={classes().text()}>{properties.message.text}</Text>
 						</View>
@@ -38,13 +38,7 @@ export function Message(properties: MessageProperties) {
 					onLinkPress={({ url }) => openWebPage(url)}
 					class={classes().text()}
 					classes={{
-						paragraph: classes().prose(),
-						list: classes().prose(),
-						blockquote: classes().prose(),
-						rule: classes().prose(),
-						details: classes().prose(),
-						footnotes: classes().prose(),
-						heading: classes().heading({ class: classes().prose() }),
+						heading: classes().heading(),
 						heading1: classes().heading1(),
 						heading2: classes().heading2(),
 						heading3: classes().headingBelow(),
