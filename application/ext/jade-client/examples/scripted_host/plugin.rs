@@ -12,8 +12,11 @@ use std::path::PathBuf;
 /// What the scripted agent does with a prompt.
 #[derive(Debug, Clone, Copy)]
 pub enum Turn {
-	/// It asks for a permission, and waits.
+	/// It asks for a permission, and waits. The answer ends the turn.
 	Asks,
+
+	/// It asks a question, and waits. The answer ends the turn.
+	AsksQuestion,
 
 	/// It answers a part, and goes on until the session ends.
 	GoesOn,
@@ -24,8 +27,14 @@ pub enum Turn {
 
 const PLUGIN: &str = "scripted";
 
-/// The file with the steps of the agent, in the state directory. An agent reads it when it starts.
-const SCRIPT: &str = "scripted/script.json";
+/// The folder of the plugin, in the state directory.
+const FOLDER: &str = "scripted";
+
+/// The agents, each with its name. The plugin says of `old` that its version is not supported.
+const AGENTS: [(&str, &str); 3] = [("claude-code", "Claude Code"), ("pi", "Pi"), ("old", "Old")];
+
+/// The time between two parts of an answer.
+const PAUSE_MILLISECONDS: u32 = 50;
 
 /// Where `application:scripted-host` builds the plugin and the agent of Host.
 fn built(file: &str) -> Result<PathBuf, String> {
@@ -38,17 +47,29 @@ fn built(file: &str) -> Result<PathBuf, String> {
 	});
 }
 
-/// Loads the plugin of the scripted agent, from a copy in `folder`.
-pub fn load(folder: &Path, environment: &HostEnvironment) -> Result<PluginHost, Failure> {
+/// The file with the steps of an agent, which reads it when it starts.
+fn script(state_directory: &Path, agent: &str) -> PathBuf {
+	return state_directory.join(FOLDER).join(format!("{agent}.json"));
+}
+
+/// Loads the plugin of the scripted agents, from a copy in `state_directory`.
+pub fn load(state_directory: &Path, environment: &HostEnvironment) -> Result<PluginHost, Failure> {
 	let component = built("wasm32-wasip2/debug/jade_test_plugin_scripted.wasm")?;
 	let agent = built("debug/jade-scripted-agent")?;
 
-	let plugins = folder.join("plugins");
+	let plugins = state_directory.join(FOLDER).join("plugins");
 	let plugin = plugins.join(PLUGIN);
 
 	fs::create_dir_all(&plugin)?;
 	fs::copy(component, plugin.join("plugin.wasm"))?;
-	fs::write(plugin.join("plugin.toml"), manifest(&agent, &folder.join("script.json")))?;
+	fs::write(plugin.join("plugin.toml"), manifest(&agent, state_directory))?;
+
+	// The host asks an agent for its models before any session starts.
+	for (agent, _) in AGENTS {
+		if !script(state_directory, agent).exists() {
+			write_script(state_directory, agent, Turn::Ends)?;
+		}
+	}
 
 	let host = PluginHost::load(&plugins, PluginLimits::default(), environment.clone())?;
 
@@ -59,8 +80,8 @@ pub fn load(folder: &Path, environment: &HostEnvironment) -> Result<PluginHost, 
 	return Ok(host);
 }
 
-fn manifest(agent: &Path, script: &Path) -> String {
-	let agents: String = [("claude-code", "Claude Code"), ("pi", "Pi")]
+fn manifest(agent: &Path, state_directory: &Path) -> String {
+	let agents: String = AGENTS
 		.iter()
 		.map(|(identifier, name)| {
 			return format!(
@@ -72,7 +93,7 @@ program = "{program}"
 arguments = ["--script", "{script}"]
 "#,
 				program = agent.display(),
-				script = script.display(),
+				script = script(state_directory, identifier).display(),
 			);
 		})
 		.collect();
@@ -89,21 +110,53 @@ component = "plugin.wasm"
 	);
 }
 
-/// Gives the agents that start from now on the steps of `turn`.
-pub fn write_script(state_directory: &Path, turn: Turn) -> io::Result<()> {
+/// Gives `agent` the steps of `turn`, from its next start on.
+pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Result<()> {
 	let steps = match turn {
 		Turn::Asks => vec![line(&json!({ "type": "ask" }))],
+		Turn::AsksQuestion => vec![line(&json!({ "type": "question" }))],
 		Turn::GoesOn => vec![line(&json!({ "type": "text", "text": "I am on it." }))],
 		Turn::Ends => vec![line(&json!({ "type": "text", "text": "Done." })), line(&json!({ "type": "done" }))],
 	};
 
-	let script = json!({
+	let pause = json!({ "sleep": PAUSE_MILLISECONDS });
+
+	let steps = json!({
 		// The host ends an agent that writes nothing when it starts.
-		"start": [line(&json!({ "type": "session", "identifier": "scripted" }))],
+		"start": [
+			line(&json!({ "type": "session", "identifier": "scripted" })),
+			line(&json!({ "type": "options", "model": "small" })),
+		],
+		"models": [line(&json!({ "type": "models", "models": models() }))],
 		"prompt": steps,
+		"answer": [
+			line(&json!({ "type": "text", "text": "Thank" })),
+			pause,
+			line(&json!({ "type": "text", "text": " you" })),
+			pause,
+			line(&json!({ "type": "text", "text": "." })),
+			line(&json!({ "type": "done" })),
+		],
+		"cancel": [line(&json!({ "type": "done", "reason": "cancelled" }))],
+
+		// The agent does not read which value it got.
+		"configure": [line(&json!({ "type": "options", "model": "large" }))],
 	});
 
-	return fs::write(state_directory.join(SCRIPT), script.to_string());
+	return fs::write(script(state_directory, agent), steps.to_string());
+}
+
+/// The models that each agent offers. The values are those that the plugin gives the option of a session.
+fn models() -> Value {
+	return json!([
+		{
+			"value": "small",
+			"name": "Small",
+			"efforts": [{ "value": "low", "name": "Low" }, { "value": "high", "name": "High" }],
+			"defaultEffort": "low",
+		},
+		{ "value": "large", "name": "Large" },
+	]);
 }
 
 /// A step that prints a line of the protocol of the scripted agent.

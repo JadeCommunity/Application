@@ -62,7 +62,7 @@ pub async fn start_sessions(state_directory: &Path) -> Result<(), Failure> {
 
 	for sample in SAMPLES {
 		// The agent reads the steps as it starts.
-		write_script(state_directory, sample.turn)?;
+		write_script(state_directory, sample.agent, sample.turn)?;
 
 		let created = client
 			.request::<SessionCreate>(&SessionCreateParameters {
@@ -95,6 +95,10 @@ pub async fn start_sessions(state_directory: &Path) -> Result<(), Failure> {
 		}
 	}
 
+	// The agents that start from now on wait for the person, each in its own way.
+	write_script(state_directory, "claude-code", Turn::Asks)?;
+	write_script(state_directory, "pi", Turn::AsksQuestion)?;
+
 	return Ok(());
 }
 
@@ -121,7 +125,7 @@ impl Turn {
 	fn is_reached(self, session: &Session) -> bool {
 		return session.agent_session.is_some()
 			&& match self {
-				Self::Asks => session.waiting_for_person,
+				Self::Asks | Self::AsksQuestion => session.waiting_for_person,
 				Self::GoesOn => session.state == SessionState::Working,
 				Self::Ends => session.state == SessionState::Active,
 			};
