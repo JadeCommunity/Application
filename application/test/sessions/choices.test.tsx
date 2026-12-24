@@ -83,8 +83,8 @@ test("takes the project away from a new session, and never offers one that is go
 	await application.keyboard.press("enter");
 	expect(names(application, "button")).toContain("go, Working. No project, Claude Code on MacBook Pro");
 
-	// A session that started keeps what it has, so there is nothing to press.
-	expect([application.count(PROJECT), application.shows("label:Project: No project")]).toEqual([0, true]);
+	// A session that started keeps its project, so the composer says nothing of it.
+	expect([application.count(PROJECT), application.count("label:Project: No project")]).toEqual([0, 0]);
 });
 
 test("says what a search without a result means, and adds a project that the new session takes", async () => {

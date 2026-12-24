@@ -13,6 +13,9 @@ export type ProjectChoice = {
 	/** The identifier of the one that is picked. A session can run without any. */
 	project?: string;
 
+	/** Its name. */
+	name?: string;
+
 	pick: (project: string | undefined) => void;
 
 	/** The person adds a project, which the session then takes. */
@@ -45,10 +48,7 @@ export type ModeChoice = {
 
 /** What the row under a composer shows. What is absent cannot be chosen, and has no control. */
 export type ComposerChoices = {
-	/** The name of the project of the session. */
-	projectName?: string;
-
-	/** A session that started keeps its project, so it has no choice of one. */
+	/** A session that started keeps its project, which the header shows, so it has no choice of one. */
 	project?: ProjectChoice;
 
 	model?: ModelChoice;
@@ -73,10 +73,10 @@ export function newSessionChoices(
 	const model = agent?.models.find((candidate) => candidate.value === settings.model?.model);
 
 	return {
-		projectName: starting.describe(settings).project,
 		project: {
 			projects: projects(),
 			project: settings.project ?? undefined,
+			name: starting.describe(settings).project,
 			pick: (project) => onChange({ ...settings, project }),
 			create: onNewProject,
 		},
@@ -118,7 +118,6 @@ export function sessionChoices(
 	{ agents, opened }: Pick<SessionSource, "agents" | "opened">,
 	{ session, agent, onUse, onChoose }: SessionChoicesOptions,
 ): ComposerChoices {
-	const { project: projectName } = session;
 	const current = (option: HostOption | undefined) => option?.choices.find((choice) => choice.value === option.value);
 	const held = opened(session.identifier);
 	const [modelOption, effortOption, modeOption] = [
@@ -130,7 +129,6 @@ export function sessionChoices(
 	const known = agents().find((candidate) => candidate.identifier === agent);
 
 	return {
-		projectName,
 		model: modelOption &&
 			known && {
 				agents: [{ ...known, state: "ready", models: modelOption.choices.map((model) => ({ ...model, efforts: [] })) }],

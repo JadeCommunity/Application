@@ -10,7 +10,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-compose` ends the word of an input method with Return, and sends it with the button.
 - `composer-floats` lets the transcript pass behind its glass, blurred, and leaves the last message whole above it at the end.
 - `composer-stop` has a button that stops the turn in the place of Send while one runs. Return sends nothing then, and the text stays. Right after a message the button takes no press, so that a double press on Send stops nothing.
-- `composer-project` picks the project of a new session from a list with a search, no project at all, and a new project. A session that started shows its project and cannot change it.
+- `composer-project` picks the project of a new session from a list with a search, no project at all, and a new project. A session that started has no project there, because it cannot change and the header shows it.
 - `composer-no-project` sends without a project, also when there is none yet. The composer, the list and the command center say so, and the header has the title alone.
 - `composer-model` picks the model with its agent, and the effort, in one panel. A session that started has the models of its own agent. A long name is cut, and a tooltip has all of it.
 - `composer-mode` picks when the agent asks for permission. It shows only for an agent that has modes. A mode in which the agent never asks has a warning sign and says so, in the list and on the button.
@@ -151,7 +151,7 @@ Preconditions: a session is open. The first one of the samples has a request ove
   await list();
   await press("down", "down", "enter", "g", "o", "enter");
   await application.waitFor("text:go");
-  expect(application.shows(label("projectPicker.label").replace("%{project}", t("project.none")))).toBe(true);
+  await application.waitUntil(() => !application.shows("id:projectPicker"));
   await shot("without-project");
   STEPS
   ```
@@ -254,7 +254,6 @@ Preconditions: a session is open. The first one of the samples has a request ove
 ## Gotchas
 
 - "New project" adds one of two samples without asking for a folder. With a host it opens the dialog of the system, which no step can press.
-- With a real host the row has only the project of the session, because the bridge gives nothing to choose yet. [Host](host.md) has that.
 - A press within half a second of a message does not stop its turn. Wait before you press Stop.
 - macOS draws an open list in a window of its own. `shot` has the part of it that is inside the main window, and the list keeps to that.
 - While the field holds a text, `text:` also matches the field. Check that the field is empty before you count the message.

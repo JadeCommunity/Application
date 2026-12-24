@@ -221,9 +221,6 @@ test("shortens a long name of a model under the composer, and shows it whole in 
 
 	expect(application.layout("id:modePicker")).toMatchObject({ clipped: false });
 
-	const mark = application.layout("label:Project: Host >> id:projectMark");
-	expect((mark?.x ?? Infinity) + (mark?.width ?? 0)).toBeLessThan(application.layout("id:modelPicker")?.x ?? 0);
-
 	const label = "Model and effort: Claude Opus 5.5 with a million tokens of context, Extra high";
 	await application.hover(model);
 	await application.waitFor(`text:${label}`);

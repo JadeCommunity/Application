@@ -180,8 +180,8 @@ test("keeps the color of what is alive for that, and gives no project its hue", 
 		(_, index) => application.viewStyle(`id:projectMark >> nth=${index}`)?.backgroundColor ?? "",
 	);
 
-	// The three sessions that show, and the open one again in the title of the panel and under the composer.
-	expect(colors).toHaveLength(5);
+	// The three sessions that show, and the open one again in the title of the panel.
+	expect(colors).toHaveLength(4);
 	for (const color of colors) expect(hueDistance(color, defaultThemes.light.colors.primary)).toBeGreaterThan(20);
 });
 
