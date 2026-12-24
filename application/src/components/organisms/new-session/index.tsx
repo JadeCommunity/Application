@@ -1,3 +1,4 @@
+import type { ComposerChoices } from "../../../sessions/choices";
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
 import type { InputRef, ScrollRef, ViewRef } from "nsh";
 
@@ -14,6 +15,7 @@ import { newSessionClasses } from "./classes";
 
 type NewSessionProperties = {
 	draft: NewSessionDraft;
+	choices: ComposerChoices;
 
 	/** The composer takes the focus as the screen shows. */
 	autoFocus?: boolean;
@@ -31,8 +33,8 @@ type NewSessionProperties = {
 
 	onDiscard: () => void;
 
-	/** The person goes back to what was open before. The draft stays. */
-	onLeave: () => void;
+	/** The person goes back to what was open before, if something was. The draft stays. */
+	onLeave?: () => void;
 };
 
 /**
@@ -92,8 +94,8 @@ export function NewSession(properties: NewSessionProperties) {
 				<View onLayout={({ bounds }) => (composerHeight = bounds.size.height)}>
 					<Composer
 						sharedElement={properties.draft.identifier}
-						model={properties.draft.settings.model}
-						effort={properties.draft.settings.effort}
+						model={properties.choices.model?.model?.name ?? ""}
+						effort={properties.choices.model?.effort?.name ?? ""}
 						draft={properties.draft.prompt}
 						onDraftChange={properties.onPromptChange}
 						autoFocus={properties.autoFocus}

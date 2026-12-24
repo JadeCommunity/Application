@@ -35,6 +35,9 @@ export type Navigation = {
 	/** With `focusComposer`, the next key is for its composer, as in `openSession`. */
 	openNewSession: (focusComposer?: boolean) => void;
 
+	/** Whether a session was open before the new one in front, to go back to. */
+	hasSessionBehind: Accessor<boolean>;
+
 	/** Goes back to the session that was open before the new one. `focusComposer` is as in `openSession`. */
 	closeNewSession: (focusComposer?: boolean) => void;
 
@@ -164,6 +167,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 				newSession.set(true);
 			});
 		},
+		hasSessionBehind: () => chosenSession() !== undefined,
 		closeNewSession: (focusComposer = false) => {
 			batch(() => {
 				focusesComposer.set(focusComposer);

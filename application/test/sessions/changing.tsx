@@ -23,6 +23,7 @@ mount(() => (
 			loaded
 			selected={selected()}
 			hasDraft={() => false}
+			newSessionHasDraft={false}
 			newSessionOpen={false}
 			onSelectNewSession={() => {}}
 			search={sessions.search()}

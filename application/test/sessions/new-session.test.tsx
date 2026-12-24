@@ -126,21 +126,27 @@ test("gives a new session the first row until its first message, when the sessio
 	await application.press("Run plugins in JavaScript");
 	await application.press("label:New session");
 	expect(rows(application)).toHaveLength(count + 1);
-	expect(rows(application).filter((row) => row.startsWith("> "))).toEqual(["> New session. Host, Pi on MacBook Pro"]);
-	expect(rows(application)[0]).toBe("> New session. Host, Pi on MacBook Pro");
+	expect(rows(application).filter((row) => row.startsWith("> "))).toEqual([
+		"> New session. Host, Claude Code on MacBook Pro",
+	]);
+
+	expect(rows(application)[0]).toBe("> New session. Host, Claude Code on MacBook Pro");
 
 	await type(application, "half");
-	expect(rows(application)[0]).toBe("> New session. Host, Pi on MacBook Pro");
+	expect(rows(application)[0]).toBe("> New session. Host, Claude Code on MacBook Pro");
 
 	await application.press("Update the threat model");
-	expect(rows(application)[0]).toBe("New session, Text not sent. Host, Pi on MacBook Pro");
+	expect(rows(application)[0]).toBe("New session, Text not sent. Host, Claude Code on MacBook Pro");
 
 	await application.press("text:New session");
 	expect(application.value("Prompt")).toBe("half");
 
 	await application.keyboard.press("enter");
 	expect(rows(application)).toHaveLength(count + 1);
-	expect(rows(application).filter((row) => row.startsWith("> "))).toEqual(["> half, Working. Host, Pi on MacBook Pro"]);
+	expect(rows(application).filter((row) => row.startsWith("> "))).toEqual([
+		"> half, Working. Host, Claude Code on MacBook Pro",
+	]);
+
 	expect(application.count("text:New session")).toBe(0);
 });
 
@@ -209,13 +215,43 @@ test("goes back to the session behind it with Escape, and keeps the text and the
 	expect(application.value("label:Prompt")).toBe("half");
 });
 
-test("does not offer a new session without another to take the project from", async () => {
+test("sends the first message without any project, and says everywhere that the session has none", async () => {
 	const application = await open("../without-sessions.tsx", WINDOW);
 
-	await expect(application.press("label:New session")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
-	await application.keyboard.press("mod+n");
-	expect(application.count("label:Prompt")).toBe(0);
-	expect(application.shows("This version of Jade can only start a session from another one.")).toBe(true);
+	await type(application, "go");
+	expect(rows(application)).toEqual(["> New session. No project, Claude Code on MacBook Pro"]);
+
+	await application.keyboard.press("enter");
+	expect(rows(application)).toEqual(["> go, Working. No project, Claude Code on MacBook Pro"]);
+
+	// The header has the title alone, where a project would be before a slash.
+	expect(application.count("text:/")).toBe(0);
+	expect(application.count("text:go")).toBe(3);
+
+	await application.type("Search sessions", "no project");
+	expect(rows(application)).toHaveLength(1);
+
+	// The next one takes the same as the open one, which is none.
+	await application.press("label:New session");
+	expect(rows(application)[0]).toBe("> New session. No project, Claude Code on MacBook Pro");
+
+	await application.keyboard.press("mod+k");
+	expect(readable(application.accessibility()).map((view) => view.name)).toContain("go, No project, Working");
+});
+
+test("has a new session in front as long as there is no other, also after the text of a link is discarded", async () => {
+	const application = await open("../without-sessions.tsx", WINDOW);
+
+	await type(application, "half");
+	await application.keyboard.press("escape");
+	expect(application.value("Prompt")).toBe("half");
+
+	await application.openWithUrl(linkTo("Fix it"));
+	expect(application.shows("Jade does not have the project of this link. Open the link again when it does.")).toBe(
+		true,
+	);
+
+	expect(application.value("Prompt")).toBe("half");
 });
 
 const LEAVING: [string, (application: App) => Promise<void>][] = [
@@ -250,11 +286,11 @@ test("keeps the row of the text of a link, and forgets it once the person took t
 	const application = await open("../../src/samples.tsx", { ...WINDOW, urlScheme: linkTo("Fix it") });
 
 	await application.press("Update the threat model");
-	expect(rows(application)[0]).toBe("New session, Text not sent. Host, Pi on MacBook Pro");
+	expect(rows(application)[0]).toBe("New session, Text not sent. Host, Claude Code on MacBook Pro");
 
 	await application.press("text:New session");
 	await application.clear("Prompt");
-	expect(rows(application)[0]).toBe("> New session. Host, Pi on MacBook Pro");
+	expect(rows(application)[0]).toBe("> New session. Host, Claude Code on MacBook Pro");
 
 	await application.press("Update the threat model");
 	expect(application.count("text:New session")).toBe(0);

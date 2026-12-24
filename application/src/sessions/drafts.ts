@@ -1,4 +1,4 @@
-import type { SessionSettings } from "./session";
+import type { NewSessionSettings } from "./starting";
 import type { Signal } from "nsh";
 
 import { computed, signal } from "nsh";
@@ -8,7 +8,7 @@ export type NewSession = {
 	/** Its identifier once it starts. */
 	identifier: string;
 
-	settings: SessionSettings;
+	settings: NewSessionSettings;
 	prompt: string;
 
 	/** The prompt that a link brought, which someone else may have written. The person can have changed `prompt` since. */

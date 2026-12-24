@@ -80,7 +80,11 @@ agent:
 conversation:
   unavailable: This version of Jade lists the sessions of a host. It does not show or send their messages yet.
 noSession:
-  text: This version of Jade can only start a session from another one.
+  text: No session is open.
+  unavailable: This version of Jade cannot start a session yet.
+project:
+  # Stands in the place of the name of a project.
+  none: No project
 newSession:
   title: New session
   discard: Discard the text
@@ -96,7 +100,7 @@ links:
     promptTooLong: "The text of this link is longer than %{limit} characters, so Jade did not open it. Ask whoever sent it for a shorter one."
     promptHidden: This link has text that you would not see, so Jade did not open it. Ask whoever sent it for plain text.
     sessionMissing: The session of this link is not in Jade. It may have been deleted.
-    projectMissing: Jade has no session in the project of this link. Open the link again when that project has one.
+    projectMissing: Jade does not have the project of this link. Open the link again when it does.
     pluginInstallation: This version of Jade cannot install a plugin from a link. Nothing was downloaded.
     pairing: This version of Jade cannot pair with a host. Nothing of the link was kept.
     plugin: This version of Jade cannot open a link of a plugin.
@@ -165,4 +169,33 @@ composer:
   prompt:
     label: Prompt
     placeholder: Ask the agent
+    # While the agent works on the last message.
+    next: Write the next message
   send: Send
+  stop: Stop
+projectPicker:
+  label: "Project: %{project}"
+  search: Search projects
+  results: Projects
+  # The line under "No project".
+  none: Runs in a temporary folder.
+  # The line under a project whose folder is gone, in the place of its path.
+  missing: It is no longer in its place.
+  empty: No projects yet.
+  notFound: No project matches “%{search}”.
+  create: New project
+modelPicker:
+  label: "Model and effort: %{name}"
+  name: "%{model}, %{effort}"
+  models: Model
+  effort: Effort
+  withoutEffort: This model has no levels of effort.
+  none: No model
+modePicker:
+  label: "Permission mode: %{mode}"
+# What the person asked for and did not happen.
+failures:
+  close: Close
+  project: Jade could not add the project. Try again.
+  option: Jade could not change that in the session. Try again.
+  stop: Jade could not stop the agent. Try again.

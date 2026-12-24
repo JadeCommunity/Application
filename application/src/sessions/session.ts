@@ -36,15 +36,13 @@ export type ReadingPlace = {
 
 export type Session = {
 	identifier: string;
-	project: string;
+
+	/** The name of its project. A session without one runs in a temporary folder of its own (D-0143). */
+	project?: string;
+
 	title: string;
 	host: string;
 	agent: AgentName;
-
-	/** The names that the agent gives its model and its effort. */
-	model: string;
-	effort: string;
-
 	state: SessionState;
 
 	/** The person cannot settle it or bring it back now, because its host is away or has no way to do it. */
@@ -57,8 +55,5 @@ export type Session = {
 	transcript: Message[];
 };
 
-/** What a session runs with, and where. A session that has not started yet has only this. */
-export type SessionSettings = Pick<Session, "project" | "host" | "agent" | "model" | "effort">;
-
 /** A session that waits for its first message, as the list names it. */
-export type UnstartedSession = SessionSettings & { title: string; state?: undefined };
+export type UnstartedSession = Pick<Session, "project" | "title" | "host" | "agent"> & { state?: undefined };

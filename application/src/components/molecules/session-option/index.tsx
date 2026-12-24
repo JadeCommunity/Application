@@ -4,6 +4,7 @@ import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
 import { signal, Text, View } from "nsh";
 
+import { nameProject } from "../../../sessions/state";
 import { ProjectMark } from "../../atoms/project-mark";
 import { sessionOptionClasses } from "./classes";
 
@@ -28,7 +29,8 @@ export function SessionOption(properties: SessionOptionProperties) {
 	const cutTitle = signal(false);
 	const cutProject = signal(false);
 	const cutHost = signal(false);
-	const place = () => [properties.session.project, properties.host].filter(Boolean).join(" · ");
+	const project = () => nameProject(properties.session.project);
+	const place = () => [project(), properties.host].filter(Boolean).join(" · ");
 	const classes = () => sessionOptionClasses();
 
 	return (
@@ -51,11 +53,7 @@ export function SessionOption(properties: SessionOptionProperties) {
 					onCutChange={(isCut) => cutTitle.set(isCut)}
 				/>
 				<View class={classes().place()}>
-					<SingleLine
-						text={properties.session.project}
-						class={classes().placeName()}
-						onCutChange={(isCut) => cutProject.set(isCut)}
-					/>
+					<SingleLine text={project()} class={classes().placeName()} onCutChange={(isCut) => cutProject.set(isCut)} />
 					<If when={properties.host}>
 						{(host) => (
 							<SingleLine

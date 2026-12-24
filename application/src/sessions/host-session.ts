@@ -1,13 +1,9 @@
-import type { AgentName, Session, SessionState } from "./session";
+import type { Session, SessionState } from "./session";
 import type { HostProject, HostSession } from "jade-client";
 
-const MILLISECONDS_PER_MINUTE = 60_000;
+import { findAgent } from "./agents";
 
-/** The agents of the default plugins, by the identifiers that their plugins give them. */
-const AGENTS: ReadonlyMap<string, AgentName> = new Map([
-	["claude-code", "claudeCode"],
-	["pi", "pi"],
-]);
+const MILLISECONDS_PER_MINUTE = 60_000;
 
 /** What the screens show of a session that the session does not say itself. */
 export type HostContext = {
@@ -29,7 +25,7 @@ export type HostContext = {
 /**
  * A session of a host as the screens show it.
  *
- * The host does not send the transcript, the model and the effort with its list, so they are empty here (T-0126).
+ * The host does not send the transcript with its list, so it is empty here (T-0126).
  */
 export function toSession(session: HostSession, context: HostContext): Session {
 	const state = toState(session);
@@ -39,9 +35,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 		project: toProject(session, context),
 		title: session.title ?? context.untitled,
 		host: context.host,
-		agent: AGENTS.get(session.agent) ?? "unknown",
-		model: "",
-		effort: "",
+		agent: findAgent(session.agent),
 		state,
 
 		// The host takes no request while it is away.

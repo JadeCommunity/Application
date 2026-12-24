@@ -38,8 +38,6 @@ test("shows a session of a host with the names that a person knows", () => {
 		title: "Draw the shell",
 		host: "Local",
 		agent: "claudeCode",
-		model: "",
-		effort: "",
 		state: "active",
 		keepsState: false,
 		ageMinutes: 90,

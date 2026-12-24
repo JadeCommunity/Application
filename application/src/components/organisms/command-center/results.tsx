@@ -8,7 +8,7 @@ import { t } from "nsh/i18n";
 import { commandRegistry } from "../../../commands/registry";
 import { holdsWords, searchable } from "../../../search";
 import { formatCount, formatState } from "../../../sessions/format";
-import { sessionText } from "../../../sessions/state";
+import { nameProject, sessionText } from "../../../sessions/state";
 import { CommandOption } from "../../molecules/command-option";
 import { SessionOption } from "../../molecules/session-option";
 
@@ -66,8 +66,9 @@ export function sessionResults(
 		const state = isOpen ? t("commandCenter.openSession") : formatState(session);
 
 		// The row shows its host only when nothing else in it says why the search found it.
-		const host = holdsWords(searchable(`${session.project} ${session.title}`), query) ? undefined : session.host;
-		const place = host === undefined ? session.project : `${session.project} · ${host}`;
+		const project = nameProject(session.project);
+		const host = holdsWords(searchable(`${project} ${session.title}`), query) ? undefined : session.host;
+		const place = host === undefined ? project : `${project} · ${host}`;
 
 		return {
 			item: {

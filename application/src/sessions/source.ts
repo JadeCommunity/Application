@@ -1,5 +1,6 @@
 import type { HostLink } from "../host/link";
-import type { Session, SessionSettings } from "./session";
+import type { ControlSource, SessionStart } from "./control-source";
+import type { Session } from "./session";
 import type { Accessor } from "nsh";
 
 /**
@@ -23,7 +24,13 @@ export type SessionSource = {
 	send: (identifier: string, text: string) => void;
 
 	/** Starts a session with the person's first message. */
-	start: (identifier: string, settings: SessionSettings, text: string) => void;
+	start: (identifier: string, start: SessionStart, text: string) => void;
+
+	/** The name of the host that a new session runs on. */
+	hostName: Accessor<string>;
+
+	/** What the person can choose and answer. A host has none until T-0126, and the composer then shows no control. */
+	controls?: ControlSource;
 
 	/** Puts an active session out of the way, as `session/settle` of a host does. */
 	settle: (identifier: string) => void;

@@ -1,4 +1,3 @@
-import type { NewSession } from "../../../sessions/drafts";
 import type { SessionGroup } from "../../../sessions/groups";
 import type { Session, SessionState, Settling, UnstartedSession } from "../../../sessions/session";
 import type { Accessor, ScrollRef } from "nsh";
@@ -11,7 +10,6 @@ import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
 import { holdsWords } from "../../../search";
-import { isWritten } from "../../../sessions/drafts";
 import { groupSessions } from "../../../sessions/groups";
 import { sessionText } from "../../../sessions/state";
 import { FoldingGroup } from "../../molecules/folding-group";
@@ -40,8 +38,14 @@ type SessionListProperties = {
 	/** Whether the person wrote a text for a session and did not send it. */
 	hasDraft: (identifier: string) => boolean;
 
-	/** The session that waits for its first message, if there is one. It has a row above the others. */
-	newSession?: NewSession;
+	/**
+	 * The session that waits for its first message, if there is one. It has a row above the others. It stays the same while
+	 * the person writes the text.
+	 */
+	newSession?: UnstartedSession;
+
+	/** Whether the person wrote a text for that one. */
+	newSessionHasDraft: boolean;
 
 	/** Whether that one is open, in front of the others. */
 	newSessionOpen: boolean;
@@ -85,16 +89,11 @@ export function SessionList(properties: SessionListProperties) {
 	const groups = computed(() => groupSessions(properties.sessions, movedFrom()));
 	const isSearching = computed(() => properties.search.trim() !== "");
 
-	// They stay the same while the person writes the text.
-	const newSettings = computed(() => properties.newSession?.settings);
-	const unstarted = (): UnstartedSession | undefined => {
-		const settings = newSettings();
+	const newSession = computed(() => properties.newSession);
+	const unstarted = () => {
+		const session = newSession();
 
-		if (!settings) return undefined;
-
-		const session = { ...settings, title: t("newSession.title") };
-
-		return holdsWords(sessionText(session), properties.search) ? session : undefined;
+		return session && holdsWords(sessionText(session), properties.search) ? session : undefined;
 	};
 
 	const openSession = () => properties.sessions.find((session) => session.identifier === properties.selected);
@@ -193,7 +192,7 @@ export function SessionList(properties: SessionListProperties) {
 	// Only an opening brings a row in sight. A key in the search or a session that changes its group leaves the list as the
 	// person has it.
 	effect(() => {
-		const isOpen = properties.newSessionOpen ? newSettings() !== undefined : properties.selected !== undefined;
+		const isOpen = properties.newSessionOpen ? newSession() !== undefined : properties.selected !== undefined;
 
 		if (!isOpen) return;
 
@@ -293,7 +292,7 @@ export function SessionList(properties: SessionListProperties) {
 								ref={(element) => stops.keep(NEW_SESSION, element)}
 								selected={properties.newSessionOpen}
 								focusable={stops.isCurrent(NEW_SESSION)}
-								hasDraft={isWritten(properties.newSession?.prompt ?? "")}
+								hasDraft={properties.newSessionHasDraft}
 								onPress={properties.onSelectNewSession}
 							/>
 						</View>

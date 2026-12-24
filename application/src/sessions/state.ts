@@ -1,10 +1,13 @@
-import type { Session, SessionSettings } from "./session";
+import type { Session } from "./session";
 import type { SessionSource } from "./source";
+import type { Starting } from "./starting";
 import type { Accessor, Signal } from "nsh";
 
 import { signal } from "nsh";
+import { t } from "nsh/i18n";
 
 import { holdsWords, searchable } from "../search";
+import { createStarting } from "./starting";
 
 /** The sessions of the profile, and the search over them. */
 export type Sessions = SessionSource & {
@@ -16,13 +19,17 @@ export type Sessions = SessionSource & {
 	/** The session with that identifier, if there is one. */
 	find: (identifier: string | undefined) => Session | undefined;
 
-	/** The settings of the last session of a project, or nothing when no session has that project. */
-	settingsOf: (project: string) => SessionSettings | undefined;
+	starting: Starting;
 };
 
-/** What a search finds a session by: its project, its title and its host. */
+/** The name of the project of a session, or that it has none. */
+export function nameProject(project: string | undefined): string {
+	return project ?? t("project.none");
+}
+
+/** What a search finds a session by, which its row shows: its project, its title and its host. */
 export function sessionText(session: Pick<Session, "project" | "title" | "host">): string {
-	return searchable(`${session.project} ${session.title} ${session.host}`);
+	return searchable(`${nameProject(session.project)} ${session.title} ${session.host}`);
 }
 
 export function createSessions(source: SessionSource): Sessions {
@@ -32,11 +39,5 @@ export function createSessions(source: SessionSource): Sessions {
 	const find = (identifier: string | undefined) => all().find((candidate) => candidate.identifier === identifier);
 	const found = () => all().filter((candidate) => holdsWords(sessionText(candidate), search()));
 
-	const settingsOf = (project: string) => {
-		const last = all().find((candidate) => candidate.project === project);
-
-		return last && { project, host: last.host, agent: last.agent, model: last.model, effort: last.effort };
-	};
-
-	return { ...source, found, search, find, settingsOf };
+	return { ...source, found, search, find, starting: createStarting(source) };
 }
