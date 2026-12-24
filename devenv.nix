@@ -39,16 +39,26 @@ let
       fi
     }
 
-    # Builds the jade program in a target directory. Its build embeds the components of the default plugins, so they come
-    # first, as in host:plugins. The other parameters are for Cargo, such as --release.
+    # Builds the jade program in a target directory. Its build embeds the components of the default plugins and the runner
+    # of the plugins in JavaScript, so they come first, as in host:plugins. The other parameters are for Cargo, such
+    # as --release.
     build_host() {
       host_target="$1"
       shift
       prepare_target "$host_target"
       packages="$(${lib.getExe pkgs.yq-go} --input-format toml --output-format json "$host/crates/jade/default-plugins.toml" | ${lib.getExe pkgs.jq} --raw-output '.plugin[] | "--package", .package')"
-      cargo build "$@" --locked --manifest-path "$host/Cargo.toml" --target-dir "$host_target" --target wasm32-wasip2 $packages
+      cargo build "$@" --locked --manifest-path "$host/Cargo.toml" --target-dir "$host_target" --target wasm32-wasip2 $packages --package jade-runner
       cargo build "$@" --locked --manifest-path "$host/Cargo.toml" --target-dir "$host_target" --package jade
     }
+  '';
+
+  # A C compiler for wasm32-wasip2, in the layout of the WASI SDK, where rquickjs-sys looks for one to compile QuickJS for
+  # jade-runner. devenv.nix of Host has the same, and says why the headers are those of wasip1.
+  wasiCompiler = pkgs.runCommand "wasi-compiler" { } ''
+    mkdir -p $out/bin $out/share/wasi-sysroot/include
+    ln -s ${lib.getExe' pkgs.llvmPackages.clang-unwrapped "clang"} $out/bin/clang
+    ln -s ${lib.getExe' pkgs.llvmPackages.llvm "llvm-ar"} $out/bin/ar
+    ln -s ${pkgs.pkgsCross.wasi32.wasilibc.dev}/include/wasm32-wasip1 $out/share/wasi-sysroot/include/wasm32-wasip2
   '';
 in
 {
@@ -106,6 +116,10 @@ in
     JADE_STATE_DIRECTORY = lib.mkDefault (
       if isWorktree then "${config.devenv.runtime}/jade" else "${builtins.getEnv "HOME"}/.local/state/jade-development"
     );
+
+    # Without it, the build of jade-runner downloads the WASI SDK, about 110 MB, for each target directory (T-0098). The
+    # Jade workspace has the one of Host.
+    WASI_SDK = "${wasiCompiler}";
   };
 
   # Builds that program.

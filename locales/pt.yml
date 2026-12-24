@@ -310,6 +310,7 @@ failures:
   reasons:
     hostAway: O host está fora do ar. Tente de novo quando o Jade se conectar a ele.
     unanswered: O host reiniciou antes de responder, então o pedido pode ter sido feito mesmo assim. Veja a sessão antes de tentar de novo.
+    hostStopping: O host está reiniciando e não recebeu isto. Envie de novo quando o Jade se conectar a ele.
     sessionNotFound: O host não tem mais esta sessão.
     sessionNotOpen: O agente não está em execução. Envie uma mensagem para iniciá-lo.
     turnRunning: O agente ainda está trabalhando. Tente de novo quando ele terminar.

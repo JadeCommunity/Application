@@ -10,8 +10,8 @@ license = "MIT"
 # The crates of Host are the ones that this application was tested with. Both take the same revision, which moves together
 # with a change of the protocol (D-0110).
 [workspace.dependencies]
-jade-host = { git = "https://github.com/JadeCommunity/Host", rev = "5c2787c265db85e0425ee0f3c96601d2d3c610ed" }
-jade-protocol = { git = "https://github.com/JadeCommunity/Host", rev = "5c2787c265db85e0425ee0f3c96601d2d3c610ed" }
+jade-host = { git = "https://github.com/JadeCommunity/Host", rev = "3e8d13d3811f525008eccfbf94ac5e75850088a5" }
+jade-protocol = { git = "https://github.com/JadeCommunity/Host", rev = "3e8d13d3811f525008eccfbf94ac5e75850088a5" }
 nsh-core = "0.10.1"
 serde = "1"
 serde_json = "1"

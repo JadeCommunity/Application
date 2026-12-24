@@ -11,6 +11,7 @@ const FOLDER = "/work/application";
 const REASONS: Record<RequestFailure["kind"], RequestFailure> = {
 	hostAway: { kind: "hostAway" },
 	unanswered: { kind: "unanswered" },
+	hostStopping: { kind: "hostStopping" },
 	sessionNotFound: { kind: "sessionNotFound" },
 	sessionNotOpen: { kind: "sessionNotOpen" },
 	turnRunning: { kind: "turnRunning" },
