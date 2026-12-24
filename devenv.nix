@@ -38,6 +38,17 @@ let
         printf '%s\n' "$host" > "$1/host-revision"
       fi
     }
+
+    # Builds the jade program in a target directory. Its build embeds the components of the default plugins, so they come
+    # first, as in host:plugins. The other parameters are for Cargo, such as --release.
+    build_host() {
+      host_target="$1"
+      shift
+      prepare_target "$host_target"
+      packages="$(${lib.getExe pkgs.yq-go} --input-format toml --output-format json "$host/crates/jade/default-plugins.toml" | ${lib.getExe pkgs.jq} --raw-output '.plugin[] | "--package", .package')"
+      cargo build "$@" --locked --manifest-path "$host/Cargo.toml" --target-dir "$host_target" --target wasm32-wasip2 $packages
+      cargo build "$@" --locked --manifest-path "$host/Cargo.toml" --target-dir "$host_target" --package jade
+    }
   '';
 in
 {
@@ -97,15 +108,109 @@ in
     );
   };
 
-  # Builds that program. Its build embeds the components of the default plugins, so they come first, as in host:plugins.
+  # Builds that program.
   tasks."application:host".exec = ''
     ${findHost}
-    prepare_target target/host
-    packages="$(${lib.getExe pkgs.yq-go} --input-format toml --output-format json "$host/crates/jade/default-plugins.toml" | ${lib.getExe pkgs.jq} --raw-output '.plugin[] | "--package", .package')"
-    cargo build --locked --manifest-path "$host/Cargo.toml" --target-dir target/host --target wasm32-wasip2 $packages
-    cargo build --locked --manifest-path "$host/Cargo.toml" --target-dir target/host --package jade
+    build_host target/host
   '';
   tasks."application:host".cwd = toString ./.;
+
+  # Installs the stable copy of Jade in ~/Applications: the application of the commit that is checked out, with its host
+  # in it (D-0146). README.md says how it is used. With --input trial=<folder>, it installs another application there,
+  # with a state directory of its own, and touches nothing of the person.
+  tasks."application:install" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    exec = ''
+      set -o nounset -o pipefail
+
+      trial="$(${lib.getExe pkgs.jq} --raw-output '.trial // empty' <<< "''${DEVENV_TASK_INPUT:-null}")"
+      commit="$(git rev-parse HEAD)"
+      short_commit="$(git rev-parse --short HEAD)"
+      commit_count="$(git rev-list --count HEAD)"
+
+      if [ -n "$trial" ]; then
+        name="Jade Trial"
+        identifier="community.jade.application.trial"
+        mkdir -p "$trial"
+        folder="$(cd "$trial" && pwd)"
+        state_directory="$folder/state"
+      else
+        name="Jade"
+        identifier="community.jade.application"
+        folder="$HOME/Applications"
+        state_directory="$HOME/.local/state/jade"
+
+        if ! git merge-base --is-ancestor "$commit" origin/main; then
+          echo "The commit $short_commit is not on main, and Jade is installed from main only. To try it, install it beside Jade: --input trial=<folder>" >&2
+          exit 1
+        fi
+      fi
+
+      application="$folder/$name.app"
+
+      if [ -n "$(git status --porcelain)" ]; then
+        echo "The changes of this checkout that are not committed stay out of $name."
+      fi
+
+      if [ "$(/usr/bin/plutil -extract JadeCommit raw -o - "$application/Contents/Info.plist" 2> /dev/null)" = "$commit" ]; then
+        echo "$name is at the commit $short_commit already."
+      else
+        # The build has only what the commit has. It is in target/, so that Cargo finds the configuration of this checkout.
+        # Git writes the files that differ from the last build, and Cargo builds what depends on them.
+        build="$PWD/target/install"
+        rm -rf "$build/package"
+        mkdir -p "$build/checkout"
+        GIT_INDEX_FILE="$build/index" git --work-tree="$build/checkout" read-tree --reset -u "$commit"
+
+        (
+          cd "$build/checkout"
+          ${findHost}
+          bun install --frozen-lockfile
+          bun run build
+          build_host "$build/host" --release
+
+          # Only the installed copy of the person claims the links with jade://.
+          ${lib.getExe pkgs.jq} \
+            --arg name "$name" --arg identifier "$identifier" --arg commit "$commit" --arg short_commit "$short_commit" \
+            --argjson build "$commit_count" --arg trial "$trial" '
+              .name = $name | .id = $identifier | .version += "+" + $short_commit | .build = $build
+              | .macos.infoPlist.JadeCommit = $commit
+              | if $trial == "" then . else del(.schemes) end
+            ' nsh.json > nsh.json.new
+          mv nsh.json.new nsh.json
+
+          CARGO_TARGET_DIR="$build/application" nsh package --target macos --out "$build/package"
+        )
+
+        built="$build/package/$name.app"
+        mkdir -p "$built/Contents/Helpers"
+        cp "$build/host/release/jade" "$built/Contents/Helpers/jade"
+
+        if [ -n "$trial" ]; then
+          echo "$state_directory" > "$built/Contents/Resources/state-directory"
+        fi
+
+        # The linker of devenv takes libiconv from the Nix store, where a garbage collection can remove it. macOS has it too.
+        for program in "$built"/Contents/MacOS/* "$built/Contents/Helpers/jade"; do
+          for library in $(otool -L "$program" | grep -o '/nix/store/[^ ]*/libiconv\.2\.dylib'); do
+            install_name_tool -change "$library" /usr/lib/libiconv.2.dylib "$program"
+          done
+
+          if otool -L "$program" | grep /nix/store; then
+            echo "$program needs these libraries of the Nix store, so it would stop working once Nix removes them." >&2
+            exit 1
+          fi
+        done
+
+        # What is inside is signed first, because the signature of the application covers it.
+        /usr/bin/codesign --force --sign - --identifier "$identifier.host" "$built/Contents/Helpers/jade"
+        /usr/bin/codesign --force --sign - "$built"
+      fi
+
+      bun application/scripts/install/index.ts "$application" "$state_directory" "''${built:-}"
+    '';
+    cwd = toString ./.;
+    showOutput = true;
+  };
 
   # Builds the host of the tests, with the scripted plugin and the scripted agent of Host.
   tasks."application:scripted-host".exec = ''
