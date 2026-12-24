@@ -16,9 +16,9 @@ export type SessionActions = {
 
 	/**
 	 * Starts the new session with its first message. Its text stays until the host took it, and the person can open
-	 * another session meanwhile. The composer had a field of `fieldHeight` points.
+	 * another session meanwhile.
 	 */
-	start: (settings: HostNewSession, text: string, fieldHeight: number) => Promise<void>;
+	start: (settings: HostNewSession, text: string) => Promise<void>;
 
 	/** Whether that new session starts now. */
 	isStarting: (newSession: string) => boolean;
@@ -65,7 +65,7 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		if (outcome?.kind === "failed") failure.set({ action, reason: outcome.failure, session });
 	};
 
-	const start = async (settings: HostNewSession, text: string, fieldHeight: number) => {
+	const start = async (settings: HostNewSession, text: string) => {
 		const draft = drafts.newSession();
 
 		if (!draft || startingFrom() !== undefined) return;
@@ -101,7 +101,7 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 			tell("send", sent, identifier);
 			drafts.write(identifier, sent.kind === "done" ? restOf(prompt, draft.prompt) : prompt);
 
-			if (isInFront()) navigation.startSession(identifier, { composer: draft.identifier, fieldHeight });
+			if (isInFront()) navigation.startSession(identifier, draft.identifier);
 
 			if (isKept()) drafts.newSession.set(undefined);
 

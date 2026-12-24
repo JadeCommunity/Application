@@ -1,4 +1,3 @@
-import type { StartedFrom } from "../../../navigation/state";
 import type { ComposerChoices } from "../../../sessions/choices";
 import type { OpenHostSession } from "../../../sessions/host-open-session";
 import type { SessionRequests } from "../../../sessions/requests";
@@ -46,10 +45,10 @@ type ConversationProperties = {
 	opened: OpenHostSession;
 
 	/**
-	 * The composer of the new session, when that has just become this one. The composer then comes from its place there, and
-	 * the message comes in. Any other session shows at once.
+	 * The new session, when that has just become this one. The composer then comes from its place there, and the message
+	 * comes in. Any other session shows at once.
 	 */
-	startedFrom?: StartedFrom;
+	startedFrom?: string;
 
 	/** Where the person left the transcript, and what they opened in it. It takes what they do from here on. */
 	reading: Reading;
@@ -94,7 +93,7 @@ export function Conversation(properties: ConversationProperties) {
 	// What the person opened stays under the pointer, so the list does not follow its end until they are there again.
 	const holdsPlace = signal(false);
 	const entrance = startedFrom === undefined ? undefined : createMotion({ enter: ENTRANCE });
-	const arrival = startedFrom === undefined ? undefined : createComposerArrival(startedFrom.fieldHeight);
+	const arrival = startedFrom === undefined ? undefined : createComposerArrival();
 
 	const read = createTranscriptReader();
 	const rows = computed(() => read(properties.opened.transcript));
@@ -305,7 +304,7 @@ export function Conversation(properties: ConversationProperties) {
 				<Composer
 					started
 					// Under the name of the composer that it comes from, NSH moves it from there.
-					session={startedFrom?.composer ?? properties.session.identifier}
+					session={startedFrom ?? properties.session.identifier}
 					arrival={arrival}
 					choices={properties.choices}
 					requests={properties.requests}

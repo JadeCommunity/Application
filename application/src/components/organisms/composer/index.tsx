@@ -39,7 +39,7 @@ type ComposerProperties = {
 	/** The session has started. The composer lies over its transcript, and shows it through glass or a blur. */
 	started: boolean;
 
-	/** Moves what is in the field with it, when it comes from the place of another composer. */
+	/** Moves the fill of the field with it, when it comes from the place of another composer. */
 	arrival?: ComposerArrival;
 
 	choices: ComposerChoices;
@@ -81,8 +81,8 @@ type ComposerProperties = {
 	/** A message cannot be sent now. The person goes on writing, and the draft stays. */
 	sendDisabled?: boolean;
 
-	/** Takes the message, and the height of the field with it. The owner of the draft clears it. */
-	onSend: (text: string, height: number) => void;
+	/** Takes the message. The owner of the draft clears it. */
+	onSend: (text: string) => void;
 
 	/** Ends the turn that runs. While there is one nothing is sent, and the text stays (D-0086). */
 	onStop?: () => void;
@@ -130,7 +130,7 @@ export function Composer(properties: ComposerProperties) {
 		// The button is disabled once the draft is empty, and would take the focus of the keyboard with it.
 		focus();
 		sentAt = Date.now();
-		properties.onSend(properties.draft.trim(), height());
+		properties.onSend(properties.draft.trim());
 	};
 
 	const submit = () => {
@@ -188,7 +188,7 @@ export function Composer(properties: ComposerProperties) {
 					describedBy={properties.describedBy}
 					placeholder={t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder")}
 					end={
-						<View class={classes().send()} style={properties.arrival?.controls()}>
+						<View class={classes().send()}>
 							<SendButton
 								stops={isRunning()}
 								sending={properties.isSending === true}
@@ -201,8 +201,6 @@ export function Composer(properties: ComposerProperties) {
 					testID="composer"
 					sharedElement={properties.session}
 					sharedTransition={COMPOSER_MOVE}
-					// `arrival` moves what is in the field, so NSH moves only its frame.
-					sharedResize="clip"
 					class={classes().field()}
 					style={properties.arrival?.fill(surface())}
 					inputClass={classes().prompt()}
