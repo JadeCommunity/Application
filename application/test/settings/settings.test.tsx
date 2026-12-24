@@ -740,6 +740,23 @@ for (const [width, height] of [
 		expect(row.start - page.x).toBe(page.x + page.width - row.end);
 	});
 
+test("narrows the column of the pages before the page, in a window that gets smaller", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	await application.press("label:Settings");
+
+	// Beside the column are the page, with its edge, and 8 points after it.
+	for (const [windowWidth, column] of [
+		[1200, 300],
+		[676, 300],
+		[626, 250],
+		[576, 200],
+	]) {
+		await application.setViewport(windowWidth, 480);
+		const page = place(application, "role:tabpanel[Appearance]");
+		expect([page.x, page.width]).toEqual([column, windowWidth - column - 8]);
+	}
+});
+
 for (const kind of ["light", "dark"] as const)
 	test(`draws both windows in the ${kind} theme, and changes both at once`, async () => {
 		const application = await withPreferences("{}", kind);

@@ -3,7 +3,8 @@ import { tv } from "tailwind-variants/lite";
 export const settingsColumnsClasses = tv({
 	slots: {
 		base: "bg-sidebar flex-1 flex-row",
-		panelRegion: "min-w-0 flex-1 py-2 pr-2",
+		// No word breaks in a page of this width, in English or in Portuguese.
+		panelRegion: "min-w-[376px] flex-1 py-2 pr-2",
 		panel: "border-border bg-background corner-squircle min-w-0 flex-1 overflow-hidden rounded-xl border",
 		path: "min-w-0 flex-1 pl-2",
 		content: "flex-1",
