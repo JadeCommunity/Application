@@ -143,6 +143,35 @@ test("cancels a turn, and what waits with it", async () => {
 	expect(await ask(application, "cancel", { project: "nothing" })).toEqual(failed("sessionNotFound"));
 });
 
+test("starts a session without a project", async () => {
+	const application = await openWindow();
+	const created = await ask(application, "create", { agent: "pi" });
+
+	expect(created).toMatchObject({ kind: "done", session: { agent: "pi", state: "active" } });
+	expect("session" in created && created.session.project).toBeUndefined();
+	await application.waitFor("text:No project, pi: active");
+});
+
+test("brings a settled session back, and one that would settle after its turn", async () => {
+	const application = await openWindow();
+
+	expect(await ask(application, "settle", { project: "host" })).toEqual(DONE);
+	await application.waitFor("text:Host, pi: settled");
+	expect(await ask(application, "bringBack", { project: "host" })).toEqual(DONE);
+	await application.waitFor("text:Host, pi: active");
+
+	await ask(application, "prompt", { project: "host", text: "Go on" });
+	await application.waitFor("text:Host, pi: waits");
+	expect(await ask(application, "settle", { project: "host" })).toEqual(DONE);
+	await application.waitFor("text:Host, pi: waits, then settles");
+	expect(await ask(application, "bringBack", { project: "host" })).toEqual(DONE);
+	await application.waitFor("text:Host, pi: waits");
+
+	await ask(application, "cancel", { project: "host" });
+	await application.waitFor("text:Host, pi: active");
+	expect(await ask(application, "bringBack", { project: "nothing" })).toEqual(failed("sessionNotFound"));
+});
+
 test("changes the model of a session", async () => {
 	const application = await openWindow();
 	const choose = (option: string, value: string) => ask(application, "choose", { project: "host", option, value });

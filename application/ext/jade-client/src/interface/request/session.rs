@@ -1,4 +1,3 @@
-use super::RequestFailure;
 use jade_protocol::AgentIdentifier;
 use jade_protocol::ModelChoice;
 use jade_protocol::ProjectIdentifier;
@@ -28,19 +27,14 @@ pub struct HostModelChoice {
 	pub effort: Option<String>,
 }
 
-impl TryFrom<HostNewSession> for SessionCreateParameters {
-	type Error = RequestFailure;
-
-	fn try_from(session: HostNewSession) -> Result<Self, Self::Error> {
-		// The revision of the protocol that this library has wants a project (T-0147).
-		let project = session.project.ok_or(RequestFailure::ProjectNotFound)?;
-
-		return Ok(Self {
-			project: ProjectIdentifier::new(project),
+impl From<HostNewSession> for SessionCreateParameters {
+	fn from(session: HostNewSession) -> Self {
+		return Self {
+			project: session.project.map(ProjectIdentifier::new),
 			agent: AgentIdentifier::new(session.agent),
 			model: session
 				.model
 				.map(|choice| return ModelChoice { model: choice.model, effort: choice.effort }),
-		});
+		};
 	}
 }

@@ -9,14 +9,19 @@ use jade_client::Listing;
 use jade_client::local_host::HostProcess;
 use jade_client::local_host::LocalHost;
 use jade_client::local_host::LocalHostState;
+use jade_protocol::AgentIdentifier;
 use jade_protocol::Project;
 use jade_protocol::Session;
+use jade_protocol::SessionCreateParameters;
 use jade_protocol::SessionState;
 use jade_protocol::location::host_log_path_in;
 use jade_protocol::location::socket_path_in;
+use jade_protocol::method::SessionCreate;
 use jade_protocol::method::SessionParameters;
 use jade_protocol::method::SessionSettle;
 use std::error::Error;
+use std::fs;
+use std::io;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -113,7 +118,11 @@ fn rows(listing: &Listing<Session>) -> Vec<(String, SessionState, bool)> {
 	return listing
 		.entries
 		.iter()
-		.map(|session| return (session.project.to_string(), session.state.clone(), session.waiting_for_person))
+		.map(|session| {
+			let project = session.project.as_ref().map_or_default(ToString::to_string);
+
+			return (project, session.state.clone(), session.waiting_for_person);
+		})
 		.collect();
 }
 
@@ -243,6 +252,44 @@ async fn a_session_that_the_person_settles_changes_in_the_list() -> TestResult {
 	settled[2].1 = SessionState::Settled;
 
 	application.shows(&settled).await?;
+
+	return Ok(());
+}
+
+/// The process of the agent of each session without a project, which the scripted agent writes in the folder where it runs.
+fn agents_in_folders(state_directory: &Path) -> io::Result<Vec<String>> {
+	return fs::read_dir(state_directory.join("profiles/default/session-folders"))?
+		.map(|folder| return fs::read_to_string(folder?.path().join("process")))
+		.collect();
+}
+
+#[tokio::test]
+async fn a_session_without_a_project_runs_in_a_folder_of_its_own() -> TestResult {
+	let computer = Computer::new()?;
+	let mut application = computer.open_application();
+
+	application.shows(&SESSIONS).await?;
+
+	for _ in 0..2 {
+		let parameters = SessionCreateParameters { project: None, agent: AgentIdentifier::new("pi"), model: None };
+		let session = application.host.client().request::<SessionCreate>(&parameters).await?;
+
+		assert_eq!(session.project, None);
+	}
+
+	// An agent writes its process a moment after the host has started it.
+	let agents = timeout(PATIENCE, async {
+		loop {
+			match agents_in_folders(&computer.state_directory()) {
+				Ok(agents) if agents.iter().all(|process| return !process.is_empty()) => return agents,
+				_ => sleep(Duration::from_millis(20)).await,
+			}
+		}
+	})
+	.await?;
+
+	assert_eq!(agents.len(), 2);
+	assert_ne!(agents[0], agents[1]);
 
 	return Ok(());
 }

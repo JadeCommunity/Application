@@ -30,7 +30,6 @@ use jade_protocol::PromptContent;
 use jade_protocol::QuestionAnswerParameters;
 use jade_protocol::QuestionIdentifier;
 use jade_protocol::SelectValue;
-use jade_protocol::SessionCreateParameters;
 use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionPromptParameters;
 use jade_protocol::SessionSetConfigurationOptionParameters;
@@ -41,6 +40,7 @@ use jade_protocol::method::ProjectAdd;
 use jade_protocol::method::ProjectRemove;
 use jade_protocol::method::ProjectRename;
 use jade_protocol::method::QuestionAnswer;
+use jade_protocol::method::SessionBringBack;
 use jade_protocol::method::SessionCancel;
 use jade_protocol::method::SessionCreate;
 use jade_protocol::method::SessionParameters;
@@ -100,15 +100,10 @@ impl HostConnection {
 
 	/// Starts a session. Its agent runs when this resolves, and says what it offers a moment later.
 	pub async fn create_session(this: Instance<Self>, session: HostNewSession) -> SessionOutcome {
-		let client = client(&this);
-
-		let result = async {
-			let parameters = SessionCreateParameters::try_from(session)?;
-
-			return send::<SessionCreate>(&client, &parameters).await;
-		};
-
-		return result.await.map(|session| return HostSession::from(&session)).into();
+		return send::<SessionCreate>(&client(&this), &session.into())
+			.await
+			.map(|session| return HostSession::from(&session))
+			.into();
 	}
 
 	/// Sends a prompt, which starts a turn. A settled session is active again. The agent starts first when none runs the
@@ -175,6 +170,11 @@ impl HostConnection {
 	/// Settles a session (D-0069). One that runs a turn settles when the turn ends.
 	pub async fn settle_session(this: Instance<Self>, session: String) -> RequestOutcome {
 		return request::<SessionSettle>(this, SessionParameters { session: SessionIdentifier::new(session) }).await;
+	}
+
+	/// Makes a settled session active again. One that settles when its turn ends stays active instead.
+	pub async fn bring_back_session(this: Instance<Self>, session: String) -> RequestOutcome {
+		return request::<SessionBringBack>(this, SessionParameters { session: SessionIdentifier::new(session) }).await;
 	}
 
 	/// Shows the dialog of the system that picks a folder of this computer, for `addProject`. `buttonLabel` is the text of the
