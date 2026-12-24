@@ -5,7 +5,7 @@ The application lists the sessions of the host of the computer, and starts one w
 ## Sub-features
 
 - `host-sessions` lists the sessions of a real host, in their groups, as they change. A session without a title is "New session", and its host is "Local".
-- `host-messages` says in place of the transcript that the messages do not show yet. The person can write, and the text stays, but nothing sends it.
+- `host-messages` says in place of the transcript that the messages do not show yet. The person can write, and the text stays, but nothing sends it. Under the composer is the project of the session alone, because nothing else can be chosen yet, and no session can start.
 - `host-settle` settles a session on the host. Nothing offers to bring it back, and the command that would is dimmed, because the protocol has no method for it.
 - `host-away` shows a banner under the header once the host has been away for 2 seconds, with a button that opens the log. It goes when the host is back. What the person reads and writes stays.
 - `host-not-started` says in the middle of the panel why no host started, where the log is, and offers to try again and to open the log. The button says while it tries.

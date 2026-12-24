@@ -18,19 +18,19 @@ A press anywhere in the search field or the composer puts the caret in it. Each 
 
 Preconditions: the sidebar is open.
 
-- `field-hover`, `field-press` and `field-focus`. The press lands on the name of the model, and what is typed goes to the composer.
+- `field-hover`, `field-press` and `field-focus`. The press lands on the padding of the field, and what is typed goes in it.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/fields" --everywhere <<'STEPS'
   const search = label("sessionList.search.label");
   const prompt = label("composer.prompt.label");
   const edge = (field) => application.viewStyle(field).borderColors[0];
-  for (const [field, input, place] of [["id:searchField", search, "id:searchField"], ["id:composer", prompt, "text:Opus 5.5"]]) {
+  for (const [field, input, place] of [["id:searchField", search, "id:searchField"], ["id:composer", prompt, "id:composer"]]) {
     const edges = [edge(field)];
     await application.hover(input);
     edges.push(edge(field));
     await shot(`${field.slice(3)}-hover`);
-    await application.press(place, field === "id:searchField" ? { position: { x: 4, y: 4 } } : undefined);
+    await application.press(place, { position: { x: 4, y: 14 } });
     await application.hover("text:/");
     edges.push(edge(field));
     await shot(`${field.slice(3)}-focus`);
@@ -41,12 +41,13 @@ Preconditions: the sidebar is open.
   STEPS
   ```
 
-- `focus-ring`. From the composer, Tab goes to Send, starts again at the button that hides the sidebar and comes back to Send. Look for one ring in each picture but `send`, which Gotchas explains.
+- `focus-ring`. From the composer, Tab goes to Send, to the model and to the mode, starts again at the button that hides the sidebar and comes back to Send. Look for one ring in each picture but `send`, which Gotchas explains.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/focus-ring" --dark <<'STEPS'
+  await application.press("text:Update the threat model");
   await application.type(label("composer.prompt.label"), "Go on");
-  for (const stop of ["send", "hide", "search", "session", "settings", "composer", "send-again"]) {
+  for (const stop of ["send", "model", "mode", "hide", "search", "session", "settings", "composer", "send-again"]) {
     await application.keyboard.press("tab");
     await shot(stop);
   }

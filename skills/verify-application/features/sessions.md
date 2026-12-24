@@ -19,8 +19,9 @@ The sidebar lists the sessions of the profile in four groups, and the panel show
 - `sessions-pages` turns the pages of the transcript with Page Up and Page Down, wherever the focus is.
 - `sessions-answer` draws the parts of an answer: headings, lists, code, tables, alerts, and links that open in the browser.
 - `sessions-names` shows a tooltip with the names in full where the row or the header cuts one.
-- `sessions-none` says that there are no sessions and that none can start yet, for a profile without sessions.
-- `sessions-new` starts an empty session in the project of the open one, with its composer in the middle of the panel and the caret in it. One with a text waits as it is. Its row stands above the groups until its first message. Escape in the composer goes back to the session behind it.
+- `sessions-none` opens a new session without a project, with the caret in it, for a profile without sessions.
+- `sessions-no-project` shows a session without a project with an outline in the place of the mark of one, and "No project" in gray. The header has only its title.
+- `sessions-new` starts an empty session in the project of the open one, or in the last one used while none is open, with its composer in the middle of the panel and the caret in it. One with a text waits as it is. Its row stands above the groups until its first message. It starts on the model used last. Escape in the composer goes back to the session behind it.
 - `sessions-new-empty` forgets a new session without a text, or with blanks alone, when the person goes to another session. Its row goes with it.
 - `sessions-first-message` takes the composer from the middle down to its place in the conversation, while the message comes in. Every other way in or out of a new session is instant.
 - `sessions-first-message-less-motion` fades the composer out in the middle and in at the bottom, without the movement.
@@ -213,15 +214,17 @@ Preconditions: the sidebar is open.
   STEPS
   ```
 
-- `sessions-none`. The test entry opens the application without sessions.
+- `sessions-none` and `sessions-no-project`. The test entry opens the application without sessions.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sessions-none" --everywhere --entry application/test/without-sessions.tsx <<'STEPS'
-  await application.waitFor(`text:${t("noSession.text")}`);
-  expect(application.shows(`text:${t("sessionList.empty")}`)).toBe(true);
-  expect(application.enabled(label("sessionList.newSession"))).toBe(false);
-  expect(application.count(label("composer.prompt.label"))).toBe(0);
+  const prompt = label("composer.prompt.label");
+  await application.waitFor(prompt);
   await shot("none");
+  for (const key of ["g", "o", "enter"]) await application.keyboard.press(key);
+  await application.waitUntil(() => application.count("text:go") === 3);
+  expect(application.count(`text:${t("project.none")}`)).toBe(2);
+  await shot("without-project");
   STEPS
   ```
 
@@ -232,8 +235,8 @@ Preconditions: the sidebar is open.
   await application.press("text:Run plugins in JavaScript");
   await application.press(label("sessionList.newSession"));
   await application.waitFor(`text:${t("newSession.title")}`);
-  const composer = application.layout("id:composer");
-  expect(Math.round(composer.y + composer.height / 2)).toBe(412);
+  const [field, foot] = [application.layout("id:composer"), application.layout("id:composerFoot")];
+  expect(Math.round((field.y + foot.y + foot.height) / 2)).toBe(412);
   await application.keyboard.press("a");
   expect(application.value(label("composer.prompt.label"))).toBe("a");
   await shot("new");
