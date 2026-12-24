@@ -1,5 +1,5 @@
 import type { ProjectChoice } from "../../../sessions/choices";
-import type { Project } from "../../../sessions/control-source";
+import type { HostProject } from "jade-client";
 import type { CommandItem, CommandRef } from "nsh/base";
 
 import { Icon } from "@jade/components/icon";
@@ -58,7 +58,7 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 		return t("projectPicker.notFound", { search: query().trim() });
 	};
 
-	const detailOf = (project: Project) => (project.folderExists ? project.folder : t("projectPicker.missing"));
+	const detailOf = (project: HostProject) => (project.folderExists ? project.folder : t("projectPicker.missing"));
 
 	const items = computed((): CommandItem[] => [
 		...found().map((project) => ({

@@ -78,10 +78,35 @@ host:
 agent:
   unknown: Unknown agent
 conversation:
-  unavailable: This version of Jade lists the sessions of a host. It does not show or send their messages yet.
+  toEnd: Go to the last message
+# Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".
+step:
+  thinking: Thought
+  change: "Change %{path}"
+  label: "%{title}, %{state}"
+  # Stands for the first steps of a long run, which are never fewer than 3. A step is a thought or a tool call.
+  earlier: "%{count} earlier steps"
+  earlierWithFailures: "%{count} earlier steps, %{failed} failed"
+  states:
+    pending: waiting
+    running: running
+    failed: failed
+    cancelled: not done
+  waitsForOutput: Nothing to show yet.
+  withoutOutput: It gave no output.
+# What the agent does now, under the last message, and why it stopped. The agent is its name, such as Claude Code.
+turn:
+  working: "%{agent} is working"
+  waiting: "%{agent} is waiting for your answer"
+  # Only a screen reader says it, when a turn ends with its answer.
+  ended: "%{agent} finished"
+  cancelled: "%{agent} was stopped before it finished."
+  limitReached: "%{agent} reached one of its limits and stopped. Send a message to go on."
+  refused: "%{agent} refused to go on. Change what you asked for, and send it again."
+  agentExited: "%{agent} ended in the middle of its work. Send a message to start it again."
+  hostStopped: "The host stopped while %{agent} was working. Send a message to go on."
 noSession:
   text: No session is open.
-  unavailable: This version of Jade cannot start a session yet.
 project:
   # Stands in the place of the name of a project.
   none: No project
@@ -172,6 +197,7 @@ composer:
     # While the agent works on the last message.
     next: Write the next message
   send: Send
+  sending: Sending…
   stop: Stop
 projectPicker:
   label: "Project: %{project}"
@@ -184,6 +210,8 @@ projectPicker:
   empty: No projects yet.
   notFound: No project matches “%{search}”.
   create: New project
+  # The button of the dialog of the system that picks the folder.
+  add: Add project
 modelPicker:
   label: "Model and effort: %{name}"
   name: "%{model}, %{effort}"
@@ -207,7 +235,10 @@ request:
   answer: Write an answer
   sendAnswer: Send the answer
   dismiss: Dismiss the question
-  failed: The answer did not reach the agent. Try again.
+  # The reason is one of "failures.reasons".
+  failed: "The answer did not reach the agent. %{reason}"
+  # The agent asks in a way that this version cannot show.
+  unknown: This version of Jade cannot answer this. Update Jade, or dismiss the question.
   # Another device or window answered. The client is its name.
   answeredIn: "Answered in %{client}"
   answeredElsewhere: Answered in another place
@@ -215,6 +246,32 @@ request:
 # What the person asked for and did not happen.
 failures:
   close: Close
-  project: Jade could not add the project. Try again.
-  option: Jade could not change that in the session. Try again.
-  stop: Jade could not stop the agent. Try again.
+  # The failure is one of those below, and the reason one of "reasons". Both are whole sentences.
+  message: "%{failure} %{reason}"
+  start: Jade could not start the session.
+  send: Jade could not send the message.
+  stop: Jade could not stop the agent.
+  option: Jade could not change that in the session.
+  project: Jade could not add the project.
+  settle: Jade could not settle the session.
+  bringBack: Jade could not bring the session back.
+  reasons:
+    hostAway: The host is away. Try again once Jade is connected to it.
+    unanswered: The host restarted before it answered, so it may have been done all the same. Look at the session before you try again.
+    sessionNotFound: The host does not have this session any more.
+    sessionNotOpen: The agent is not running. Send a message to start it.
+    turnRunning: The agent is still working. Try again when it finishes.
+    projectNotFound: The host does not have this project any more. Choose another one.
+    projectFolderMissing: "The folder of the project is not in its place: %{folder}. Put it back, or choose another project."
+    folderNotFound: "The computer of the host does not have the folder %{folder}. Choose another one."
+    nameEmpty: The project needs a name with at least one letter.
+    agentNotFound: The host does not have this agent any more. Choose a model of another one.
+    agentNotReady: The agent cannot start. Choose a model of another one.
+    modelNotOffered: The agent does not offer this model any more. Choose another one.
+    optionNotFound: The agent does not offer this choice now. Send a message first, then try again.
+    optionValueInvalid: The agent does not offer this choice any more. Choose another one.
+    askNotFound: The agent does not wait for this any more.
+    askNotPending: The agent does not wait for this any more.
+    answerInvalid: The agent does not take this answer. Choose another one.
+    # The words of the host, which are in English.
+    other: "The host says: %{reason}"

@@ -1,0 +1,31 @@
+import type { RequestFailure } from "jade-client";
+
+import { t } from "nsh/i18n";
+
+/** Something that the person asked for and that did not happen, and why. */
+export type Failure = {
+	action: "start" | "send" | "stop" | "option" | "project" | "settle" | "bringBack";
+	reason: RequestFailure;
+};
+
+/** What did not happen, for the person: why, and what to do about it. */
+export function explainFailure({ action, reason }: Failure): string {
+	return t("failures.message", { failure: t(`failures.${action}`), reason: explainReason(reason) });
+}
+
+/** Why the host did not do something, and what to do about it. */
+export function explainReason(reason: RequestFailure): string {
+	switch (reason.kind) {
+		case "projectFolderMissing":
+		case "folderNotFound":
+			return t(`failures.reasons.${reason.kind}`, { folder: reason.folder });
+		case "agentNotReady":
+			// The hint is of the plugin of the agent, in its words.
+			return reason.hint ?? t("failures.reasons.agentNotReady");
+		case "other":
+			// The host says it in its own words, which are in English.
+			return t("failures.reasons.other", { reason: reason.reason });
+		default:
+			return t(`failures.reasons.${reason.kind}`);
+	}
+}

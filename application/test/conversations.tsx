@@ -1,8 +1,8 @@
 // oxlint-disable-next-line import/no-unassigned-import -- The import only registers the font that Icon names.
 import "@jade/icons/lucide.woff2";
 
-import type { AgentRequest } from "../src/sessions/control-source";
-import type { Message, Session } from "../src/sessions/session";
+import type { SampleSession } from "../src/sessions/samples";
+import type { HostAsk } from "jade-client";
 
 import { host, mount } from "nsh";
 import { Window } from "nsh/desktop";
@@ -12,6 +12,7 @@ import { WINDOW_BUTTONS_OFFSET } from "../src/components/molecules/panel-header/
 import { listenToLinks } from "../src/links/system";
 import { openPreferences } from "../src/preferences/state";
 import { agents } from "../src/sessions/fixtures";
+import { agentMessage, personMessage } from "../src/sessions/messages";
 import { createSamples } from "../src/sessions/samples";
 
 const preferences = await openPreferences("Default");
@@ -19,13 +20,12 @@ const preferences = await openPreferences("Default");
 const settings = { host: "MacBook Pro", agent: "claudeCode" } as const;
 const activity = { state: "active", ageMinutes: 3, linesAdded: 1, linesRemoved: 1 } as const;
 
-const turns: Message[] = Array.from({ length: 12 }, (_, index) => index + 1).flatMap((turn) => [
-	{ identifier: `question-${turn}`, role: "person", text: `Question number ${turn}` },
-	{
-		identifier: `answer-${turn}`,
-		role: "agent",
-		text: `Answer number ${turn}. The window keeps its frame while the sidebar moves, and the panel follows its width. This line is long enough to show how wide a line of text gets in the panel before it wraps to the next one.`,
-	},
+const turns = Array.from({ length: 12 }, (_, index) => index + 1).flatMap((turn) => [
+	personMessage(`question-${turn}`, `Question number ${turn}`),
+	agentMessage(
+		`answer-${turn}`,
+		`Answer number ${turn}. The window keeps its frame while the sidebar moves, and the panel follows its width. This line is long enough to show how wide a line of text gets in the panel before it wraps to the next one.`,
+	),
 ]);
 
 const richAnswer = `# First level
@@ -69,10 +69,10 @@ const data = {
 		},
 		...otherAgents,
 	],
-	starts: { long: { agent: claudeCode.identifier, model: "million", effort: effort.value } },
+	starts: { long: { agent: claudeCode.identifier, model: { model: "million", effort: effort.value } } },
 };
 
-const sessions: Session[] = [
+const sessions: SampleSession[] = [
 	{ ...settings, ...activity, identifier: "many", project: "Application", title: "Many turns", transcript: turns },
 	{
 		...settings,
@@ -81,10 +81,7 @@ const sessions: Session[] = [
 		project: "Plugins",
 		title: "Rich answer",
 		agent: "pi",
-		transcript: [
-			{ identifier: "1", role: "person", text: "Show me every part" },
-			{ identifier: "2", role: "agent", text: richAnswer },
-		],
+		transcript: [personMessage("1", "Show me every part"), agentMessage("2", richAnswer)],
 	},
 	{
 		...settings,
@@ -92,14 +89,16 @@ const sessions: Session[] = [
 		identifier: "long",
 		project: "Host",
 		title: "Long names",
-		transcript: [{ identifier: "1", role: "person", text: "Go." }],
+		transcript: [personMessage("1", "Go.")],
 	},
 ];
 
 const samples = createSamples(sessions, data);
 
 // The agent of the rich answer asks something when the test says so.
-host.on<AgentRequest>("ask", (request) => samples.controls.ask("rich", request));
+host.on<HostAsk>("ask", (request) => samples.ask("rich", request));
+
+host.on<string>("endTurn", (session) => samples.endTurn(session));
 
 // The application with transcripts that are longer than the window, an answer with every part and names that do not fit.
 mount(() => (

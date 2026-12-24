@@ -55,7 +55,7 @@ export function ModePicker(properties: ModePickerProperties) {
 						role="menuitemradio"
 						checked={mode().value === properties.choice.mode.value}
 						accessibilityLabel={mode().name}
-						accessibilityDescription={mode().description}
+						accessibilityDescription={mode().description ?? undefined}
 						class={classes().item()}
 						onSelect={() => {
 							properties.choice.pick(mode().value);

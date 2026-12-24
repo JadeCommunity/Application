@@ -362,7 +362,8 @@ test("keeps the line of the caret in sight while the text of a link grows past t
 	}
 });
 
-test("gives the height of the old composer to a session that a first message starts, and to no other", () => {
+test("tells where the composer of a session that a first message starts comes from, and of no other", () => {
+	const FROM = { composer: "draft", fieldHeight: 126 };
 	const openings: [string, (navigation: ReturnType<typeof createNavigation>) => void][] = [
 		["another session", (navigation) => navigation.openSession("other", true)],
 		["the same session", (navigation) => navigation.openSession("started")],
@@ -375,10 +376,10 @@ test("gives the height of the old composer to a session that a first message sta
 		expect(navigation.startedFrom()).toBeUndefined();
 
 		navigation.openNewSession(true);
-		navigation.startSession("started", 126);
+		navigation.startSession("started", FROM);
 		expect([navigation.session(), navigation.startedFrom(), navigation.focusesComposer()]).toEqual([
 			"started",
-			126,
+			FROM,
 			true,
 		]);
 

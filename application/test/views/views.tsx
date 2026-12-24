@@ -17,7 +17,7 @@ export const files: SessionView = {
 		return (
 			<View class="flex-1 gap-3 p-4">
 				<Text class="text-foreground text-[13px]">{`Files of ${properties.session.title}`}</Text>
-				<Text class="text-muted-foreground text-[13px]">{`${properties.session.transcript.length} messages`}</Text>
+				<Text class="text-muted-foreground text-[13px]">{`On ${properties.session.host}`}</Text>
 				<Input
 					value={search()}
 					onChange={({ value }) => search.set(value)}

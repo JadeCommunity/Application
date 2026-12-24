@@ -1,12 +1,13 @@
-import type { Question, QuestionAnswer } from "../../../sessions/control-source";
 import type { AnswerDraft } from "../../../sessions/drafts";
+import type { Question } from "../../../sessions/requests";
+import type { HostAnswer } from "jade-client";
 
 import { Button } from "@jade/components/button";
 import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
 import { SegmentedList, SegmentedListItem } from "@jade/components/segmented-list";
 import { arrowUpIcon } from "@jade/icons";
-import { Scroll, View } from "nsh";
+import { Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { isWritten } from "../../../sessions/drafts";
@@ -16,15 +17,15 @@ import { requestCardClasses } from "./classes";
 type Answer = {
 	key: string;
 	title: string;
-	detail?: string;
-	answer: QuestionAnswer;
+	detail?: string | null;
+	answer: HostAnswer;
 };
 
 type QuestionInputProperties = {
 	question: Question;
 	draft: AnswerDraft;
 	onDraftChange: (draft: AnswerDraft) => void;
-	onAnswer: (answer: QuestionAnswer) => void;
+	onAnswer: (answer: HostAnswer) => void;
 };
 
 /** The way to answer a question: one option, several, yes or no, or a text. */
@@ -32,31 +33,31 @@ export function QuestionInput(properties: QuestionInputProperties) {
 	const choice = () => {
 		const { input } = properties.question;
 
-		return input.type === "choice" ? input : undefined;
+		return input.kind === "choice" ? input : undefined;
 	};
 
 	const text = () => {
 		const { input } = properties.question;
 
-		return input.type === "text" ? input : undefined;
+		return input.kind === "text" ? input : undefined;
 	};
 
 	const answers = (): Answer[] | undefined => {
 		const { input } = properties.question;
 
-		if (input.type === "confirmation")
+		if (input.kind === "confirmation")
 			return [
-				{ key: "yes", title: t("request.yes"), answer: { type: "confirmation", confirmed: true } },
-				{ key: "no", title: t("request.no"), answer: { type: "confirmation", confirmed: false } },
+				{ key: "yes", title: t("request.yes"), answer: { kind: "confirmation", confirmed: true } },
+				{ key: "no", title: t("request.no"), answer: { kind: "confirmation", confirmed: false } },
 			];
 
-		if (input.type !== "choice" || input.multiple) return undefined;
+		if (input.kind !== "choice" || input.multiple) return undefined;
 
 		return input.options.map(({ identifier, label, description }) => ({
 			key: identifier,
 			title: label,
 			detail: description,
-			answer: { type: "choice", options: [identifier] },
+			answer: { kind: "choice", options: [identifier] },
 		}));
 	};
 
@@ -74,15 +75,18 @@ export function QuestionInput(properties: QuestionInputProperties) {
 			properties.draft.options.includes(identifier) ? [identifier] : [],
 		);
 
-		properties.onAnswer({ type: "choice", options: options ?? [] });
+		properties.onAnswer({ kind: "choice", options: options ?? [] });
 	};
 
 	const sendText = () => {
-		if (isWritten(properties.draft.text)) properties.onAnswer({ type: "text", text: properties.draft.text });
+		if (isWritten(properties.draft.text)) properties.onAnswer({ kind: "text", text: properties.draft.text });
 	};
 
 	return (
 		<>
+			<If when={properties.question.input.kind === "unknown"}>
+				<Text class={classes().noteText()}>{t("request.unknown")}</Text>
+			</If>
 			<If when={answers()}>
 				{(offered) => (
 					<Scroll fadingEdgeLength={16} class={classes().options()}>
@@ -91,7 +95,7 @@ export function QuestionInput(properties: QuestionInputProperties) {
 								{(option) => (
 									<SegmentedListItem
 										title={option().title}
-										detail={option().detail}
+										detail={option().detail ?? undefined}
 										onPress={() => properties.onAnswer(option().answer)}
 									/>
 								)}
@@ -109,7 +113,7 @@ export function QuestionInput(properties: QuestionInputProperties) {
 									{(option) => (
 										<SegmentedListItem
 											title={option().label}
-											detail={option().description}
+											detail={option().description ?? undefined}
 											checked={properties.draft.options.includes(option().identifier)}
 											onChange={(picked) => toggle(option().identifier, picked)}
 										/>

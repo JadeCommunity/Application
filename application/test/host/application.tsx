@@ -1,6 +1,17 @@
 import "@jade/icons/lucide.woff2";
 
-import type { HostConnection, HostProject, HostSession, HostState, ListState } from "jade-client";
+import type {
+	HostAgent,
+	HostConnection,
+	HostProject,
+	HostSession,
+	HostState,
+	ListState,
+	OpenSessionChanges,
+	RequestFailure,
+	RequestOutcome,
+	SessionOutcome,
+} from "jade-client";
 
 import { host, mount, Overlay, signal, Text } from "nsh";
 import { Window } from "nsh/desktop";
@@ -12,19 +23,34 @@ import { openPreferences } from "../../src/preferences/state";
 import { createHostSessions } from "../../src/sessions/host-source";
 
 /** What the test sends as the event `lists`. */
-type Lists = { projects: HostProject[]; sessions: HostSession[]; status?: ListState };
+type Lists = { agents?: HostAgent[]; projects: HostProject[]; sessions: HostSession[]; status?: ListState };
 
 const calls = signal<string[]>([]);
 const listeners: {
 	state: (state: HostState) => void;
+	agents: Parameters<HostConnection["onAgents"]>[0];
+	session: (changes: OpenSessionChanges) => void;
 	projects: Parameters<HostConnection["onProjects"]>[0];
 	sessions: Parameters<HostConnection["onSessions"]>[0];
-} = { state: () => {}, projects: () => {}, sessions: () => {} };
+} = { state: () => {}, agents: () => {}, session: () => {}, projects: () => {}, sessions: () => {} };
 
 const call = (name: string) => {
 	calls.update((names) => [...names, name]);
 
 	return Promise.resolve();
+};
+
+/** What the host has not answered yet, the oldest first. */
+const unanswered: ((outcome: { kind: "done" } | { kind: "failed"; failure: RequestFailure }) => void)[] = [];
+
+/** The session that the host gives for a new one. */
+let created: HostSession | undefined;
+
+/** Asks the host for something, which it does once the test sends the event `answer`. */
+const ask = async (name: string) => {
+	await call(name);
+
+	return new Promise<RequestOutcome>((resolve) => unanswered.push(resolve));
 };
 
 /** What the test does not play. */
@@ -42,8 +68,19 @@ const connection: HostConnection = {
 
 		return () => {};
 	},
-	onAgents: () => () => {},
-	openSession: () => () => {},
+	onAgents: (listener) => {
+		listeners.agents = listener;
+
+		return () => {};
+	},
+	openSession: (session, listener) => {
+		void call(`open ${session}`);
+		listeners.session = listener;
+
+		return () => {
+			listeners.session = () => {};
+		};
+	},
 	onProjects: (listener) => {
 		listeners.projects = listener;
 
@@ -54,10 +91,18 @@ const connection: HostConnection = {
 
 		return () => {};
 	},
-	createSession: () => refuse("create a session"),
-	sendPrompt: (session) => refuse(`send to ${session}`),
-	cancelTurn: (session) => refuse(`cancel ${session}`),
-	chooseOption: (session) => refuse(`choose for ${session}`),
+	createSession: async ({ project, agent, model }): Promise<SessionOutcome> => {
+		const outcome = await ask(`create ${[project, agent, model?.model, model?.effort].join(" ")}`);
+
+		if (outcome.kind === "failed") return outcome;
+
+		if (!created) throw new Error("The test gave no session.");
+
+		return { kind: "done", session: created };
+	},
+	sendPrompt: (session, text) => ask(`send ${text} to ${session}`),
+	cancelTurn: (session) => ask(`cancel ${session}`),
+	chooseOption: (session, option, value) => ask(`choose ${option} ${value} for ${session}`),
 	answerPermission: (session) => refuse(`allow for ${session}`),
 	answerQuestion: (session) => refuse(`answer ${session}`),
 	settleSession: async (session) => {
@@ -87,9 +132,16 @@ const connection: HostConnection = {
 };
 
 host.on<HostState>("state", (state) => listeners.state(state));
-host.on<Lists>("lists", ({ projects, sessions, status = "ready" }) => {
+host.on<Lists>("lists", ({ agents = [], projects, sessions, status = "ready" }) => {
+	listeners.agents({ changed: agents, removed: [], status });
 	listeners.projects({ changed: projects, removed: [], status });
 	listeners.sessions({ changed: sessions, removed: [], status });
+});
+
+host.on<OpenSessionChanges>("session", (changes) => listeners.session(changes));
+host.on<{ failure?: RequestFailure; session?: HostSession }>("answer", ({ failure, session }) => {
+	created = session ?? created;
+	unanswered.shift()?.(failure ? { kind: "failed", failure } : { kind: "done" });
 });
 
 const preferences = await openPreferences("Default");

@@ -125,7 +125,7 @@ test("goes from the search into 23 sessions with one Tab, through them with the 
 	await application.waitUntil(() => application.count("text:Answered 1") === 2);
 
 	await application.press("label:Search sessions");
-	await press("tab", "end", "tab", "tab", "a");
+	await press("tab", "end", "tab", "tab", "tab", "a");
 	expect(application.value("label:Prompt")).toBe("a");
 });
 

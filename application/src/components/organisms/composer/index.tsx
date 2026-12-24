@@ -5,7 +5,7 @@ import type { InputRef, LayoutAnimationAnimation, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
 import { Tooltip } from "@jade/components/tooltip";
-import { platform, signal, Text, View } from "nsh";
+import { computed, effect, platform, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { nameProject } from "../../../sessions/state";
@@ -78,6 +78,9 @@ type ComposerProperties = {
 	/** The person pressed Escape in the input. Without it, Escape takes the focus from the input. */
 	onEscape?: () => void;
 
+	/** The draft is on its way to the host. It stays until the host took it, and nothing else can go meanwhile. */
+	isSending?: boolean;
+
 	/** A message cannot be sent now. The person goes on writing, and the draft stays. */
 	sendDisabled?: boolean;
 
@@ -116,8 +119,14 @@ export function Composer(properties: ComposerProperties) {
 
 	const placement = () => pickerSide(properties.started);
 
-	const isRunning = () => properties.onStop !== undefined;
-	const cannotSend = () => properties.sendDisabled === true || isRunning() || properties.draft.trim() === "";
+	const isRunning = computed(() => properties.onStop !== undefined);
+	const cannotSend = () =>
+		properties.sendDisabled === true || properties.isSending === true || isRunning() || properties.draft.trim() === "";
+
+	// The button stops the turn from here on. A host can take a while to start it, and a double press ends after that.
+	effect(() => {
+		if (isRunning() && sentAt > 0) sentAt = Date.now();
+	});
 	const cardRoom = () => Math.max(SMALLEST_CARD, (properties.room ?? 0) - height() - AROUND_CARD);
 
 	const send = () => {
@@ -185,7 +194,13 @@ export function Composer(properties: ComposerProperties) {
 					placeholder={t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder")}
 					end={
 						<View class={classes().send()} style={properties.arrival?.controls()}>
-							<SendButton stops={isRunning()} disabled={cannotSend()} onSend={submit} onStop={stop} />
+							<SendButton
+								stops={isRunning()}
+								sending={properties.isSending === true}
+								disabled={cannotSend()}
+								onSend={submit}
+								onStop={stop}
+							/>
 						</View>
 					}
 					testID="composer"

@@ -1,17 +1,15 @@
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { WindowPart } from "./components/templates/shell";
 import type { PreferencesState } from "./preferences/state";
-import type { ChoiceFailure } from "./sessions/choices";
-import type { SessionStart } from "./sessions/control-source";
-import type { ReadingPlace } from "./sessions/session";
 import type { SessionSource } from "./sessions/source";
 import type { NewSessionSettings } from "./sessions/starting";
+import type { Reading } from "./sessions/transcript";
 import type { SessionView } from "./views/registry";
 import type { InputRef } from "nsh";
 
 import { Banner } from "@jade/components/banner";
 import { panelLeftIcon, panelRightIcon, plusIcon, settingsIcon, xIcon } from "@jade/icons";
-import { cleanup, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
+import { cleanup, computed, effect, inputModality, keymap, platform, untracked, windowSize } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -35,14 +33,17 @@ import { confirmLoss } from "./links/question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
 import { createNavigation } from "./navigation/state";
+import { createActions } from "./sessions/actions";
 import { agentIdentifier } from "./sessions/agents";
 import { newSessionChoices, sessionChoices } from "./sessions/choices";
 import { createDrafts, isWritten } from "./sessions/drafts";
+import { explainFailure } from "./sessions/failures";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
-import { requestsOf } from "./sessions/requests";
+import { createRequests } from "./sessions/requests";
 import { settlingOf } from "./sessions/session";
 import { createSessions } from "./sessions/state";
+import { createReading } from "./sessions/transcript";
 import { viewRegistry } from "./views/registry";
 
 type ApplicationProperties = {
@@ -61,14 +62,16 @@ type ApplicationProperties = {
 /** The sessions, listed in the sidebar of the shell, and the open one in its panel, with its views beside it. */
 export function Application(properties: ApplicationProperties) {
 	const sessions = createSessions(properties.sessions);
-	const { controls, host, starting } = sessions;
+	const { host, starting } = sessions;
 	const drafts = createDrafts();
-	const places = new Map<string, ReadingPlace | undefined>();
+	const requestsOf = createRequests(sessions, drafts);
+	const readings = new Map<string, Reading>();
 	const navigation = createNavigation({
 		views: viewRegistry.entries,
 		narrow: () => windowSize().width < BOTH_SIDES_WIDTH,
 	});
 
+	const actions = createActions(sessions, drafts, navigation);
 	const links = createLinks(sessions, drafts, navigation, confirmLoss);
 
 	// The person left the new session, so an empty one has nothing to come back for.
@@ -77,6 +80,21 @@ export function Application(properties: ApplicationProperties) {
 	});
 
 	const session = () => sessions.find(navigation.session());
+
+	// The session behind a new one stays open, to be there at once when the person goes back to it.
+	effect(() => {
+		const opened = navigation.session();
+
+		if (opened !== undefined) untracked(() => sessions.open(opened));
+	});
+
+	/** What the person did to the transcript of a session. */
+	const readingOf = (identifier: string) => {
+		const reading = readings.get(identifier) ?? createReading();
+		readings.set(identifier, reading);
+
+		return reading;
+	};
 
 	// A session that opens comes in sight, so the group of a settled one opens too. The person can fold it again.
 	effect(() => {
@@ -115,7 +133,10 @@ export function Application(properties: ApplicationProperties) {
 		sessions.whenLoaded(() => void links.open(link));
 	});
 
-	const canStartSession = () => sessions.hasMessages;
+	const canStartSession = () => sessions.isLoaded();
+
+	/** The host takes nothing while it is away. The person goes on writing, and only sending waits (D-0140). */
+	const isAway = () => host !== undefined && host.state().kind !== "connected";
 
 	/** Whether the panel has a conversation, which stays while the host is away. */
 	const showsConversation = () => session() !== undefined || newSession() !== undefined;
@@ -136,7 +157,7 @@ export function Application(properties: ApplicationProperties) {
 
 	/** Why there is no conversation. Nothing says so before the sessions are there, or before the wait for them is long. */
 	const emptyPanelText = () => {
-		if (sessions.isLoaded()) return t(sessions.hasMessages ? "noSession.text" : "noSession.unavailable");
+		if (sessions.isLoaded()) return t("noSession.text");
 
 		return host?.notice()?.kind === "connecting" ? t("host.connecting") : "";
 	};
@@ -182,31 +203,14 @@ export function Application(properties: ApplicationProperties) {
 		if (canStartSession()) showNewSession();
 	});
 
-	/** What the person asked for and did not happen, until they close the message or ask for something else. */
-	const failure = signal<ChoiceFailure>();
-
 	const changeSettings = (settings: NewSessionSettings) =>
 		drafts.newSession.update((draft) => draft && { ...draft, settings });
 
 	const createProject = async () => {
-		failure.set(undefined);
-
-		const project = await controls?.newProject().catch(() => failure.set("project"));
+		const project = await actions.createProject();
 		const settings = newSettings();
 
 		if (project && settings) changeSettings({ ...settings, project: project.identifier });
-	};
-
-	/** Ends the turn of a session, which runs also while it waits for the person. Without one there is nothing to end. */
-	const stopOf = (identifier: string) => {
-		const state = sessions.find(identifier)?.state;
-
-		if (!controls || (state !== "working" && state !== "waiting")) return undefined;
-
-		return () => {
-			failure.set(undefined);
-			controls.cancel(identifier).catch(() => failure.set("stop"));
-		};
 	};
 
 	/** Throws the new session away. Another one takes its place when there is nothing else to show. */
@@ -214,17 +218,6 @@ export function Application(properties: ApplicationProperties) {
 		await links.discard();
 
 		if (canStartSession() && !session() && !newSession()) showNewSession();
-	};
-
-	const start = (settings: SessionStart, text: string, fieldHeight: number) => {
-		const draft = drafts.newSession();
-
-		if (!draft) return;
-
-		starting.remember(settings);
-		sessions.start(draft.identifier, settings, text);
-		navigation.startSession(draft.identifier, fieldHeight);
-		drafts.newSession.set(undefined);
 	};
 
 	// The command center lists the commands in this order, so the main action of the window comes first.
@@ -256,7 +249,7 @@ export function Application(properties: ApplicationProperties) {
 				const open = session();
 				const settling = settlingOf(open);
 
-				if (open && settling) sessions[settling](open.identifier);
+				if (open && settling) void actions.changeSettling(open.identifier, settling);
 			},
 		}),
 	);
@@ -351,7 +344,8 @@ export function Application(properties: ApplicationProperties) {
 				sidebarTitle={properties.profile}
 				sidebar={
 					<SessionList
-						sessions={sessions.found()}
+						// The new session has its row until its first message is there.
+						sessions={sessions.found().filter(({ identifier }) => identifier !== actions.becomes())}
 						loaded={sessions.isLoaded()}
 						selected={navigation.session()}
 						search={sessions.search()}
@@ -369,7 +363,7 @@ export function Application(properties: ApplicationProperties) {
 							if (pointerPressed()) composerInput?.focus();
 						}}
 						onSettling={(identifier, settling) => {
-							sessions[settling](identifier);
+							void actions.changeSettling(identifier, settling);
 
 							if (pointerPressed()) composerInput?.focus();
 						}}
@@ -403,15 +397,15 @@ export function Application(properties: ApplicationProperties) {
 								/>
 							)}
 						</If>
-						<If when={failure()}>
-							{(kind) => (
+						<If when={actions.failure()}>
+							{(last) => (
 								<Banner
 									attention
-									text={t(`failures.${kind()}`)}
+									text={explainFailure(last())}
 									close={{
 										label: t("failures.close"),
 										onPress: () => {
-											failure.set(undefined);
+											actions.closeFailure();
 											composerInput?.focus();
 										},
 									}}
@@ -460,26 +454,24 @@ export function Application(properties: ApplicationProperties) {
 											{(shown) => (
 												<Conversation
 													session={shown()}
-													unavailable={sessions.hasMessages ? undefined : t("conversation.unavailable")}
+													opened={sessions.opened(shown().identifier)}
 													startedFrom={navigation.startedFrom()}
-													place={places.get(shown().identifier)}
-													onPlaceChange={(place) => places.set(shown().identifier, place)}
+													reading={readingOf(shown().identifier)}
 													draft={drafts.read(shown().identifier)}
 													autoFocus={navigation.focusesComposer()}
 													inputRef={(input) => (composerInput = input)}
 													onDraftChange={(text) => drafts.write(shown().identifier, text)}
-													choices={sessionChoices(controls, {
+													choices={sessionChoices(sessions, {
 														session: shown(),
 														agent: agentIdentifier(shown().agent),
 														onUse: starting.remember,
-														onFailureChange: (kind) => failure.set(kind),
+														onChoose: (option, value) => void actions.chooseOption(shown().identifier, option, value),
 													})}
-													requests={requestsOf(controls, drafts, shown().identifier)}
-													onSend={(text) => {
-														sessions.send(shown().identifier, text);
-														drafts.write(shown().identifier, "");
-													}}
-													onStop={stopOf(shown().identifier)}
+													requests={requestsOf(shown().identifier)}
+													isSending={actions.isSending(shown().identifier)}
+													sendDisabled={isAway()}
+													onSend={(text) => void actions.send(shown().identifier, text)}
+													onStop={actions.stopOf(shown().identifier)}
 												/>
 											)}
 										</Each>
@@ -500,7 +492,8 @@ export function Application(properties: ApplicationProperties) {
 										})}
 										autoFocus={navigation.focusesComposer()}
 										inputRef={(input) => (composerInput = input)}
-										sendDisabled={!sessions.hasMessages || settings().agent === undefined}
+										isStarting={actions.isStarting(draft().identifier)}
+										sendDisabled={isAway() || settings().agent === undefined}
 										// A change that comes after the first message would bring the draft back.
 										onPromptChange={(prompt) =>
 											drafts.newSession.update((current) => current && { ...current, prompt })
@@ -508,7 +501,7 @@ export function Application(properties: ApplicationProperties) {
 										onSend={(text, fieldHeight) => {
 											const { agent, ...chosen } = settings();
 
-											if (agent !== undefined) start({ agent, ...chosen }, text, fieldHeight);
+											if (agent !== undefined) void actions.start({ agent, ...chosen }, text, fieldHeight);
 										}}
 										onDiscard={() => void discardNewSession()}
 										onLeave={navigation.hasSessionBehind() ? () => navigation.closeNewSession(true) : undefined}

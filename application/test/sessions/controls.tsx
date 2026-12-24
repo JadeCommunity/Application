@@ -1,7 +1,7 @@
 import "@jade/icons/lucide.woff2";
 
-import type { AgentRequest, Project } from "../../src/sessions/control-source";
 import type { SessionSource } from "../../src/sessions/source";
+import type { HostAsk, HostProject, RequestFailure } from "jade-client";
 
 import { host, mount, Overlay, signal, Text } from "nsh";
 import { Window } from "nsh/desktop";
@@ -17,14 +17,14 @@ const preferences = await openPreferences("Default");
 
 const names = ["Application", "Host", "Plugins", "Documentation"];
 
-const projects: Project[] = names.map((name) => ({
+const projects: HostProject[] = names.map((name) => ({
 	identifier: name,
 	name,
 	folder: `/Users/person/Developer/${name}`,
 	folderExists: true,
 }));
 
-const gone: Project = {
+const gone: HostProject = {
 	identifier: "gone",
 	name: "Prototype",
 	folder: "/Users/person/Developer/Prototype",
@@ -39,18 +39,15 @@ const answer = (value: string) => answers.update((given) => [...given, value]);
 /** The samples, with the answers of the person in the window for the test to read. */
 const source: SessionSource = {
 	...samples,
-	controls: {
-		...samples.controls,
-		answerPermission: (session, request, option) => {
-			answer(option);
+	answerPermission: (session, request, option) => {
+		answer(option);
 
-			return samples.controls.answerPermission(session, request, option);
-		},
-		answerQuestion: (session, question, given) => {
-			answer(JSON.stringify(given));
+		return samples.answerPermission(session, request, option);
+	},
+	answerQuestion: (session, question, given) => {
+		answer(JSON.stringify(given));
 
-			return samples.controls.answerQuestion(session, question, given);
-		},
+		return samples.answerQuestion(session, question, given);
 	},
 };
 
@@ -58,9 +55,10 @@ const source: SessionSource = {
 const SESSION = "threat-model";
 
 // The test plays the host and the agent, and another client.
-host.on<boolean>("failing", samples.controls.setFailing);
-host.on<AgentRequest>("ask", (request) => samples.controls.ask(SESSION, request));
-host.on<string>("answerElsewhere", (client) => samples.controls.answerElsewhere(SESSION, client || undefined));
+host.on<RequestFailure | false>("failing", (failure) => samples.setFailure(failure || undefined));
+host.on<number>("delay", samples.setDelay);
+host.on<HostAsk>("ask", (request) => samples.ask(SESSION, request));
+host.on<string>("answerElsewhere", (client) => samples.answerElsewhere(SESSION, client || undefined));
 
 mount(() => (
 	<Window

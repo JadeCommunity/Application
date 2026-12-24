@@ -141,10 +141,13 @@ for (const { locale, prompt, label: about, search, texts } of [
 test("tells that a project was not added, until the person closes that", async () => {
 	const application = await openNewSession();
 
-	await application.host.send("failing", true);
+	await application.host.send("failing", { kind: "hostAway" });
 	await application.press(PROJECT);
 	await application.press("text:New project");
-	expect(application.shows("Jade could not add the project. Try again.")).toBe(true);
+	expect(
+		application.shows("Jade could not add the project. The host is away. Try again once Jade is connected to it."),
+	).toBe(true);
+
 	expect(label(application, "Project")).toBe("Project: Application");
 
 	await application.press("label:Close");
@@ -212,10 +215,10 @@ test("changes the model and the mode of a session that started, among those of i
 	await type(application, "a");
 	expect(application.value("Prompt")).toBe("a");
 
-	await application.host.send("failing", true);
+	await application.host.send("failing", { kind: "hostAway" });
 	await application.press(MODE);
 	await application.press("role:menuitemradio[Ask]");
-	expect(application.shows("Jade could not change that in the session. Try again.")).toBe(true);
+	expect(application.shows("text:/^Jade could not change that in the session./")).toBe(true);
 	expect(label(application, "Permission mode")).toBe("Permission mode: Plan");
 
 	// The message goes with the next try.

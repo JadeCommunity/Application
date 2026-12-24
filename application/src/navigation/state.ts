@@ -6,6 +6,15 @@ import { batch, signal } from "nsh";
 
 import { createPanels } from "./panels";
 
+/** The composer of the new session that a session comes from. */
+export type StartedFrom = {
+	/** What NSH knows that composer by. */
+	composer: string;
+
+	/** How high its field was, in points. */
+	fieldHeight: number;
+};
+
 /** Where the person is in the application. The layouts of a desktop and of a phone read the same one. */
 export type Navigation = {
 	/** The identifier of the open session. There may be none: a phone starts at the list. */
@@ -19,12 +28,12 @@ export type Navigation = {
 
 	/**
 	 * Opens the session that the new one in front became with its first message. Its composer comes from where the new
-	 * session had it, which was so high in points.
+	 * session had it.
 	 */
-	startSession: (identifier: string, composerHeight: number) => void;
+	startSession: (identifier: string, from: StartedFrom) => void;
 
-	/** That height, while what is open came so. Nothing else that opens has a motion, and it has no height. */
-	startedFrom: Accessor<number | undefined>;
+	/** Where the composer of what is open came from. Nothing else that opens has a motion, and it came from nowhere. */
+	startedFrom: Accessor<StartedFrom | undefined>;
 
 	/** Whether the composer of what is open takes the focus as it shows. */
 	focusesComposer: Accessor<boolean>;
@@ -105,7 +114,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 	const chosenSession = signal<string | undefined>(undefined, { equals: false });
 	const newSession = signal(false, { equals: false });
 	const focusesComposer = signal(false);
-	const startedFrom = signal<number>();
+	const startedFrom = signal<StartedFrom>();
 	const sidebarOpen = signal(true);
 	const settledOpen = signal(false);
 
@@ -144,10 +153,10 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 		});
 	};
 
-	const show = (identifier: string, focusComposer: boolean, composerHeight?: number) => {
+	const show = (identifier: string, focusComposer: boolean, from?: StartedFrom) => {
 		batch(() => {
 			focusesComposer.set(focusComposer);
-			startedFrom.set(composerHeight);
+			startedFrom.set(from);
 			chosenSession.set(identifier);
 			newSession.set(false);
 		});
@@ -156,7 +165,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 	return {
 		session,
 		openSession: (identifier, focusComposer = false) => show(identifier, focusComposer),
-		startSession: (identifier, composerHeight) => show(identifier, true, composerHeight),
+		startSession: (identifier, from) => show(identifier, true, from),
 		startedFrom,
 		focusesComposer,
 		newSession,

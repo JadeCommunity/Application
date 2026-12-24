@@ -1,0 +1,213 @@
+import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+
+async function openSession(title: string, options?: OpenOptions): Promise<App> {
+	const application = await open("./transcripts.tsx", { ...WINDOW, ...options });
+
+	await application.press(`text:${title} >> nth=0`);
+
+	return application;
+}
+
+function readable(node: AccessibilityNode | null): AccessibilityNode[] {
+	return node === null ? [] : [node, ...node.children.flatMap(readable)];
+}
+
+/** The steps of the transcript, as screen readers read them. An open one ends with "*". */
+function steps(application: App): string[] {
+	return readable(application.accessibility()).flatMap(({ role, name, expanded }) =>
+		role === "button" && expanded !== undefined && !name.startsWith("Settled") && !name.includes(": ")
+			? [expanded ? `${name} *` : name]
+			: [],
+	);
+}
+
+function bottomOf(application: App, selector: string): number {
+	const frame = application.layout(selector);
+
+	return (frame?.y ?? 0) + (frame?.height ?? 0);
+}
+
+/** Whether a text shows between the header and the composer. */
+function isInSight(application: App, text: string): boolean {
+	const frame = application.layout(`text:${text}`);
+	const top = application.layout("id:transcript")?.y ?? 0;
+	const end = application.layout("id:composer")?.y ?? 0;
+
+	return frame !== null && frame.y >= top && frame.y + frame.height <= end;
+}
+
+const TO_END = "label:Go to the last message";
+
+test("shows the last steps of a long run, and all of them with a press", async () => {
+	const application = await openSession("Long run");
+
+	expect(steps(application)).toEqual([
+		"Thought",
+		"6 earlier steps, 1 failed",
+		"Thought",
+		"Edit src/room.ts",
+		"bun test list",
+	]);
+
+	await application.press("text:6 earlier steps, 1 failed");
+	expect(steps(application).slice(1, 8)).toEqual([
+		"6 earlier steps, 1 failed *",
+		"Read src/list.ts",
+		"Read src/room.ts",
+		"Read src/stops.ts",
+		"Read src/motion.ts",
+		"Search for scrollToEnd",
+		"bun test list, failed",
+	]);
+
+	await application.press("text:6 earlier steps, 1 failed");
+	expect(steps(application)).toHaveLength(5);
+});
+
+test("opens a step with the keyboard, and keeps it open while another session is", async () => {
+	const application = await openSession("Long run");
+
+	await application.press("text:6 earlier steps, 1 failed");
+
+	// Tab goes from the last step to the composer, and back over the three steps after the one that failed.
+	await application.press("label:Prompt");
+	for (let stop = 0; stop < 4; stop += 1) await application.keyboard.press("shift+tab");
+	await application.keyboard.press("space");
+	expect(application.shows("text:1 test failed: keeps the end in sight")).toBe(true);
+
+	await application.keyboard.press("space");
+	expect(application.shows("text:1 test failed: keeps the end in sight")).toBe(false);
+	await application.keyboard.press("enter");
+
+	await application.press("text:Stopped >> nth=0");
+	await application.press("text:Long run >> nth=0");
+	expect(application.shows("text:1 test failed: keeps the end in sight")).toBe(true);
+	expect(steps(application)).toContain("6 earlier steps, 1 failed *");
+});
+
+test("shows what a step changed, and only names a file that the step does not", async () => {
+	const application = await openSession("Long run");
+	expect([application.shows("text:+2"), application.shows("text:−1")]).toEqual([true, true]);
+
+	await application.press("role:button[Edit src/room.ts]");
+	expect(application.count("id:change")).toBe(1);
+	expect(application.shows("text:src/room.ts")).toBe(false);
+
+	await application.press("text:Large output >> nth=0");
+	await application.press("role:button[Change two files]");
+	expect(application.count("id:change")).toBe(2);
+	for (const path of ["src/one.ts", "src/new.ts"]) expect(application.shows(`text:${path}`)).toBe(true);
+});
+
+test("draws only what is in sight of an output of 50,000 lines and of a change of 5,000", async () => {
+	const application = await openSession("Large output");
+
+	await application.press("role:button[cat host.log]");
+	expect(application.layout("id:output")?.height).toBe(320);
+	expect(application.count("text:/the host started a session/")).toBeLessThan(20);
+
+	await application.press("role:button[cat host.log]");
+	await application.press("role:button[Rename in names.ts]");
+	expect(application.layout("id:change")?.height).toBeLessThanOrEqual(384);
+});
+
+for (const { locale, stopped } of [
+	{ locale: "en-US", stopped: "Claude Code was stopped before it finished." },
+	{ locale: "pt-BR", stopped: "Claude Code parou antes de terminar." },
+])
+	test(`says why a turn ended without its answer, in ${locale}`, async () => {
+		const application = await openSession("Stopped", { locale });
+		expect(application.shows(`text:${stopped}`)).toBe(true);
+
+		await application.press("text:Not signed in >> nth=0");
+		expect(application.shows("text:/^Claude Code is not signed in\\. Sign in on the host/")).toBe(true);
+		expect(application.shows("text:/run claude auth login/")).toBe(true);
+
+		// A turn that ended with its answer needs no word.
+		await application.press("text:Long run >> nth=0");
+		expect(application.count("id:turnStatus")).toBe(0);
+	});
+
+test("says that the agent works, until its turn ends", async () => {
+	const application = await openSession("Growing");
+	expect(application.shows("text:Claude Code is working")).toBe(true);
+
+	await application.host.send("endTurn");
+	expect(application.count("id:turnStatus")).toBe(0);
+});
+
+const LINE = "A line of the answer that is long enough to need more than one line of the window, so that it grows. ";
+
+test("keeps the end of an answer in sight while it comes", async () => {
+	const application = await openSession("Growing");
+
+	for (let piece = 0; piece < 30; piece += 1) await application.host.send("say", `${piece}: ${LINE}\n\n`);
+
+	expect(isInSight(application, `/^29: /`)).toBe(true);
+	expect(application.count(TO_END)).toBe(0);
+
+	await application.host.send("call", 8);
+	expect(isInSight(application, "/^Claude Code is working/")).toBe(true);
+	expect(steps(application)[0]).toBe("5 earlier steps");
+});
+
+test("leaves a person who scrolled up where they are, and brings them back to the end with a press", async () => {
+	const application = await openSession("Growing");
+	for (let piece = 0; piece < 30; piece += 1) await application.host.send("say", `${piece}: ${LINE}\n\n`);
+
+	await application.scroll("id:transcript", -500);
+	const place = bottomOf(application, "text:/^20: /");
+	expect(application.count(TO_END)).toBe(1);
+
+	for (let piece = 30; piece < 40; piece += 1) await application.host.send("say", `${piece}: ${LINE}\n\n`);
+	expect(bottomOf(application, "text:/^20: /")).toBe(place);
+
+	await application.press(TO_END);
+	expect(isInSight(application, "/^39: /")).toBe(true);
+	expect(application.count(TO_END)).toBe(0);
+
+	// The press gives the caret to the composer.
+	await application.keyboard.press("a");
+	expect(application.value("Prompt")).toBe("a");
+
+	// The end is followed again.
+	await application.host.send("say", "40: the last one");
+	expect(isInSight(application, "/^40: /")).toBe(true);
+});
+
+test("keeps a step where it is when it opens at the end, and follows the end again once the person is there", async () => {
+	const application = await openSession("Growing", { height: 480 });
+	const step = "role:button[Step 6]";
+	const top = () => application.layout(step)?.y;
+
+	for (let piece = 0; piece < 5; piece += 1) await application.host.send("say", `${piece}: ${LINE}\n\n`);
+	await application.host.send("call", 5);
+	const place = top();
+
+	await application.press(step);
+	expect([top(), application.count(TO_END)]).toEqual([place, 1]);
+
+	await application.host.send("say", "The end. ");
+	expect(top()).toBe(place);
+
+	await application.press(TO_END);
+	await application.host.send("say", `${LINE}\n\nThe last line.`);
+	expect(isInSight(application, "The last line.")).toBe(true);
+});
+
+test("keeps the line that the keyboard reaches clear of the composer", async () => {
+	const application = await openSession("Long run", { width: 720, height: 480 });
+
+	await application.press("text:6 earlier steps, 1 failed");
+	await application.press("label:Prompt");
+	await application.keyboard.press("shift+tab");
+	await application.keyboard.press("shift+tab");
+
+	// The last step was behind the composer, because what opened held its place.
+	const composer = application.layout("id:composer")?.y ?? 0;
+	expect(bottomOf(application, "role:button[bun test list]")).toBeLessThan(composer);
+});

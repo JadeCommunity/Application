@@ -1,0 +1,55 @@
+import type { Failure } from "../../src/sessions/failures";
+import type { RequestFailure } from "jade-client";
+
+import { setLocale } from "nsh/i18n";
+import { expect, test } from "nsh/test";
+
+import { explainFailure } from "../../src/sessions/failures";
+
+const FOLDER = "/work/application";
+
+const REASONS: Record<RequestFailure["kind"], RequestFailure> = {
+	hostAway: { kind: "hostAway" },
+	unanswered: { kind: "unanswered" },
+	sessionNotFound: { kind: "sessionNotFound" },
+	sessionNotOpen: { kind: "sessionNotOpen" },
+	turnRunning: { kind: "turnRunning" },
+	projectNotFound: { kind: "projectNotFound" },
+	projectFolderMissing: { kind: "projectFolderMissing", folder: FOLDER },
+	folderNotFound: { kind: "folderNotFound", folder: FOLDER },
+	nameEmpty: { kind: "nameEmpty" },
+	agentNotFound: { kind: "agentNotFound" },
+	agentNotReady: { kind: "agentNotReady", state: "missing" },
+	modelNotOffered: { kind: "modelNotOffered" },
+	optionNotFound: { kind: "optionNotFound" },
+	optionValueInvalid: { kind: "optionValueInvalid" },
+	askNotFound: { kind: "askNotFound" },
+	askNotPending: { kind: "askNotPending", status: "answered" },
+	answerInvalid: { kind: "answerInvalid" },
+	other: { kind: "other", reason: "the disk is full" },
+};
+
+const ACTIONS: Failure["action"][] = ["start", "send", "stop", "option", "project", "settle", "bringBack"];
+
+for (const locale of ["en", "pt"] as const)
+	test(`says what did not happen and why, for every reason of a host, in ${locale}`, () => {
+		setLocale(locale);
+
+		const texts = Object.values(REASONS).map((reason) => explainFailure({ action: "send", reason }));
+
+		// What a text lacks shows as its key.
+		for (const text of texts) expect(text).not.toMatch(/failures\.|%\{/);
+
+		expect(ACTIONS.map((action) => explainFailure({ action, reason: REASONS.hostAway })).join()).not.toMatch(
+			/failures\./,
+		);
+		expect(texts.filter((text) => text.includes(FOLDER))).toHaveLength(2);
+		expect(texts.at(-1)).toContain("the disk is full");
+	});
+
+test("gives the hint of the agent when it has one", () => {
+	setLocale("en");
+
+	const reason: RequestFailure = { kind: "agentNotReady", state: "signInRequired", hint: "Run claude auth login." };
+	expect(explainFailure({ action: "start", reason })).toBe("Jade could not start the session. Run claude auth login.");
+});

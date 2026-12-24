@@ -98,10 +98,35 @@ host:
 agent:
   unknown: Agente desconhecido
 conversation:
-  unavailable: Esta versão do Jade lista as sessões de um host. Ela ainda não mostra nem envia as mensagens delas.
+  toEnd: Ir para a última mensagem
+# Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".
+step:
+  thinking: Pensamento
+  change: "Alterar %{path}"
+  label: "%{title}, %{state}"
+  # Stands for the first steps of a long run, which are never fewer than 3. A step is a thought or a tool call.
+  earlier: "%{count} etapas anteriores"
+  earlierWithFailures: "%{count} etapas anteriores, %{failed} com falha"
+  states:
+    pending: na espera
+    running: em andamento
+    failed: falhou
+    cancelled: não realizada
+  waitsForOutput: Ainda não há nada para mostrar.
+  withoutOutput: Não houve saída.
+# What the agent does now, under the last message, and why it stopped. The agent is its name, such as Claude Code.
+turn:
+  working: "%{agent} está trabalhando"
+  waiting: "%{agent} está aguardando sua resposta"
+  # Only a screen reader says it, when a turn ends with its answer.
+  ended: "%{agent} terminou"
+  cancelled: "%{agent} parou antes de terminar."
+  limitReached: "%{agent} chegou a um dos seus limites e parou. Envie uma mensagem para continuar."
+  refused: "%{agent} se recusou a continuar. Mude o que você pediu e envie de novo."
+  agentExited: "%{agent} encerrou no meio do trabalho. Envie uma mensagem para iniciar de novo."
+  hostStopped: "O host parou enquanto %{agent} trabalhava. Envie uma mensagem para continuar."
 noSession:
   text: Nenhuma sessão está aberta.
-  unavailable: Esta versão do Jade ainda não inicia sessões.
 project:
   # Stands in the place of the name of a project.
   none: Sem projeto
@@ -192,6 +217,7 @@ composer:
     # While the agent works on the last message.
     next: Escreva a próxima mensagem
   send: Enviar
+  sending: Enviando…
   stop: Parar
 projectPicker:
   label: "Projeto: %{project}"
@@ -204,6 +230,8 @@ projectPicker:
   empty: Nenhum projeto ainda.
   notFound: Nenhum projeto corresponde a “%{search}”.
   create: Novo projeto
+  # The button of the dialog of the system that picks the folder.
+  add: Adicionar projeto
 modelPicker:
   label: "Modelo e esforço: %{name}"
   name: "%{model}, %{effort}"
@@ -227,7 +255,10 @@ request:
   answer: Escreva uma resposta
   sendAnswer: Enviar a resposta
   dismiss: Dispensar a pergunta
-  failed: A resposta não chegou ao agente. Tente de novo.
+  # The reason is one of "failures.reasons".
+  failed: "A resposta não chegou ao agente. %{reason}"
+  # The agent asks in a way that this version cannot show.
+  unknown: Esta versão do Jade não consegue responder a isto. Atualize o Jade ou dispense a pergunta.
   # Another device or window answered. The client is its name.
   answeredIn: "Respondida em %{client}"
   answeredElsewhere: Respondida em outro lugar
@@ -235,6 +266,32 @@ request:
 # What the person asked for and did not happen.
 failures:
   close: Fechar
-  project: O Jade não conseguiu adicionar o projeto. Tente de novo.
-  option: O Jade não conseguiu mudar isso na sessão. Tente de novo.
-  stop: O Jade não conseguiu parar o agente. Tente de novo.
+  # The failure is one of those below, and the reason one of "reasons". Both are whole sentences.
+  message: "%{failure} %{reason}"
+  start: O Jade não conseguiu iniciar a sessão.
+  send: O Jade não conseguiu enviar a mensagem.
+  stop: O Jade não conseguiu parar o agente.
+  option: O Jade não conseguiu mudar isso na sessão.
+  project: O Jade não conseguiu adicionar o projeto.
+  settle: O Jade não conseguiu encerrar a sessão.
+  bringBack: O Jade não conseguiu reabrir a sessão.
+  reasons:
+    hostAway: O host está fora do ar. Tente de novo quando o Jade se conectar a ele.
+    unanswered: O host reiniciou antes de responder, então o pedido pode ter sido feito mesmo assim. Veja a sessão antes de tentar de novo.
+    sessionNotFound: O host não tem mais esta sessão.
+    sessionNotOpen: O agente não está em execução. Envie uma mensagem para iniciá-lo.
+    turnRunning: O agente ainda está trabalhando. Tente de novo quando ele terminar.
+    projectNotFound: O host não tem mais este projeto. Escolha outro.
+    projectFolderMissing: "A pasta do projeto não está no lugar: %{folder}. Coloque a pasta de volta ou escolha outro projeto."
+    folderNotFound: "O computador do host não tem a pasta %{folder}. Escolha outra."
+    nameEmpty: O projeto precisa de um nome com pelo menos uma letra.
+    agentNotFound: O host não tem mais este agente. Escolha um modelo de outro.
+    agentNotReady: O agente não consegue iniciar. Escolha um modelo de outro.
+    modelNotOffered: O agente não oferece mais este modelo. Escolha outro.
+    optionNotFound: O agente não oferece esta opção agora. Envie uma mensagem primeiro e depois tente de novo.
+    optionValueInvalid: O agente não oferece mais esta opção. Escolha outra.
+    askNotFound: O agente não espera mais por isto.
+    askNotPending: O agente não espera mais por isto.
+    answerInvalid: O agente não aceita esta resposta. Escolha outra.
+    # The words of the host, which are in English.
+    other: "O host diz: %{reason}"

@@ -1,5 +1,7 @@
 import { tv } from "tailwind-variants/lite";
 
+import { conversationWidth } from "../../conversation-width";
+
 export const conversationClasses = tv({
 	slots: {
 		// The composer can come from a place that reaches out of the panel, with the long text of a link.
@@ -12,6 +14,10 @@ export const conversationClasses = tv({
 		ground: "bg-background absolute inset-x-6 bottom-0 h-5",
 		fade: "from-background to-background/0 absolute inset-x-6 bottom-5 h-14 bg-linear-to-t from-60%",
 		unavailable: "absolute inset-x-0 top-0",
+		// At the right, because the steps and the answers start at the left.
+		toEnd: "absolute inset-x-0 mb-2 items-center px-6",
+		toEndColumn: [conversationWidth, "items-end"],
+		toEndSurface: "border-border bg-card corner-squircle rounded-[9px] border shadow-sm",
 		composer: "absolute inset-x-0 bottom-0 items-center px-6 pb-2",
 	},
 });

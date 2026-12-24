@@ -1,7 +1,7 @@
-import type { PermissionRequest, Question, QuestionAnswer } from "../../../sessions/control-source";
 import type { AnswerDraft } from "../../../sessions/drafts";
-import type { SessionRequests } from "../../../sessions/requests";
+import type { PermissionRequest, Question, SessionRequests } from "../../../sessions/requests";
 import type { AttachedCard } from "./card";
+import type { HostAnswer, RequestFailure } from "jade-client";
 
 import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
@@ -10,6 +10,7 @@ import { checkIcon, triangleAlertIcon, xIcon } from "@jade/icons";
 import { announce, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { explainReason } from "../../../sessions/failures";
 import { requestCardClasses } from "./classes";
 import { QuestionInput } from "./question";
 
@@ -35,35 +36,38 @@ type RequestCardProperties = {
  * It also says when another client gave the last answer.
  */
 export function RequestCard(properties: RequestCardProperties) {
-	const hasFailed = signal(false);
+	const failure = signal<RequestFailure>();
 	let isSending = false;
 
 	const classes = () => requestCardClasses();
 	const request = () => properties.card.request;
 	const count = () => properties.requests.pending.length;
 
-	const send = async (answer: () => Promise<void>) => {
+	const failureText = () => {
+		const reason = failure();
+
+		return reason && t("request.failed", { reason: explainReason(reason) });
+	};
+
+	const send = async (answer: () => Promise<RequestFailure | undefined>) => {
 		// A second press while the first answer is on its way answers nothing more.
 		if (isSending) return;
 
 		isSending = true;
-		hasFailed.set(false);
+		failure.set(undefined);
 		properties.onAnswer();
 
-		try {
-			await answer();
-		} catch {
-			// The request can be gone all the same, when another client was faster.
-			const isWaiting = properties.requests.pending.some(({ identifier }) => identifier === request()?.identifier);
+		const answered = request()?.identifier;
+		const reason = await answer();
 
-			if (!isWaiting) return;
+		isSending = false;
 
-			hasFailed.set(true);
-			announce(t("request.failed"));
-			properties.onFailure();
-		} finally {
-			isSending = false;
-		}
+		// The request can be gone all the same, when another client was faster or its turn ended.
+		if (!reason || reason.kind === "askNotPending" || request()?.identifier !== answered) return;
+
+		failure.set(reason);
+		announce(failureText() ?? "");
+		properties.onFailure();
 	};
 
 	const permission = () => {
@@ -78,8 +82,13 @@ export function RequestCard(properties: RequestCardProperties) {
 		return shown?.kind === "question" ? shown : undefined;
 	};
 
-	const title = () => question()?.title ?? permission()?.toolCall?.title ?? t("request.permission");
-	const answerQuestion = (asked: Question, answer: QuestionAnswer) =>
+	const title = () => {
+		const asked = permission();
+
+		return question()?.title ?? (asked && properties.requests.purposeOf(asked)) ?? t("request.permission");
+	};
+
+	const answerQuestion = (asked: Question, answer: HostAnswer) =>
 		void send(() => properties.requests.answerQuestion(asked, answer));
 
 	return (
@@ -118,7 +127,7 @@ export function RequestCard(properties: RequestCardProperties) {
 									icon={xIcon}
 									label={t("request.dismiss")}
 									class={classes().dismiss()}
-									onPress={() => answerQuestion(asked(), { type: "dismissed" })}
+									onPress={() => answerQuestion(asked(), { kind: "dismissed" })}
 								/>
 							)}
 						</If>
@@ -144,11 +153,13 @@ export function RequestCard(properties: RequestCardProperties) {
 					/>
 				)}
 			</If>
-			<If when={hasFailed()}>
-				<View class={classes().note()}>
-					<Icon glyph={triangleAlertIcon} class={classes().failureIcon()} />
-					<Text class={classes().failureText()}>{t("request.failed")}</Text>
-				</View>
+			<If when={failureText()}>
+				{(text) => (
+					<View class={classes().note()}>
+						<Icon glyph={triangleAlertIcon} class={classes().failureIcon()} />
+						<Text class={classes().failureText()}>{text()}</Text>
+					</View>
+				)}
 			</If>
 		</View>
 	);
@@ -156,7 +167,7 @@ export function RequestCard(properties: RequestCardProperties) {
 
 /** Who gave the last answer, by the name that the client gave the host. */
 function answeredText({ answeredElsewhere }: AttachedCard): string {
-	const client = answeredElsewhere?.answeredBy.name;
+	const client = answeredElsewhere?.answeredBy;
 
 	return client ? t("request.answeredIn", { client }) : t("request.answeredElsewhere");
 }

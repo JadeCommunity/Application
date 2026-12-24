@@ -1,5 +1,5 @@
-import type { Agent } from "../../src/sessions/control-source";
-import type { Session } from "../../src/sessions/session";
+import type { SampleSession } from "../../src/sessions/samples";
+import type { Agent } from "../../src/sessions/source";
 
 import { expect, test } from "nsh/test";
 
@@ -9,14 +9,14 @@ import { createStarting, withModel } from "../../src/sessions/starting";
 
 const [claudeCode, pi, codex] = agents;
 
-function startingWith(initial: Session[], offered: Agent[] = agents) {
+function startingWith(initial: SampleSession[], offered: Agent[] = agents) {
 	return createStarting(createSamples(initial, { agents: offered }));
 }
 
 test("takes the project of the open session, or the last one used, or none", () => {
 	const starting = startingWith(sessions);
 	const [open] = sessions;
-	const alone: Session = { ...open, identifier: "alone", project: undefined, ageMinutes: 0 };
+	const alone: SampleSession = { ...open, identifier: "alone", project: undefined, ageMinutes: 0 };
 
 	expect(starting.projectAfter(sessions[1])).toBe("Host");
 	expect(starting.projectAfter(undefined)).toBe("Application");
@@ -34,39 +34,69 @@ test("starts with the model used last, and with the effort and the mode that go 
 	expect(starting.complete({ project: "Host" })).toEqual({
 		project: "Host",
 		agent: "claude-code",
-		model: "opus",
-		effort: "high",
+		model: { model: "opus", effort: "high" },
 		mode: "default",
 	});
 
-	starting.remember({ agent: "claude-code", model: "sonnet", effort: "low", mode: "acceptEdits" });
+	starting.remember({ agent: "claude-code", model: { model: "sonnet", effort: "low" }, mode: "acceptEdits" });
 
 	// Only the session that got it runs with less to ask.
-	expect(starting.complete({})).toMatchObject({ model: "sonnet", effort: "low", mode: "default" });
+	expect(starting.complete({})).toMatchObject({ model: { model: "sonnet", effort: "low" }, mode: "default" });
 
-	starting.remember({ agent: "pi", model: "google/gemini-3.5-pro", effort: "high" });
-	expect(starting.complete({})).toMatchObject({ agent: "pi", model: "google/gemini-3.5-pro", effort: "high" });
+	starting.remember({ agent: "pi", model: { model: "google/gemini-3.5-pro", effort: "high" } });
+	expect(starting.complete({})).toMatchObject({
+		agent: "pi",
+		model: { model: "google/gemini-3.5-pro", effort: "high" },
+	});
 });
 
 test("starts with an agent that can start, and with none when no agent can", () => {
 	const missing: Agent[] = [{ ...claudeCode, state: "missing" }, codex];
 
-	expect(startingWith(sessions, [...missing, pi]).complete({})).toMatchObject({ agent: "pi", effort: "medium" });
+	expect(startingWith(sessions, [...missing, pi]).complete({})).toMatchObject({
+		agent: "pi",
+		model: { effort: "medium" },
+	});
+
 	expect(startingWith(sessions, missing).complete({ project: "Host" })).toEqual({ project: "Host" });
 	expect(startingWith(sessions, []).complete({})).toEqual({});
 });
 
 test("keeps the effort where the other model has it, and the mode with the same agent", () => {
-	const settings = { project: "Host", agent: "claude-code", model: "opus", effort: "low", mode: "plan" };
+	const settings = {
+		project: "Host",
+		agent: "claude-code",
+		model: { model: "opus", effort: "low" },
+		mode: "plan",
+	};
+
 	const [, sonnet, haiku] = claudeCode.models;
 
-	expect(withModel(settings, claudeCode, sonnet)).toEqual({ ...settings, model: "sonnet" });
-	expect(withModel({ ...settings, effort: "max" }, claudeCode, haiku)).toEqual({
-		...settings,
-		model: "haiku",
-		effort: undefined,
+	expect(withModel(settings, claudeCode, sonnet)).toEqual({ ...settings, model: { model: "sonnet", effort: "low" } });
+
+	const most = { ...settings, model: { model: "opus", effort: "max" } };
+
+	expect(withModel(most, claudeCode, haiku)).toEqual({ ...settings, model: { model: "haiku", effort: undefined } });
+	expect(withModel(settings, pi, pi.models[1])).toMatchObject({
+		agent: "pi",
+		model: { effort: "low" },
+		mode: undefined,
 	});
 
-	expect(withModel(settings, pi, pi.models[1])).toMatchObject({ agent: "pi", effort: "low", mode: undefined });
-	expect(withModel({ ...settings, effort: "max" }, pi, pi.models[0])).toMatchObject({ effort: "medium" });
+	expect(withModel(most, pi, pi.models[0])).toMatchObject({ model: { effort: "medium" } });
+});
+
+test("gives a model to an agent whose models come after it", () => {
+	const settings = { project: "Host", agent: "pi" };
+	const withoutModels = { ...pi, models: [] };
+
+	expect(startingWith(sessions, [claudeCode, withoutModels]).complete(settings)).toMatchObject({
+		agent: "pi",
+		model: undefined,
+	});
+
+	expect(startingWith(sessions).complete(settings)).toMatchObject({
+		agent: "pi",
+		model: { model: "openai/gpt-5.5", effort: "medium" },
+	});
 });

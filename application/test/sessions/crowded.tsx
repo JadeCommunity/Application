@@ -1,7 +1,7 @@
 // Icon of @jade/components names the family of this font, so the import only registers it.
 import "@jade/icons/lucide.woff2";
 
-import type { Session } from "../../src/sessions/session";
+import type { SampleSession } from "../../src/sessions/samples";
 
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
@@ -18,7 +18,7 @@ const preferences = await openPreferences("Default");
 const MINUTES_PER_DAY = 24 * 60;
 const [example] = sessions;
 
-const long: Session = {
+const long: SampleSession = {
 	...example,
 	identifier: "long",
 	project: "customer-identity-and-access-management",
@@ -29,11 +29,11 @@ const long: Session = {
 	linesRemoved: 0,
 };
 
-const answered: Session = { ...example, state: "active", linesAdded: 0, linesRemoved: 3 };
+const answered: SampleSession = { ...example, state: "active", linesAdded: 0, linesRemoved: 3 };
 
 // 23 sessions, the settled ones first and more than the list has room for, with names longer than their room, one that adds without removing, ages
 // on both sides of the week after which a date shows, and the longest wait after a shorter one.
-const crowd: Session[] = [
+const crowd: SampleSession[] = [
 	...Array.from({ length: 12 }, (_, index) => ({
 		...answered,
 		identifier: `more-${index}`,
