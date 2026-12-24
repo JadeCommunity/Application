@@ -4,7 +4,7 @@ import { t } from "nsh/i18n";
 
 /** Something that the person asked for and that did not happen, and why. */
 export type Failure = {
-	action: "start" | "send" | "stop" | "option" | "project" | "settle" | "bringBack";
+	action: "start" | "send" | "stop" | "option" | "project" | "settle" | "bringBack" | "refresh";
 	reason: RequestFailure;
 };
 
@@ -20,8 +20,8 @@ export function explainReason(reason: RequestFailure): string {
 		case "folderNotFound":
 			return t(`failures.reasons.${reason.kind}`, { folder: reason.folder });
 		case "agentNotReady":
-			// The hint is of the plugin of the agent, in its words.
-			return reason.hint ?? t("failures.reasons.agentNotReady");
+			// The hint is of the plugin of the agent, in its words, with its commands between backquotes.
+			return reason.hint?.replaceAll("`", "") ?? t("failures.reasons.agentNotReady");
 		case "other":
 			// The host says it in its own words, which are in English.
 			return t("failures.reasons.other", { reason: reason.reason });

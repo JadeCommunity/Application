@@ -21,6 +21,7 @@ const REASONS: Record<RequestFailure["kind"], RequestFailure> = {
 	agentNotFound: { kind: "agentNotFound" },
 	agentNotReady: { kind: "agentNotReady", state: "missing" },
 	modelNotOffered: { kind: "modelNotOffered" },
+	modeNotOffered: { kind: "modeNotOffered" },
 	optionNotFound: { kind: "optionNotFound" },
 	optionValueInvalid: { kind: "optionValueInvalid" },
 	askNotFound: { kind: "askNotFound" },
@@ -29,7 +30,7 @@ const REASONS: Record<RequestFailure["kind"], RequestFailure> = {
 	other: { kind: "other", reason: "the disk is full" },
 };
 
-const ACTIONS: Failure["action"][] = ["start", "send", "stop", "option", "project", "settle", "bringBack"];
+const ACTIONS: Failure["action"][] = ["start", "send", "stop", "option", "project", "settle", "bringBack", "refresh"];
 
 for (const locale of ["en", "pt"] as const)
 	test(`says what did not happen and why, for every reason of a host, in ${locale}`, () => {
@@ -50,6 +51,6 @@ for (const locale of ["en", "pt"] as const)
 test("gives the hint of the agent when it has one", () => {
 	setLocale("en");
 
-	const reason: RequestFailure = { kind: "agentNotReady", state: "signInRequired", hint: "Run claude auth login." };
+	const reason: RequestFailure = { kind: "agentNotReady", state: "signInRequired", hint: "Run `claude auth login`." };
 	expect(explainFailure({ action: "start", reason })).toBe("Jade could not start the session. Run claude auth login.");
 });

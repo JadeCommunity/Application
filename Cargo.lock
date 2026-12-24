@@ -1081,7 +1081,7 @@ dependencies = [
 [[package]]
 name = "jade-host"
 version = "0.1.0"
-source = "git+https://github.com/JadeCommunity/Host?rev=3eb8d3bfbd0cc1804af1c11aa7aced32f37ea5b1#3eb8d3bfbd0cc1804af1c11aa7aced32f37ea5b1"
+source = "git+https://github.com/JadeCommunity/Host?rev=4a4232405b3a92182b58024dfb5077e665cdea7e#4a4232405b3a92182b58024dfb5077e665cdea7e"
 dependencies = [
  "jade-protocol",
  "nix",
@@ -1101,7 +1101,7 @@ dependencies = [
 [[package]]
 name = "jade-protocol"
 version = "0.1.0"
-source = "git+https://github.com/JadeCommunity/Host?rev=3eb8d3bfbd0cc1804af1c11aa7aced32f37ea5b1#3eb8d3bfbd0cc1804af1c11aa7aced32f37ea5b1"
+source = "git+https://github.com/JadeCommunity/Host?rev=4a4232405b3a92182b58024dfb5077e665cdea7e#4a4232405b3a92182b58024dfb5077e665cdea7e"
 dependencies = [
  "schemars",
  "serde",

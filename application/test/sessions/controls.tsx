@@ -10,7 +10,7 @@ import { Application } from "../../src/application";
 import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
 import { listenToLinks } from "../../src/links/system";
 import { openPreferences } from "../../src/preferences/state";
-import { newProjects, sessions } from "../../src/sessions/fixtures";
+import { agents, newProjects, sessions } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
 
 const preferences = await openPreferences("Default");
@@ -31,7 +31,12 @@ const gone: HostProject = {
 	folderExists: false,
 };
 
-const samples = createSamples(sessions, { projects: [...projects, gone], newProjects });
+const samples = createSamples(sessions, {
+	projects: [...projects, gone],
+	newProjects,
+	// The person signed in to the last one meanwhile.
+	refreshedAgents: agents.map((agent) => ({ ...agent, state: "ready", hint: undefined })),
+});
 
 const answers = signal<string[]>([]);
 const answer = (value: string) => answers.update((given) => [...given, value]);

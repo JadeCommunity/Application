@@ -12,6 +12,7 @@ use jade_protocol::SessionCreateError;
 use jade_protocol::SessionPromptError;
 use jade_protocol::SessionSetConfigurationOptionError;
 use jade_protocol::SessionSettleError;
+use jade_protocol::method::NoError;
 use jade_protocol::method::SessionBringBackError;
 use jade_protocol::method::reason;
 use nsh_core::prelude::JsObject;
@@ -63,6 +64,9 @@ pub enum RequestFailure {
 
 	/// The agent does not offer the model, or the model does not offer the effort.
 	ModelNotOffered,
+
+	/// The agent does not offer the mode.
+	ModeNotOffered,
 
 	/// The session has no such option, as before its agent said what it offers.
 	OptionNotFound,
@@ -119,6 +123,13 @@ where
 	}
 }
 
+impl From<NoError> for RequestFailure {
+	// Nothing makes such an error, and its type does not say so outside of its crate.
+	fn from(error: NoError) -> Self {
+		return Self::Other { reason: error.to_string() };
+	}
+}
+
 /// Takes the errors of a method apart into their reasons, each of which has its kind below.
 macro_rules! from_reasons {
 	($($error:ident { $($reason:ident),+ })+) => {
@@ -135,7 +146,14 @@ macro_rules! from_reasons {
 }
 
 from_reasons! {
-	SessionCreateError { ProjectNotFound, ProjectFolderMissing, AgentNotFound, AgentNotReady, ModelNotOffered }
+	SessionCreateError {
+		ProjectNotFound,
+		ProjectFolderMissing,
+		AgentNotFound,
+		AgentNotReady,
+		ModelNotOffered,
+		ModeNotOffered
+	}
 	SessionPromptError { SessionNotFound, SessionNotOpen, TurnRunning, ProjectFolderMissing, AgentNotReady }
 	SessionCancelError { SessionNotFound, SessionNotOpen }
 	SessionSettleError { SessionNotFound }
@@ -181,6 +199,7 @@ from_plain_reasons! {
 	NameEmpty => NameEmpty,
 	AgentNotFound => AgentNotFound,
 	ModelNotOffered => ModelNotOffered,
+	ModeNotOffered => ModeNotOffered,
 	ConfigurationOptionNotFound => OptionNotFound,
 	ConfigurationOptionValueInvalid => OptionValueInvalid,
 	PermissionRequestNotFound => AskNotFound,

@@ -242,8 +242,21 @@ modelPicker:
   effort: Esforço
   withoutEffort: Este modelo não tem níveis de esforço.
   none: Nenhum modelo
+  # Why an agent cannot start, over what the person can do about it.
+  states:
+    missing: Não instalado
+    signInRequired: Precisa que você faça login
+    versionUnsupported: Esta versão não funciona com o Jade
+    unknown: Não consegue iniciar
+  # The host looks for the agents again, after the person did that.
+  refresh: Procurar de novo
+  refreshing: Procurando…
 modePicker:
   label: "Modo de permissão: %{mode}"
+  unrestrictedLabel: "Modo de permissão: %{mode}. O agente nunca pergunta a você."
+  unrestricted: O agente nunca pergunta a você.
+  # The agent does not say in which mode it starts.
+  none: Modo do agente
 # What the agent asks, on a card over the composer.
 request:
   # The title of a request for permission whose tool call has none.
@@ -278,6 +291,7 @@ failures:
   project: O Jade não conseguiu adicionar o projeto.
   settle: O Jade não conseguiu encerrar a sessão.
   bringBack: O Jade não conseguiu reabrir a sessão.
+  refresh: O Jade não conseguiu procurar os agentes.
   reasons:
     hostAway: O host está fora do ar. Tente de novo quando o Jade se conectar a ele.
     unanswered: O host reiniciou antes de responder, então o pedido pode ter sido feito mesmo assim. Veja a sessão antes de tentar de novo.
@@ -291,6 +305,7 @@ failures:
     agentNotFound: O host não tem mais este agente. Escolha um modelo de outro.
     agentNotReady: O agente não consegue iniciar. Escolha um modelo de outro.
     modelNotOffered: O agente não oferece mais este modelo. Escolha outro.
+    modeNotOffered: O agente não oferece mais este modo de permissão. Escolha outro.
     optionNotFound: O agente não oferece esta opção agora. Envie uma mensagem primeiro e depois tente de novo.
     optionValueInvalid: O agente não oferece mais esta opção. Escolha outra.
     askNotFound: O agente não espera mais por isto.

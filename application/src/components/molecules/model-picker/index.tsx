@@ -1,10 +1,12 @@
 import type { ModelChoice } from "../../../sessions/choices";
+import type { HostAgent } from "jade-client";
 import type { ViewRef } from "nsh";
 
+import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
 import { checkIcon, terminalIcon } from "@jade/icons";
 import { Scroll, signal, Text, View } from "nsh";
-import { Popover, Radio, RadioGroup } from "nsh/base";
+import { Popover, Radio, RadioGroup, TextView } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { findAgent } from "../../../sessions/agents";
@@ -71,6 +73,16 @@ export function ModelPicker(properties: ModelPickerProperties) {
 		>
 			<Scroll fadingEdgeLength={12} class={classes().list()}>
 				<Models choice={properties.choice} onPicked={(element) => (picked = element)} />
+				<If when={properties.choice.agents.every(isReady) ? undefined : properties.choice.refresh}>
+					{(refresh) => (
+						<Button
+							// It is not disabled while the host looks, because that would take the focus of the keyboard away.
+							label={t(refresh().isRunning ? "modelPicker.refreshing" : "modelPicker.refresh")}
+							class={classes().refresh()}
+							onPress={refresh().run}
+						/>
+					)}
+				</If>
 			</Scroll>
 			<Efforts choice={properties.choice} />
 		</Popover>
@@ -120,14 +132,32 @@ function Models(properties: ModelsProperties) {
 								);
 							}}
 						</Each>
-						<If when={isReady(agent()) ? undefined : agent().hint}>
-							{(hint) => <Text class={classes().hint()}>{hint()}</Text>}
+						<If when={!isReady(agent())}>
+							<View class={classes().need()}>
+								<Text class={classes().state()}>{t(`modelPicker.states.${stateOf(agent())}`)}</Text>
+								<If when={agent().hint}>
+									{(hint) => (
+										// The commands in it are for a terminal, so the person can copy them.
+										<TextView
+											markdown={hint()}
+											selectable
+											class={classes().hint()}
+											classes={{ code: classes().code() }}
+										/>
+									)}
+								</If>
+							</View>
 						</If>
 					</View>
 				)}
 			</Each>
 		</RadioGroup>
 	);
+}
+
+/** Why an agent cannot start. */
+function stateOf({ state }: HostAgent): "missing" | "signInRequired" | "versionUnsupported" | "unknown" {
+	return state === "ready" ? "unknown" : state;
 }
 
 type EffortsProperties = {

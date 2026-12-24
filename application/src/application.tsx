@@ -489,6 +489,8 @@ export function Application(properties: ApplicationProperties) {
 											settings: settings(),
 											onChange: changeSettings,
 											onNewProject: () => void createProject(),
+											isRefreshingAgents: actions.isRefreshingAgents(),
+											onRefreshAgents: () => void actions.refreshAgents(),
 										})}
 										autoFocus={navigation.focusesComposer()}
 										inputRef={(input) => (composerInput = input)}

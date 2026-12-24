@@ -2,9 +2,8 @@ import type { Navigation } from "../navigation/state";
 import type { Drafts } from "./drafts";
 import type { Failure } from "./failures";
 import type { Settling } from "./session";
-import type { SessionStart } from "./source";
 import type { Sessions } from "./state";
-import type { HostProject, RequestFailure } from "jade-client";
+import type { HostNewSession, HostProject, RequestFailure } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { batch, signal } from "nsh";
@@ -19,7 +18,7 @@ export type SessionActions = {
 	 * Starts the new session with its first message. Its text stays until the host took it, and the person can open
 	 * another session meanwhile. The composer had a field of `fieldHeight` points.
 	 */
-	start: (settings: SessionStart, text: string, fieldHeight: number) => Promise<void>;
+	start: (settings: HostNewSession, text: string, fieldHeight: number) => Promise<void>;
 
 	/** Whether that new session starts now. */
 	isStarting: (newSession: string) => boolean;
@@ -39,6 +38,10 @@ export type SessionActions = {
 	chooseOption: (session: string, option: string, value: string) => Promise<void>;
 	changeSettling: (session: string, settling: Settling) => Promise<void>;
 
+	/** Has the host look for the agents again, after the person installed one or signed in to one. */
+	refreshAgents: () => Promise<void>;
+	isRefreshingAgents: Accessor<boolean>;
+
 	/** Gives the project that the person added, if they did. */
 	createProject: () => Promise<HostProject | undefined>;
 };
@@ -53,6 +56,7 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 	const sendingTo = signal<ReadonlySet<string>>(new Set());
 	const startingFrom = signal<string>();
 	const becomes = signal<string>();
+	const isRefreshingAgents = signal(false);
 
 	const openIdentifier = () => (navigation.newSession() ? drafts.newSession()?.identifier : navigation.session());
 
@@ -61,7 +65,7 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		if (outcome?.kind === "failed") failure.set({ action, reason: outcome.failure, session });
 	};
 
-	const start = async (settings: SessionStart, text: string, fieldHeight: number) => {
+	const start = async (settings: HostNewSession, text: string, fieldHeight: number) => {
 		const draft = drafts.newSession();
 
 		if (!draft || startingFrom() !== undefined) return;
@@ -162,6 +166,20 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 				await (settling === "settle" ? sessions.settleSession(session) : sessions.bringBackSession(session)),
 			);
 		},
+		refreshAgents: async () => {
+			if (isRefreshingAgents()) return;
+
+			failure.set(undefined);
+			isRefreshingAgents.set(true);
+
+			const outcome = await sessions.refreshAgents();
+
+			batch(() => {
+				isRefreshingAgents.set(false);
+				tell("refresh", outcome);
+			});
+		},
+		isRefreshingAgents,
 		createProject: async () => {
 			failure.set(undefined);
 

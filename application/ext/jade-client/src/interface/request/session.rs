@@ -15,6 +15,10 @@ pub struct HostNewSession {
 
 	/// Without one, the agent starts on its own default.
 	pub model: Option<HostModelChoice>,
+
+	/// The `value` of one of the modes of the agent, which holds from the first turn on. Without one, the agent starts in
+	/// the mode that its own settings name, and those of a project can name another.
+	pub mode: Option<String>,
 }
 
 /// A model of an agent, with one of the efforts of that model.
@@ -35,6 +39,7 @@ impl From<HostNewSession> for SessionCreateParameters {
 			model: session
 				.model
 				.map(|choice| return ModelChoice { model: choice.model, effort: choice.effort }),
+			mode: session.mode,
 		};
 	}
 }

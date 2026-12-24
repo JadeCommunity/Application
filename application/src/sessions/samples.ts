@@ -1,9 +1,11 @@
 import type { Session, SessionState } from "./session";
-import type { Agent, SessionSource, SessionStart } from "./source";
+import type { SessionSource } from "./source";
 import type {
+	HostAgent,
 	HostAsk,
 	HostClosedAsk,
 	HostEntry,
+	HostNewSession,
 	HostOption,
 	HostProject,
 	HostStopReason,
@@ -34,8 +36,11 @@ export type SampleSession = Session & {
 
 /** What the samples offer to choose from, and what their agents ask. */
 export type SampleData = {
-	agents: Agent[];
+	agents: HostAgent[];
 	projects: HostProject[];
+
+	/** What the agents are after the person had the host look for them again. */
+	refreshedAgents: HostAgent[];
 
 	/** What "New project" brings, one each time, in the place of a folder that the person picks. */
 	newProjects: HostProject[];
@@ -44,7 +49,7 @@ export type SampleData = {
 	requests: Readonly<Record<string, HostAsk[]>>;
 
 	/** What sessions started with. One that is not here has the first model of its agent. */
-	starts: Readonly<Record<string, SessionStart>>;
+	starts: Readonly<Record<string, HostNewSession>>;
 };
 
 /** Sessions that live in the application alone. They stand in for a host in the tests and in `verify-application`. */
@@ -70,14 +75,15 @@ export type SampleSessions = SessionSource & {
 
 /** What a session has besides what the list shows of it. */
 type Details = Pick<SampleSession, "transcript" | "turn"> & {
-	start: SessionStart;
+	start: HostNewSession;
 	waiting: HostAsk[];
 	closed: HostClosedAsk[];
 };
 
 /** The sessions with what they offer. Without `data`, the projects are those of the sessions, and no agent asks. */
 export function createSamples(initial: SampleSession[], data: Partial<SampleData> = {}): SampleSessions {
-	const { agents = defaultAgents, requests = {}, starts = {} } = data;
+	const { requests = {}, starts = {} } = data;
+	const agents = signal(data.agents ?? defaultAgents);
 	const projects = signal(data.projects ?? projectsOf(initial));
 	const folderOf = (name: string | undefined) => projects().find((project) => project.name === name)?.folder;
 
@@ -147,10 +153,10 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	};
 
 	const optionsOf = ({ start }: Details): HostOption[] => {
-		const agent = agents.find((candidate) => candidate.identifier === start.agent);
+		const agent = agents().find((candidate) => candidate.identifier === start.agent);
 		const model = agent?.models.find((candidate) => candidate.value === start.model?.model) ?? agent?.models.at(0);
 		const effort = start.model?.effort ?? model?.defaultEffort ?? model?.efforts.at(0)?.value;
-		const mode = start.mode ?? agent?.modes?.at(0)?.value;
+		const mode = start.mode ?? agent?.defaultMode;
 		const option = (category: "model" | "effort" | "mode", value: string, choices: HostOption["choices"]) => ({
 			identifier: category,
 			category,
@@ -162,14 +168,14 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		return [
 			...(agent && model ? [option("model", model.value, agent.models)] : []),
 			...(model && effort && model.efforts.length > 0 ? [option("effort", effort, model.efforts)] : []),
-			...(agent?.modes && mode ? [option("mode", mode, agent.modes)] : []),
+			...(agent && mode ? [option("mode", mode, agent.modes)] : []),
 		];
 	};
 
-	const choose = (start: SessionStart, option: string, value: string): SessionStart => {
+	const choose = (start: HostNewSession, option: string, value: string): HostNewSession => {
 		if (option === "mode") return { ...start, mode: value };
 
-		const models = agents.find((candidate) => candidate.identifier === start.agent)?.models ?? [];
+		const models = agents().find((candidate) => candidate.identifier === start.agent)?.models ?? [];
 		const model = start.model?.model ?? models.at(0)?.value ?? "";
 
 		if (option === "effort") return { ...start, model: { model, effort: value } };
@@ -205,7 +211,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		isLoaded: () => true,
 		whenLoaded: (listener) => listener(),
 		hostName: () => HOST,
-		agents: () => agents,
+		agents,
 		projects,
 		open: () => {},
 		opened: (identifier) => {
@@ -284,6 +290,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 			request(() => {
 				if (stateOf(identifier) === "settled") setState(identifier, "active");
 			}),
+		refreshAgents: () => request(() => agents.set(data.refreshedAgents ?? agents())),
 		newProject: async () => {
 			const project = newProjects.shift();
 

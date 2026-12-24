@@ -34,6 +34,8 @@ use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionPromptParameters;
 use jade_protocol::SessionSetConfigurationOptionParameters;
 use jade_protocol::TextContent;
+use jade_protocol::method::AgentRefresh;
+use jade_protocol::method::Empty;
 use jade_protocol::method::Method;
 use jade_protocol::method::PermissionAnswer;
 use jade_protocol::method::ProjectAdd;
@@ -175,6 +177,12 @@ impl HostConnection {
 	/// Makes a settled session active again. One that settles when its turn ends stays active instead.
 	pub async fn bring_back_session(this: Instance<Self>, session: String) -> RequestOutcome {
 		return request::<SessionBringBack>(this, SessionParameters { session: SessionIdentifier::new(session) }).await;
+	}
+
+	/// Has the host detect its agents again, such as after the person installed one or signed in to one. What it finds comes
+	/// to `onAgents`, and the models of each agent a moment later. It takes about as long as the agents take to start.
+	pub async fn refresh_agents(this: Instance<Self>) -> RequestOutcome {
+		return send::<AgentRefresh>(&client(&this), &Empty {}).await.map(drop).into();
 	}
 
 	/// Shows the dialog of the system that picks a folder of this computer, for `addProject`. `buttonLabel` is the text of the

@@ -19,6 +19,11 @@ const AGENTS: HostAgent[] = [
 		name: "Claude Code",
 		state: "ready",
 		models: [{ value: "opus", name: "Opus", efforts: [{ value: "high", name: "High" }], defaultEffort: "high" }],
+		modes: [
+			{ value: "default", name: "Ask" },
+			{ value: "bypassPermissions", name: "Bypass permissions", unrestricted: true },
+		],
+		defaultMode: "default",
 	},
 ];
 
@@ -180,7 +185,7 @@ test("starts a session on the host, and keeps its text in the middle until the h
 	const application = await openStarting();
 	const lists = { agents: AGENTS, projects: PROJECTS, sessions: [...QUIET, STARTED] };
 
-	expect(asked(application).slice(1)).toEqual(["create p-1 claude-code opus high"]);
+	expect(asked(application).slice(1)).toEqual(["create p-1 claude-code opus high default"]);
 	const middle = application.layout("id:composer")?.y ?? 0;
 
 	// The host can take its time, and lists the session before its first message is there.

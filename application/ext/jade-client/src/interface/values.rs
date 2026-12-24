@@ -96,7 +96,8 @@ pub struct HostSession {
 	#[prop(skip_none)]
 	pub project: Option<String>,
 
-	/// The title, once the agent or the person gave one.
+	/// The title that the agent gave. Until then, the first line of the person's first prompt that says something, cut to
+	/// fit a list. A session has none before its first prompt.
 	#[prop(skip_none)]
 	pub title: Option<String>,
 

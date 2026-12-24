@@ -229,6 +229,60 @@ test("changes the model and the mode of a session that started, among those of i
 	expect(label(application, "Permission mode")).toBe("Permission mode: Ask");
 });
 
+test("marks a mode in which the agent never asks, in the list, on the button and for screen readers", async () => {
+	const application = await openNewSession();
+	const mark = "text:The agent never asks you.";
+
+	expect(label(application, "Permission mode")).toBe("Permission mode: Ask");
+	await application.press(MODE);
+	expect(application.count(mark)).toBe(1);
+
+	const item = readable(application.accessibility()).find(({ name }) => name === "Bypass permissions");
+	expect(item?.description).toBe("Edits files and runs commands without asking. The agent never asks you.");
+
+	await application.press("role:menuitemradio[Bypass permissions]");
+	expect(label(application, "Permission mode")).toBe("Permission mode: Bypass permissions. The agent never asks you.");
+
+	// The session runs in it, and the next one does not.
+	await type(application, "go");
+	await application.keyboard.press("enter");
+	expect(label(application, "Permission mode")).toMatch(/^Permission mode: Bypass/);
+	await application.keyboard.press("mod+n");
+	expect(label(application, "Permission mode")).toBe("Permission mode: Ask");
+});
+
+test("says why an agent cannot start, and has the host look again after the person did something about it", async () => {
+	const application = await openNewSession();
+	const look = "role:button[Look again]";
+
+	await application.press(MODEL);
+	expect(application.shows("text:Needs you to sign in")).toBe(true);
+	expect(application.enabled("role:radio[GPT-5.5 Codex]")).toBe(false);
+
+	await application.host.send("failing", { kind: "hostAway" });
+	await application.press(look);
+	expect(application.shows("text:/^Jade could not look for the agents\\. The host is away/")).toBe(true);
+
+	await application.host.send("failing", false);
+	await application.host.send("delay", 200);
+	await application.press(look);
+	await application.waitFor("role:radio[GPT-5.5 Codex]");
+	await application.waitUntil(() => application.enabled("role:radio[GPT-5.5 Codex]"));
+
+	// Every agent can start, so there is nothing to look for.
+	expect([application.count(look), application.shows("text:Needs you to sign in")]).toEqual([0, false]);
+	await application.press("role:radio[GPT-5.5 Codex]");
+	expect(label(application, "Model and effort")).toBe("Model and effort: GPT-5.5 Codex, High");
+});
+
+test("offers no other agent in a session that started, and nothing to look for", async () => {
+	const application = await open("./controls.tsx", WINDOW);
+
+	await application.press("Update the threat model");
+	await application.press(MODEL);
+	expect(application.count("role:button[Look again]")).toBe(0);
+});
+
 test("sends nothing while a turn runs, and stops that with the button in the same place", async () => {
 	const application = await open("./controls.tsx", WINDOW);
 

@@ -1,13 +1,13 @@
 import type { Session, UnstartedSession } from "./session";
-import type { Agent, SessionSource, SessionStart } from "./source";
-import type { HostModel } from "jade-client";
+import type { SessionSource } from "./source";
+import type { HostAgent, HostModel, HostNewSession } from "jade-client";
 
 import { t } from "nsh/i18n";
 
 import { agentIdentifier, findAgent } from "./agents";
 
 /** What a new session starts with so far. It has no agent while the host has none that can start. */
-export type NewSessionSettings = Partial<SessionStart>;
+export type NewSessionSettings = Partial<HostNewSession>;
 
 /** How new sessions start: in which project, and with what until the person picks something else. */
 export type Starting = {
@@ -31,14 +31,14 @@ export type Starting = {
 };
 
 /** Whether an agent can start a session now. */
-export function isReady(agent: Agent): boolean {
+export function isReady(agent: HostAgent): boolean {
 	return agent.state === "ready";
 }
 
 /** The settings with another model, or with the default one of the agent. The effort stays when that model takes it. */
 export function withModel(
 	settings: NewSessionSettings,
-	agent: Agent,
+	agent: HostAgent,
 	model: HostModel | undefined = agent.models.at(0),
 ): NewSessionSettings {
 	const effort = settings.model?.effort;
@@ -52,7 +52,9 @@ export function withModel(
 			model: model.value,
 			effort: keepsEffort ? effort : (model.defaultEffort ?? model.efforts.at(0)?.value),
 		},
-		mode: keepsMode ? settings.mode : agent.modes?.at(0)?.value,
+
+		// The session starts in the mode that the person sees here, also where the settings of a project name another.
+		mode: keepsMode ? settings.mode : agent.defaultMode,
 	};
 }
 

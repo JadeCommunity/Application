@@ -91,8 +91,8 @@ const connection: HostConnection = {
 
 		return () => {};
 	},
-	createSession: async ({ project, agent, model }): Promise<SessionOutcome> => {
-		const outcome = await ask(`create ${[project, agent, model?.model, model?.effort].join(" ")}`);
+	createSession: async ({ project, agent, model, mode }): Promise<SessionOutcome> => {
+		const outcome = await ask(`create ${[project, agent, model?.model, model?.effort, mode].join(" ")}`);
 
 		if (outcome.kind === "failed") return outcome;
 
@@ -115,6 +115,7 @@ const connection: HostConnection = {
 
 		return { kind: "done" };
 	},
+	refreshAgents: () => ask("look for the agents"),
 	pickFolder: async () => {
 		await call("pick a folder");
 

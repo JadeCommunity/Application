@@ -13,7 +13,6 @@ const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 /** A debug host takes some seconds to load its plugin and to bring the sessions to their states. */
 const STARTED = { timeout: 30_000 };
 
-const PROMPT = "text:Start with the first step.";
 const COMPOSER = "label:Prompt";
 
 async function openApplication(): Promise<App> {
@@ -27,7 +26,9 @@ async function openApplication(): Promise<App> {
 /** Opens the session of a project, whose name its row shows. */
 async function openSession(application: App, project: string) {
 	await application.press(`text:${project} >> nth=0`);
-	await application.waitFor(PROMPT);
+
+	// The host titles a session after its first prompt, so the header has it too, and the conversation is there after it.
+	await application.waitFor("id:transcript");
 }
 
 /** Starts a session in the project that is open in the list of the projects, or without one. */
@@ -81,7 +82,9 @@ test("starts a session without a project, sends its first message and answers a 
 	await application.keyboard.press("escape");
 	await start(application, "No project", "Which way?");
 
-	expect([application.value(COMPOSER), application.count("text:Which way?")]).toEqual(["", 1]);
+	// The message, and the title of the session in the list and in the header.
+	await application.waitUntil(() => application.count("text:Which way?") === 3);
+	expect(application.value(COMPOSER)).toBe("");
 	expect(application.shows("label:Project: No project")).toBe(true);
 
 	await application.waitFor("label:Dismiss the question");
@@ -114,7 +117,7 @@ test("starts a turn, and the window closes before it ends", async () => {
 test("finds that turn again in the next window, and answers what it waits for", async () => {
 	const application = await openApplication();
 	await openSession(application, "Application");
-	await application.waitFor("text:Once more");
+	expect(application.count("text:Once more")).toBe(1);
 
 	await application.press("role:button[Allow]");
 	await application.waitUntil(() => application.count("text:Thank you.") === 2);
