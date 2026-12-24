@@ -1,4 +1,4 @@
-import type { InputRef, JSX, LayoutAnimationAnimation, ViewRef, ViewStyle } from "nsh";
+import type { InputRef, JSX, LayoutAnimationAnimation, SharedResize, ViewRef, ViewStyle } from "nsh";
 
 import { cleanup, effect, keymap, platform, signal, View } from "nsh";
 import { Input } from "nsh/base";
@@ -29,6 +29,7 @@ type FieldProperties = {
 	/** As on every view of NSH: the field comes from where another one with that name was. */
 	sharedElement?: string;
 	sharedTransition?: LayoutAnimationAnimation;
+	sharedResize?: SharedResize;
 
 	/** The surface of the field: its layout, its fill and its corners, as classes. */
 	class?: string;
@@ -115,6 +116,7 @@ export function Field(properties: FieldProperties) {
 			testID={properties.testID}
 			sharedElement={properties.sharedElement}
 			sharedTransition={properties.sharedTransition}
+			sharedResize={properties.sharedResize}
 			class={classes().base({ class: properties.class })}
 			style={properties.style}
 			onPress={() => input?.focus()}

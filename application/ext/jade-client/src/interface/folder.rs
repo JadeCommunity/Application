@@ -1,6 +1,5 @@
-use nsh_core::file_dialog::OpenDialog;
 use nsh_core::prelude::JsObject;
-use nsh_core::prelude::pick_paths;
+use nsh_core::prelude::file_dialog;
 use std::path::PathBuf;
 
 /// What the person did in the dialog that picks a folder.
@@ -24,18 +23,15 @@ pub enum FolderOutcome {
 // NSH runs the tasks of an engine on the thread of the engine, so they hold what cannot leave it.
 #[allow(clippy::future_not_send)]
 pub async fn pick(button_label: String) -> FolderOutcome {
-	return FolderOutcome::from(pick_paths(OpenDialog::folders().button_label(button_label)).await);
+	return FolderOutcome::from(file_dialog().button_label(button_label).open_folder().await);
 }
 
-impl From<Result<Option<Vec<PathBuf>>, String>> for FolderOutcome {
-	fn from(picked: Result<Option<Vec<PathBuf>>, String>) -> Self {
+impl From<Result<Option<PathBuf>, String>> for FolderOutcome {
+	fn from(picked: Result<Option<PathBuf>, String>) -> Self {
 		let folder = match picked {
-			Ok(paths) => paths.and_then(|paths| return paths.into_iter().next()),
+			Ok(Some(folder)) => folder,
+			Ok(None) => return Self::Cancelled,
 			Err(reason) => return Self::Failed { reason },
-		};
-
-		let Some(folder) = folder else {
-			return Self::Cancelled;
 		};
 
 		return match folder.into_os_string().into_string() {
@@ -54,7 +50,7 @@ mod tests {
 
 	#[test]
 	fn a_folder_that_the_person_picked_comes_as_its_path() {
-		let picked = Ok(Some(vec![PathBuf::from("/Users/person/Ideias e Código")]));
+		let picked = Ok(Some(PathBuf::from("/Users/person/Ideias e Código")));
 
 		assert_eq!(
 			FolderOutcome::from(picked),
@@ -65,7 +61,6 @@ mod tests {
 	#[test]
 	fn a_dialog_that_the_person_closed_picks_nothing() {
 		assert_eq!(FolderOutcome::from(Ok(None)), FolderOutcome::Cancelled);
-		assert_eq!(FolderOutcome::from(Ok(Some(Vec::new()))), FolderOutcome::Cancelled);
 	}
 
 	#[test]
@@ -77,6 +72,6 @@ mod tests {
 			FolderOutcome::Failed { reason: "no panel".to_owned() }
 		);
 
-		assert!(matches!(FolderOutcome::from(Ok(Some(vec![path]))), FolderOutcome::Failed { .. }));
+		assert!(matches!(FolderOutcome::from(Ok(Some(path))), FolderOutcome::Failed { .. }));
 	}
 }

@@ -779,12 +779,17 @@ for (const platform of ["ios", "android"] as const) {
 		return application;
 	};
 
+	// Without a window NSH tells the title of a page only on iOS, where the bar of the system shows it.
+	const titled = (title: string) => (platform === "ios" ? [`header ${title}`] : []);
+
 	test(`shows one column on ${platform}, with a way back from a page to the list and from the list to the application`, async () => {
 		const application = await openPhone();
-		expect(controls(application)).toEqual(["button Close the settings", "button Appearance", "button Language"]);
+		const list = [...titled("Settings"), "button Close the settings", "button Appearance", "button Language"];
+		expect(controls(application)).toEqual(list);
 
 		await application.press("text:Appearance");
 		expect(controls(application)).toEqual([
+			...titled("Appearance"),
 			"button Close the settings",
 			"header Colors",
 			"radiogroup Mode",
@@ -797,7 +802,7 @@ for (const platform of ["ios", "android"] as const) {
 		expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
 
 		await application.back();
-		expect(controls(application)).toEqual(["button Close the settings", "button Appearance", "button Language"]);
+		expect(controls(application)).toEqual(list);
 
 		await application.back();
 		await application.waitUntil(() => controls(application).length === 0);
@@ -812,7 +817,12 @@ for (const platform of ["ios", "android"] as const) {
 		await application.waitUntil(() => controls(application).length === 0);
 
 		await application.press("label:Configurações");
-		expect(controls(application)).toEqual(["button Fechar as configurações", "button Aparência", "button Idioma"]);
+		expect(controls(application)).toEqual([
+			...titled("Configurações"),
+			"button Fechar as configurações",
+			"button Aparência",
+			"button Idioma",
+		]);
 	});
 }
 
