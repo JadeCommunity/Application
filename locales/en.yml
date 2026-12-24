@@ -83,6 +83,9 @@ conversation:
 step:
   thinking: Thought
   change: "Change %{path}"
+  # A tool that the agent does not describe. The tool and its server are names, such as web_search and github.
+  tool: "Use the tool %{tool}"
+  serverTool: "Use the tool %{tool} of %{server}"
   label: "%{title}, %{state}"
   # Stands for the first steps of a long run, which are never fewer than 3. A step is a thought or a tool call.
   earlier: "%{count} earlier steps"

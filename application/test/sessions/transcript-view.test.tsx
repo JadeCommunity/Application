@@ -103,6 +103,17 @@ test("shows what a step changed, and only names a file that the step does not", 
 	for (const path of ["src/one.ts", "src/new.ts"]) expect(application.shows(`text:${path}`)).toBe(true);
 });
 
+test("says that the agent used a tool when it gives the name of that and nothing else", async () => {
+	const application = await openSession("Other tools");
+
+	expect(steps(application)).toEqual([
+		"Use the tool web_search",
+		"Use the tool create_issue of github",
+		"Ask which color to use",
+		"ls",
+	]);
+});
+
 test("draws only what is in sight of an output of 50,000 lines and of a change of 5,000", async () => {
 	const application = await openSession("Large output");
 
@@ -124,7 +135,12 @@ for (const { locale, stopped } of [
 		expect(application.shows(`text:${stopped}`)).toBe(true);
 
 		await application.press("text:Not signed in >> nth=0");
-		expect(application.shows("text:/^Claude Code is not signed in\\. Sign in on the host/")).toBe(true);
+
+		// The command in it is drawn as code, without its marks.
+		expect(application.shows("text:/^Claude Code is not signed in\\. Sign in on the host with claude auth/")).toBe(
+			true,
+		);
+
 		expect(application.shows("text:/run claude auth login/")).toBe(true);
 
 		// A turn that ended with its answer needs no word.

@@ -4,6 +4,7 @@ import type { HostStopReason, HostTurn } from "jade-client";
 import { Icon } from "@jade/components/icon";
 import { circleStopIcon, triangleAlertIcon } from "@jade/icons";
 import { announce, computed, effect, Scroll, Text, untracked, View } from "nsh";
+import { TextView } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { nameAgent } from "../../../sessions/agents";
@@ -71,7 +72,7 @@ export function TurnStatus(properties: TurnStatusProperties) {
 		// What the agent asks is announced with its card.
 		if (state === "waitingForAnswer") return;
 
-		untracked(() => announce(status()?.text ?? t("turn.ended", { agent: agent() })));
+		untracked(() => announce(status()?.text.replaceAll("`", "") ?? t("turn.ended", { agent: agent() })));
 	});
 
 	return (
@@ -93,9 +94,24 @@ export function TurnStatus(properties: TurnStatusProperties) {
 								<Icon glyph={triangleAlertIcon} size={14} class={classes().failed()} />
 							</If>
 						</View>
-						<View selectable class="min-w-0 flex-1">
-							<Text class={failure() ? classes().error() : classes().text()}>{shown().text}</Text>
-						</View>
+						<If
+							when={failure()}
+							else={
+								<View selectable class={classes().texts()}>
+									<Text class={classes().text()}>{shown().text}</Text>
+								</View>
+							}
+						>
+							{(failed) => (
+								// Plugins write the commands for the person as code.
+								<TextView
+									markdown={failed().text}
+									selectable
+									class={classes().error()}
+									classes={{ code: classes().code() }}
+								/>
+							)}
+						</If>
 					</View>
 					<If when={failure()?.log}>
 						{(log) => (

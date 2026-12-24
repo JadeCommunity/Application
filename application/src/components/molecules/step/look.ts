@@ -1,4 +1,4 @@
-import type { Step } from "../../../sessions/transcript";
+import type { Step, ToolCall } from "../../../sessions/transcript";
 import type { Glyph } from "@jade/icons";
 import type { HostToolCategory } from "jade-client";
 
@@ -17,6 +17,12 @@ import {
 import { t } from "nsh/i18n";
 
 import { shortenPaths } from "../../../sessions/format";
+
+/** One word, which describes nothing. */
+const TOOL_NAME = /^[\w.:-]+$/;
+
+/** How agents name the tool of an MCP server. */
+const MCP_TOOL_NAME = /^mcp__(.+?)__(.+)$/;
 
 const ICONS: Readonly<Record<HostToolCategory, Glyph>> = {
 	read: fileTextIcon,
@@ -40,9 +46,19 @@ export function iconOf(step: Step): Glyph {
 export function titleOf(step: Step, folder: string | undefined): string {
 	if (step.kind === "thinking") return t("step.thinking");
 
-	const title = step.kind === "toolCall" ? step.call.title : t("step.change", { path: step.changes.at(0)?.path ?? "" });
+	const title =
+		step.kind === "toolCall" ? nameCall(step.call) : t("step.change", { path: step.changes.at(0)?.path ?? "" });
 
 	return shortenPaths(title, folder).replaceAll(/\s+/g, " ");
+}
+
+/** What an agent did with a tool. One that it does not describe has the name of the tool alone, such as `web_search`. */
+function nameCall({ title, category }: ToolCall): string {
+	if (category !== "other" || !TOOL_NAME.test(title)) return title;
+
+	const [, server, tool] = MCP_TOOL_NAME.exec(title) ?? [];
+
+	return server && tool ? t("step.serverTool", { tool, server }) : t("step.tool", { tool: title });
 }
 
 /** How a tool call went, when that is worth a word. One that ended well says nothing. */
