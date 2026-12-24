@@ -65,7 +65,8 @@ function readable(node: AccessibilityNode | null): AccessibilityNode[] {
 /** The rows of the list, from the top, as screen readers read them. The open one starts with "> ". */
 function rows(application: App): string[] {
 	return readable(application.accessibility()).flatMap((view) => {
-		if (view.role !== "button" || !view.name.includes(". ")) return [];
+		// The ring of the context is a sentence too, and has a card to expand.
+		if (view.role !== "button" || !view.name.includes(". ") || view.expanded !== undefined) return [];
 
 		return [view.selected ? `> ${view.name}` : view.name];
 	});

@@ -10,9 +10,19 @@ const RING = "id:contextRing";
 
 const openWindow = (options: OpenOptions = {}) => open("./usages.tsx", { ...WINDOW, ...options });
 
-/** What screen readers say of the ring, or nothing when there is none. */
+/** What screen readers say of the ring after what its press does, or nothing when there is none. */
 function said(application: App): string | undefined {
-	return application.accessibility(RING)?.label ?? undefined;
+	const label = application.accessibility(RING)?.label ?? undefined;
+
+	return label?.replace(/^(Show the context and the cost|Mostrar o contexto e o custo)\. /, "");
+}
+
+/** The texts of the card that the ring opens, which come last on the screen. There is none while it is closed. */
+function card(application: App): string[] {
+	const texts = application.texts();
+	const start = texts.findIndex((text) => /^(Context|Session cost)/.test(text));
+
+	return start === -1 ? [] : texts.slice(start);
 }
 
 describe("the part of the context", () => {
@@ -54,20 +64,84 @@ test("writes the numbers as Portuguese does", async () => {
 	const plain = (text: string | undefined) => text?.replaceAll(/\s/g, " ");
 
 	expect(plain(said(application))).toBe("Contexto 5% cheio, Tokens: 10 mil de 200 mil, Custo da sessão: US$ 0,04");
+
+	await application.press(RING);
+	const texts = application.texts().map(plain);
+	expect(texts.slice(texts.indexOf("Contexto"))).toEqual([
+		"Contexto",
+		"10 mil de 200 mil · 5%",
+		"Custo da sessão",
+		"US$ 0,04",
+	]);
+});
+
+test("opens a card with a press and never under the pointer, and the card follows the numbers", async () => {
+	const application = await openWindow();
+	const button = () => application.accessibility(RING);
+	const closed = application.texts();
+
+	await application.hover(RING);
+	await application.wait(2000);
+	expect(application.texts()).toEqual(closed);
+	expect(button()).toMatchObject({ role: "button", expanded: false });
+	expect(button()?.label).toMatch(/^Show the context and the cost\. Context 5% full/);
+
+	await application.press(RING);
+	expect(card(application)).toEqual(["Context", "10K of 200K · 5%", "Session cost", "$0.04"]);
+	expect(button()).toMatchObject({ expanded: true });
+
+	const cost = { amount: 1.5, currency: "USD" };
+	await application.host.send("usage", { usedTokens: 190_000, contextWindow: 200_000, cost });
+	expect(card(application)).toEqual(["Context almost full", "190K of 200K · 95%", "Session cost", "$1.50"]);
+
+	// The card belongs to the session that shows.
+	await application.press("text:Unknown window >> nth=0");
+	expect(card(application)).toEqual([]);
+});
+
+test("closes the card with a second press and Escape, which leave the keyboard on the ring, and with a press elsewhere", async () => {
+	const application = await openWindow();
+	const opens = () => application.waitUntil(() => card(application).length === 4);
+	const closes = () => application.waitUntil(() => card(application).length === 0);
+
+	for (const close of [() => application.press(RING), () => application.keyboard.press("escape")]) {
+		await application.press(RING);
+		await opens();
+		await close();
+		await closes();
+
+		await application.keyboard.press("space");
+		await opens();
+		await application.keyboard.press("space");
+		await closes();
+	}
+
+	// The caret is where that press put it.
+	await application.press(RING);
+	await opens();
+	await application.press("label:Prompt");
+	await closes();
+	await application.keyboard.press("a");
+	expect(application.value("label:Prompt")).toBe("a");
 });
 
 test("says what it knows when the agent does not say all, and shows nothing when it says nothing", async () => {
 	const application = await openWindow();
 
-	for (const [title, text] of [
-		["Unknown window", "Tokens in the context: 12K"],
-		["Unknown tokens", "Tokens that the context holds: 200K"],
-		["Cost alone", "Session cost: $0.004"],
-		["Without usage", undefined],
-	]) {
+	for (const [title, text, lines] of [
+		["Unknown window", "Tokens in the context: 12K", ["Context", "Tokens: 12K"]],
+		["Unknown tokens", "Tokens that the context holds: 200K", ["Context", "Holds 200K tokens"]],
+		["Cost alone", "Session cost: $0.004", ["Session cost", "$0.004"]],
+	] as const) {
 		await application.press(`text:${title} >> nth=0`);
 		expect([title, said(application)]).toEqual([title, text]);
+
+		await application.press(RING);
+		expect([title, card(application)]).toEqual([title, lines]);
 	}
+
+	await application.press("text:Without usage >> nth=0");
+	expect([said(application), card(application)]).toEqual([undefined, []]);
 
 	// A new session used nothing yet.
 	await application.press("text:Changing >> nth=0");

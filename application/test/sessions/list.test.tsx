@@ -21,8 +21,10 @@ function rows(application: App): string[] {
 	return readable(application.accessibility()).flatMap((view) => {
 		if (view.role === "header") return [`# ${view.name}`];
 
-		// Only a row says whether it is the open one and is a sentence.
-		return view.role === "button" && view.name.includes(". ") ? [view.name] : [];
+		// Only a row is a sentence, besides the ring of the context, which has a card to expand.
+		const isRow = view.role === "button" && view.name.includes(". ") && view.expanded === undefined;
+
+		return isRow ? [view.name] : [];
 	});
 }
 
@@ -191,10 +193,10 @@ test("goes through 23 sessions with one stop of Tab, and opens the one where Ret
 	await pressKeys(application, "enter");
 	expect(openTitle(application)).toBe("Answered 1");
 
-	// One more Tab leaves the list, for the button of the settings and then the composer. The step in the conversation has
-	// nothing to open, so Tab does not stop at it.
+	// One more Tab leaves the list, for the button of the settings, the ring of the context and then the composer. The step
+	// in the conversation has nothing to open, so Tab does not stop at it.
 	await application.press("label:Search sessions");
-	await pressKeys(application, "tab", "down", "tab", "tab", "a");
+	await pressKeys(application, "tab", "down", "tab", "tab", "tab", "a");
 	expect([openTitle(application), application.value("Prompt")]).toEqual(["Answered 1", "a"]);
 });
 
