@@ -65,7 +65,8 @@ export function optionOf(session: OpenHostSession, category: HostOptionCategory)
 }
 
 function applyTranscriptChanges(transcript: readonly HostEntry[], changes: TranscriptChanges): readonly HostEntry[] {
-	const next = transcript.slice(0, changes.length);
+	// A copy of the first ones. For a long transcript QuickJS makes it several times faster than `slice` or a spread do.
+	const next = transcript.toSpliced(changes.length);
 
 	for (const { index, entry } of changes.entries) next[index] = entry;
 
