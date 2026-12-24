@@ -11,7 +11,7 @@ export type Tools = {
 	expect: typeof expect;
 
 	/** The text of a key of `locales/` in the language of the run. */
-	t: (key: string) => string;
+	t: (key: string, values?: Record<string, string>) => string;
 
 	/** The selector of the view whose accessibility label is that text. */
 	label: (key: string) => string;
@@ -70,12 +70,12 @@ async function openVariant(settings: Settings, variant: Variant): Promise<App> {
 function createTools(application: App, settings: Settings, variant: Variant): Tools {
 	const suffix = `${variant.language}-${variant.appearance}`;
 
-	const t = (key: string) => {
+	const t = (key: string, values: Record<string, string> = {}) => {
 		const text = variant.texts[key];
 
 		if (text === undefined) throw new Error(`locales/ has no text ${key} in ${variant.language}`);
 
-		return text;
+		return text.replaceAll(/%\{(\w+)\}/g, (place, name: string) => values[name] ?? place);
 	};
 
 	const label = (key: string) => `label:${t(key)}`;

@@ -43,7 +43,7 @@ The steps are the body of a test, so they can go into `application/test/` later:
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `application`                     | The `App` of `nsh/test`: `press`, `type`, `hover`, `drag`, `keyboard.press`, `waitFor`, `layout`, `count`, `texts`. |
 | `label("sidebar.hide")`           | The selector of the view with that text of `locales/` as its label, in the language of the run.                     |
-| `t("sessionList.groups.working")` | The text itself. Use it in `text:` selectors, never an English literal.                                             |
+| `t("sessionList.groups.working")` | The text itself, with the values of a second argument in it. Use it in `text:` selectors, never an English literal. |
 | `shot("open")`                    | A picture of the main window, once it is quiet. `shot("open", "settings")` takes that of the settings.              |
 | `expect`                          | A failed one fails the run, with the line of the step.                                                              |
 
