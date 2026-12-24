@@ -1,4 +1,4 @@
-import type { HostConnection } from "jade-client";
+import type { HostConnection, RequestFailure } from "jade-client";
 
 import { Host } from "jade-client";
 
@@ -14,6 +14,8 @@ export async function openHost(): Promise<HostConnection> {
 function createLostConnection(reason: string): HostConnection {
 	const stop = () => {};
 	const nothing = () => Promise.resolve();
+	const refuse = () =>
+		Promise.resolve({ kind: "failed" as const, failure: { kind: "hostAway" } satisfies RequestFailure });
 
 	return {
 		onState: (listener) => {
@@ -23,7 +25,13 @@ function createLostConnection(reason: string): HostConnection {
 		},
 		onProjects: () => stop,
 		onSessions: () => stop,
-		settleSession: nothing,
+		createSession: refuse,
+		sendPrompt: refuse,
+		cancelTurn: refuse,
+		chooseOption: refuse,
+		answerPermission: refuse,
+		answerQuestion: refuse,
+		settleSession: refuse,
 		tryAgain: nothing,
 		openLog: nothing,
 	};

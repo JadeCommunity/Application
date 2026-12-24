@@ -1,0 +1,41 @@
+use super::RequestFailure;
+use crate::interface::HostSession;
+use nsh_core::prelude::JsObject;
+
+/// What came of a request.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+#[prop(tag = "kind")]
+pub enum RequestOutcome {
+	/// The host did it. What changed comes to the functions that follow the host.
+	Done,
+
+	Failed {
+		failure: RequestFailure,
+	},
+}
+
+/// What came of asking for a new session.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+#[prop(tag = "kind")]
+pub enum SessionOutcome {
+	/// The session is there. It can come here before it comes to `onSessions`.
+	Done {
+		session: HostSession,
+	},
+
+	Failed {
+		failure: RequestFailure,
+	},
+}
+
+impl From<Result<(), RequestFailure>> for RequestOutcome {
+	fn from(result: Result<(), RequestFailure>) -> Self {
+		return result.map_or_else(|failure| return Self::Failed { failure }, |()| return Self::Done);
+	}
+}
+
+impl From<Result<HostSession, RequestFailure>> for SessionOutcome {
+	fn from(result: Result<HostSession, RequestFailure>) -> Self {
+		return result.map_or_else(|failure| return Self::Failed { failure }, |session| return Self::Done { session });
+	}
+}

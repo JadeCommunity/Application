@@ -1,10 +1,20 @@
 // oxlint-disable-next-line import/no-unassigned-import -- It stops the test before the window claims a host.
 import "./own-state";
 
-import type { HostConnection, HostProject, HostSession, HostState, ListState } from "jade-client";
+import type {
+	HostAnswer,
+	HostConnection,
+	HostNewSession,
+	HostProject,
+	HostSession,
+	HostState,
+	ListState,
+	RequestOutcome,
+	SessionOutcome,
+} from "jade-client";
 
 import { Host } from "jade-client";
-import { mount, signal, Text, View } from "nsh";
+import { host, mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { applyChanges } from "../../src/host/changes";
@@ -30,7 +40,8 @@ function follow(host: HostConnection) {
 }
 
 function describe(session: HostSession): string {
-	const project = projects().get(session.project)?.name ?? session.project;
+	const identifier = session.project ?? "";
+	const project = projects().get(identifier)?.name ?? identifier;
 
 	return `${project}, ${session.agent}: ${session.waitingForPerson ? "waits" : session.state}`;
 }
@@ -57,13 +68,47 @@ try {
 	failure.set(String(error));
 }
 
-async function press(action: (host: HostConnection) => Promise<void>) {
+async function press(action: (host: HostConnection) => Promise<unknown>) {
 	try {
 		if (connection) await action(connection);
 	} catch (error) {
 		failure.set(String(error));
 	}
 }
+
+/** What came of the last request that the test sent as an event, or nothing while the host has not answered. */
+const outcome = signal<RequestOutcome | SessionOutcome>();
+
+/** The session that a test names by its project, which is the newest one of it. */
+function sessionOf(project: string): string {
+	return [...sessions().values()].findLast((session) => session.project === project)?.identifier ?? project;
+}
+
+async function ask(request: (host: HostConnection) => Promise<RequestOutcome | SessionOutcome>) {
+	outcome.set(undefined);
+
+	if (connection) outcome.set(await request(connection));
+}
+
+host.on<HostNewSession>("create", (session) => ask((host) => host.createSession(session)));
+
+host.on<{ project: string; text: string }>("prompt", ({ project, text }) =>
+	ask((host) => host.sendPrompt(sessionOf(project), text)),
+);
+
+host.on<{ project: string }>("cancel", ({ project }) => ask((host) => host.cancelTurn(sessionOf(project))));
+
+host.on<{ project: string; option: string; value: string }>("choose", ({ project, option, value }) =>
+	ask((host) => host.chooseOption(sessionOf(project), option, value)),
+);
+
+host.on<{ project: string; request: string; option: string }>("allow", ({ project, request, option }) =>
+	ask((host) => host.answerPermission(sessionOf(project), request, option)),
+);
+
+host.on<{ project: string; question: string; answer: HostAnswer }>("answer", ({ project, question, answer }) =>
+	ask((host) => host.answerQuestion(sessionOf(project), question, answer)),
+);
 
 // What `jade-client` gives, as plain texts, without the screens of the application.
 mount(() => (
@@ -75,6 +120,7 @@ mount(() => (
 			<Text testID="failure">{failure() ?? ""}</Text>
 			<Text testID="status">{status()}</Text>
 			<Text testID="deliveries">{deliveries().join(" ")}</Text>
+			<Text testID="outcome">{outcome() ? JSON.stringify(outcome()) : ""}</Text>
 			<Each of={[...sessions().values()]} key={(session) => session.identifier}>
 				{(session) => (
 					<View>

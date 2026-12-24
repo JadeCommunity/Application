@@ -4,8 +4,19 @@
 //! application follows a part of the host with a function: `onState`, `onProjects` and `onSessions`. The function gets
 //! what is there now, and after that only what is different from what it had, so an update of one session does not carry
 //! the whole list to TSX.
+//!
+//! What the person asks for is a function such as `sendPrompt`. It resolves with what came of it, and a failure has a kind
+//! that the application writes a text for ([`RequestFailure`]). None of them runs twice on the host.
 
 pub use self::connection::HostConnection;
+pub use self::request::HostAgentState;
+pub use self::request::HostAnswer;
+pub use self::request::HostAskStatus;
+pub use self::request::HostModelChoice;
+pub use self::request::HostNewSession;
+pub use self::request::RequestFailure;
+pub use self::request::RequestOutcome;
+pub use self::request::SessionOutcome;
 pub use self::values::HostProject;
 pub use self::values::HostSession;
 pub use self::values::HostSessionState;
@@ -25,6 +36,7 @@ use std::rc::Rc;
 mod claim;
 mod connection;
 mod feed;
+mod request;
 mod share;
 mod values;
 
