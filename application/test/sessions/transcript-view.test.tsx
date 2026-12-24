@@ -68,6 +68,37 @@ test("shows the last steps of a long run, and all of them with a press", async (
 	expect(steps(application)).toHaveLength(5);
 });
 
+test("keeps a step that the person opened in sight as the run grows, until they close it", async () => {
+	const application = await openSession("Growing");
+	const output = "text:The output of Step 1";
+
+	await application.host.send("call", 5);
+	await application.press("role:button[Step 1]");
+	await application.host.send("call", 5);
+	expect(application.shows(output)).toBe(true);
+	expect(steps(application)).toHaveLength(10);
+
+	await application.press("role:button[Step 1]");
+	expect(steps(application)[0]).toBe("7 earlier steps");
+
+	// Enough steps before one that is open are still behind the line.
+	await application.press("role:button[Step 9]");
+	await application.host.send("call", 5);
+	expect(steps(application).slice(0, 2)).toEqual(["8 earlier steps", "Step 9 *"]);
+});
+
+test("puts the first steps away with a press, also when one of them is open", async () => {
+	const application = await openSession("Long run");
+
+	await application.press("text:6 earlier steps, 1 failed");
+	await application.press("role:button[Read src/list.ts]");
+	expect(steps(application)).toContain("Read src/list.ts *");
+	expect(steps(application)).toContain("6 earlier steps, 1 failed *");
+
+	await application.press("text:6 earlier steps, 1 failed");
+	expect(steps(application)).toHaveLength(5);
+});
+
 test("opens a step with the keyboard, and keeps it open while another session is", async () => {
 	const application = await openSession("Long run");
 
