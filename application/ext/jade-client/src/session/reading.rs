@@ -1,4 +1,5 @@
 use super::Ask;
+use super::TranscriptMarks;
 use crate::SubscriptionError;
 use jade_protocol::SessionSnapshot;
 
@@ -29,6 +30,9 @@ pub struct SessionReading {
 
 	pub status: SessionStatus,
 
+	/// When each entry of the transcript of `state` last changed.
+	pub marks: TranscriptMarks,
+
 	/// The asks that stopped waiting while the session was followed, in the
 	/// order they did, with their last status: answered, with the client that
 	/// answered, or cancelled. A snapshot leaves them as they are, and
@@ -38,7 +42,12 @@ pub struct SessionReading {
 }
 
 impl SessionReading {
-	pub(super) const fn empty() -> Self {
-		return Self { state: None, status: SessionStatus::Loading, closed: Vec::new() };
+	pub(super) fn empty() -> Self {
+		return Self {
+			state: None,
+			status: SessionStatus::Loading,
+			marks: TranscriptMarks::default(),
+			closed: Vec::new(),
+		};
 	}
 }
