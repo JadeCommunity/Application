@@ -39,15 +39,14 @@ let
       fi
     }
 
-    # Builds the jade program in a target directory. Its build embeds the components of the default plugins and the runner
-    # of the plugins in JavaScript, so they come first, as in host:plugins. The other parameters are for Cargo, such
-    # as --release.
+    # Builds the jade program in a target directory. Its build embeds the runner of the plugins in JavaScript, so that comes
+    # first, as in host:runner. It downloads the default plugins by itself, once for each release of Plugins. The other
+    # parameters are for Cargo, such as --release.
     build_host() {
       host_target="$1"
       shift
       prepare_target "$host_target"
-      packages="$(${lib.getExe pkgs.yq-go} --input-format toml --output-format json "$host/crates/jade/default-plugins.toml" | ${lib.getExe pkgs.jq} --raw-output '.plugin[] | "--package", .package')"
-      cargo build "$@" --locked --manifest-path "$host/Cargo.toml" --target-dir "$host_target" --target wasm32-wasip2 $packages --package jade-runner
+      cargo build "$@" --locked --manifest-path "$host/Cargo.toml" --target-dir "$host_target" --target wasm32-wasip2 --package jade-runner
       cargo build "$@" --locked --manifest-path "$host/Cargo.toml" --target-dir "$host_target" --package jade
     }
   '';

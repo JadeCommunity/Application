@@ -7,7 +7,7 @@
 			"packages/*"
 		],
 		"catalog": {
-			"@jade/plugins": "github:JadeCommunity/Plugins#b50ed3e65fedb1dc7cfe19c12f0f6e931b970e6c",
+			"@jade/plugins": "github:JadeCommunity/Plugins#a38b2b941cf78d7a6aec8b3c83e00b5fdbad0f5e",
 			"@oxlint/plugins": "^1.99.0",
 			"@total-typescript/tsconfig": "^1.0.4",
 			"@types/bun": "^1.5.0",
