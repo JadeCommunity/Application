@@ -49,11 +49,9 @@ export function toSession(session: HostSession, context: HostContext): Session {
 	};
 }
 
-/** The name of the project of a session, which is empty for a session without one (D-0143). */
-function toProject(session: HostSession, context: HostContext): string {
-	const identifier = session.project ?? "";
-
-	return context.projects.get(identifier)?.name ?? identifier;
+/** The name of the project of a session, or nothing for a session without one (D-0143). */
+function toProject({ project }: HostSession, context: HostContext): string | undefined {
+	return project ? (context.projects.get(project)?.name ?? project) : undefined;
 }
 
 /**
