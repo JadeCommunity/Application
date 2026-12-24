@@ -11,12 +11,14 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 - `conversation-status` says under the last message that the agent works, or why it stopped and what to do. It says nothing after an answer, or while a request says that the agent waits.
 - `conversation-follow` keeps the end of an answer in sight while it comes.
 - `conversation-stay` leaves a person who scrolled up where they are, and has a button that goes to the end.
+- `conversation-context` has a ring at the right end of the header, before the button that shows the panel, which fills with the context of the session. Its tooltip gives the percentage, the tokens and the cost. From 80 percent on it has the attention color and says that the context is almost full. It is dashed when the agent leaves out one of the two numbers, and is not there when the agent says nothing.
 
 ## How to get to it (user POV)
 
 - Open a session. Its transcript opens at the end, or where the person left it.
 - Press the line of a step, or go to it with Shift+Tab from the composer and press Space or Return.
 - Press the round button over the composer, or scroll, to go to the end.
+- Rest the pointer on the ring in the header.
 
 ## Driving it with verify.ts
 
@@ -61,6 +63,26 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await shot("stayed");
   await application.press(toEnd);
   expect(application.count(toEnd)).toBe(0);
+  STEPS
+  ```
+
+- `conversation-context`, with the entry `application/test/sessions/usages.tsx`, whose agents say all, a part or nothing of their usage. The event `usage` plays the agent of the first session.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-context" --everywhere --entry application/test/sessions/usages.tsx <<'STEPS'
+  const ring = "id:contextRing";
+  for (const usedTokens of [10_000, 100_000, 190_000]) {
+    await application.host.send("usage", { usedTokens, contextWindow: 200_000, cost: { amount: 0.31, currency: "USD" } });
+    await application.hover(ring);
+    await application.wait(1200);
+    await shot(`${usedTokens / 2000}-percent`);
+    await application.hover(label("composer.prompt.label"));
+    await application.wait(500);
+  }
+  await application.press("text:Unknown window >> nth=0");
+  await shot("unknown");
+  await application.press("text:Without usage >> nth=0");
+  expect(application.count(ring)).toBe(0);
   STEPS
   ```
 
