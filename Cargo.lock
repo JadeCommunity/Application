@@ -860,6 +860,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "62d75c6c4b2ce8385bdbe2bd2355b3df6a50f75d42b18d460d05c6e094c025b3"
 
 [[package]]
+name = "humantime"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15cdd26707701c53297e2fa6afb323d55fbc1d0810c3aec078ae3ef0424c3c15"
+
+[[package]]
 name = "hybrid-array"
 version = "0.4.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1081,8 +1087,9 @@ dependencies = [
 [[package]]
 name = "jade-host"
 version = "0.1.0"
-source = "git+https://github.com/JadeCommunity/Host?rev=5c2787c265db85e0425ee0f3c96601d2d3c610ed#5c2787c265db85e0425ee0f3c96601d2d3c610ed"
+source = "git+https://github.com/JadeCommunity/Host?rev=3e8d13d3811f525008eccfbf94ac5e75850088a5#3e8d13d3811f525008eccfbf94ac5e75850088a5"
 dependencies = [
+ "humantime",
  "jade-protocol",
  "nix",
  "rusqlite",
@@ -1101,7 +1108,7 @@ dependencies = [
 [[package]]
 name = "jade-protocol"
 version = "0.1.0"
-source = "git+https://github.com/JadeCommunity/Host?rev=5c2787c265db85e0425ee0f3c96601d2d3c610ed#5c2787c265db85e0425ee0f3c96601d2d3c610ed"
+source = "git+https://github.com/JadeCommunity/Host?rev=3e8d13d3811f525008eccfbf94ac5e75850088a5#3e8d13d3811f525008eccfbf94ac5e75850088a5"
 dependencies = [
  "schemars",
  "serde",
@@ -1420,6 +1427,26 @@ name = "rand_core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
+
+[[package]]
+name = "rayon"
+version = "1.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d"
+dependencies = [
+ "either",
+ "rayon-core",
+]
+
+[[package]]
+name = "rayon-core"
+version = "1.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
+dependencies = [
+ "crossbeam-deque",
+ "crossbeam-utils",
+]
 
 [[package]]
 name = "read-fonts"
@@ -2254,6 +2281,7 @@ dependencies = [
  "once_cell",
  "postcard",
  "pulley-interpreter",
+ "rayon",
  "rustix",
  "semver",
  "serde",

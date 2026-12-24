@@ -292,6 +292,7 @@ failures:
   reasons:
     hostAway: The host is away. Try again once Jade is connected to it.
     unanswered: The host restarted before it answered, so it may have been done all the same. Look at the session before you try again.
+    hostStopping: The host is restarting and did not take this. Send it again once Jade is connected to it.
     sessionNotFound: The host does not have this session any more.
     sessionNotOpen: The agent is not running. Send a message to start it.
     turnRunning: The agent is still working. Try again when it finishes.

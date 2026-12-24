@@ -28,6 +28,9 @@ pub enum RequestFailure {
 	/// The host restarted before it answered, so nobody knows whether it did it. The request is not sent again.
 	Unanswered,
 
+	/// The host stops, and did not take the request (T-0158). The next host takes it.
+	HostStopping,
+
 	SessionNotFound,
 
 	/// No agent runs the session. Its error says why when the agent could not start.
@@ -152,9 +155,10 @@ from_reasons! {
 		AgentNotFound,
 		AgentNotReady,
 		ModelNotOffered,
-		ModeNotOffered
+		ModeNotOffered,
+		HostStopping
 	}
-	SessionPromptError { SessionNotFound, SessionNotOpen, TurnRunning, ProjectFolderMissing, AgentNotReady }
+	SessionPromptError { SessionNotFound, SessionNotOpen, TurnRunning, ProjectFolderMissing, AgentNotReady, HostStopping }
 	SessionCancelError { SessionNotFound, SessionNotOpen }
 	SessionSettleError { SessionNotFound }
 	SessionBringBackError { SessionNotFound }
@@ -164,7 +168,8 @@ from_reasons! {
 		ConfigurationOptionNotFound,
 		ConfigurationOptionValueInvalid,
 		ProjectFolderMissing,
-		AgentNotReady
+		AgentNotReady,
+		HostStopping
 	}
 	PermissionAnswerError {
 		SessionNotFound,
@@ -192,6 +197,7 @@ macro_rules! from_plain_reasons {
 }
 
 from_plain_reasons! {
+	HostStopping => HostStopping,
 	SessionNotFound => SessionNotFound,
 	SessionNotOpen => SessionNotOpen,
 	TurnRunning => TurnRunning,
@@ -272,8 +278,10 @@ mod tests {
 	use jade_protocol::PermissionAnswerError;
 	use jade_protocol::PermissionRequestIdentifier;
 	use jade_protocol::PermissionRequestStatus;
+	use jade_protocol::SessionCreateError;
 	use jade_protocol::SessionIdentifier;
 	use jade_protocol::SessionPromptError;
+	use jade_protocol::SessionSetConfigurationOptionError;
 	use jade_protocol::error_code;
 	use jade_protocol::method::reason;
 
@@ -286,6 +294,20 @@ mod tests {
 
 		assert_eq!(RequestFailure::from(PromptError::HostRestarted), RequestFailure::Unanswered);
 		assert_eq!(RequestFailure::from(refused), RequestFailure::TurnRunning);
+	}
+
+	#[test]
+	fn a_host_that_stops_says_so_to_whatever_starts_a_turn_or_an_agent() {
+		let failures = [
+			RequestFailure::from(SessionCreateError::from(reason::HostStopping {})),
+			RequestFailure::from(SessionPromptError::from(reason::HostStopping {})),
+			RequestFailure::from(SessionSetConfigurationOptionError::from(reason::HostStopping {})),
+		];
+
+		assert_eq!(
+			failures,
+			[RequestFailure::HostStopping, RequestFailure::HostStopping, RequestFailure::HostStopping]
+		);
 	}
 
 	#[test]

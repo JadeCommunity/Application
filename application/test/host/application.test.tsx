@@ -166,6 +166,21 @@ test("keeps the text that the host did not take, and says why", async () => {
 	expect(application.shows(failure)).toBe(false);
 });
 
+test("keeps a message that a host that stops did not take, and says to send it again", async () => {
+	const application = await openConnected(QUIET);
+
+	await application.type("label:Prompt", "Go on");
+	await application.keyboard.press("enter");
+	await application.host.send("answer", { failure: { kind: "hostStopping" } });
+
+	expect(application.value("label:Prompt")).toBe("Go on");
+	expect(application.shows("text:/The host is restarting and did not take this\\. Send it again/")).toBe(true);
+
+	await application.keyboard.press("enter");
+	expect(asked(application).at(-1)).toBe("send Go on to Quiet");
+	expect(asked(application)).toHaveLength(3);
+});
+
 /** The application with a text in a new session, which was sent. */
 async function openStarting(): Promise<App> {
 	const application = await openConnected(QUIET);
