@@ -309,8 +309,6 @@ settings:
   open: Abrir as configurações
   words: preferências opções ajustes aparência modo claro escuro tema idioma língua plugins agentes
   close: Fechar as configurações
-  # The page is the one that led to the open page.
-  back: Voltar para %{page}
   search:
     label: Buscar configurações
     placeholder: Buscar

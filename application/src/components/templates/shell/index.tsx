@@ -264,7 +264,6 @@ export function Shell(properties: ShellProperties) {
 				if (button === "back" || button === "forward") properties.history.take(button);
 			}}
 		>
-			<HistoryButtons steps={properties.history} />
 			<ResizablePanelGroup
 				disabled={sidebar.doubleClicked()}
 				handleClass={classes().handle()}
@@ -320,6 +319,7 @@ export function Shell(properties: ShellProperties) {
 					</ResizablePanelGroup>
 				</ResizablePanel>
 			</ResizablePanelGroup>
+			<HistoryButtons steps={properties.history} />
 		</View>
 	);
 }

@@ -1,5 +1,5 @@
+import type { HistorySteps } from "../../../navigation/history";
 import type { SettingsPage } from "../../../settings/pages";
-import type { ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { SearchField } from "@jade/components/search-field";
@@ -9,10 +9,22 @@ import { t } from "nsh/i18n";
 
 import { pathTo } from "../../../settings/pages";
 import { findPages } from "../../../settings/search";
+import { HistoryButtons } from "../../molecules/history-buttons";
 import { SIDE_TITLE_BAR_HEIGHT } from "../../molecules/panel-header/measures";
 import { settingsNavigationClasses } from "./classes";
+import { createListKeyboard } from "./keyboard";
+
+export type SettingsNavigationRef = {
+	/** Moves the keyboard to the page that is marked in the list. */
+	focus: () => void;
+};
 
 type SettingsNavigationProperties = {
+	ref: (list: SettingsNavigationRef) => void;
+
+	/** Takes the person back and forward through the pages. */
+	history: HistorySteps;
+
 	pages: readonly SettingsPage[];
 
 	/** The identifier of the open page, which stays open while a search leaves it out of the list. */
@@ -26,7 +38,6 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 	const classes = () => settingsNavigationClasses();
 	const search = signal("");
 	const found = computed(() => findPages(properties.pages, search()));
-	const elements = new Map<string, ViewRef>();
 
 	/** The page to mark in the list: the open one, or the one that leads to it when the list has only that. */
 	const marked = computed(() => {
@@ -34,6 +45,8 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 
 		return path.findLast((page) => found().includes(page))?.identifier;
 	});
+
+	const keyboard = createListKeyboard(marked);
 
 	const openFirst = () => {
 		const [first] = found();
@@ -49,7 +62,7 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 
 		if (page.identifier !== marked()) properties.onSelect(page.identifier);
 
-		elements.get(page.identifier)?.focus();
+		keyboard.focus();
 	};
 
 	// Escape clears the words, wherever the focus is in the window.
@@ -59,13 +72,16 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 		if (isSearching()) cleanup(keymap.bind("escape", () => search.set(""), { when: "always" }));
 	});
 
+	properties.ref({ focus: keyboard.focus });
+
 	// The keys start at the open page, as a field would light up unasked.
-	queueMicrotask(() => elements.get(marked() ?? "")?.focus());
+	keyboard.focus();
 
 	return (
 		<View class={classes().base()}>
 			{/* The window's buttons stand here. In full screen it has no title bar to give the row its height. */}
 			<TitleBar style={{ height: SIDE_TITLE_BAR_HEIGHT }} />
+			<HistoryButtons steps={properties.history} />
 			<SearchField
 				value={search()}
 				label={t("settings.search.label")}
@@ -76,19 +92,28 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 				onDown={goToList}
 			/>
 			<Scroll class={classes().pages()}>
-				<Tabs orientation="vertical" accessibilityLabel={t("settings.title")} class={classes().pagesContent()}>
+				<Tabs
+					orientation="vertical"
+					accessibilityLabel={t("settings.title")}
+					class={classes().pagesContent()}
+					onFocusIn={keyboard.enter}
+					onFocusOut={keyboard.leave}
+				>
 					<Each of={found()} key={(page) => page.identifier}>
 						{(page) => {
 							const { identifier } = page();
 
-							cleanup(() => elements.delete(identifier));
+							cleanup(() => keyboard.elements.delete(identifier));
 
 							return (
 								<Tab
-									ref={(element) => elements.set(identifier, element)}
+									ref={(element) => keyboard.elements.set(identifier, element)}
 									selected={identifier === marked()}
 									class={classes().page()}
-									onPress={() => properties.onSelect(identifier)}
+									onPress={() => {
+										keyboard.reach(identifier);
+										properties.onSelect(identifier);
+									}}
 								>
 									<Icon glyph={page().icon} class={classes().pageIcon()} />
 									<Text class={classes().pageTitle()}>{page().title()}</Text>

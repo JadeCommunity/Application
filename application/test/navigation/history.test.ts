@@ -61,6 +61,23 @@ describe("the history of a window", () => {
 		expect(sides()).toEqual(["c", "d"]);
 	});
 
+	test("goes up to a place with a step back when the person came from there, and otherwise with a new one", () => {
+		const came = createLetters("a", "list", "item");
+		came.returnTo("list");
+		expect([came.current(), ...came.sides()]).toEqual(["list", "a", "item"]);
+
+		const jumped = createLetters("list", "a", "item");
+		jumped.returnTo("list");
+		expect([jumped.current(), ...jumped.sides()]).toEqual(["list", "item", undefined]);
+	});
+
+	test("starts again with one place", () => {
+		const { restart, current, sides } = createLetters("a", "b");
+
+		restart("c");
+		expect([current(), ...sides()]).toEqual(["c", undefined, undefined]);
+	});
+
 	test("follows a place that becomes another one", () => {
 		const { go, replace, visit, sides } = createLetters("a", "draft", "b", "draft");
 

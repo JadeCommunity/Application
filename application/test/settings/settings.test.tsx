@@ -227,6 +227,9 @@ test("names every control", async () => {
 
 	await application.keyboard.press("mod+,");
 	expect(controls(application)).toEqual([
+		"group Back and forward",
+		"button Back",
+		"button Forward",
 		"Search settings",
 		"tablist Settings",
 		"tab Appearance on",
@@ -246,7 +249,7 @@ test("names every control", async () => {
 	]);
 
 	await application.keyboard.press("down");
-	expect(controls(application).slice(2)).toEqual([
+	expect(controls(application).slice(5)).toEqual([
 		"tab Appearance",
 		"tab Language on",
 		"tab Notifications",
@@ -464,7 +467,7 @@ test("shows a registered page after its own, and the first one when it goes", as
 	await application.press("label:Settings");
 
 	await application.host.send("page");
-	expect(controls(application).slice(2, 7)).toEqual([
+	expect(controls(application).slice(5, 10)).toEqual([
 		"tab Appearance on",
 		"tab Language",
 		"tab Notifications",
@@ -477,7 +480,7 @@ test("shows a registered page after its own, and the first one when it goes", as
 
 	await application.host.send("remove");
 	expect(application.shows("text:Forecast")).toBe(false);
-	expect(controls(application).slice(2, 7)).toEqual([
+	expect(controls(application).slice(5, 10)).toEqual([
 		"tab Appearance on",
 		"tab Language",
 		"tab Notifications",

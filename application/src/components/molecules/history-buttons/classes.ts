@@ -2,7 +2,7 @@ import { tv } from "tailwind-variants/lite";
 
 export const historyButtonsClasses = tv({
 	slots: {
-		// Over the title bars of both the sidebar and the panel, whichever is under it.
-		base: "absolute z-10 flex-row gap-0.5",
+		// It stands after the title bars that it covers, which would take its presses otherwise.
+		base: "absolute flex-row gap-0.5",
 	},
 });
