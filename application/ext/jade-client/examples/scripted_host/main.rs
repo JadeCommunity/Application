@@ -9,6 +9,8 @@
 //! `devenv tasks run application:scripted-host` builds it with the plugin and the agent, which come from the same revision
 //! of Host as `jade-protocol`.
 
+use jade_host::agent::AgentAccess;
+use jade_host::agent::AgentRuntime;
 use jade_host::agent::ListingOptions;
 use jade_host::agent::SessionOptions;
 use jade_host::agent::Sessions;
@@ -22,6 +24,7 @@ use jade_host::project::Projects;
 use jade_host::project::add_project_methods;
 use jade_host::session_store::DATABASE_FILE_NAME;
 use jade_host::session_store::SessionStore;
+use jade_host::settings::HostSettings;
 use jade_host::settings::ProfileSettings;
 use jade_host::settings::add_setting_methods;
 use jade_host::socket::Router;
@@ -33,6 +36,7 @@ use jade_host::state::StateDirectory;
 use jade_host::status::StatusSources;
 use jade_host::status::add_host_status;
 use jade_host::status::host_status;
+use jade_protocol::HOST_SETTINGS;
 use std::env;
 use std::error::Error;
 use std::fs;
@@ -117,15 +121,24 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 	let listing = ListingOptions::new(state.listing());
 	let statuses = AgentStatuses::detect(Arc::clone(&plugins), Arc::clone(&environment), listing).await;
 
-	let settings =
-		ProfileSettings::new(Arc::clone(&plugins), configuration.plugins, Arc::clone(&store), statuses.clone());
+	let host_settings = HostSettings::new(&configuration.sessions, &store.plugin_settings(HOST_SETTINGS)?);
+
+	let settings = ProfileSettings::new(
+		Arc::clone(&plugins),
+		configuration.plugins,
+		Arc::clone(&host_settings),
+		Arc::clone(&store),
+		statuses.clone(),
+	);
+
+	// No agent here runs `jade mcp`. The samples start a session with the secret that this gives an agent.
+	let access = Some(AgentAccess { program: env::current_exe()?, socket: listener.path().to_owned() });
 
 	let sessions = Sessions::new(
-		plugins,
-		environment,
-		statuses.clone(),
+		AgentRuntime { plugins, environment, statuses: statuses.clone(), access },
 		state.session_folders(DEFAULT_PROFILE)?,
 		SessionOptions::default(),
+		host_settings,
 		store,
 	)?;
 
