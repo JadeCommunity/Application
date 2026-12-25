@@ -119,6 +119,7 @@ The owner often has a window open from the main checkout, on port 8790, and othe
 - `screencapture` fails until the window exists, and takes up to 0.6 s for each picture after that. Use `shot`, or `motion` for frames.
 - A press of a person's mouse anywhere on the screen closes a list that a test has open, as it closes one of any application. When an open list goes away for no reason, run the steps again.
 - While the screen of the Mac is locked, the window server gives no picture, and NSH draws one itself. That one lacks the window's buttons, and the glass of the composer hides its edge except at the corners. `drive` and `motion` then say so on their last line. States, texts and places are right in it, and a look is not.
+- Command+C in the real window writes the clipboard of the person, and `application.clipboard()` stays empty. Copy a selection only with `--quick`.
 - With `--live`, a purple badge covers the window's buttons. macOS draws it while a window is filmed.
 
 ## Cleanup

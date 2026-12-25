@@ -13,7 +13,9 @@ export function readOutput(step: Step): string {
 	return content.map(textOf).join("\n").trimEnd();
 }
 
-/** Whether a step holds something to open: a thought, changes, or an output, which a tool can lack or not have yet. */
+/** Whether a step holds something to open: a thought, changes, a command, or an output, which a tool can lack or not have yet. */
 export function hasDetails(step: Step): boolean {
-	return step.kind === "thinking" || step.changes.length > 0 || readOutput(step) !== "";
+	if (step.kind === "thinking" || step.changes.length > 0) return true;
+
+	return step.kind === "toolCall" && (step.call.command !== undefined || readOutput(step) !== "");
 }

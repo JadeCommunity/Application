@@ -2,9 +2,10 @@ import type { Diff } from "jade-client";
 import type { JSX, ViewRef } from "nsh";
 
 import { ScrollRegion } from "@jade/components/scroll-region";
-import { computed, inputModality, signal, Text, View, windowSize } from "nsh";
+import { computed, inputModality, signal, Text, View } from "nsh";
 import { DiffView } from "nsh/base";
 
+import { boxHeight } from "./box-height";
 import { changeWidth, measureChange } from "./change-size";
 import { stepDetailsClasses } from "./classes";
 
@@ -21,12 +22,8 @@ const WHOLE = { lines: 100, characters: 25_000 };
  */
 const LONGEST_WRAPPED_LINE = 10_000;
 
-/**
- * The most height of the low box, in points, and the part of the window that it takes at most. In the smallest window all
- * of it then fits between the header and the composer.
- */
+/** The most height of the low box, in points. */
 const BOX_HEIGHT = 384;
-const BOX_PART = 0.55;
 
 /** The size of the text, in points. */
 const FONT_SIZE = 12;
@@ -74,7 +71,7 @@ export function Change(properties: ChangeProperties) {
 	const classes = () => stepDetailsClasses();
 
 	const maximumHeight = () => {
-		if (properties.room === undefined) return Math.min(BOX_HEIGHT, BOX_PART * windowSize().height);
+		if (properties.room === undefined) return boxHeight(BOX_HEIGHT);
 
 		return isLong() ? properties.room : undefined;
 	};

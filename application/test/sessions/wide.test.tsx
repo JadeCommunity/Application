@@ -75,6 +75,49 @@ test("opens a command to all of it, with its lines, also when it has no output",
 	expect(application.texts()).toContain(whole);
 });
 
+test("opens a command with all its lines, and does not repeat the words about it", async () => {
+	const application = await openSession("Whole commands");
+	const command = `cd src &&\n  ${COMMAND} |\n\ttail -5`;
+
+	for (const line of ["Run the tests", "Run cd src &&"]) {
+		await application.press(`role:button[${line}]`);
+		expect([line, application.texts().includes(command)]).toEqual([line, true]);
+		expect([line, application.count("id:commandWords"), application.count("id:wholeTitle")]).toEqual([line, 0, 0]);
+		await application.press(`role:button[${line}]`);
+	}
+});
+
+test("copies all of a command that scrolls, and says how much of it the host left out", async () => {
+	const application = await openSession("Whole commands");
+
+	await application.press("role:button[Write the numbers]");
+	expect(application.layout("id:command")?.height).toBe(320);
+	expect(application.shows("text:/68,942 characters are missing here/")).toBe(true);
+
+	await application.drag("text:/^cat > numbers.txt/", { x: 100, y: 10 });
+	await application.keyboard.press("mod+a");
+	await application.keyboard.press("mod+c");
+	expect(application.clipboard()).toHaveLength(131_072);
+});
+
+test("scrolls a high command with the keyboard, up to its end and back", async () => {
+	const application = await openSession("Whole commands");
+	const text = "text:/^cat > numbers.txt/";
+
+	await application.press("role:button[Write the numbers]");
+	const start = application.layout(text)?.y ?? 0;
+
+	// The first stop before the composer is the button that goes to the last message.
+	await application.press("label:Prompt");
+	await application.keyboard.press("shift+tab");
+	await application.keyboard.press("shift+tab");
+	await application.keyboard.press("end");
+	expect(application.layout(text)?.y).toBeLessThan(start - 1000);
+
+	await application.keyboard.press("home");
+	expect(application.layout(text)?.y).toBe(start);
+});
+
 test("wraps a long line of a change, and says when more lines are under the edge", async () => {
 	const application = await openSession("Long changed lines");
 

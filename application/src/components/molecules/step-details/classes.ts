@@ -6,6 +6,11 @@ export const stepDetailsClasses = tv({
 		// It has no box, so that it does not look like the output under it.
 		title: "py-1",
 		titleText: "text-foreground font-mono text-xs/5",
+		// It has no box, as the title. The ring of the keyboard keeps clear of the text.
+		command: "-mx-2",
+		commandContent: "px-2 py-1",
+		commandText: "text-foreground font-mono text-xs/5",
+		words: "text-muted-foreground text-[13px]/5",
 		output: "max-h-80",
 		outputContent: "px-3 py-2",
 		// A list has no height of its own.

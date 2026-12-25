@@ -66,13 +66,13 @@ export function titleOf(step: Step, folder: string | undefined, isWritten: boole
 }
 
 /**
- * What the line of a step cannot show whole or let the person select: a command, as the agent ran it, and any other title
- * whose end is cut on the line.
+ * What the line of a step cannot show whole or let the person select: any title whose end is cut on the line, and that of a
+ * command always, as the agent ran it, when the host does not give the command itself.
  */
 export function wholeTitleOf(step: Step, folder: string | undefined, isCut: boolean): string | undefined {
 	if (step.kind === "thinking") return undefined;
 
-	if (step.kind === "toolCall" && step.call.category === "execute") return step.call.title;
+	if (step.kind === "toolCall" && step.call.category === "execute" && !step.call.command) return step.call.title;
 
 	return isCut ? titleOf(step, folder, false) : undefined;
 }

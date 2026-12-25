@@ -178,6 +178,9 @@ step:
   # A tool that the agent does not describe. The tool and its server are names, such as web_search and github.
   tool: "Use the tool %{tool}"
   serverTool: "Use the tool %{tool} of %{server}"
+  # In an open step. Only a screen reader says the name of the command, and the host shortens a very long one.
+  command: Command
+  commandCut: "The command is too long to show all of it. %{characters} characters are missing here."
   label: "%{title}, %{state}"
   # Stands for the first steps of a long run, which are never fewer than 3. A step is a thought or a tool call.
   earlier: "%{count} earlier steps"

@@ -8,7 +8,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 - `conversation-thought` shows the last five lines of a thought under "Thinking" while the agent writes it, and closes them to "Thought for 6 s" when it ends, or to "Thought" when the host does not know how long it took. They follow the end, and the person can scroll in them, which keeps them until they are at the end again. What the person closes or opens with a press stays so. A thought of one line, or one that comes whole, has only its line.
 - `conversation-script` leaves out the line of a call that only runs other tools, such as a script of Pi, when one of those shows. It has a line when it failed and when it ran no tool. While it runs without one yet, its line is blank for a second and then shows, and the first tool takes its place. The earlier steps of a long run count only what has a line.
 - `conversation-arrow` has an arrow on each line that opens, also on that of the earlier steps, which is stronger under the pointer and with the keyboard. A tool without an output has none, and its line does nothing, unless it is a command or its title is cut.
-- `conversation-command` opens a command to all of it, with its own lines, over its output. It can be selected.
+- `conversation-command` opens a command to all of it, with its own lines, over its output. It can be selected and copied, and scrolls when it is high. What the agent says about it shows over it only when the line of the step cuts that. When the host shortened the command, a text under it says how many characters are missing.
 - `conversation-open-step` opens a line to its output or to the changes of files, whose lines have a plus or a minus. The line stays where it is, also at the end of the transcript.
 - `conversation-run` shows the last three steps of a run of more than five, and the others with a press. A step that the person opened stays in sight as the run grows.
 - `conversation-large` opens an output of 50,000 lines and a change of 5,000 without a wait that a person notices.
@@ -138,6 +138,28 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await application.press("label:/^bun test/");
   await application.drag("id:wholeTitle >> nth=0", { x: 100, y: 10 });
   await shot("selected");
+  STEPS
+  ```
+
+  Those two come from a host that gives only the title. The next ones have their command, and the last one is as long as the host lets it be. The first Shift+Tab goes to the button at the end of the transcript.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-whole-command" --everywhere --size 720x780 --entry application/test/sessions/wide.tsx <<'STEPS'
+  await application.press("text:Whole commands");
+  await application.press("role:button[Run the tests]");
+  await application.drag("id:command", { x: 100, y: 10 });
+  await shot("selected");
+  await application.press("role:button[Run the tests]");
+  await application.press("label:/^Run the tests of every component/");
+  expect(application.count("id:commandWords")).toBe(1);
+  await shot("words");
+  await application.press("label:/^Run the tests of every component/");
+  await application.press("role:button[Write the numbers]");
+  await application.press(label("composer.prompt.label"));
+  await application.keyboard.press("shift+tab");
+  await application.keyboard.press("shift+tab");
+  await application.keyboard.press("end");
+  await shot("longest");
   STEPS
   ```
 

@@ -8,6 +8,7 @@ import { shortenPaths } from "../../../sessions/format";
 import { FormattedText } from "../formatted-text";
 import { Change } from "./change";
 import { stepDetailsClasses } from "./classes";
+import { StepCommand } from "./command";
 import { splitText } from "./lines";
 import { readOutput } from "./output";
 
@@ -23,26 +24,42 @@ type StepDetailsProperties = {
 	/** The folder of the project of the session. */
 	folder?: string;
 
-	/** The keyboard came to the changes of a file, or to a block of code or a table in a thought. */
+	/** The keyboard came to a high command, to the changes of a file, or to a block of code or a table in a thought. */
 	onReach: (block: ViewRef) => void;
 };
 
-/** What a step holds: its whole title, such as a command, and a thought, the output of a tool or the changes of files. */
+/** What a step holds: its whole title or the command that it runs, and a thought, the output of a tool or the changes of files. */
 export function StepDetails(properties: StepDetailsProperties) {
 	const classes = () => stepDetailsClasses();
 	const thought = () => (properties.step.kind === "thinking" ? properties.step.text : undefined);
 	const changes = () => (properties.step.kind === "thinking" ? [] : properties.step.changes);
+	const command = () => (properties.step.kind === "toolCall" ? properties.step.call.command : undefined);
+
+	/** The words of the agent about the command. An uncut line that has them says them already. */
+	const words = () => {
+		const description = command()?.description;
+		const isOnLine = properties.step.kind === "toolCall" && description === properties.step.call.title;
+
+		return isOnLine && properties.title === undefined ? undefined : description;
+	};
 
 	const output = computed(() => readOutput(properties.step));
 
 	return (
 		<>
-			<If when={properties.title}>
-				{(title) => (
-					<View selectable testID="wholeTitle" class={classes().title()}>
-						<Text class={classes().titleText()}>{title()}</Text>
-					</View>
-				)}
+			<If
+				when={command()}
+				else={
+					<If when={properties.title}>
+						{(title) => (
+							<View selectable testID="wholeTitle" class={classes().title()}>
+								<Text class={classes().titleText()}>{title()}</Text>
+							</View>
+						)}
+					</If>
+				}
+			>
+				{(shown) => <StepCommand command={shown()} words={words()} onReach={properties.onReach} />}
 			</If>
 			<If when={thought()}>
 				{(text) => <FormattedText text={text()} class={classes().thinking()} onReach={properties.onReach} />}
