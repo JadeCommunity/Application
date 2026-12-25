@@ -58,6 +58,18 @@ function call(identifier: string, title: string, changes: Partial<ToolCall> = {}
 	};
 }
 
+function edit(name: string, oldText: string, newText: string): TranscriptEntry[] {
+	return [
+		call(name, `Edit src/${name}`, { category: "edit" }),
+		{ type: "diff", identifier: `${name}/diff`, toolCall: name, path: `src/${name}`, oldText, newText },
+	];
+}
+
+const LINE = `const rows = sessions.filter(({ state }) => state === "working").map(({ identifier, title }) => ({ identifier, title, label: t("sessionList.row", { title }) }))`;
+
+/** A file that a program wrote, whose only line changes at its end. */
+const BUNDLE = "function read(a,b){return a+b}".repeat(2000);
+
 const sessions: SampleSession[] = [
 	{
 		...base,
@@ -74,6 +86,18 @@ const sessions: SampleSession[] = [
 			call("output", COMMAND, { content: [{ type: "text", text: "12 tests passed" }] }),
 			call("silent", `rm -rf .reports &&\n  ${COMMAND}`),
 			call("read", "Read src/list.ts", { category: "read" }),
+		],
+	},
+	{
+		...base,
+		identifier: "changes",
+		title: "Long changed lines",
+		transcript: [
+			personMessage("1", "Sort the rows."),
+			...edit("list.ts", `${LINE};\n`, `${LINE}.sort(byTitle);\n`),
+			...edit("many.ts", "", `${Array.from({ length: 30 }, (_, index) => `${LINE}[${index}];`).join("\n")}\n`),
+			...edit("bundle.min.js", `${BUNDLE};read(1,2)`, `${BUNDLE};read(3,4)`),
+			agentMessage("2", "The rows are sorted."),
 		],
 	},
 	{

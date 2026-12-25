@@ -13,6 +13,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 - `conversation-run` shows the last three steps of a run of more than five, and the others with a press. A step that the person opened stays in sight as the run grows.
 - `conversation-large` opens an output of 50,000 lines and a change of 5,000 without a wait that a person notices.
 - `conversation-wide` fades the end of a table or of a line of code that is wider than the conversation. It scrolls sideways with a trackpad, and with the arrows, Home and End once Tab reached it.
+- `conversation-changed-line` wraps a long line in the change of a file under its number. The low box fades at its lower edge while more lines follow, and has a ring when the keyboard scrolls it. A line of more than 10,000 characters does not wrap. It fades where it goes on, and scrolls sideways with a trackpad, the arrows, Home and End. The card of a permission shows a change in the same way.
 - `conversation-copy` copies a whole block of code with a button in its corner, which shows under the pointer and with the keyboard, and says that it did.
 - `conversation-status` says under the last message that the agent works, or why it stopped and what to do. It says nothing after an answer, or while a request says that the agent waits.
 - `conversation-follow` keeps the end of an answer in sight while it comes.
@@ -68,6 +69,45 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await shot("large");
   await application.keyboard.press("escape");
   expect(application.shows("id:imageViewer")).toBe(false);
+  STEPS
+  ```
+
+- `conversation-changed-line`, with the entry `application/test/sessions/wide.tsx`. Run it again with `--size 1200x780`. The headless engine plays the keys of a `ScrollRegion` and not those of `DiffView`, so only the real window proves the first two.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-changed-line" --everywhere --size 720x480 --entry application/test/sessions/wide.tsx <<'STEPS'
+  const step = (name) => application.press(`text:Edit src/${name}`);
+  const edge = (selector, side) => { const at = application.layout(selector); return side === "right" ? at.x + at.width : at.y + at.height; };
+  const reach = async () => {
+    await application.press(label("composer.prompt.label"));
+    for (let stop = 0; stop < 5 && application.count("id:changeRing") === 0; stop += 1) await application.keyboard.press("shift+tab");
+  };
+  await application.press("text:Long changed lines >> nth=0");
+  await step("list.ts");
+  await application.wait(400);
+  await shot("one-line");
+  await step("list.ts");
+  await step("many.ts");
+  await application.wait(400);
+  await shot("many-lines");
+  await reach();
+  await application.keyboard.press("end");
+  await application.wait(400);
+  expect(edge("text:/.29.;$/", "bottom")).toBeLessThanOrEqual(edge("id:changeBox", "bottom"));
+  await shot("many-lines-end");
+  await application.keyboard.press("home");
+  await application.wait(400);
+  expect(application.layout("id:changeBox").y).toBeGreaterThanOrEqual(edge("id:panelHeader", "bottom"));
+  await shot("many-lines-start");
+  await step("many.ts");
+  await step("bundle.min.js");
+  await application.wait(700);
+  await shot("too-long");
+  await reach();
+  await application.keyboard.press("end");
+  await application.wait(400);
+  expect(edge("text:/read.3,4.$/", "right")).toBeLessThanOrEqual(edge("id:changeBox", "right"));
+  await shot("too-long-end");
   STEPS
   ```
 

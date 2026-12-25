@@ -14,12 +14,11 @@ export const stepDetailsClasses = tv({
 		outputText: "text-muted-foreground font-mono text-xs/5",
 		thinking: "text-muted-foreground text-[13px]/5",
 		path: "text-muted-foreground text-xs",
-		changes: "",
+		// About a line, so that the last one that shows is still read.
+		fade: "from-card to-card/0 absolute inset-x-0 bottom-0 h-5 bg-linear-to-t",
+		// Wide enough for the text to stay on one line.
+		measure: "absolute w-[4000px] items-start opacity-0",
+		measured: "font-mono",
 		ring: "corner-squircle outline-primary absolute inset-0 rounded-[7px] outline-2 -outline-offset-2",
 	},
-	variants: {
-		/** All of it is there to be read. */
-		isRead: { true: {}, false: { changes: "max-h-96" } },
-	},
-	defaultVariants: { isRead: false },
 });

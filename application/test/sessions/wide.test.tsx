@@ -75,6 +75,46 @@ test("opens a command to all of it, with its lines, also when it has no output",
 	expect(application.texts()).toContain(whole);
 });
 
+test("wraps a long line of a change, and says when more lines are under the edge", async () => {
+	const application = await openSession("Long changed lines");
+
+	await application.press("role:button[Edit src/list.ts]");
+	const change = sides(application, "id:change");
+	expect(sides(application, "text:/^const rows/ >> nth=0").right).toBeLessThanOrEqual(change.right);
+	expect(application.count("id:changeGoesOn")).toBe(0);
+
+	await application.press("role:button[Edit src/list.ts]");
+	await application.press("role:button[Edit src/many.ts]");
+	expect(application.count("id:changeGoesOn")).toBe(1);
+
+	await application.scroll("id:change", 100_000);
+	expect(application.count("id:changeGoesOn")).toBe(0);
+});
+
+test("scrolls a line that is too long to wrap with the keyboard, up to its end and back", async () => {
+	const application = await openSession("Long changed lines");
+	const last = "text:/read.3,4.$/";
+
+	await application.press("role:button[Edit src/bundle.min.js]");
+	await application.press("label:Prompt");
+
+	// The lines are a stop of their own, for the keys up and down, and what scrolls sideways is around them.
+	await application.keyboard.press("shift+tab");
+	await application.keyboard.press("shift+tab");
+	expect(application.count("id:changeRing")).toBe(1);
+
+	const box = sides(application, "id:changeBox");
+	expect(sides(application, last).right).toBeGreaterThan(box.right);
+
+	await application.keyboard.press("end");
+	const end = sides(application, last).right;
+	expect(end).toBeLessThanOrEqual(box.right);
+	expect(end).toBeGreaterThan(box.right - 60);
+
+	await application.keyboard.press("home");
+	expect(sides(application, "id:change").left).toBe(box.left + 1);
+});
+
 test("opens the web page of a link in a table", async () => {
 	const application = await openSession("Wide answer");
 
