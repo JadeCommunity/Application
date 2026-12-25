@@ -29,6 +29,7 @@ type SessionRequests = Pick<
 	| "summarizeSession"
 	| "sendPrompt"
 	| "cancelTurn"
+	| "cancelStarted"
 	| "editQueuedPrompt"
 	| "removeQueuedPrompt"
 	| "moveQueuedPrompt"

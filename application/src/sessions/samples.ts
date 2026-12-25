@@ -207,6 +207,13 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 	const stateOf = (identifier: string) => all().find((session) => session.identifier === identifier)?.state;
 
+	/** Whether a session stands under another one, at any level. */
+	const isUnder = (identifier: string, parent: string): boolean => {
+		const by = all().find((session) => session.identifier === identifier)?.parent;
+
+		return by !== undefined && (by === parent || isUnder(by, parent));
+	};
+
 	const queueOf = (identifier: string) => details().get(identifier)?.queue ?? { prompts: [] };
 
 	/** An empty queue is never paused, as in a host. */
@@ -533,6 +540,16 @@ I am done.`,
 			request(() => {
 				changeDetails(session, () => ({ waiting: [] }));
 				endTurn(session, { stopReason: "cancelled" satisfies StopReason });
+			}),
+		cancelStarted: (session) =>
+			request(() => {
+				for (const under of all().filter(({ identifier }) => isUnder(identifier, session))) {
+					const hasTurn = under.state === "working" || under.state === "waiting";
+
+					changeDetails(under.identifier, () => ({ waiting: [] }));
+
+					if (hasTurn) endTurn(under.identifier, { stopReason: "cancelled" satisfies StopReason });
+				}
 			}),
 		chooseOption: (session, option, value) =>
 			request(() => changeDetails(session, ({ start }) => ({ start: choose(start, option, value) }))),

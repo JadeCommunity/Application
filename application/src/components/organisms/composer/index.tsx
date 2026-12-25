@@ -22,6 +22,7 @@ import { ProjectPicker } from "../../molecules/project-picker";
 import { PromptQueue } from "../../molecules/prompt-queue";
 import { RequestCard } from "../../molecules/request-card";
 import { SendButton } from "../../molecules/send-button";
+import { StopAll } from "../../molecules/stop-all";
 import { StopButton } from "../../molecules/stop-button";
 import { pickerSide } from "../../picker-room";
 import { COMPOSER_MOVE } from "./arrival";
@@ -139,6 +140,10 @@ type ComposerProperties = {
 
 	/** Ends the turn that runs. While there is one, a message waits for its end (D-0158). */
 	onStop?: () => void;
+
+	/** How many sessions under this one did not end, and what ends their turns with that of this one. */
+	liveUnder?: number;
+	onStopAll?: () => void;
 };
 
 /** The place to write, with what the session runs with in a row under it. */
@@ -206,6 +211,7 @@ export function Composer(properties: ComposerProperties) {
 	const placement = () => pickerSide(properties.started);
 
 	const isRunning = computed(() => properties.onStop !== undefined);
+	const canStopAll = () => isRunning() && (properties.liveUnder ?? 0) > 0;
 	const isBusy = () => (edit() ? edit()?.isSaving === true : properties.isSending === true);
 
 	// Its own value, because the choices that it follows are new with each piece of an answer.
@@ -305,11 +311,11 @@ export function Composer(properties: ComposerProperties) {
 		send();
 	};
 
-	const stop = () => {
+	const stop = (end: (() => void) | undefined) => {
 		focus();
 
 		// The second press of a double one must not stop what the first one sent.
-		if (Date.now() - sentAt > DOUBLE_PRESS_MILLISECONDS) properties.onStop?.();
+		if (Date.now() - sentAt > DOUBLE_PRESS_MILLISECONDS) end?.();
 	};
 
 	/** Takes the images of the clipboard. A text goes into the field, also one that a program copied with a picture of it. */
@@ -413,9 +419,16 @@ export function Composer(properties: ComposerProperties) {
 						<View class={classes().buttons()}>
 							{/* It keeps its place, so that no other button comes under the pointer, and no text wraps, as a turn ends. */}
 							<If when={properties.started}>
+								<If when={canStopAll()}>
+									<StopAll
+										count={properties.liveUnder ?? 0}
+										class={classes().stopAll()}
+										onPress={() => stop(properties.onStopAll)}
+									/>
+								</If>
 								<View class={classes().stop()}>
 									<If when={isRunning()}>
-										<StopButton onPress={stop} />
+										<StopButton onPress={() => stop(properties.onStop)} />
 									</If>
 								</View>
 							</If>
@@ -460,6 +473,13 @@ export function Composer(properties: ComposerProperties) {
 				sharedTransition={COMPOSER_MOVE}
 				class={classes().foot()}
 			>
+				<If when={canStopAll()}>
+					<StopAll
+						count={properties.liveUnder ?? 0}
+						class={classes().stopAllBelow()}
+						onPress={() => stop(properties.onStopAll)}
+					/>
+				</If>
 				<If when={properties.choices.project}>
 					{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
 				</If>

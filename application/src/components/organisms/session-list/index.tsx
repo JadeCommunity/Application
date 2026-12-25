@@ -1,3 +1,4 @@
+import type { Folds } from "../../../navigation/folds";
 import type { DraftRow as Draft } from "../../../sessions/draft-rows";
 import type { SessionGroup } from "../../../sessions/groups";
 import type { Session, SessionState, Settling } from "../../../sessions/session";
@@ -11,12 +12,14 @@ import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
 import { holdsWords } from "../../../search";
+import { readFamilies, standingOf, wayUp } from "../../../sessions/family";
 import { groupSessions } from "../../../sessions/groups";
 import { sessionText } from "../../../sessions/state";
 import { DraftRow } from "../../molecules/draft-row";
 import { FoldingGroup } from "../../molecules/folding-group";
 import { ROW_BUTTON } from "../../molecules/listed-session";
 import { SessionRow } from "../../molecules/session-row";
+import { finishedStop, StartedRows, startedStop, startedStops } from "../../molecules/started-rows";
 import { fadeWithLessMotion } from "../../motion";
 import { createPressHold } from "../../press-hold";
 import { createStops } from "../../stops";
@@ -24,6 +27,9 @@ import { sessionListClasses } from "./classes";
 
 const DRAFTS = "drafts";
 const SETTLED_HEADING = "settled";
+
+/** The groups that a session can have a row in. */
+const HEADS: readonly SessionState[] = ["waiting", "active", "working", "settled"];
 
 /** The name of a row for the keyboard. A session that left a group can have a row there and in its new one. */
 function rowOf(group: SessionState | typeof DRAFTS, session: string): string {
@@ -73,6 +79,12 @@ type SessionListProperties = {
 	settledOpen: boolean;
 	onSettledOpenChange: (open: boolean) => void;
 
+	/** Which sessions show those under them. */
+	folds: Folds;
+
+	/** Ends the turn of a session that stands under another one. */
+	onStop: (identifier: string) => void;
+
 	/** The person settles a session or brings it back. */
 	onSettling: (identifier: string, settling: Settling) => void;
 
@@ -101,7 +113,8 @@ export function SessionList(properties: SessionListProperties) {
 
 	const isSearching = computed(() => properties.search.trim() !== "");
 
-	const currentGroups = computed(() => groupSessions(properties.sessions, movedFrom()));
+	const currentFamilies = computed(() => readFamilies(properties.sessions));
+	const currentGroups = computed(() => groupSessions(properties.sessions, movedFrom(), currentFamilies()));
 	const currentDrafts = computed(() =>
 		// A key in one of many drafts comes here too, and a search reads all of them.
 		isSearching()
@@ -109,16 +122,31 @@ export function SessionList(properties: SessionListProperties) {
 			: [...properties.drafts],
 	);
 
-	const press = createPressHold(computed(() => ({ groups: currentGroups(), drafts: currentDrafts() })));
+	const press = createPressHold(
+		computed(() => ({ groups: currentGroups(), drafts: currentDrafts(), families: currentFamilies() })),
+	);
 	const groups = computed(() => press.shown().groups);
 	const drafts = computed(() => press.shown().drafts);
+	const families = computed(() => press.shown().families);
+	const familyOf = (session: string) => families().under.get(session);
+
+	// A search shows all that it found.
+	const isUnfolded = (session: string) => isSearching() || properties.folds.isOpen(session);
+	const showsFinished = (session: string) => isSearching() || properties.folds.showsFinished(session);
+
+	/** What the arrows reach under the row of a session. */
+	const stopsUnder = (session: string) => {
+		const family = familyOf(session);
+
+		return family && isUnfolded(session) ? startedStops(session, family, showsFinished(session)) : [];
+	};
 
 	const openSession = computed(() => properties.sessions.find((session) => session.identifier === properties.selected));
 
 	const order = computed(() => [
 		...drafts().map(({ identifier }) => rowOf(DRAFTS, identifier)),
 		...groups().flatMap(({ state, sessions }) => {
-			const rows = sessions.map((session) => rowOf(state, session.identifier));
+			const rows = sessions.flatMap(({ identifier }) => [rowOf(state, identifier), ...stopsUnder(identifier)]);
 
 			if (state !== "settled" || isSearching()) return rows;
 
@@ -126,18 +154,42 @@ export function SessionList(properties: SessionListProperties) {
 		}),
 	]);
 
+	const findSession = (identifier: string | undefined) =>
+		properties.sessions.find((session) => session.identifier === identifier);
+
+	/** The row that a session has by itself, or under another one, or that of the nearest one that it is under. */
+	const stopOf = (session: string): string | undefined => {
+		for (const identifier of [session, ...wayUp(families(), session)]) {
+			if (order().includes(startedStop(identifier))) return startedStop(identifier);
+
+			const held = findSession(identifier);
+			const row = held && rowOf(standingOf(held, familyOf(identifier)), identifier);
+
+			if (row !== undefined && order().includes(row)) return row;
+		}
+
+		return undefined;
+	};
+
 	/** The row of what is open, or the heading of the group that hides it. */
 	const openStop = () => {
 		if (properties.openDraft !== undefined) return rowOf(DRAFTS, properties.openDraft);
 
 		const session = openSession();
 
-		if (!session) return undefined;
-
-		const row = rowOf(session.state, session.identifier);
-
-		return order().includes(row) ? row : SETTLED_HEADING;
+		return session && (stopOf(session.identifier) ?? SETTLED_HEADING);
 	};
+
+	/** The session whose row stands for the open one, which has none of its own in sight. */
+	const holdsOpen = computed(() => {
+		const stop = openStop();
+
+		if (stop === undefined || stop === SETTLED_HEADING || properties.openDraft !== undefined) return undefined;
+
+		const shown = stop.slice(stop.indexOf("/") + 1);
+
+		return shown === properties.selected ? undefined : shown;
+	});
 
 	let list: ScrollRef | undefined;
 
@@ -165,15 +217,56 @@ export function SessionList(properties: SessionListProperties) {
 		opened: () => [properties.openDraft, properties.selected],
 		onReach: showAround,
 		follow: (row) => {
-			const lost = row.slice(row.indexOf("/") + 1);
-			const session = properties.sessions.find(({ identifier }) => identifier === lost);
+			// The line over the finished ones has the name of the session that they are under, too.
+			return stopOf(row.slice(row.indexOf("/") + 1));
+		},
+		takesSide: (stop, direction) => {
+			const session = foldedAt(stop);
 
-			return session && rowOf(session.state, session.identifier);
+			// The right arrow shows what is under a row first, and goes to its button with the next press.
+			if (session === undefined || isUnfolded(session) === (direction === "right")) return false;
+
+			fold(session, direction === "right");
+
+			return true;
 		},
 		onSide: (stop, direction) => {
-			if (stop === SETTLED_HEADING) foldSettled(direction === "left");
+			if (stop === SETTLED_HEADING) return foldSettled(direction === "left");
+
+			const place = under(stop);
+
+			if (!place) return;
+
+			const isHeading = stop === finishedStop(place);
+
+			if (isHeading && showsFinished(place) === (direction === "left"))
+				return properties.folds.setShowsFinished(place, direction === "right");
+
+			// As in a tree, the left arrow goes from a row to the one that it is under.
+			if (direction === "left") stops.focus(headOf(place));
 		},
 	});
+
+	/** The session at a stop, when the person can fold what is under it. */
+	const foldedAt = (stop: string) => {
+		const session = stop.slice(stop.indexOf("/") + 1);
+
+		return !isSearching() && stop === headOf(session) && familyOf(session) ? session : undefined;
+	};
+
+	/** The stop of the row of a session that others have their rows under. */
+	const headOf = (session: string) => order().find((stop) => HEADS.some((group) => stop === rowOf(group, session)));
+
+	/** The session that a stop has its row under. */
+	const under = (stop: string) =>
+		groups()
+			.flatMap(({ sessions }) => sessions)
+			.find(({ identifier }) => stopsUnder(identifier).includes(stop))?.identifier;
+
+	const fold = (session: string, isOpen: boolean) => {
+		fadeWithLessMotion();
+		properties.folds.setOpen(session, isOpen);
+	};
 
 	const foldSettled = (folded: boolean) => {
 		if (folded !== properties.settledOpen) return;
@@ -261,19 +354,45 @@ export function SessionList(properties: SessionListProperties) {
 			{(session) => {
 				// The key of its group, which stays while the sessions in the group change.
 				const { state } = untracked(group);
-				const left = () => session().state !== state;
+				const { identifier } = untracked(session);
+				const family = computed(() => familyOf(identifier));
+				const left = computed(() => standingOf(session(), family()) !== state);
+				const showsUnder = computed(() => family() !== undefined && !left() && isUnfolded(identifier));
 
 				return (
-					<SessionRow
-						stop={rowOf(state, session().identifier)}
-						stops={stops}
-						session={session()}
-						left={left()}
-						selected={session().identifier === properties.selected && !left()}
-						hasDraft={properties.hasDraft(session().identifier)}
-						onPress={() => select(properties.onSelect, session().identifier)}
-						onSettling={(settling) => changeSettling(session(), state, settling)}
-					/>
+					<>
+						<SessionRow
+							stop={rowOf(state, identifier)}
+							stops={stops}
+							session={session()}
+							family={family()}
+							isUnfolded={showsUnder()}
+							onFoldChange={family() && !left() && !isSearching() ? (isOpen) => fold(identifier, isOpen) : undefined}
+							holdsOpen={holdsOpen() === identifier && !left()}
+							left={left()}
+							selected={identifier === properties.selected && !left()}
+							hasDraft={properties.hasDraft(identifier)}
+							onPress={() => select(properties.onSelect, identifier)}
+							onSettling={(settling) => changeSettling(session(), state, settling)}
+						/>
+						<If when={showsUnder() ? family() : undefined}>
+							{(shown) => (
+								<StartedRows
+									parent={identifier}
+									family={shown()}
+									families={families()}
+									titleOf={(other) => findSession(other)?.title}
+									showsFinished={showsFinished(identifier)}
+									onShowFinished={(shows) => properties.folds.setShowsFinished(identifier, shows)}
+									selected={properties.selected}
+									holdsOpen={holdsOpen()}
+									stops={stops}
+									onSelect={(started) => select(properties.onSelect, started)}
+									onStop={properties.onStop}
+								/>
+							)}
+						</If>
+					</>
 				);
 			}}
 		</Each>

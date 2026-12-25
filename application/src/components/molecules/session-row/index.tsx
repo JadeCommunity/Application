@@ -1,4 +1,6 @@
+import type { Family } from "../../../sessions/family";
 import type { Session, Settling } from "../../../sessions/session";
+import type { Standing } from "../../atoms/state-mark";
 import type { RowStop } from "../listed-session";
 
 import { Icon } from "@jade/components/icon";
@@ -6,9 +8,12 @@ import { checkIcon, pauseIcon, pencilIcon } from "@jade/icons";
 import { computed, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { ageOf, countLive, standingOf } from "../../../sessions/family";
 import { describeAge, formatAge, formatCount } from "../../../sessions/format";
 import { settlingName, settlingOf } from "../../../sessions/session";
+import { StateMark } from "../../atoms/state-mark";
 import { SETTLING_ICONS } from "../../settling-icons";
+import { summarizeFamily } from "../../summarize-family";
 import { ListedSession } from "../listed-session";
 import { sessionRowClasses } from "./classes";
 
@@ -19,6 +24,14 @@ type SessionRowProperties = RowStop & {
 
 	/** Whether the person wrote a text for it and did not send it. The row of the open session leaves the mark out. */
 	hasDraft: boolean;
+
+	/** The sessions under it, and whether they show there. What folds them is not here while they always show. */
+	family?: Family;
+	isUnfolded?: boolean;
+	onFoldChange?: (isOpen: boolean) => void;
+
+	/** The open session is under it and has no row in sight. */
+	holdsOpen?: boolean;
 
 	/** Whether the session went to another group. The row says to which, and its button takes the session back. */
 	left: boolean;
@@ -31,7 +44,7 @@ type SessionRowProperties = RowStop & {
 
 /** A session in the list, with what it does, and the button that settles it or brings it back. */
 export function SessionRow(properties: SessionRowProperties) {
-	const classes = () => sessionRowClasses({ selected: properties.selected });
+	const classes = () => sessionRowClasses({ selected: properties.selected || properties.holdsOpen === true });
 
 	const action = () => {
 		const settling = settlingOf(properties.session);
@@ -47,20 +60,45 @@ export function SessionRow(properties: SessionRowProperties) {
 	const showsDraft = computed(() => properties.hasDraft && !properties.selected);
 
 	const settlesAfterTurn = () => properties.session.settlesAfterTurn === true;
-	const hasTurn = () => properties.session.state === "working" || properties.session.state === "waiting";
+
+	/** What it does itself while those under it show, and otherwise what needs the person most among all of them. */
+	const standing = computed(() => {
+		const { session, family } = properties;
+
+		if (properties.isUnfolded !== true) return standingOf(session, family);
+
+		return session.state === "active" && countLive(family) > 0 ? "resting" : session.state;
+	});
+
+	const mark = (): Standing | undefined => {
+		const shown = standing();
+
+		return shown === "active" || shown === "settled" ? undefined : shown;
+	};
 
 	// A turn that runs changes the session all the time, so its age says nothing.
-	const aged = () => (properties.session.state === "working" ? undefined : properties.session);
+	const ageMinutes = computed(() => {
+		if (standing() === "working" || standing() === "resting") return undefined;
+
+		return properties.isUnfolded === true
+			? properties.session.ageMinutes
+			: ageOf(properties.session, properties.family);
+	});
+
+	const summary = () => properties.family && summarizeFamily(properties.family.counts);
 
 	const state = () => {
-		const name = t(`sessionRow.${properties.session.state}`);
-		const session = aged();
+		const shown = standing();
+		const name = shown === "resting" ? t("started.state.resting") : t(`sessionRow.${shown}`);
+		const minutes = ageMinutes();
 
-		return session ? t("sessionRow.since", { state: name, age: describeAge(session.ageMinutes) }) : name;
+		return minutes === undefined ? name : t("sessionRow.since", { state: name, age: describeAge(minutes) });
 	};
 
 	const notes = () => {
 		const names: string[] = [];
+
+		if (properties.holdsOpen === true) names.push(t("started.holdsOpen"));
 
 		if (settlesAfterTurn()) names.push(t("sessionRow.settlesAfterTurn"));
 
@@ -82,11 +120,11 @@ export function SessionRow(properties: SessionRowProperties) {
 	};
 
 	const age = () => {
-		const session = aged();
+		const minutes = ageMinutes();
 
-		if (!session) return undefined;
+		if (minutes === undefined) return undefined;
 
-		return properties.left ? t(`sessionRow.${session.state}`) : formatAge(session.ageMinutes);
+		return properties.left ? t(`sessionRow.${properties.session.state}`) : formatAge(minutes);
 	};
 
 	return (
@@ -98,6 +136,8 @@ export function SessionRow(properties: SessionRowProperties) {
 			stops={properties.stops}
 			state={state()}
 			notes={notes()}
+			summary={summary()}
+			fold={properties.onFoldChange && { isOpen: properties.isUnfolded === true, onChange: properties.onFoldChange }}
 			marks={(look) => (
 				<>
 					<If when={showsDraft()}>
@@ -109,22 +149,21 @@ export function SessionRow(properties: SessionRowProperties) {
 						</View>
 					</If>
 					<If when={age()}>{(text) => <Text class={look().age()}>{text()}</Text>}</If>
-					<If when={hasTurn()}>
-						<View class={look().marks()}>
-							<If when={settlesAfterTurn()}>
-								<View testID="settlingMark">
-									<Icon glyph={checkIcon} size={12} class={classes().settling()} />
-								</View>
-							</If>
-							<If when={properties.session.state === "waiting"}>
-								<View testID="waitingRing" class={classes().waitingRing()}>
-									<View testID="waitingMark" class={classes().waiting()} />
-								</View>
-							</If>
-							<If when={properties.session.state === "working"}>
-								<View testID="workingMark" class={classes().working()} />
-							</If>
-						</View>
+					<If when={mark()}>
+						{(shown) => (
+							<View class={look().marks()}>
+								<If when={settlesAfterTurn()}>
+									<View testID="settlingMark">
+										<Icon glyph={checkIcon} size={12} class={classes().settling()} />
+									</View>
+								</If>
+								<If when={shown() === "waiting"} else={<StateMark standing={shown()} />}>
+									<View testID="waitingRing" class={classes().waitingRing()}>
+										<StateMark standing="waiting" />
+									</View>
+								</If>
+							</View>
+						)}
 					</If>
 				</>
 			)}

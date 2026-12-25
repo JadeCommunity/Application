@@ -55,8 +55,12 @@ describe("what another session wrote", () => {
 	});
 
 	test("is a brief or a message under the name of its writer, which opens that session", async () => {
-		const application = await openSession(PLUGINS);
+		const application = await openSession("Round 6");
 
+		// Its turn ended, so its row is behind the line of the finished ones.
+		await application.press("id:finishedHeading");
+		await application.press(`text:${PLUGINS} >> nth=0`);
+		await application.wait(REST);
 		expect(application.count("id:sessionMessage")).toBe(2);
 		expect(application.shows("role:button[Message from Round 6]")).toBe(true);
 

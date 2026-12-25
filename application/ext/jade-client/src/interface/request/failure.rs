@@ -10,6 +10,7 @@ use jade_protocol::QueueMoveError;
 use jade_protocol::QueueRemoveError;
 use jade_protocol::QueueSendNowError;
 use jade_protocol::SessionCancelError;
+use jade_protocol::SessionCancelStartedError;
 use jade_protocol::SessionCreateError;
 use jade_protocol::SessionPromptError;
 use jade_protocol::SessionReadImageError;
@@ -35,6 +36,7 @@ pub enum RequestFailure {
 	SessionPrompt(#[from] SessionPromptError),
 	SessionReadImage(#[from] SessionReadImageError),
 	SessionCancel(#[from] SessionCancelError),
+	SessionCancelStarted(#[from] SessionCancelStartedError),
 	SessionSettle(#[from] SessionSettleError),
 	SessionBringBack(#[from] SessionBringBackError),
 	SessionSetConfigurationOption(#[from] SessionSetConfigurationOptionError),

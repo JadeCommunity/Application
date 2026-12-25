@@ -33,6 +33,7 @@ export function createLostConnection(reason: string): HostConnection {
 		createSession: refuse,
 		sendPrompt: refuse,
 		cancelTurn: refuse,
+		cancelStarted: refuse,
 		editQueuedPrompt: refuse,
 		removeQueuedPrompt: refuse,
 		moveQueuedPrompt: refuse,

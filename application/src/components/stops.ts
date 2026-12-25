@@ -52,6 +52,9 @@ type StopsOptions = {
 	/** The keyboard moves to a stop, which has to come in sight. */
 	onReach: (stop: string) => void;
 
+	/** Takes the right arrow, or the left one, before the buttons of the stop, and says whether it did. */
+	takesSide?: (stop: string, direction: "left" | "right") => boolean;
+
 	/** The right arrow, or the left one, on a stop without a button in that direction. */
 	onSide?: (stop: string, direction: "left" | "right") => void;
 
@@ -66,6 +69,7 @@ export function createStops({
 	opened,
 	follow,
 	onReach,
+	takesSide,
 	onSide,
 	onPastEnd,
 }: StopsOptions): Stops {
@@ -126,6 +130,8 @@ export function createStops({
 		const from = current();
 
 		if (!from) return;
+
+		if (from.part === WHOLE && takesSide?.(from.stop, direction)) return;
 
 		const parts = [WHOLE, ...buttons].filter((part) => elements.has(elementKey({ stop: from.stop, part })));
 		const part = parts.at(Math.max(0, parts.indexOf(from.part) + (direction === "right" ? 1 : -1)));

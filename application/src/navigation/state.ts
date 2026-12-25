@@ -1,9 +1,11 @@
 import type { SessionView } from "../views/registry";
+import type { Folds } from "./folds";
 import type { SessionPanel } from "./panels";
 import type { Accessor } from "nsh";
 
 import { batch, signal } from "nsh";
 
+import { createFolds } from "./folds";
 import { createPanels } from "./panels";
 
 /** Where the person is in the application. The layouts of a desktop and of a phone read the same one. */
@@ -53,6 +55,9 @@ export type Navigation = {
 	settledOpen: Accessor<boolean>;
 
 	setSettledOpen: (open: boolean) => void;
+
+	/** Which sessions of the list show those under them. */
+	folds: Folds;
 
 	settingsOpen: Accessor<boolean>;
 
@@ -137,6 +142,7 @@ export function createNavigation({
 	};
 
 	const panels = createPanels();
+	const folds = createFolds();
 
 	const session = () => (newSession() === undefined ? chosenSession() : undefined);
 	const panel = () => {
@@ -219,6 +225,7 @@ export function createNavigation({
 		},
 		settledOpen,
 		setSettledOpen: (open) => settledOpen.set(open),
+		folds,
 		panels: panels.all,
 		panel,
 		panelOpen: () => panel()?.open === true && shows("panel"),

@@ -134,6 +134,7 @@ const connection: HostConnection = {
 	sendPrompt: (session, text, images) =>
 		ask([`send ${text} to ${session}`, ...(images.length > 0 ? [`with ${images.join(" ")}`] : [])].join(" ")),
 	cancelTurn: (session) => ask(`cancel ${session}`),
+	cancelStarted: (session) => ask(`cancel under ${session}`),
 	editQueuedPrompt: (session, prompt, text, images) =>
 		ask(`change ${prompt} of ${session} to ${[text, ...images].join(" ")}`),
 	removeQueuedPrompt: (session, prompt) => ask(`remove ${prompt} of ${session}`),
