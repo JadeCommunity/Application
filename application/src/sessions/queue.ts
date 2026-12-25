@@ -2,7 +2,7 @@ import type { SessionActions } from "./actions";
 import type { ImagesTaken } from "./choices";
 import type { Drafts, EditDraft } from "./drafts";
 import type { OpenHostSession } from "./host-open-session";
-import type { ComposerImages, DraftImages, ImagesProblem } from "./images";
+import type { ComposerImages, DraftImages } from "./images";
 import type { ShownImage } from "./shown-images";
 import type { SessionSource } from "./source";
 import type { ContentBlock, QueuedPrompt, QueuePause } from "jade-client";
@@ -11,6 +11,7 @@ import type { Accessor } from "nsh";
 import { batch, computed, effect, signal, untracked } from "nsh";
 
 import { isWritten } from "./drafts";
+import { findProblem } from "./images";
 import { showMessageImage } from "./shown-images";
 import { messageKey, textOf } from "./transcript";
 
@@ -141,21 +142,6 @@ function sentText({ transcript }: OpenHostSession, prompt: string): string | und
 	return message?.type === "message" ? readContent(message.content).text : undefined;
 }
 
-/** Why the images of a prompt cannot go to the model that is picked now. */
-function findProblem(
-	images: readonly ShownImage[],
-	taken: ImagesTaken | undefined,
-	typeOf: (image: string) => string | undefined,
-): ImagesProblem | undefined {
-	if (images.length === 0 || !taken) return undefined;
-
-	if (taken.length === 0) return { kind: "notTaken" };
-
-	const other = images.map(({ identifier }) => typeOf(identifier)).find((type) => type && !taken.includes(type));
-
-	return other ? { kind: "typeNotTaken", mediaType: other } : undefined;
-}
-
 /** The queue of the session `session`. `taken` is what its model takes of images. */
 export function createQueue(
 	{ source, drafts, images: draftImages, actions, confirmDiscard }: QueueOptions,
@@ -192,11 +178,12 @@ export function createQueue(
 		return { draft, ending: sent === undefined ? ("removed" as const) : ("sent" as const) };
 	});
 
-	const typeOf = (image: string) =>
+	/** The types of the images that a prompt keeps. */
+	const typesOf = ({ message, images }: EditDraft) =>
 		queue()
-			.prompts.flatMap(({ content }) => content)
-			.flatMap((block) => (block.type === "image" && block.image === image ? [block.mediaType] : []))
-			.at(0);
+			.prompts.filter((prompt) => prompt.message === message)
+			.flatMap(({ content }) => content)
+			.flatMap((block) => (block.type === "image" && images.includes(block.image) ? [block.mediaType] : []));
 
 	/** Whether the person changed the prompt, and the host does not have it so already. */
 	const isChanged = (draft: EditDraft, prompt: WaitingPrompt | undefined) => {
@@ -305,7 +292,7 @@ export function createQueue(
 				images,
 				isAdding: false,
 				refused: wantedImages() ? [{ reason: "queued" }] : [],
-				problem: findProblem(images, taken(), typeOf),
+				problem: findProblem(typesOf(draft), taken()),
 				takesMore: false,
 				addFiles: () => wantedImages.set(true),
 				addPasted: () => wantedImages.set(true),

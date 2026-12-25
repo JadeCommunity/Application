@@ -31,6 +31,20 @@ export type RefusedImage = {
 /** Why the images cannot go with the message, which the host would refuse. */
 export type ImagesProblem = { kind: "notTaken" | "tooLarge" } | { kind: "typeNotTaken"; mediaType: string };
 
+/**
+ * Why a model that takes the types `taken` cannot get images of these types. Nobody knows what it takes before the agent
+ * says it, and then the host decides.
+ */
+export function findProblem(types: readonly string[], taken: ImagesTaken | undefined): ImagesProblem | undefined {
+	if (types.length === 0 || !taken) return undefined;
+
+	if (taken.length === 0) return { kind: "notTaken" };
+
+	const other = types.find((type) => !taken.includes(type));
+
+	return other === undefined ? undefined : { kind: "typeNotTaken", mediaType: other };
+}
+
 /** The images of a composer, and what the person does with them. */
 export type ComposerImages = {
 	images: readonly ShownImage[];
@@ -194,20 +208,15 @@ export function createComposerImages(
 		});
 
 		const problem = (isAdding: boolean, isFit: boolean): ImagesProblem | undefined => {
-			const types = taken();
+			const types = images().map(({ mediaType }) => mediaType);
+			const found = findProblem(types, taken());
 
-			// Nobody knows what the model takes before the agent says it, and then the host decides.
-			if (images().length === 0 || !types) return undefined;
+			// Until all of them are there, they can still change into what the model takes.
+			if (isAdding && found?.kind !== "notTaken") return undefined;
 
-			if (types.length === 0) return { kind: "notTaken" };
+			const isTooLarge = !isFit && types.length > 0 && taken() !== undefined;
 
-			if (isAdding) return undefined;
-
-			const other = images().find(({ mediaType }) => !types.includes(mediaType));
-
-			if (other) return { kind: "typeNotTaken", mediaType: other.mediaType };
-
-			return isFit ? undefined : { kind: "tooLarge" };
+			return found ?? (isTooLarge ? { kind: "tooLarge" } : undefined);
 		};
 
 		return () => {
