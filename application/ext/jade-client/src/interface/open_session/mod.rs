@@ -23,6 +23,8 @@ pub use self::turn::HostSessionError;
 pub use self::turn::HostStopReason;
 pub use self::turn::HostTurn;
 pub use self::turn::HostTurnState;
+pub use self::usage::HostContextPart;
+pub use self::usage::HostContextPartKind;
 pub use self::usage::HostCost;
 pub use self::usage::HostUsage;
 

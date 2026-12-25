@@ -24,6 +24,8 @@ pub use self::open_session::HostAsk;
 pub use self::open_session::HostBlock;
 pub use self::open_session::HostBlockKind;
 pub use self::open_session::HostClosedAsk;
+pub use self::open_session::HostContextPart;
+pub use self::open_session::HostContextPartKind;
 pub use self::open_session::HostCost;
 pub use self::open_session::HostEntry;
 pub use self::open_session::HostEntryChange;
