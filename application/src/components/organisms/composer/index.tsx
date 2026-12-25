@@ -42,8 +42,22 @@ function isImageFile(uri: string): boolean {
 /** What stands under the field, and the last line of the transcript with the space over the card, in points. */
 const AROUND_CARD = 40 + 48;
 
-/** The least that a card takes, which shows its title and its answers. */
-const SMALLEST_CARD = 160;
+/** The part of that for the last line of the transcript, which gives way to a card that needs it. */
+const LAST_LINE = 48;
+
+/** What stands around the text in the field, and under what is over it, in points. */
+const FIELD_PADDING = 26;
+const FIELD_SPACE = 12;
+
+/** The most lines of a draft that show under a card, with their height in points. The first one that has the room counts. */
+const LINES_UNDER_CARD = [
+	{ lines: "seven", height: 148 },
+	{ lines: "four", height: 88 },
+	{ lines: "two", height: 48 },
+] as const;
+
+/** The line that stands for a queue under a card, with the edge around it, in points. */
+const FOLDED_QUEUE = 37;
 
 /** The rows of the queue take this part of what the field leaves of the screen, within these limits, in points. */
 const QUEUE_SHARE = 0.45;
@@ -154,11 +168,9 @@ export function Composer(properties: ComposerProperties) {
 	// Nobody decides about a request through a text that passes behind, so the field is as opaque as the card then.
 	const surface = () => (properties.started && !attachment.card() ? FLOATING_SURFACE : "card");
 	const hasQueue = computed(() => (properties.queue?.prompts.length ?? 0) > 0);
-	const lines = () => {
-		if (properties.wholeDraft) return "all";
-
-		return attachment.card() || hasQueue() ? "seven" : "ten";
-	};
+	/** The least height with which the card shows what it asks for, in points. */
+	const need = signal(0);
+	const cardNeed = () => (attachment.card() ? need() : 0);
 
 	const hasImages = computed(() => {
 		const { images: waiting, isAdding, refused } = images();
@@ -166,11 +178,28 @@ export function Composer(properties: ComposerProperties) {
 		return waiting.length > 0 || isAdding || refused.length > 0;
 	});
 
+	/** Whether something stands over the text in the field, and how high that is. */
+	const hasTop = computed(() => hasImages() || edit() !== undefined);
+	const topHeight = signal(0);
+
+	const lines = computed(() => {
+		if (properties.wholeDraft) return "all";
+
+		if (!attachment.card()) return hasQueue() ? "seven" : "ten";
+
+		const top = hasTop() ? topHeight() + FIELD_SPACE : 0;
+		const queue = hasQueue() ? FOLDED_QUEUE : 0;
+		const free = (properties.room ?? Infinity) - AROUND_CARD + LAST_LINE - cardNeed() - queue - FIELD_PADDING - top;
+
+		// The draft scrolls, and what the person decides about has to be in sight.
+		return LINES_UNDER_CARD.find(({ height: least }) => least <= free)?.lines ?? "one";
+	});
+
 	const classes = () =>
 		composerClasses({
 			surface: surface(),
 			wholeDraft: properties.wholeDraft,
-			hasTop: hasImages() || edit() !== undefined,
+			hasTop: hasTop(),
 			lines: lines(),
 		});
 
@@ -216,14 +245,23 @@ export function Composer(properties: ComposerProperties) {
 
 	/** What the field and the row under it leave of the screen, in points. */
 	const freeRoom = () => (properties.room ?? 0) - height() - AROUND_CARD;
-	const cardRoom = () => Math.max(SMALLEST_CARD, freeRoom() - queueHeight());
+	const cardRoom = () => {
+		const room = freeRoom() - queueHeight();
+
+		return Math.max(room, Math.min(room + LAST_LINE, cardNeed()));
+	};
 
 	const isBehindCard = () => attachment.isOpen() && attachment.card() !== undefined;
 	const queueRoom = () => {
 		const { least, most } = QUEUE_HEIGHTS;
 		const share = Math.min(most, QUEUE_SHARE * freeRoom());
 
-		return Math.max(least, isBehindCard() ? Math.min(share, freeRoom() - SMALLEST_CARD - least) : share);
+		if (!isBehindCard()) return Math.max(least, share);
+
+		// Without room for a row beside the card, the rows stay folded.
+		const room = Math.min(share, freeRoom() + LAST_LINE - cardNeed() - FOLDED_QUEUE);
+
+		return room < least ? 0 : room;
 	};
 
 	const send = () => {
@@ -314,6 +352,10 @@ export function Composer(properties: ComposerProperties) {
 								card={card()}
 								requests={requests()}
 								maxHeight={cardRoom()}
+								onNeed={(points) => {
+									// The card before stays a moment behind this one.
+									if (card().request?.identifier === attachment.card()?.request?.identifier) need.set(points);
+								}}
 								takesAnswers={attachment.takesAnswers(card())}
 								onEarlyPress={attachment.waitAgain}
 								onAnswer={() => attachment.expectAnswer(true)}
@@ -350,19 +392,21 @@ export function Composer(properties: ComposerProperties) {
 					label={t(edit() ? "queue.edit.title" : "composer.prompt.label")}
 					describedBy={properties.describedBy}
 					start={
-						<>
-							<If when={edit()}>{(change) => <EditNotice edit={change()} onCancel={cancelEdit} />}</If>
-							<If when={hasImages()}>
-								<DraftImages
-									images={images()}
-									model={properties.choices.model?.model?.name}
-									read={properties.readImage}
-									isAway={() => properties.sendDisabled === true}
-									onOpen={properties.onOpenImages}
-									onLeave={focus}
-								/>
-							</If>
-						</>
+						<If when={hasTop()}>
+							<View class={classes().top()} onLayout={({ bounds }) => topHeight.set(bounds.size.height)}>
+								<If when={edit()}>{(change) => <EditNotice edit={change()} onCancel={cancelEdit} />}</If>
+								<If when={hasImages()}>
+									<DraftImages
+										images={images()}
+										model={properties.choices.model?.model?.name}
+										read={properties.readImage}
+										isAway={() => properties.sendDisabled === true}
+										onOpen={properties.onOpenImages}
+										onLeave={focus}
+									/>
+								</If>
+							</View>
+						</If>
 					}
 					placeholder={t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder")}
 					end={

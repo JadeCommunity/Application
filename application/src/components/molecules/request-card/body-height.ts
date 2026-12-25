@@ -19,9 +19,10 @@ export type ItemPlaces = {
 
 	/**
 	 * How high a body of `content` points can be in a room of that many. When not all of it fits, it ends in the middle of
-	 * an item, or of the text over the first one, so that the person sees that more follow.
+	 * an item, or of the text over the first one, so that the person sees that more follow. The body has `above` points over
+	 * the part in which the list has its place.
 	 */
-	fit: (content: number, room: number) => number;
+	fit: (content: number, room: number, above?: number) => number;
 };
 
 export function createItemPlaces(): ItemPlaces {
@@ -32,13 +33,12 @@ export function createItemPlaces(): ItemPlaces {
 		placeList: ({ origin }) => listTop.set(origin.y),
 		placeItem: (key, bounds) => items.update((places) => new Map(places).set(key, bounds)),
 
-		fit: (content, room) => {
+		fit: (content, room, above = 0) => {
 			if (content <= room) return content;
 
-			const middles = [...items().values()].map(
-				({ origin, size }) => listTop() + origin.y + Math.max(SEEN, size.height / 2),
-			);
-			const fitting = [listTop() - LAST_LINE, ...middles].filter((place) => place > 0 && place <= room);
+			const top = above + listTop();
+			const middles = [...items().values()].map(({ origin, size }) => top + origin.y + Math.max(SEEN, size.height / 2));
+			const fitting = [top - LAST_LINE, ...middles].filter((place) => place > 0 && place <= room);
 
 			return Math.min(content, Math.max(SMALLEST, fitting.length > 0 ? Math.max(...fitting) : room));
 		},

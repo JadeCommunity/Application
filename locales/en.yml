@@ -605,6 +605,8 @@ request:
     cutHere: "%{characters} characters are missing here."
     # A newer host sent something that this version cannot show.
     unknown: This version of Jade cannot show all that this request allows. Update Jade to see the rest.
+    # The marks are the same in every language.
+    hidden: Marks such as ⟨U+202E⟩ stand for characters that you would not see.
     # Where the text of a change goes, over its lines.
     everyPlace: This changes every place where the file has this text.
     wholeFile: This replaces the whole file.
@@ -617,6 +619,25 @@ request:
     text: "Text for %{path}, lines: %{lines}"
     plan: Plan
     arguments: Arguments
+  # Under what shows of a permission, when it scrolls. The parts are the command and each change, plan or argument.
+  goesOn: There is more below
+  goesOnParts: "There is more below. Parts of this request: %{count}"
+  # Only the rest of the title is there.
+  goesOnDetail: The rest of the title is below
+  # In the place of what the person would allow, when the window has no room for its first lines. The message is theirs.
+  outOfSight: There is no room to show what you would allow. Make the window higher, or your message shorter.
+  # The agent sent no command and no name of a tool.
+  unnamed: The agent does not say what this allows.
+  # Over the whole title, at the end, when only its start fits at the top.
+  wholeDetail: "All that the agent says about this:"
+  # What an answer does. The agent writes its name, and another one can have the same.
+  kinds:
+    allowOnce: allows this once
+    allowAlways: allows this from now on
+    rejectOnce: refuses this once
+    rejectAlways: refuses this from now on
+    other: this version of Jade does not know what it does
+  sameName: "%{name}: %{kind}"
   yes: "Yes"
   no: "No"
   # Stands in an empty field for the answer.

@@ -6,8 +6,13 @@ export const requestCardClasses = tv({
 		base: "shrink-0 cursor-default gap-3 px-4 pt-3.5 pb-4",
 		titleLine: "shrink-0 flex-row items-start gap-2",
 		dot: "bg-attention mt-1.5 h-2 w-2 shrink-0 rounded-full",
-		title: "text-foreground min-w-0 flex-1 text-sm/5 font-medium",
+		titleColumn: "min-w-0 flex-1",
+		title: "text-foreground shrink-0 text-sm/5 font-medium",
+		titleMeasure: "absolute inset-x-0 top-0 h-0 overflow-hidden opacity-0",
 		wholeTitle: "text-foreground pl-4 text-sm/5",
+		// Under what the person allows, with a line that says whose words they are.
+		wholeDetail: "gap-1",
+		wholeDetailText: "text-muted-foreground text-[13px]/5",
 		position: "text-muted-foreground shrink-0 text-xs/5 tabular-nums",
 		// Under the title, past the dot.
 		detail: "text-muted-foreground pl-4 text-[13px]/5",
@@ -20,18 +25,24 @@ export const requestCardClasses = tv({
 		failureText: "text-foreground min-w-0 flex-1 text-[13px]/5",
 		body: "shrink",
 		bodyContent: "gap-3",
+		// A line under what shows, with a part of the space over it.
+		more: "-mt-2 h-4 shrink-0 flex-row items-center gap-1.5",
+		moreIcon: "text-attention shrink-0",
+		moreText: "text-foreground text-xs/4",
 		command: "bg-card corner-squircle rounded-lg px-3 py-2",
 		commandText: "text-foreground font-mono text-xs/5",
+		// The agent can write the same signs, but not in this look.
+		mark: "bg-attention/20",
 		part: "gap-2",
 		plan: "text-foreground text-[13px]/5",
 		code: "text-xs/5",
 		foot: "shrink-0",
 		send: "self-start",
-		// The region would cut the rings of the answers at its edges.
-		answersRegion: "-m-1",
+		answersLine: "flex-row items-start gap-2",
+		// The regions would cut the rings of the answers at their edges.
+		answersRegion: "-m-1 min-w-0 shrink",
+		rejectionRegion: "-m-1 max-w-1/2 shrink-0",
 		answers: "flex-row flex-wrap gap-2 p-1",
-		// The lines of a long answer start at the same place.
-		answerButton: "items-start",
 		// It has no look, so nothing in the card changes as it goes.
 		cover: "absolute inset-0",
 		// The corners share their center with those of the button inside: its 8 points, the padding and the border.
@@ -43,9 +54,7 @@ export const requestCardClasses = tv({
 		answerInput: "placeholder:text-muted-foreground min-w-0 flex-1 py-1 text-[13px]/5",
 	},
 	variants: {
-		/** The title keeps its line from the body in the lowest window. All of a longer one is in the body. */
-		low: { true: { title: "line-clamp-2" }, false: { title: "line-clamp-5" } },
-		multiline: { true: { answerInput: "max-h-[108px]" } },
+		/** The most lines of an answer that show at once. */
+		lines: { two: { answerInput: "max-h-12" }, five: { answerInput: "max-h-[108px]" } },
 	},
-	defaultVariants: { low: false },
 });

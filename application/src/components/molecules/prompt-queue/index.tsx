@@ -53,7 +53,7 @@ type PromptQueueProperties = {
 	/** The card of a request is over it, which is more urgent, so one line stands for the rows until the person opens it. */
 	isBehind: boolean;
 
-	/** The most that the rows take of the screen, in points. */
+	/** The most that the rows take of the screen, in points. With 0, the card over them needs all of it. */
 	maxHeight: number;
 
 	/** The host is away, so it takes nothing and gives no image. */
@@ -122,7 +122,8 @@ export function PromptQueue(properties: PromptQueueProperties) {
 
 	/** The person opened the rows under the card of a request. */
 	const isOpened = signal(false);
-	const isFolded = computed(() => properties.isBehind && !isOpened());
+	const hasRoom = () => properties.maxHeight > 0;
+	const isFolded = computed(() => properties.isBehind && !(isOpened() && hasRoom()));
 	const showsRows = computed(() => shownKeys().length > 0 && !isFolded());
 	const hasHead = computed(() => prompts().length > 0 && (paused() !== undefined || properties.isBehind));
 	const lines = computed(() => [...(properties.problem === undefined ? [] : [PROBLEM]), ...(hasHead() ? [HEAD] : [])]);
@@ -339,6 +340,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 									icon={isFolded() ? chevronUpIcon : chevronDownIcon}
 									label={t(isFolded() ? "queue.open" : "queue.fold")}
 									tooltipPlacement="top"
+									disabled={!hasRoom()}
 									onPress={() => isOpened.set(isFolded())}
 								/>
 							</If>

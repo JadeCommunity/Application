@@ -1,6 +1,6 @@
 import type { AccessibilityNode, App } from "nsh/test";
 
-import { pencilIcon, xIcon } from "@jade/icons";
+import { pencilIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
 import { sessions } from "../../src/sessions/fixtures";
@@ -413,14 +413,14 @@ for (const [way, clear] of [
 		const application = await open("../../src/samples.tsx", WINDOW);
 
 		await application.press("label:Search sessions");
-		expect(application.count(`text:${xIcon}`)).toBe(0);
+		expect(application.count("label:Clear the search")).toBe(0);
 
 		for (const key of "threat") await application.keyboard.press(key);
 
 		expect(application.shows("Run plugins in JavaScript")).toBe(false);
 
 		await clear(application);
-		expect([application.value("Search sessions"), application.count(`text:${xIcon}`)]).toEqual(["", 0]);
+		expect([application.value("Search sessions"), application.count("label:Clear the search")]).toEqual(["", 0]);
 		expect(application.shows("Run plugins in JavaScript")).toBe(true);
 
 		await application.keyboard.press("a");

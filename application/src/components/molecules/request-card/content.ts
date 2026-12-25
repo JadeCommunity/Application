@@ -3,6 +3,7 @@ import type { PermissionContent, PermissionRequest, Unknown } from "jade-client"
 import { DiffView } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { hasHidden, showHidden, showHiddenInLines } from "../../../hidden-characters";
 import { isOneOf } from "../../../host/known";
 import { formatCount } from "../../../sessions/format";
 
@@ -19,14 +20,38 @@ export function isKnown(part: PermissionContent): part is KnownPart {
 }
 
 /** Why a request does not show all that it allows, in whole sentences. The person has to know before they allow it. */
-export function describeGaps({ content = [] }: PermissionRequest): string[] {
+export function describeGaps({ title, detail, content = [], options }: PermissionRequest): string[] {
 	const known = content.filter(isKnown);
+	const texts = [title, detail ?? "", ...options.map(({ name }) => name), ...known.flatMap(textsOf)];
 	const leftOut = known.reduce((sum, { charactersLeftOut }) => sum + (charactersLeftOut ?? 0), 0);
 
 	return [
 		...(leftOut > 0 ? [t("request.content.cut", { characters: formatCount(leftOut) })] : []),
 		...(known.length < content.length ? [t("request.content.unknown")] : []),
+		...(texts.some(hasHidden) ? [t("request.content.hidden")] : []),
 	];
+}
+
+function textsOf(part: KnownPart): string[] {
+	return part.type === "change" ? [part.path, part.oldText ?? "", part.newText] : [part.text];
+}
+
+/** A definition of a link in Markdown, such as `[name]: address`, which shows nowhere and can hold any words. */
+const DEFINITION = /^([ >]*)(?=\[[^\]\n]+\]:)/gm;
+
+/** A plan in Markdown with all that its author wrote. The view of it shows HTML as it is written. */
+export function showPlan(text: string): string {
+	return showHidden(text).replaceAll(DEFINITION, "$1\\");
+}
+
+/** A change with a mark for each character that nobody would see. Its lines keep their numbers. */
+export function showChange(change: ProposedChange): ProposedChange {
+	return {
+		...change,
+		path: showHidden(change.path),
+		oldText: change.oldText === undefined ? undefined : showHiddenInLines(change.oldText),
+		newText: showHiddenInLines(change.newText),
+	};
 }
 
 /** What the lines of a change do not say: where in the file they go, and what is there now. */
@@ -51,13 +76,14 @@ export function describePart(part: KnownPart): string {
 
 /** What a request holds, for a screen reader as it comes. */
 export function describeRequest(request: PermissionRequest): string {
-	const arrived = t("request.permissionArrived", { title: request.title });
+	const arrived = t("request.permissionArrived", { title: showHidden(request.title) });
 	const parts = (request.content ?? []).flatMap((part) => (isKnown(part) ? describePart(part) : []));
 
 	return [[arrived, ...parts].join(". "), ...describeGaps(request)].join(". ");
 }
 
-function describeChange({ path, oldText, newText }: ProposedChange): string {
+function describeChange({ path: written, oldText, newText }: ProposedChange): string {
+	const path = showHidden(written);
 	const { added, deleted } = DiffView.stats(oldText ?? "", newText);
 
 	// The agent did not say what these lines replace, so nobody may hear that none goes away.

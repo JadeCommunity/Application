@@ -23,6 +23,8 @@ export const composerClasses = tv({
 		base: ["@container/composer", conversationWidth],
 		// The corners share their center with those of the buttons inside: its 8 points, the padding and the border.
 		field: "corner-squircle w-full gap-3 rounded-[21px] p-3",
+		// What stands over the text has a line of its own.
+		top: "w-full shrink-0 gap-3",
 		prompt: "placeholder:text-muted-foreground py-1 pl-1 text-sm/5",
 		buttons: "shrink-0 flex-row gap-1 self-end",
 		stop: "h-7 w-7",
@@ -52,8 +54,11 @@ export const composerClasses = tv({
 			all: {},
 			// The transcript keeps most of a small window.
 			ten: { prompt: "max-h-[208px]" },
-			// The card on the field and its answers fit in the smallest window too.
+			// Under a card, as many as leave it the room for what it asks.
 			seven: { prompt: "max-h-[148px]" },
+			four: { prompt: "max-h-[88px]" },
+			two: { prompt: "max-h-[48px]" },
+			one: { prompt: "max-h-7" },
 		},
 	},
 	// It has a line of its own, over that of the text and the buttons.
