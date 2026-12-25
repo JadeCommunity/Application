@@ -16,7 +16,7 @@ import { hasDetails } from "../step-details/output";
 import { ThoughtExcerpt } from "../thought-excerpt";
 import { createShowing } from "../thought-excerpt/showing";
 import { stepClasses } from "./classes";
-import { iconOf, stateOf, titleOf } from "./look";
+import { iconOf, stateOf, titleOf, wholeTitleOf } from "./look";
 
 type StepProperties = {
 	step: StepContent;
@@ -49,7 +49,8 @@ export function Step(properties: StepProperties) {
 	const thought = () => (properties.step.kind === "thinking" ? properties.step.text : "");
 	const showsExcerpt = createShowing(thought, () => properties.isWritten);
 	const form = (): StepForm => properties.chosen ?? (showsExcerpt() ? "excerpt" : "closed");
-	const opens = computed(() => hasDetails(properties.step));
+	const wholeTitle = () => wholeTitleOf(properties.step, properties.folder, isCut());
+	const opens = computed(() => hasDetails(properties.step) || wholeTitle() !== undefined);
 	const state = () => stateOf(properties.step);
 	const status = () => (properties.step.kind === "toolCall" ? properties.step.call.status : undefined);
 
@@ -68,7 +69,10 @@ export function Step(properties: StepProperties) {
 		return shown ? t("step.label", { title: title(), state: shown }) : title();
 	};
 
-	const whole = () => <Tooltip label={title()} align="start" disabled={!isCut()} class={classes().whole()} />;
+	// An open step has the whole title under its line, which the tooltip would cover.
+	const whole = () => (
+		<Tooltip label={title()} align="start" disabled={!isCut() || form() === "whole"} class={classes().whole()} />
+	);
 
 	const content = () => (
 		<>
@@ -117,7 +121,12 @@ export function Step(properties: StepProperties) {
 			</If>
 			<If when={form() === "whole"}>
 				<View class={classes().details()}>
-					<StepDetails step={properties.step} folder={properties.folder} onReach={properties.onReach} />
+					<StepDetails
+						step={properties.step}
+						title={wholeTitle()}
+						folder={properties.folder}
+						onReach={properties.onReach}
+					/>
 				</View>
 			</If>
 		</View>

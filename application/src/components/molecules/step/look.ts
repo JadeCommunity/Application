@@ -55,6 +55,18 @@ export function titleOf(step: Step, folder: string | undefined, isWritten: boole
 	return shortenPaths(title, folder).replaceAll(/\s+/g, " ");
 }
 
+/**
+ * What the line of a step cannot show whole or let the person select: a command, as the agent ran it, and any other title
+ * whose end is cut on the line.
+ */
+export function wholeTitleOf(step: Step, folder: string | undefined, isCut: boolean): string | undefined {
+	if (step.kind === "thinking") return undefined;
+
+	if (step.kind === "toolCall" && step.call.category === "execute") return step.call.title;
+
+	return isCut ? titleOf(step, folder, false) : undefined;
+}
+
 /** What an agent did with a tool. One that it does not describe has the name of the tool alone, such as `web_search`. */
 function nameCall({ title, category }: ToolCall): string {
 	if (category !== "other" || !TOOL_NAME.test(title)) return title;
