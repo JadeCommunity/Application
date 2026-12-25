@@ -16,6 +16,7 @@ How a person reaches each feature of the application, and what proves that it wo
 - [Command center](command-center.md): Command+K, the search over sessions and commands, and the keys of the commands.
 - [Conversation](conversation.md): the messages, what the agent does on the way, and why it stopped.
 - [Composer](composer.md): writing and sending a message, stopping a turn, and the project, the model and the mode of a session.
+- [Queue](queue.md): the messages that wait for the turn to end, over the composer.
 - [Requests](requests.md): what the agent asks over the composer, and the answers.
 - [Settings](settings.md): the appearance, the themes, the language, and what is kept.
 - [Host](host.md): the sessions of a real host, and what the person is told while it is away or does not start.

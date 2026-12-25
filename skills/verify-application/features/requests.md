@@ -16,7 +16,7 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 - `request-early` answers nothing with a press that comes before the card is in its place for half a second: the second one of a double press, a held key, or a press meant for something that was there. The buttons do not follow the pointer until then, where a card has nothing to pick or to write. What the person picks and writes counts at once.
 - `request-dismiss` closes a question without an answer, with the X of the card.
 - `request-count` says how many wait while there is more than one. The oldest shows, and the next one takes its place.
-- `request-safe` answers nothing with Return in the composer, whose text stays through every answer. After an answer the caret is there.
+- `request-safe` answers nothing with Return in the composer, which lets the message wait for the end of the turn. A text that was not sent stays through every answer. After an answer the caret is there.
 - `request-draft` keeps what the person picked or wrote, an own answer too, while another session is open.
 - `request-failed` says that an answer did not reach the agent. The card stays, and the same answer can be given again.
 - `request-elsewhere` says which client answered, when it was another one. It stays until the person closes it, or stands over the next request until that is answered. What was asked stays in sight behind it until the card has its new height.
@@ -41,9 +41,10 @@ Preconditions: the first session of the samples is open, with its five requests.
   skills/verify-application/scripts/verify.ts drive "$evidence/requests" --everywhere <<'STEPS'
   const prompt = label("composer.prompt.label");
   const position = (count) => `text:${t("request.position").replace("%{position}", "1").replace("%{count}", count)}`;
-  await application.type(prompt, "Half a sentence");
+  await application.type(prompt, "After that");
   await application.keyboard.press("enter");
-  expect(application.shows(position("5"))).toBe(true);
+  await application.type(prompt, "Half a sentence");
+  expect([application.shows(position("5")), application.count("id:queueHead")]).toEqual([true, 1]);
   await shot("permission");
   await application.press("role:button[Allow]");
   await application.waitFor(position("4"));
@@ -113,13 +114,13 @@ Preconditions: the first session of the samples is open, with its five requests.
   const options = ["Red", "Green", "Blue", "White"].map((name) => ({ identifier: name, label: name, description: "A sentence about the color, which goes on in a second line." }));
   const detail = Array.from({ length: 24 }, (_, line) => `${line + 1}. A step of a long plan.`).join("\n");
   await application.press("text:Update the threat model");
-  await application.host.send("ask", { kind: "question", identifier: "long", title: "Which colors?", detail, input: { kind: "choice", multiple: true, takesText: true, options } });
+  await application.host.send("ask", { kind: "question", identifier: "long", title: "Which colors?", detail, input: { type: "choice", multiple: true, takesText: true, options } });
   await application.waitFor("text:Which colors?");
   await application.wait(1000);
   await shot("start");
   await application.press("text:White");
   await shot("end");
-  await application.host.send("failing", { kind: "hostAway" });
+  await application.host.send("failing", { reason: "hostAway" });
   await application.press(`role:button[${t("request.sendAnswer")}]`);
   await application.wait(1000);
   await shot("failed");
@@ -133,14 +134,14 @@ Preconditions: the first session of the samples is open, with its five requests.
   const path = "/Users/person/notes.txt";
   const lines = (count) => Array.from({ length: count }, (_, index) => `Line ${index + 1} of the notes.\n`).join("");
   const options = [{ identifier: "allow", name: "Allow", kind: "allowOnce" }, { identifier: "reject", name: "Reject", kind: "rejectOnce" }];
-  const change = { kind: "change", path, oldText: "Monday\nTwo\n", newText: "Monday\nThree\n", scope: "onePlace" };
+  const change = { type: "change", path, oldText: "Monday\nTwo\n", newText: "Monday\nThree\n", scope: "onePlace" };
   const parts = {
     edit: [change],
-    write: [{ kind: "change", path, newText: "Monday\n", scope: "wholeFile" }],
-    plan: [{ kind: "plan", text: "# The date\n\n1. Read `notes.txt`\n2. Write the date **above** it" }],
-    arguments: [{ kind: "arguments", text: JSON.stringify({ title: "Release", tags: ["jade"] }, null, 2) }],
-    gaps: [{ ...change, charactersLeftOut: 287020 }, { kind: "unknown" }],
-    long: [{ kind: "change", path, newText: lines(1500), scope: "wholeFile" }],
+    write: [{ type: "change", path, newText: "Monday\n", scope: "wholeFile" }],
+    plan: [{ type: "plan", text: "# The date\n\n1. Read `notes.txt`\n2. Write the date **above** it" }],
+    arguments: [{ type: "arguments", text: JSON.stringify({ title: "Release", tags: ["jade"] }, null, 2) }],
+    gaps: [{ ...change, charactersLeftOut: 287020 }, { type: "unknown" }],
+    long: [{ type: "change", path, newText: lines(1500), scope: "wholeFile" }],
   };
   await application.press("text:Update the threat model");
   for (const [name, content] of Object.entries(parts)) {
@@ -212,10 +213,10 @@ Preconditions: the first session of the samples is open, with its five requests.
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/requests-answers" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
   const options = ["Red", "Green"].map((name) => ({ identifier: name, label: name }));
-  const question = (identifier) => ({ kind: "question", identifier, title: `Which color, ${identifier}?`, input: { kind: "choice", multiple: false, options } });
+  const question = (identifier) => ({ kind: "question", identifier, title: `Which color, ${identifier}?`, input: { type: "choice", multiple: false, options } });
   await application.press("text:Update the threat model");
   for (const name of ["first", "second"]) await application.host.send("ask", question(name));
-  await application.host.send("failing", { kind: "hostAway" });
+  await application.host.send("failing", { reason: "hostAway" });
   await application.press("role:button[Red]");
   await application.waitFor(`text:${t("request.failed", { reason: t("failures.reasons.hostAway") })}`);
   await application.wait(1000);
@@ -275,7 +276,7 @@ Preconditions: the first session of the samples is open, with its five requests.
 
   ```sh
   skills/verify-application/scripts/verify.ts motion "$evidence/request-elsewhere-motion" --region 302,40,898,740 --entry application/test/sessions/controls.tsx <<'STEPS'
-  const content = [{ kind: "change", path: "notes.txt", oldText: "One\nTwo\n", newText: "One\nThree\nFour\n", scope: "onePlace" }];
+  const content = [{ type: "change", path: "notes.txt", oldText: "One\nTwo\n", newText: "One\nThree\nFour\n", scope: "onePlace" }];
   const options = [{ identifier: "allow", name: "Allow", kind: "allowOnce" }];
   await application.press("text:Update the threat model");
   await application.host.send("ask", { kind: "permission", identifier: "edit", title: "Edit notes.txt", content, options });

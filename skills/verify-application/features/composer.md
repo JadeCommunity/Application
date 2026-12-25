@@ -9,7 +9,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-lines` grows with the text up to ten lines and scrolls from there. Shift+Return starts a line, and a pasted text keeps its lines.
 - `composer-compose` ends the word of an input method with Return, and sends it with the button.
 - `composer-floats` lets the transcript pass behind its glass, blurred, and leaves the last message whole above it at the end.
-- `composer-stop` has a button that stops the turn in the place of Send while one runs. Return sends nothing then, and the text stays. Right after a message the button takes no press, so that a double press on Send stops nothing.
+- `composer-stop` has a button that stops the turn at the left of the two others while one runs. No button and no text moves as a turn starts or ends. Right after a message it takes no press, so that a double press on Send stops nothing. Return and Send then let the message wait, as [the page of the queue](queue.md) says.
 - `composer-project` picks the project of a new session from a list with a search, no project at all, and a new project. A session that started has no project there, because it cannot change and the header shows it.
 - `composer-no-project` sends without a project, also when there is none yet. The composer, the list and the command center say so, and the header has the title alone.
 - `composer-model` picks the model with its agent, and the effort, in one panel. A session that started has the models of its own agent. A long name is cut, and a tooltip has all of it.
@@ -119,19 +119,19 @@ Preconditions: a session is open. The first one of the samples has a request ove
   STEPS
   ```
 
-- `composer-stop`. The text stays through Return and through the stop.
+- `composer-stop`. The places of the other buttons and of the text stay through the stop, and so does the text.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-stop" --everywhere <<'STEPS'
   const prompt = label("composer.prompt.label");
+  const places = () => ["id:send", label("images.add"), prompt].map((selector) => application.layout(selector)?.x);
   await application.press("text:Run plugins in JavaScript");
   await application.type(prompt, "The next one");
-  await application.keyboard.press("enter");
-  expect(application.value(prompt)).toBe("The next one");
   await shot("working");
+  const before = places();
   await application.press(label("composer.stop"));
-  await application.waitFor(label("composer.send"));
-  expect(application.value(prompt)).toBe("The next one");
+  await application.waitFor(label("composer.stop"), { state: "gone" });
+  expect([application.value(prompt), ...places()]).toEqual(["The next one", ...before]);
   await shot("stopped");
   STEPS
   ```
@@ -212,10 +212,10 @@ Preconditions: a session is open. The first one of the samples has a request ove
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-choices-fail" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
   await application.press("text:Update the threat model");
-  await application.host.send("failing", { kind: "hostAway" });
+  await application.host.send("failing", { reason: "hostAway" });
   await application.press("id:modePicker");
   await application.press("role:menuitemradio[Plan]");
-  const failure = t("failures.message", { failure: t("failures.option"), reason: t("failures.reasons.hostAway") });
+  const failure = t("failures.message", { failure: t("failures.options.mode"), reason: t("failures.reasons.hostAway") });
   await application.waitFor(`text:${failure}`);
   await shot("failed");
   await application.press(label("failures.close"));
