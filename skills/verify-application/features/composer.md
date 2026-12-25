@@ -279,6 +279,7 @@ Preconditions: a session is open. The first one of the samples has a request ove
 
 ## Gotchas
 
+- Over a conversation, the field is glass. A picture taken while the screen is locked shows its edge only at the corners, and the screen shows all of it.
 - With the samples only the drawings of `application/src/sessions/pictures.ts` can be added, by their names, and nothing is converted. For the real files, drive `main.tsx` with a host, as [the page of the host](host.md) says.
 - No step can press the dialog of the system, nor drag a file over the window: `dropFiles` drops it at once, so the sign over the conversation shows in no picture.
 

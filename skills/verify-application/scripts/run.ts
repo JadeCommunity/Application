@@ -23,7 +23,16 @@ const ARGUMENTS = {
 /** How long NSH may build the host of the application with its Rust, which a checkout does once. */
 const BUILD_TIMEOUT = 20 * 60_000;
 
-export type Run = { succeeded: boolean; messages: Message[] };
+export type Run = {
+	succeeded: boolean;
+	messages: Message[];
+
+	/** Whether NSH drew the pictures itself, because the window server gave none. They are not what the screen shows. */
+	drawnInProcess: boolean;
+};
+
+/** What NSH warns with when it draws a picture itself. */
+const DRAWN_IN_PROCESS = "screenshot drawn in process";
 
 /** Runs with a folder of this run alone, and removes it. */
 export async function withScratch<Result>(action: (folder: string) => Promise<Result>): Promise<Result> {
@@ -86,7 +95,10 @@ import { verify } from ${JSON.stringify(harness)};
 	if (options.onHost) void findHost(runner).then((host) => host && options.onHost?.(host));
 
 	const messages: Message[] = [];
+	let drawnInProcess = false;
 	const listen = (line: string) => {
+		if (line.includes(DRAWN_IN_PROCESS)) drawnInProcess = true;
+
 		if (!line.startsWith(MESSAGE_PREFIX)) return say(line);
 
 		messages.push(JSON.parse(line.slice(MESSAGE_PREFIX.length)) as Message);
@@ -101,5 +113,5 @@ import { verify } from ${JSON.stringify(harness)};
 		runner.on("error", () => reject(new Failure("nsh is not on PATH: see Launch in SKILL.md.")));
 	});
 
-	return { succeeded: status === 0, messages };
+	return { succeeded: status === 0, messages, drawnInProcess };
 }
