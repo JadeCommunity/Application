@@ -17,7 +17,7 @@ What the person sends while the agent works waits over the composer, in the orde
 - `queue-paused` says over the rows why the queue waits for the person, with one button to continue: the agent did not finish, the host stopped, the model does not take the images, the host cannot read the message, or a reason that only a newer host has.
 - `queue-paused-list` marks the session in the list with an amber pause sign.
 - `queue-problem` says over the rows what did not happen and what to do: the queue has 20 messages, the agent has the message already, or the model does not take its images.
-- `queue-request` folds the rows to one line under the card of a request, which a button opens. The answers of the request stay in sight.
+- `queue-request` folds the rows to one line under the card of a request, which a button opens. The button is off while the card needs all of the window. What the request asks for and its answers stay in sight.
 - `queue-keyboard` goes from an empty field to the last row with Up, and back with Down. The list is one stop of Tab, and the right arrow reaches the buttons of a row. Return changes a message, Delete removes it, and Command and Return send it now.
 - `queue-commands` has "Continue the queue", "Send the next queued message now" and "Change the last queued message" in the command center while there is something for them.
 - `queue-heard` says to screen readers once that a message waits, that the queue pauses and that it goes on. A row has its actions for them, the moves included.
