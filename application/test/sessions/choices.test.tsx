@@ -1,5 +1,6 @@
 import type { AccessibilityNode, App } from "nsh/test";
 
+import { chevronDownIcon } from "@jade/icons";
 import { expect, open, test } from "nsh/test";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
@@ -71,6 +72,16 @@ test("searches the projects, picks one and gives the caret to the composer, with
 
 	await application.keyboard.press("enter");
 	expect(names(application, "button")).toContain("go, Working. Plugins, Claude Code on MacBook Pro");
+});
+
+test("leaves the room of the chevrons to the names in the smallest window", async () => {
+	const application = await openNewSession();
+	const chevrons = () => application.texts().filter((text) => text === chevronDownIcon).length;
+	expect(chevrons()).toBe(3);
+
+	await application.setViewport(720, 480);
+	expect(chevrons()).toBe(0);
+	expect([PROJECT, MODEL, MODE].map((button) => application.count(button))).toEqual([1, 1, 1]);
 });
 
 test("takes the project away from a new session, and never offers one that is gone", async () => {

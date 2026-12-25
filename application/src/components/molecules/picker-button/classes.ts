@@ -10,10 +10,7 @@ export const pickerButtonClasses = tv({
 			pressScale,
 			"hover:bg-foreground/8 active:bg-foreground/14 aria-expanded:bg-foreground/8 corner-squircle h-7 min-w-0 cursor-default flex-row items-center gap-1.5 rounded-lg px-2",
 		],
-		chevron: "text-tertiary shrink-0",
-	},
-	variants: {
-		// Beside a mark alone, the chevron only takes the room of the other controls.
-		narrow: { true: { chevron: "@max-[340px]/composer:hidden" } },
+		// In a composer without the room for all, the chevrons go before a name is cut.
+		chevron: "text-tertiary shrink-0 @max-[400px]/composer:hidden",
 	},
 });
