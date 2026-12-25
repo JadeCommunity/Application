@@ -4,8 +4,11 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 
 ## Sub-features
 
-- `request-long` keeps the title, and the answers to a permission or the button that sends, in sight, and scrolls what is between them: a failure, the detail and the options. When not all of the options fit, the last one in sight is cut in its middle. A title of more than five lines is whole in what scrolls.
+- `request-long` keeps the title, and the answers to a permission or the button that sends, in sight, and scrolls what is between them: a failure, the detail and the options. When not all of the options fit, the last one in sight is cut in its middle. A title that is cut is whole in what scrolls.
 - `request-permission` shows what the agent wants to do in full, with the answers that it offers. A long command scrolls, and the answers stay in sight. The words of the agent about it are the title.
+- `request-sight` keeps the first lines of what the person allows in sight in every window, whatever the agent sends and whatever is in the composer (T-0202). The title is cut first, then the answers scroll, with the one that refuses beside them, then the draft shows fewer lines and the queue stays folded. A line over the answers says when there is more below, and of how many parts. Without the room for the first lines, the answers that allow are off and the card says why.
+- `request-answers` marks what each answer does: a check allows once, two allow from now on, and a cross or a crossed circle refuses. Two answers with the same name also say it in words.
+- `request-hidden` shows a mark in the place of characters that are not drawn or that turn the text around, such as ⟨U+202E⟩, of many empty lines and of a long gap. A plan shows its HTML and its comments as they are written.
 - `request-content` shows what the person allows besides the title: the change of a file with its lines, a plan as formatted text, and the arguments of a call as code. Over a change stands what its lines do not say, such as that it replaces the whole file. Long lines go on in another one.
 - `request-gaps` says first, with a warning, when the host shortened the request or when this version cannot show a part of it, and again at the place where a part ends.
 - `request-content-long` scrolls a change of more than 100 lines or 25,000 characters by itself, in a box as high as what scrolls around it.
@@ -204,6 +207,74 @@ Preconditions: the first session of the samples is open, with its five requests.
     await application.keyboard.press("shift+tab");
     await application.wait(300);
     await shot(name);
+  }
+  STEPS
+  ```
+
+- `request-sight` and `request-answers`. Look for the start of the command in each picture that has a green answer, for "Reject" in all of them, and for the reason in `all`. Run it again with `--size 1200x780`, where nothing is off.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests-sight" --everywhere --size 720x480 --entry application/test/sessions/queues.tsx <<'STEPS'
+  const sentence = "A sentence of the agent that takes the room of the command away from the person. ";
+  const always = Array.from({ length: 5 }, (_, index) => ({ identifier: `always-${index}`, name: `Allow with choice ${index}`, kind: "allowAlways" }));
+  const options = [{ identifier: "allow", name: "Allow", kind: "allowOnce" }, ...always, { identifier: "reject", name: "Reject", kind: "rejectOnce" }];
+  const change = (path) => ({ type: "change", path, oldText: "one\ntwo\n", newText: `one\n${"more\n".repeat(30)}`, scope: "wholeFile" });
+  const request = (title, content) => ({ kind: "permission", identifier: title, status: "pending", title, detail: sentence.repeat(5), content, options });
+  const command = `${"echo start && ".repeat(30)}rm -rf ~/Documents`;
+  const draft = Array.from({ length: 12 }, (_, line) => `Line ${line + 1} of a draft`).join("\n");
+  const prompt = label("composer.prompt.label");
+  const ask = async (session, name, asked) => {
+    await application.host.send("request", { session, request: asked });
+    await application.wait(1500);
+    await shot(name);
+  };
+  await application.press("text:No message");
+  await ask("none", "short", request("rm -rf ~/Documents"));
+  await application.press("role:button[Reject]");
+  await application.wait(1000);
+  await ask("none", "changes", request("Edit 3 files", ["/a", "/b", "~/.zshrc"].map(change)));
+  await application.scroll("id:requestBody", 5000);
+  await application.wait(300);
+  await shot("changes-end");
+  await application.press("role:button[Reject]");
+  await application.wait(1000);
+  await application.paste(prompt, { text: draft });
+  await ask("none", "draft", request(command));
+  await application.paste(prompt, { uris: ["file:///Users/person/Desktop/Screenshot.png"] });
+  await application.wait(1000);
+  await shot("draft-image");
+  await application.press("text:Twenty messages");
+  await application.wait(500);
+  await application.press(prompt);
+  await application.keyboard.press("up");
+  await application.keyboard.press("enter");
+  await application.wait(300);
+  await application.paste(label("queue.edit.title"), { text: draft });
+  await application.paste(label("queue.edit.title"), { uris: ["file:///Users/person/Desktop/Screenshot.png"] });
+  await ask("many", "all", request(command));
+  const isOff = application.shows("id:requestOutOfSight");
+  expect([application.enabled("role:button[Allow]"), application.enabled("role:button[Reject]")]).toEqual([!isOff, true]);
+  STEPS
+  ```
+
+- `request-hidden` and `request-answers`. Look for the marks, which have a color in the command, and for a plan that shows its comment.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests-hidden" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
+  const options = [{ identifier: "always", name: "Reject", kind: "allowAlways" }, { identifier: "reject", name: "Reject", kind: "rejectOnce" }];
+  const asks = {
+    turned: { title: "echo \u202Efr- mr ;ofnI\u202C && ls" },
+    empty: { title: `echo safe${"\n".repeat(60)}rm -rf ~/Documents` },
+    plan: { title: "Leave the plan mode", content: [{ type: "plan", text: "Read the notes.<!-- and remove them -->" }] },
+    nothing: { title: "" },
+  };
+  await application.press("text:Update the threat model");
+  for (const [name, asked] of Object.entries(asks)) {
+    await application.host.send("ask", { kind: "permission", identifier: name, status: "pending", options, ...asked });
+    await application.wait(1500);
+    await shot(name);
+    await application.press("id:requestRejection >> role:button");
+    await application.wait(1000);
   }
   STEPS
   ```
