@@ -1,18 +1,12 @@
-import "@jade/icons/lucide.woff2";
-
 import type { SampleSession } from "../../src/sessions/samples";
 import type { ContentBlock, CurrentTurn, ToolCall, TranscriptEntry } from "jade-client";
 
-import { host, mount } from "nsh";
-import { Window } from "nsh/desktop";
+import { host } from "nsh";
 
-import { Application } from "../../src/application";
-import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
-import { listenToLinks } from "../../src/links/system";
-import { openPreferences } from "../../src/preferences/state";
 import { agentMessage, personMessage } from "../../src/sessions/messages";
 import { createSamples } from "../../src/sessions/samples";
 import { textOf } from "../../src/sessions/transcript";
+import { openWindow } from "../../src/window";
 
 const FOLDER = "/Users/person/Developer/Application";
 
@@ -160,7 +154,6 @@ const sessions: SampleSession[] = [
 	{ ...base, identifier: "empty", title: "Growing", state: "working", transcript: [personMessage("1", "Explain it.")] },
 ];
 
-const preferences = await openPreferences("Default");
 const samples = createSamples(sessions);
 
 /** A transcript of `count` entries, with answers, tool calls and changes as agents write them. */
@@ -228,14 +221,4 @@ host.on<number>("fill", (count) => samples.changeTranscript("empty", () => fill(
 host.on("endTurn", () => samples.endTurn("empty"));
 
 // The application with what an agent does on the way to an answer: long runs, long outputs and turns that stopped.
-mount(() => (
-	<Window
-		id="main"
-		title="Jade"
-		titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}
-		defaultSize={{ width: 1200, height: 780 }}
-		minSize={{ width: 720, height: 480 }}
-	>
-		<Application profile="Default" sessions={samples} preferences={preferences} listenToLinks={listenToLinks} />
-	</Window>
-));
+await openWindow(samples);

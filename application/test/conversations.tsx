@@ -1,21 +1,12 @@
-// oxlint-disable-next-line import/no-unassigned-import -- The import only registers the font that Icon names.
-import "@jade/icons/lucide.woff2";
-
 import type { SampleSession } from "../src/sessions/samples";
 import type { Ask } from "jade-client";
 
-import { host, mount } from "nsh";
-import { Window } from "nsh/desktop";
+import { host } from "nsh";
 
-import { Application } from "../src/application";
-import { WINDOW_BUTTONS_OFFSET } from "../src/components/molecules/panel-header/measures";
-import { listenToLinks } from "../src/links/system";
-import { openPreferences } from "../src/preferences/state";
 import { agents } from "../src/sessions/fixtures";
 import { agentMessage, personMessage } from "../src/sessions/messages";
 import { createSamples } from "../src/sessions/samples";
-
-const preferences = await openPreferences("Default");
+import { openWindow } from "../src/window";
 
 const settings = { host: "MacBook Pro", agent: "claudeCode" } as const;
 const activity = { state: "active", ageMinutes: 3, linesAdded: 1, linesRemoved: 1 } as const;
@@ -101,14 +92,4 @@ host.on<Ask>("ask", (request) => samples.ask("rich", request));
 host.on<string>("endTurn", (session) => samples.endTurn(session));
 
 // The application with transcripts that are longer than the window, an answer with every part and names that do not fit.
-mount(() => (
-	<Window
-		id="main"
-		title="Jade"
-		titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}
-		defaultSize={{ width: 1200, height: 780 }}
-		minSize={{ width: 720, height: 480 }}
-	>
-		<Application profile="Default" sessions={samples} preferences={preferences} listenToLinks={listenToLinks} />
-	</Window>
-));
+await openWindow(samples);

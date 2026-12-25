@@ -1,18 +1,8 @@
-import "@jade/icons/lucide.woff2";
-
 import type { Agent } from "jade-client";
 
-import { mount } from "nsh";
-import { Window } from "nsh/desktop";
-
-import { Application } from "../../src/application";
-import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
-import { listenToLinks } from "../../src/links/system";
-import { openPreferences } from "../../src/preferences/state";
 import { agents } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
-
-const preferences = await openPreferences("Default");
+import { openWindow } from "../../src/window";
 
 const [claudeCode, pi] = agents;
 
@@ -29,19 +19,4 @@ const unable: Agent[] = [
 
 // The first time that a person opens the application, on a computer whose agents cannot start. They sign in to Pi before
 // the host looks again.
-mount(() => (
-	<Window
-		id="main"
-		title="Jade"
-		titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}
-		defaultSize={{ width: 1200, height: 780 }}
-		minSize={{ width: 720, height: 480 }}
-	>
-		<Application
-			profile="Default"
-			sessions={createSamples([], { agents: unable, refreshedAgents: [unable[0], pi] })}
-			preferences={preferences}
-			listenToLinks={listenToLinks}
-		/>
-	</Window>
-));
+await openWindow(createSamples([], { agents: unable, refreshedAgents: [unable[0], pi] }));
