@@ -36,6 +36,10 @@ for (const kind of ["dark", "light"] as const)
 				}
 			});
 
+			test(`${theme.name} lets the second text of a marked row be read`, () => {
+				expect(contrast(theme.colors["muted-foreground"], over(`${foreground}24`, card))).toBeGreaterThan(4.5);
+			});
+
 			test(`${theme.name} marks the queued message that the person changes`, () => {
 				const fill = over(`${foreground}1a`, muted);
 
