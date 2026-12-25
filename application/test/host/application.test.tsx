@@ -307,6 +307,56 @@ for (const [answer, openFolder, added, message] of [
 		if (message) expect(application.shows(`text:/${message}/`)).toBe(true);
 	});
 
+/** A model that takes only PNG, as the agent of an open session offers it. */
+const PNG_ONLY: OpenSessionChanges["options"] = [
+	{
+		identifier: "model",
+		category: "model",
+		name: "Model",
+		value: "opus",
+		choices: [{ value: "opus", name: "Opus", images: ["image/png"] }],
+	},
+];
+
+test("makes the images fit the model, sends them, and lets go of what no message needs", async () => {
+	const application = await openConnected(QUIET);
+	await application.host.send("session", whole([personMessage("1", "Go")], { options: PNG_ONLY }));
+
+	await application.dropFiles("id:transcript", ["file:///pictures/a.png", "file:///pictures/b.gif"]);
+	expect(asked(application)).toEqual([
+		"open Quiet",
+		"add file:///pictures/a.png file:///pictures/b.gif",
+		"fit /images/a.png /images/b.gif for image/png",
+		"fit /images/a.png /images/b.png for image/png",
+		"forget /images/b.gif",
+	]);
+
+	expect(application.shows("id:imagesProblem")).toBe(false);
+
+	await application.press("label:Send");
+	expect(asked(application).at(-1)).toBe("send  to Quiet with /images/a.png /images/b.png");
+	expect(application.count("id:draftImage")).toBe(2);
+
+	await application.host.send("answer", {});
+	expect(asked(application).at(-1)).toBe("forget /images/a.png /images/b.png");
+	expect(application.shows("id:draftImage")).toBe(false);
+});
+
+test("gets the image of a message once the host is back", async () => {
+	const application = await openConnected(QUIET);
+	const image = { identifier: "i-1", width: 640, height: 480 };
+	const reads = () => asked(application).filter((call) => call === "read i-1 of Quiet").length;
+
+	await application.host.send("state", { kind: "reconnecting" });
+	await application.host.send("session", whole([personMessage("1", "Look", [image])]));
+	expect(application.shows("label:Image did not load. Press to try again.")).toBe(true);
+	expect(reads()).toBe(1);
+
+	// A test has no file for the image, so it is asked for once more after that.
+	await application.host.send("state", { kind: "connected" });
+	expect(reads()).toBe(3);
+});
+
 test("stops a turn, and says when the host could not", async () => {
 	const application = await openConnected(QUIET);
 	await application.host.send("session", whole([personMessage("1", "Go")], { turn: RUNNING }));

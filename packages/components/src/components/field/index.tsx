@@ -1,4 +1,4 @@
-import type { InputRef, JSX, LayoutAnimationAnimation, ViewRef, ViewStyle } from "nsh";
+import type { InputRef, JSX, LayoutAnimationAnimation, PasteEvent, ViewRef, ViewStyle } from "nsh";
 
 import { cleanup, effect, keymap, platform, signal, View } from "nsh";
 import { Input } from "nsh/base";
@@ -64,6 +64,12 @@ type FieldProperties = {
 	ref?: (input: InputRef) => void;
 
 	onChange: (text: string) => void;
+
+	/**
+	 * Takes what the person pastes, which can be files or an image, and says whether it took it. The text goes into the field
+	 * when it did not.
+	 */
+	onPaste?: (paste: PasteEvent) => boolean;
 
 	/** An input method started to compose text, which is not in the value yet, or ended. */
 	onComposingChange?: (composing: boolean) => void;
@@ -145,6 +151,15 @@ export function Field(properties: FieldProperties) {
 				autoCapitalize={properties.verbatim ? "none" : "sentences"}
 				autoFocus={properties.autoFocus}
 				submitBehavior={properties.returnStartsLine ? "newline" : "submit"}
+				// A file that was copied in the Finder comes with its name as a text.
+				pasteBehavior={properties.onPaste ? "report" : "insert"}
+				// Without a listener the system does not read the files of the clipboard.
+				onPaste={
+					properties.onPaste &&
+					((paste) => {
+						if (properties.onPaste?.(paste) === false) input?.insertText(paste.text);
+					})
+				}
 				onChange={({ value }) => change(value)}
 				onCompositionChange={(composition) => {
 					composing.set(composition.composing);

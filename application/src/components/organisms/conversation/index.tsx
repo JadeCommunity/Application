@@ -1,7 +1,9 @@
 import type { ComposerChoices } from "../../../sessions/choices";
 import type { OpenHostSession } from "../../../sessions/host-open-session";
+import type { ComposerImages } from "../../../sessions/images";
 import type { SessionRequests } from "../../../sessions/requests";
 import type { Session } from "../../../sessions/session";
+import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { Reading, StepForm, TranscriptRow } from "../../../sessions/transcript";
 import type { Accessor, InputRef, ListRef, MotionSpec, ScrollEvent, ViewRef } from "nsh";
 
@@ -11,9 +13,12 @@ import { batch, computed, createMotion, inputModality, List, signal, untracked, 
 import { t } from "nsh/i18n";
 
 import { explainReason } from "../../../sessions/failures";
+import { showMessageImage } from "../../../sessions/shown-images";
 import { choose, createTranscriptReader, rowOf } from "../../../sessions/transcript";
 import { NoSession } from "../../atoms/no-session";
+import { ImageDropArea } from "../../molecules/image-drop-area";
 import { Message } from "../../molecules/message";
+import { MessageImages } from "../../molecules/message-images";
 import { StepRun } from "../../molecules/step-run";
 import { TurnStatus } from "../../molecules/turn-status";
 import { bindPageKeys, PAGE } from "../../page-keys";
@@ -64,6 +69,19 @@ type ConversationProperties = {
 	inputRef?: (input: InputRef) => void;
 
 	choices: ComposerChoices;
+
+	/** The images that wait for the next message. */
+	images: ComposerImages;
+
+	/** Gets an image of a message, when it comes in sight. */
+	readImage: ReadImage;
+
+	/** The person opened one of some images large. */
+	onOpenImages: (images: readonly ShownImage[], index: number) => void;
+
+	/** The person copies or saves the image of a file. */
+	onCopyImage: (file: string) => void;
+	onSaveImage: (file: string, name: string) => void;
 
 	/** What the agent of the session waits for. */
 	requests: SessionRequests;
@@ -197,6 +215,20 @@ export function Conversation(properties: ConversationProperties) {
 			<If when={messageOf(row())}>
 				{(message) => (
 					<Message
+						images={
+							<If when={message().images.length > 0}>
+								<MessageImages
+									images={message().images.map(showMessageImage)}
+									isOfPerson={message().isOfPerson}
+									read={properties.readImage}
+									isAway={() => properties.sendDisabled}
+									onOpen={(index) => properties.onOpenImages(message().images.map(showMessageImage), index)}
+									onCopy={properties.onCopyImage}
+									onSave={properties.onSaveImage}
+									onReach={(image) => void keepClear(image)}
+								/>
+							</If>
+						}
 						text={message().text}
 						isOfPerson={message().isOfPerson}
 						agent={properties.session.agent}
@@ -228,102 +260,106 @@ export function Conversation(properties: ConversationProperties) {
 	};
 
 	return (
-		<View class={classes().base()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
-			<View class={classes().reader()} style={{ translate: [0, room.shift] }}>
-				<If when={isThere()}>
-					<List
-						ref={returnToPlace}
-						each={rows()}
-						keyExtractor={(row) => row.key}
-						estimatedItemSize={56}
-						initialScrollAtEnd={reading.place === undefined}
-						initialScrollIndex={reading.place && rowOf(rows(), reading.place.entry)}
-						maintainVisibleContentPosition={holdsPlace() ? undefined : { autoscrollToBottomThreshold: END_REACH }}
-						testID="transcript"
-						style={entrance?.style}
-						class={classes().transcript()}
-						contentClass={classes().transcriptContent()}
-						onContentSizeChange={({ size }) => {
-							room.setContentHeight(size.height);
+		<ImageDropArea images={properties.images} onDrop={() => input?.focus()}>
+			<View class={classes().base()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
+				<View class={classes().reader()} style={{ translate: [0, room.shift] }}>
+					<If when={isThere()}>
+						<List
+							ref={returnToPlace}
+							each={rows()}
+							keyExtractor={(row) => row.key}
+							estimatedItemSize={56}
+							initialScrollAtEnd={reading.place === undefined}
+							initialScrollIndex={reading.place && rowOf(rows(), reading.place.entry)}
+							maintainVisibleContentPosition={holdsPlace() ? undefined : { autoscrollToBottomThreshold: END_REACH }}
+							testID="transcript"
+							style={entrance?.style}
+							class={classes().transcript()}
+							contentClass={classes().transcriptContent()}
+							onContentSizeChange={({ size }) => {
+								room.setContentHeight(size.height);
 
-							if (holdsPlace() && position) findEnd(size.height, position);
-						}}
-						footer={() => (
-							<View>
-								<If when={properties.opened.turn}>
-									{(turn) => (
-										<TurnStatus
-											turn={turn()}
-											agent={properties.session.agent}
-											settlesAfterTurn={properties.session.settlesAfterTurn === true}
-											asks={properties.requests.pending.length > 0}
-										/>
-									)}
-								</If>
-								{/* The room of the composer, so that the last message ends above it. */}
-								<View style={{ height: room.height() }} />
-							</View>
-						)}
-						onScroll={(event) => void follow(event)}
-					>
-						{drawRow}
-					</List>
+								if (holdsPlace() && position) findEnd(size.height, position);
+							}}
+							footer={() => (
+								<View>
+									<If when={properties.opened.turn}>
+										{(turn) => (
+											<TurnStatus
+												turn={turn()}
+												agent={properties.session.agent}
+												settlesAfterTurn={properties.session.settlesAfterTurn === true}
+												asks={properties.requests.pending.length > 0}
+											/>
+										)}
+									</If>
+									{/* The room of the composer, so that the last message ends above it. */}
+									<View style={{ height: room.height() }} />
+								</View>
+							)}
+							onScroll={(event) => void follow(event)}
+						>
+							{drawRow}
+						</List>
+					</If>
+				</View>
+				<If when={failureText()}>
+					{(reason) => (
+						<View class={classes().unavailable()} style={{ bottom: room.height() }}>
+							<NoSession text={reason()} />
+						</View>
+					)}
 				</If>
-			</View>
-			<If when={failureText()}>
-				{(reason) => (
-					<View class={classes().unavailable()} style={{ bottom: room.height() }}>
-						<NoSession text={reason()} />
-					</View>
-				)}
-			</If>
-			<View class={classes().ground()} style={{ pointerEvents: "none" }} />
-			<View class={classes().fade()} style={{ pointerEvents: "none" }} />
-			<If when={isThere() && !isAtEnd()}>
-				<View class={classes().toEnd()} style={{ bottom: room.height(), pointerEvents: "box-none" }}>
-					<View class={classes().toEndColumn()} style={{ pointerEvents: "box-none" }}>
-						<View class={classes().toEndSurface()}>
-							<IconButton
-								icon={arrowDownIcon}
-								label={t("conversation.toEnd")}
-								tooltipPlacement="top"
-								onPress={goToEnd}
-							/>
+				<View class={classes().ground()} style={{ pointerEvents: "none" }} />
+				<View class={classes().fade()} style={{ pointerEvents: "none" }} />
+				<If when={isThere() && !isAtEnd()}>
+					<View class={classes().toEnd()} style={{ bottom: room.height(), pointerEvents: "box-none" }}>
+						<View class={classes().toEndColumn()} style={{ pointerEvents: "box-none" }}>
+							<View class={classes().toEndSurface()}>
+								<IconButton
+									icon={arrowDownIcon}
+									label={t("conversation.toEnd")}
+									tooltipPlacement="top"
+									onPress={goToEnd}
+								/>
+							</View>
 						</View>
 					</View>
-				</View>
-			</If>
-			<View
-				class={classes().composer()}
-				// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
-				style={{ pointerEvents: "box-none" }}
-				onLayout={({ bounds }) => {
-					if (room.place(bounds.size.height)) arrival?.place();
-				}}
-			>
-				<Composer
-					started
-					// Under the name of the composer that it comes from, NSH moves it from there.
-					session={startedFrom ?? properties.session.identifier}
-					arrival={arrival}
-					choices={properties.choices}
-					requests={properties.requests}
-					room={height()}
-					onMove={(growth, transition) => void room.move(growth, transition)}
-					draft={properties.draft}
-					autoFocus={properties.autoFocus}
-					inputRef={(element) => {
-						input = element;
-						properties.inputRef?.(element);
+				</If>
+				<View
+					class={classes().composer()}
+					// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
+					style={{ pointerEvents: "box-none" }}
+					onLayout={({ bounds }) => {
+						if (room.place(bounds.size.height)) arrival?.place();
 					}}
-					isSending={properties.isSending}
-					sendDisabled={properties.sendDisabled}
-					onDraftChange={properties.onDraftChange}
-					onSend={send}
-					onStop={properties.onStop}
-				/>
+				>
+					<Composer
+						started
+						// Under the name of the composer that it comes from, NSH moves it from there.
+						session={startedFrom ?? properties.session.identifier}
+						arrival={arrival}
+						choices={properties.choices}
+						images={properties.images}
+						onOpenImages={properties.onOpenImages}
+						requests={properties.requests}
+						room={height()}
+						onMove={(growth, transition) => void room.move(growth, transition)}
+						draft={properties.draft}
+						autoFocus={properties.autoFocus}
+						inputRef={(element) => {
+							input = element;
+							properties.inputRef?.(element);
+						}}
+						isSending={properties.isSending}
+						sendDisabled={properties.sendDisabled}
+						onDraftChange={properties.onDraftChange}
+						onSend={send}
+						onStop={properties.onStop}
+					/>
+				</View>
 			</View>
-		</View>
+		</ImageDropArea>
 	);
 }
 

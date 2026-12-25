@@ -1,12 +1,17 @@
 import type { ComposerChoices } from "../../../sessions/choices";
+import type { ComposerImages } from "../../../sessions/images";
 import type { SessionRequests } from "../../../sessions/requests";
+import type { ShownImage } from "../../../sessions/shown-images";
 import type { ComposerArrival, Surface } from "./arrival";
-import type { InputRef, LayoutAnimationAnimation, ViewRef } from "nsh";
+import type { InputRef, LayoutAnimationAnimation, PasteEvent, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
 import { computed, effect, platform, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { IMAGE_EXTENSIONS } from "../../../sessions/images";
+import { AddImagesButton } from "../../molecules/add-images-button";
+import { DraftImages } from "../../molecules/draft-images";
 import { ModePicker } from "../../molecules/mode-picker";
 import { ModelPicker } from "../../molecules/model-picker";
 import { ProjectPicker } from "../../molecules/project-picker";
@@ -22,6 +27,14 @@ const FLOATING_SURFACE = platform.select<Surface>({ ios: "glass", macos: "glass"
 
 /** The second press of a double one comes within this time on every desktop, and must not stop what the first one sent. */
 const DOUBLE_PRESS_MILLISECONDS = 500;
+
+/** What a browser copies with a picture beside the picture itself. */
+const WEB_ADDRESS = /^https?:\/\/\S+$/i;
+
+/** Whether a file is an image by its name. Its bytes decide when it is added. */
+function isImageFile(uri: string): boolean {
+	return IMAGE_EXTENSIONS.includes(uri.slice(uri.lastIndexOf(".") + 1).toLowerCase());
+}
 
 /** What stands under the field, and the last line of the transcript with the space over the card, in points. */
 const AROUND_CARD = 40 + 48;
@@ -49,6 +62,12 @@ type ComposerProperties = {
 
 	/** The height of the screen, in points, which the card has to fit with the field. */
 	room?: number;
+
+	/** The images that wait beside the draft, which go with the message. */
+	images: ComposerImages;
+
+	/** The person opened one of them large. */
+	onOpenImages: (images: readonly ShownImage[], index: number) => void;
 
 	/** The composer gets higher by `growth` points with that motion, or lower. */
 	onMove?: (growth: number, transition: LayoutAnimationAnimation) => void;
@@ -112,13 +131,31 @@ export function Composer(properties: ComposerProperties) {
 		return attachment.card() ? "seven" : "ten";
 	};
 
-	const classes = () => composerClasses({ surface: surface(), wholeDraft: properties.wholeDraft, lines: lines() });
+	const hasImages = computed(() => {
+		const { images, isAdding, refused } = properties.images;
+
+		return images.length > 0 || isAdding || refused.length > 0;
+	});
+
+	const classes = () =>
+		composerClasses({
+			surface: surface(),
+			wholeDraft: properties.wholeDraft,
+			hasImages: hasImages(),
+			lines: lines(),
+		});
 
 	const placement = () => pickerSide(properties.started);
 
 	const isRunning = computed(() => properties.onStop !== undefined);
 	const cannotSend = () =>
-		properties.sendDisabled === true || properties.isSending === true || isRunning() || properties.draft.trim() === "";
+		properties.sendDisabled === true ||
+		properties.isSending === true ||
+		isRunning() ||
+		properties.images.isAdding ||
+		properties.images.problem !== undefined ||
+		// An image needs no text beside it.
+		(properties.draft.trim() === "" && properties.images.images.length === 0);
 
 	// The button stops the turn from here on. A host can take a while to start it, and a double press ends after that.
 	effect(() => {
@@ -130,6 +167,9 @@ export function Composer(properties: ComposerProperties) {
 		// The button is disabled once the draft is empty, and would take the focus of the keyboard with it.
 		focus();
 		sentAt = Date.now();
+
+		// What was not added has nothing to do with the next message.
+		properties.images.closeRefused();
 		properties.onSend(properties.draft.trim());
 	};
 
@@ -151,6 +191,24 @@ export function Composer(properties: ComposerProperties) {
 		focus();
 
 		if (Date.now() - sentAt > DOUBLE_PRESS_MILLISECONDS) properties.onStop?.();
+	};
+
+	/** Takes the images of the clipboard. A text goes into the field, also one that a program copied with a picture of it. */
+	const paste = ({ text, files, uris }: PasteEvent) => {
+		const isText = text.trim() !== "" && !WEB_ADDRESS.test(text.trim());
+		const images = files.filter(({ type }) => type.startsWith("image/"));
+
+		if (uris.some(isImageFile) || (uris.length > 0 && !isText)) {
+			properties.images.addFiles(uris);
+
+			return true;
+		}
+
+		if (images.length === 0 || (isText && uris.length === 0)) return false;
+
+		properties.images.addPasted(images);
+
+		return true;
 	};
 
 	const change = (text: string) => {
@@ -186,6 +244,16 @@ export function Composer(properties: ComposerProperties) {
 					value={properties.draft}
 					label={t("composer.prompt.label")}
 					describedBy={properties.describedBy}
+					start={
+						<If when={hasImages()}>
+							<DraftImages
+								images={properties.images}
+								model={properties.choices.model?.model?.name}
+								onOpen={properties.onOpenImages}
+								onLeave={focus}
+							/>
+						</If>
+					}
 					placeholder={t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder")}
 					end={
 						<View class={classes().send()}>
@@ -212,6 +280,7 @@ export function Composer(properties: ComposerProperties) {
 					multiline
 					returnStartsLine={properties.wholeDraft}
 					onChange={change}
+					onPaste={paste}
 					onComposingChange={(isComposing) => (composing = isComposing)}
 					onEscape={properties.onEscape}
 					onSubmit={submit}
@@ -223,9 +292,18 @@ export function Composer(properties: ComposerProperties) {
 				sharedTransition={COMPOSER_MOVE}
 				class={classes().foot()}
 			>
-				<If when={properties.choices.project}>
-					{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
-				</If>
+				<View class={classes().start()}>
+					<AddImagesButton
+						placement={placement()}
+						onPress={() => {
+							properties.images.pick();
+							focus();
+						}}
+					/>
+					<If when={properties.choices.project}>
+						{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
+					</If>
+				</View>
 				<View class={classes().choices()}>
 					<If when={properties.choices.model}>
 						{(choice) => <ModelPicker choice={choice()} placement={placement()} />}

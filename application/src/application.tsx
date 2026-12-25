@@ -1,6 +1,7 @@
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { WindowPart } from "./components/templates/shell";
 import type { PreferencesState } from "./preferences/state";
+import type { ImageView } from "./sessions/shown-images";
 import type { SessionSource } from "./sessions/source";
 import type { NewSessionSettings } from "./sessions/starting";
 import type { Reading } from "./sessions/transcript";
@@ -9,7 +10,7 @@ import type { InputRef } from "nsh";
 
 import { Banner } from "@jade/components/banner";
 import { panelLeftIcon, panelRightIcon, plusIcon, puzzleIcon, settingsIcon, xIcon } from "@jade/icons";
-import { cleanup, computed, effect, inputModality, keymap, platform, untracked, windowSize } from "nsh";
+import { cleanup, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -22,6 +23,7 @@ import { HostProblem } from "./components/molecules/host-problem";
 import { SessionPath } from "./components/molecules/session-path";
 import { CommandCenter } from "./components/organisms/command-center";
 import { Conversation } from "./components/organisms/conversation";
+import { ImageViewer } from "./components/organisms/image-viewer";
 import { NewSession } from "./components/organisms/new-session";
 import { SessionList } from "./components/organisms/session-list";
 import { Settings } from "./components/organisms/settings";
@@ -41,6 +43,7 @@ import { createDrafts, isWritten } from "./sessions/drafts";
 import { explainFailure } from "./sessions/failures";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
+import { createComposerImages } from "./sessions/images";
 import { createRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
 import { createSessions } from "./sessions/state";
@@ -79,6 +82,10 @@ export function Application(properties: ApplicationProperties) {
 	});
 
 	const actions = createActions(sessions, drafts, navigation);
+	const imagesOf = createComposerImages({ ...sessions, pickImages: actions.pickImages }, drafts);
+
+	/** The images that the person looks at large. */
+	const imageView = signal<ImageView>();
 	const links = createLinks(sessions, drafts, navigation, confirmLoss);
 
 	// The person left the new session, so an empty one has nothing to come back for.
@@ -118,6 +125,12 @@ export function Application(properties: ApplicationProperties) {
 		const settings = newSettings();
 
 		return settings && starting.describe(starting.complete(settings));
+	});
+
+	const newSessionHasDraft = computed(() => {
+		const draft = drafts.newSession();
+
+		return draft !== undefined && (isWritten(draft.prompt) || drafts.has(draft.identifier));
 	});
 
 	const canShowViewPanel = computed(() => navigation.panel() !== undefined);
@@ -182,6 +195,20 @@ export function Application(properties: ApplicationProperties) {
 	// A press of the pointer on a button takes the caret out of the composer and gives it to nothing, so what the press did
 	// gives it back. The keyboard stays on the button that it pressed.
 	const pointerPressed = () => inputModality() === "pointer";
+
+	const closeImages = () => {
+		// The keyboard goes back to the image that it opened by itself.
+		const wasPointer = pointerPressed();
+
+		imageView.set(undefined);
+
+		if (wasPointer) composerInput?.focus();
+	};
+
+	/** Says why nothing was copied or saved over the conversation, which the large image would cover. */
+	const closeOnFailure = () => {
+		if (actions.failure()) closeImages();
+	};
 
 	/**
 	 * Shows the new session, which starts in the project of the open one or in the last one used. One with a text waits for
@@ -368,7 +395,7 @@ export function Application(properties: ApplicationProperties) {
 						onSelect={openSession}
 						hasDraft={drafts.has}
 						newSession={unstarted()}
-						newSessionHasDraft={isWritten(drafts.newSession()?.prompt ?? "")}
+						newSessionHasDraft={newSessionHasDraft()}
 						newSessionOpen={navigation.newSession()}
 						onSelectNewSession={openNewSession}
 						settledOpen={navigation.settledOpen()}
@@ -490,29 +517,44 @@ export function Application(properties: ApplicationProperties) {
 									{(open) => (
 										// Each session has its own composer, so that neither the focus nor a key on its way reaches the next one.
 										<Each of={[open()]} key={(shown) => shown.identifier}>
-											{(shown) => (
-												<Conversation
-													session={shown()}
-													opened={sessions.opened(shown().identifier)}
-													startedFrom={navigation.startedFrom()}
-													reading={readingOf(shown().identifier)}
-													draft={drafts.read(shown().identifier)}
-													autoFocus={navigation.focusesComposer()}
-													inputRef={(input) => (composerInput = input)}
-													onDraftChange={(text) => drafts.write(shown().identifier, text)}
-													choices={sessionChoices(sessions, {
+											{(shown) => {
+												const { identifier } = shown();
+												const choices = computed(() =>
+													sessionChoices(sessions, {
 														session: shown(),
 														agent: agentIdentifier(shown().agent),
 														onUse: starting.remember,
-														onChoose: (option, value) => void actions.chooseOption(shown().identifier, option, value),
-													})}
-													requests={requestsOf(shown().identifier)}
-													isSending={actions.isSending(shown().identifier)}
-													sendDisabled={isAway()}
-													onSend={(text) => void actions.send(shown().identifier, text)}
-													onStop={actions.stopOf(shown().identifier)}
-												/>
-											)}
+														onChoose: (option, value) => void actions.chooseOption(identifier, option, value),
+													}),
+												);
+												const images = imagesOf(identifier, () => choices().model?.images);
+
+												return (
+													<Conversation
+														session={shown()}
+														opened={sessions.opened(shown().identifier)}
+														startedFrom={navigation.startedFrom()}
+														reading={readingOf(shown().identifier)}
+														draft={drafts.read(shown().identifier)}
+														autoFocus={navigation.focusesComposer()}
+														inputRef={(input) => (composerInput = input)}
+														onDraftChange={(text) => drafts.write(shown().identifier, text)}
+														choices={choices()}
+														images={images()}
+														readImage={(image) => sessions.readImage(identifier, image)}
+														onOpenImages={(shownImages, index) =>
+															imageView.set({ session: identifier, images: shownImages, index })
+														}
+														onCopyImage={(file) => void actions.copyImage(file)}
+														onSaveImage={(file, name) => void actions.saveImage(file, name)}
+														requests={requestsOf(shown().identifier)}
+														isSending={actions.isSending(shown().identifier)}
+														sendDisabled={isAway()}
+														onSend={(text) => void actions.send(shown().identifier, text)}
+														onStop={actions.stopOf(shown().identifier)}
+													/>
+												);
+											}}
 										</Each>
 									)}
 								</If>
@@ -520,17 +562,27 @@ export function Application(properties: ApplicationProperties) {
 						>
 							{(draft) => {
 								const settings = computed(() => starting.complete(draft().settings));
+								const choices = computed(() =>
+									newSessionChoices(sessions, {
+										settings: settings(),
+										onChange: changeSettings,
+										onNewProject: () => void createProject(),
+										isRefreshingAgents: actions.isRefreshingAgents(),
+										onRefreshAgents: () => void actions.refreshAgents(),
+									}),
+								);
+
+								// Another link brings another draft into the same screen.
+								const images = computed(() => imagesOf(draft().identifier, () => choices().model?.images));
 
 								return (
 									<NewSession
 										draft={draft()}
-										choices={newSessionChoices(sessions, {
-											settings: settings(),
-											onChange: changeSettings,
-											onNewProject: () => void createProject(),
-											isRefreshingAgents: actions.isRefreshingAgents(),
-											onRefreshAgents: () => void actions.refreshAgents(),
-										})}
+										choices={choices()}
+										images={images()()}
+										onOpenImages={(shownImages, index) =>
+											imageView.set({ session: draft().identifier, images: shownImages, index })
+										}
 										autoFocus={navigation.focusesComposer()}
 										inputRef={(input) => (composerInput = input)}
 										isStarting={actions.isStarting(draft().identifier)}
@@ -594,6 +646,20 @@ export function Application(properties: ApplicationProperties) {
 						)}
 					</Each>
 				}
+			/>
+			<ImageViewer
+				view={imageView()}
+				read={(owner, image) => sessions.readImage(owner, image)}
+				isAway={isAway}
+				onMove={(index) => imageView.update((view) => view && { ...view, index })}
+				onClose={closeImages}
+				onCopy={async (file) => {
+					await actions.copyImage(file);
+					closeOnFailure();
+
+					return actions.failure() === undefined;
+				}}
+				onSave={(file, name) => void actions.saveImage(file, name).then(closeOnFailure)}
 			/>
 			<CommandCenter sessions={sessions.all()} selected={navigation.session()} onSelect={openSession} />
 			<Settings

@@ -147,7 +147,7 @@ test("gives a new session the first row until its first message, when the sessio
 	expect(rows(application)[0]).toBe("> New session. Host, Claude Code on MacBook Pro");
 
 	await application.press("Update the threat model");
-	expect(rows(application)[0]).toBe("New session, Text not sent. Host, Claude Code on MacBook Pro");
+	expect(rows(application)[0]).toBe("New session, Message not sent. Host, Claude Code on MacBook Pro");
 
 	await application.press("text:New session");
 	expect(application.value("Prompt")).toBe("half");
@@ -321,7 +321,7 @@ for (const [way, leave] of LEAVING)
 
 			await leave(application);
 			expect(application.count("text:New session")).toBe(stays ? 1 : 0);
-			expect(application.shows("label:Text not sent")).toBe(false);
+			expect(application.shows("label:Message not sent")).toBe(false);
 
 			// It comes back with its text, or as another one that is empty.
 			await application.press("label:New session");
@@ -332,7 +332,7 @@ test("keeps the row of the text of a link, and forgets it once the person took t
 	const application = await open("../../src/samples.tsx", { ...WINDOW, urlScheme: linkTo("Fix it") });
 
 	await application.press("Update the threat model");
-	expect(rows(application)[0]).toBe("New session, Text not sent. Host, Claude Code on MacBook Pro");
+	expect(rows(application)[0]).toBe("New session, Message not sent. Host, Claude Code on MacBook Pro");
 
 	await application.press("text:New session");
 	await application.clear("Prompt");

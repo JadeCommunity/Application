@@ -1,5 +1,7 @@
 import type { ComposerChoices } from "../../../sessions/choices";
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
+import type { ComposerImages } from "../../../sessions/images";
+import type { ShownImage } from "../../../sessions/shown-images";
 import type { InputRef, ScrollRef, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
@@ -9,6 +11,7 @@ import { announce, computed, effect, Scroll, signal, Text, untracked, View } fro
 import { t } from "nsh/i18n";
 
 import { isReady } from "../../../sessions/starting";
+import { ImageDropArea } from "../../molecules/image-drop-area";
 import { NoAgent } from "../../molecules/no-agent";
 import { fadeWithLessMotion } from "../../motion";
 import { bindPageKeys, PAGE } from "../../page-keys";
@@ -18,6 +21,10 @@ import { newSessionClasses } from "./classes";
 type NewSessionProperties = {
 	draft: NewSessionDraft;
 	choices: ComposerChoices;
+
+	/** The images that wait for the first message. */
+	images: ComposerImages;
+	onOpenImages: (images: readonly ShownImage[], index: number) => void;
 
 	/** The composer takes the focus as the screen shows. */
 	autoFocus?: boolean;
@@ -93,46 +100,50 @@ export function NewSession(properties: NewSessionProperties) {
 	};
 
 	return (
-		<Scroll
-			ref={(element) => (scroll = element)}
-			onLayout={({ bounds }) => (height = bounds.size.height)}
-			onScroll={({ offset }) => (top = offset.y)}
-			class={classes().base()}
-			contentClass={classes().content()}
-		>
-			<View class={classes().column()}>
-				<If when={linkPrompt() !== undefined}>
-					<View class={classes().notice()}>
-						<Icon glyph={linkIcon} class={classes().noticeIcon()} />
-						<View ref={(texts) => notice.set(texts)} class={classes().noticeTexts()}>
-							<Text class={classes().noticeTitle()}>{t("newSession.fromLink.title")}</Text>
-							<Text class={classes().noticeText()}>{t("newSession.fromLink.text")}</Text>
+		<ImageDropArea images={properties.images} onDrop={() => input?.focus()}>
+			<Scroll
+				ref={(element) => (scroll = element)}
+				onLayout={({ bounds }) => (height = bounds.size.height)}
+				onScroll={({ offset }) => (top = offset.y)}
+				class={classes().base()}
+				contentClass={classes().content()}
+			>
+				<View class={classes().column()}>
+					<If when={linkPrompt() !== undefined}>
+						<View class={classes().notice()}>
+							<Icon glyph={linkIcon} class={classes().noticeIcon()} />
+							<View ref={(texts) => notice.set(texts)} class={classes().noticeTexts()}>
+								<Text class={classes().noticeTitle()}>{t("newSession.fromLink.title")}</Text>
+								<Text class={classes().noticeText()}>{t("newSession.fromLink.text")}</Text>
+							</View>
+							<IconButton icon={trash2Icon} label={t("newSession.discard")} onPress={properties.onDiscard} />
 						</View>
-						<IconButton icon={trash2Icon} label={t("newSession.discard")} onPress={properties.onDiscard} />
-					</View>
-				</If>
-				<If when={withoutAgent()}>
-					{(choice) => <NoAgent choice={choice()} onRefresh={() => (hasRefreshed = true)} />}
-				</If>
-				<Composer
-					started={false}
-					session={properties.draft.identifier}
-					choices={properties.choices}
-					draft={properties.draft.prompt}
-					onDraftChange={properties.onPromptChange}
-					autoFocus={properties.autoFocus}
-					inputRef={(element) => {
-						input = element;
-						properties.inputRef?.(element);
-					}}
-					isSending={properties.isStarting}
-					sendDisabled={properties.sendDisabled}
-					wholeDraft={linkPrompt() !== undefined}
-					describedBy={linkPrompt() === undefined ? undefined : notice()}
-					onEscape={properties.onLeave}
-					onSend={send}
-				/>
-			</View>
-		</Scroll>
+					</If>
+					<If when={withoutAgent()}>
+						{(choice) => <NoAgent choice={choice()} onRefresh={() => (hasRefreshed = true)} />}
+					</If>
+					<Composer
+						started={false}
+						session={properties.draft.identifier}
+						choices={properties.choices}
+						images={properties.images}
+						onOpenImages={properties.onOpenImages}
+						draft={properties.draft.prompt}
+						onDraftChange={properties.onPromptChange}
+						autoFocus={properties.autoFocus}
+						inputRef={(element) => {
+							input = element;
+							properties.inputRef?.(element);
+						}}
+						isSending={properties.isStarting}
+						sendDisabled={properties.sendDisabled}
+						wholeDraft={linkPrompt() !== undefined}
+						describedBy={linkPrompt() === undefined ? undefined : notice()}
+						onEscape={properties.onLeave}
+						onSend={send}
+					/>
+				</View>
+			</Scroll>
+		</ImageDropArea>
 	);
 }
