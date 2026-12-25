@@ -15,6 +15,7 @@ The sidebar lists the sessions of the profile in four groups, under one with the
 - `sessions-press` fills a row that is pressed with a stronger gray than the pointer does.
 - `sessions-open` shows the transcript of a session, gives its row a mint fill and puts the caret in its composer.
 - `sessions-draft` marks the row of a session with a text that was not sent with a gray pencil, except the open one. A tooltip and the name for screen readers say what it is.
+- `sessions-queue-paused` marks the row of a session whose queue waits for the person with an amber pause sign, also after a restart of the host. A tooltip and the name for screen readers say what it is. [Queue](queue.md) has its recipe.
 - `sessions-in-sight` scrolls the list to the row of what opened from elsewhere, clears a search that hides it and opens the group of a settled one.
 - `sessions-place` opens a transcript at its end, or where the person left it.
 - `sessions-pages` turns the pages of the transcript with Page Up and Page Down, wherever the focus is.
