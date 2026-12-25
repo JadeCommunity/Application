@@ -217,6 +217,10 @@ export function Application(properties: ApplicationProperties) {
 	// gives it back. The keyboard stays on the button that it pressed.
 	const pointerPressed = () => inputModality() === "pointer";
 
+	const returnCaret = () => {
+		if (pointerPressed()) composerInput?.focus();
+	};
+
 	const closeImages = () => {
 		// The keyboard goes back to the image that it opened by itself.
 		const wasPointer = pointerPressed();
@@ -233,7 +237,7 @@ export function Application(properties: ApplicationProperties) {
 
 	const openSettings = (page?: string) => {
 		// The composer has the caret when the window of the settings closes.
-		if (pointerPressed()) composerInput?.focus();
+		returnCaret();
 
 		navigation.openSettings(page);
 	};
@@ -431,7 +435,7 @@ export function Application(properties: ApplicationProperties) {
 				onSidebarOpenChange={(open) => {
 					navigation.setSidebarOpen(open);
 
-					if (pointerPressed()) composerInput?.focus();
+					returnCaret();
 				}}
 				sidebarTitle={properties.profile}
 				sidebar={
@@ -454,19 +458,19 @@ export function Application(properties: ApplicationProperties) {
 						onRestoreDraft={(identifier) => {
 							drafts.restore(identifier);
 
-							if (pointerPressed()) composerInput?.focus();
+							returnCaret();
 						}}
 						onForgetDeleted={drafts.forgetDeleted}
 						settledOpen={navigation.settledOpen()}
 						onSettledOpenChange={(open) => {
 							navigation.setSettledOpen(open);
 
-							if (pointerPressed()) composerInput?.focus();
+							returnCaret();
 						}}
 						onSettling={(identifier, settling) => {
 							void actions.changeSettling(identifier, settling);
 
-							if (pointerPressed()) composerInput?.focus();
+							returnCaret();
 						}}
 						onOpenSettings={() => openSettings()}
 						canStartSession={canStartSession()}
@@ -501,14 +505,7 @@ export function Application(properties: ApplicationProperties) {
 				panel={
 					<>
 						<If when={hasHostBanner() ? host : undefined}>
-							{(link) => (
-								<HostBanner
-									host={link()}
-									onAct={() => {
-										if (pointerPressed()) composerInput?.focus();
-									}}
-								/>
-							)}
+							{(link) => <HostBanner host={link()} onAct={returnCaret} />}
 						</If>
 						<If when={!sessions.drafts.isSaved()}>
 							<Banner attention text={t("drafts.notSaved")} surfaceClass={conversationWidth} />
@@ -613,9 +610,8 @@ export function Application(properties: ApplicationProperties) {
 														refreshAgents={{
 															...refreshAgents(),
 															run: () => {
-																refreshAgents().run();
-
-																if (pointerPressed()) composerInput?.focus();
+																void actions.refreshAgents();
+																returnCaret();
 															},
 														}}
 														isSending={actions.isSending(shown().identifier)}
@@ -687,7 +683,7 @@ export function Application(properties: ApplicationProperties) {
 				onViewPanelOpenChange={(open) => {
 					navigation.setPanelOpen(open);
 
-					if (pointerPressed()) composerInput?.focus();
+					returnCaret();
 				}}
 				onFocusIn={(part) => (keyboardPart = part)}
 				viewPanelTitle={

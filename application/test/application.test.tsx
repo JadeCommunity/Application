@@ -102,6 +102,26 @@ test("keeps the caret in the composer after a press on a button of the sidebar",
 	expect(application.value("Prompt")).toBe("aab");
 });
 
+test("gives the caret to the composer after a press on a button of a row, also when the search had it", async () => {
+	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.press("New session");
+	await application.type("Prompt", "Half");
+	await application.press("Update the threat model");
+
+	for (const [index, [row, button]] of [
+		["Update the threat model", "Settle the session"],
+		["Half", "Delete the draft"],
+		["Half", "Bring the draft back"],
+	].entries()) {
+		await application.press("label:Search sessions");
+		await application.hover(`text:${row} >> nth=0`);
+		await application.press(`label:${button}`);
+		await application.keyboard.press("a");
+		expect([button, application.value("Prompt")]).toEqual([button, "a".repeat(index + 1)]);
+	}
+});
+
 test("starts with the first session open, and keeps each session's messages as others open", async () => {
 	const application = await open("../src/samples.tsx", { platform: "macos", width: 1200, height: 780 });
 	const selected = () => readable(application.accessibility()).flatMap((view) => (view.selected ? [view.name] : []));
