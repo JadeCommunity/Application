@@ -1,0 +1,73 @@
+{
+	"details": {
+		"identifier": "session-1",
+		"agent": "claude-code",
+		"agentSession": "00000000-0000-4000-8000-000000000001",
+		"project": "project-1",
+		"state": "active",
+		"waitingForPerson": false,
+		"settlesAfterTurn": false,
+		"queuePaused": false,
+		"createdAt": 1781000000000,
+		"updatedAt": 1781000004000,
+		"linesAdded": 0,
+		"linesRemoved": 0
+	},
+	"transcript": [
+		{
+			"type": "message",
+			"identifier": "prompt-1",
+			"role": "user",
+			"content": [
+				{
+					"type": "text",
+					"text": "Write a note about the release."
+				}
+			]
+		},
+		{
+			"type": "toolCall",
+			"identifier": "toolu_01",
+			"title": "mcp__notes__create_note",
+			"category": "other",
+			"status": "completed",
+			"content": [
+				{
+					"type": "text",
+					"text": "Created the note 7."
+				}
+			],
+			"locations": []
+		},
+		{
+			"type": "message",
+			"identifier": "msg_02",
+			"role": "assistant",
+			"content": [
+				{
+					"type": "text",
+					"text": "The note is there."
+				}
+			]
+		}
+	],
+	"plan": {
+		"entries": []
+	},
+	"configurationOptions": [],
+	"slashCommands": [],
+	"usage": {},
+	"turn": {
+		"state": "idle",
+		"stopReason": "turnEnded"
+	},
+	"turnTimes": [
+		{
+			"prompt": "prompt-1",
+			"startedAt": 1781000001000,
+			"endedAt": 1781000004000
+		}
+	],
+	"permissionRequests": [],
+	"questions": []
+}

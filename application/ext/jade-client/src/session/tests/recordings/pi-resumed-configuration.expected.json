@@ -2,7 +2,7 @@
 	"details": {
 		"identifier": "session-1",
 		"agent": "pi",
-		"agentSession": "00000000-0000-7000-8000-000000000001",
+		"agentSession": "01a2aa53-9834-7140-8a38-101148746d4b",
 		"project": "project-1",
 		"state": "active",
 		"waitingForPerson": false,
@@ -27,7 +27,7 @@
 		},
 		{
 			"type": "message",
-			"identifier": "assistant-1798132218461",
+			"identifier": "assistant-1798153983084",
 			"role": "assistant",
 			"content": [
 				{
@@ -47,17 +47,33 @@
 			"category": "model",
 			"control": {
 				"type": "select",
-				"currentValue": "example/thinker",
+				"currentValue": "anthropic/claude-haiku-5-5",
 				"choices": [
 					{
-						"value": "example/thinker",
-						"name": "Thinker",
-						"description": "example"
+						"value": "anthropic/claude-haiku-4-5",
+						"name": "Claude Haiku 4.5 (latest)",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
 					},
 					{
-						"value": "example/other",
-						"name": "Other",
-						"description": "example"
+						"value": "anthropic/claude-haiku-5-5",
+						"name": "Claude Haiku 5.5",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
 					}
 				]
 			}
@@ -75,10 +91,6 @@
 						"name": "Off"
 					},
 					{
-						"value": "minimal",
-						"name": "Minimal"
-					},
-					{
 						"value": "low",
 						"name": "Low"
 					},
@@ -89,6 +101,14 @@
 					{
 						"value": "high",
 						"name": "High"
+					},
+					{
+						"value": "xhigh",
+						"name": "Xhigh"
+					},
+					{
+						"value": "max",
+						"name": "Max"
 					}
 				]
 			}
@@ -96,17 +116,44 @@
 	],
 	"slashCommands": [
 		{
-			"name": "llama",
-			"description": "Manage llama.cpp router models"
-		},
-		{
-			"name": "mcp",
-			"description": "Manage MCP servers: sign in, reconnect, enable or disable, and change exposure"
+			"name": "skill:numbers",
+			"description": "Rules for numbers. Load before you add numbers up."
 		}
 	],
 	"usage": {
-		"usedTokens": 11,
-		"contextWindow": 200000
+		"usedTokens": 6168,
+		"contextWindow": 1000000,
+		"cost": {
+			"amount": 0.00296954,
+			"currency": "USD"
+		},
+		"parts": [
+			{
+				"kind": "systemPrompt",
+				"tokens": 901,
+				"estimated": true
+			},
+			{
+				"kind": "systemTools",
+				"tokens": 1825,
+				"estimated": true
+			},
+			{
+				"kind": "projectInstructions",
+				"tokens": 1986,
+				"estimated": true
+			},
+			{
+				"kind": "skills",
+				"tokens": 192,
+				"estimated": true
+			},
+			{
+				"kind": "messages",
+				"tokens": 1264,
+				"estimated": true
+			}
+		]
 	},
 	"turn": {
 		"state": "idle",

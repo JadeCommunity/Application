@@ -61,7 +61,14 @@
 	"slashCommands": [],
 	"usage": {
 		"usedTokens": 13,
-		"contextWindow": 100000
+		"contextWindow": 100000,
+		"parts": [
+			{
+				"kind": "messages",
+				"tokens": 13,
+				"estimated": true
+			}
+		]
 	},
 	"turn": {
 		"state": "idle",

@@ -1,0 +1,206 @@
+{
+	"details": {
+		"identifier": "session-1",
+		"agent": "pi",
+		"agentSession": "01a2aa53-9834-7140-8a38-101148746d4b",
+		"project": "project-1",
+		"state": "active",
+		"waitingForPerson": false,
+		"settlesAfterTurn": false,
+		"queuePaused": false,
+		"createdAt": 1781000000000,
+		"updatedAt": 1781000004000,
+		"linesAdded": 0,
+		"linesRemoved": 0
+	},
+	"transcript": [
+		{
+			"type": "message",
+			"identifier": "prompt-1",
+			"role": "user",
+			"content": [
+				{
+					"type": "text",
+					"text": "And bed 9? Answer with the number only."
+				}
+			]
+		},
+		{
+			"type": "message",
+			"identifier": "assistant-1798153944875",
+			"role": "assistant",
+			"content": [
+				{
+					"type": "thinking",
+					"text": "I'm checking bed 9 against the summary's rule of 3N trees, which gives 27, and I'm wondering whether I should re-read notes.md to confirm it. The user only wants the number, and the earlier bed 2 answer fits the same rule, so I'll go with 27.\n\nI'm weighing the project rule for one short sentence and digits against the user's request for just the number. The user's direct request is more specific for this turn, so I'll answer with 27, matching the earlier answers.\n\n"
+				},
+				{
+					"type": "text",
+					"text": "27"
+				}
+			]
+		},
+		{
+			"type": "message",
+			"identifier": "prompt-2",
+			"role": "user",
+			"content": [
+				{
+					"type": "text",
+					"text": "Which file has the beds? Answer with its name only."
+				}
+			]
+		},
+		{
+			"type": "message",
+			"identifier": "assistant-1798153956013",
+			"role": "assistant",
+			"content": [
+				{
+					"type": "thinking",
+					"text": "I'm pulling the answer from the summary, which says notes.md lists the 14 garden beds. The project instruction asks for a short sentence, but the user only wants the file name, so I'll give just that. I'm taking the summary's claim as given and not checking it myself.\n\n"
+				},
+				{
+					"type": "text",
+					"text": "notes.md"
+				}
+			]
+		}
+	],
+	"plan": {
+		"entries": []
+	},
+	"configurationOptions": [
+		{
+			"identifier": "model",
+			"name": "Model",
+			"category": "model",
+			"control": {
+				"type": "select",
+				"currentValue": "anthropic/claude-haiku-5-5",
+				"choices": [
+					{
+						"value": "anthropic/claude-haiku-4-5",
+						"name": "Claude Haiku 4.5 (latest)",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
+					},
+					{
+						"value": "anthropic/claude-haiku-5-5",
+						"name": "Claude Haiku 5.5",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
+					}
+				]
+			}
+		},
+		{
+			"identifier": "thinkingLevel",
+			"name": "Thinking level",
+			"category": "thinkingLevel",
+			"control": {
+				"type": "select",
+				"currentValue": "high",
+				"choices": [
+					{
+						"value": "off",
+						"name": "Off"
+					},
+					{
+						"value": "low",
+						"name": "Low"
+					},
+					{
+						"value": "medium",
+						"name": "Medium"
+					},
+					{
+						"value": "high",
+						"name": "High"
+					},
+					{
+						"value": "xhigh",
+						"name": "Xhigh"
+					},
+					{
+						"value": "max",
+						"name": "Max"
+					}
+				]
+			}
+		}
+	],
+	"slashCommands": [
+		{
+			"name": "skill:numbers",
+			"description": "Rules for numbers. Load before you add numbers up."
+		}
+	],
+	"usage": {
+		"usedTokens": 6150,
+		"contextWindow": 1000000,
+		"cost": {
+			"amount": 0.0028901300000000003,
+			"currency": "USD"
+		},
+		"parts": [
+			{
+				"kind": "systemPrompt",
+				"tokens": 901,
+				"estimated": true
+			},
+			{
+				"kind": "systemTools",
+				"tokens": 1825,
+				"estimated": true
+			},
+			{
+				"kind": "projectInstructions",
+				"tokens": 1986,
+				"estimated": true
+			},
+			{
+				"kind": "skills",
+				"tokens": 192,
+				"estimated": true
+			},
+			{
+				"kind": "messages",
+				"tokens": 1246,
+				"estimated": true
+			}
+		]
+	},
+	"turn": {
+		"state": "idle",
+		"stopReason": "turnEnded"
+	},
+	"turnTimes": [
+		{
+			"prompt": "prompt-1",
+			"startedAt": 1781000001000,
+			"endedAt": 1781000002000
+		},
+		{
+			"prompt": "prompt-2",
+			"startedAt": 1781000003000,
+			"endedAt": 1781000004000
+		}
+	],
+	"permissionRequests": [],
+	"questions": []
+}

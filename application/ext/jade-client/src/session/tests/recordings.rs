@@ -23,7 +23,11 @@ use crate::Status;
 use crate::session::SessionReading;
 use crate::topic::Followed;
 use crate::topic::keeper::Keeper;
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
 use jade_protocol::ContentBlock;
+use jade_protocol::ImageContent;
+use jade_protocol::ImageIdentifier;
 use jade_protocol::MessageIdentifier;
 use jade_protocol::MessageRole;
 use jade_protocol::PermissionOptionIdentifier;
@@ -33,6 +37,7 @@ use jade_protocol::PermissionRequestStatus;
 use jade_protocol::PermissionRequestUpdate;
 use jade_protocol::PlanEntryStatus;
 use jade_protocol::PromptContent;
+use jade_protocol::PromptImage;
 use jade_protocol::Question;
 use jade_protocol::QuestionAnswer;
 use jade_protocol::QuestionIdentifier;
@@ -225,13 +230,18 @@ impl Conversion {
 		self.prompts += 1;
 
 		let prompt = MessageIdentifier::new(format!("prompt-{}", self.prompts));
+		let content = blocks
+			.into_iter()
+			.enumerate()
+			.map(|(position, block)| return self.published(position, block))
+			.collect::<Result<Vec<_>, _>>()?;
 
 		self.updates.push(serde_json::from_value(json!({
 			"kind": "session/message",
 			"session": SESSION,
 			"message": prompt,
 			"role": "user",
-			"content": serde_json::to_value(&blocks)?
+			"content": serde_json::to_value(&content)?
 		}))?);
 
 		self.turn = TurnState::Running;
@@ -240,6 +250,27 @@ impl Conversion {
 		self.details(true, |update| update.state = Some(SessionState::Working));
 
 		return Ok(());
+	}
+
+	/// The block of the transcript for a block of a prompt. The host keeps the
+	/// bytes of an image and publishes what its header says (T-0022).
+	fn published(&self, position: usize, block: PromptContent) -> Result<ContentBlock, Box<dyn Error>> {
+		return Ok(match block {
+			PromptContent::Text(text) => ContentBlock::Text(text),
+			PromptContent::Image(PromptImage { media_type, data }) => {
+				let bytes = BASE64_STANDARD.decode(data)?;
+				let size = imagesize::blob_size(&bytes)?;
+
+				ContentBlock::Image(ImageContent {
+					image: ImageIdentifier::new(format!("image-{}-{position}", self.prompts)),
+					media_type,
+					length: bytes.len(),
+					width: u32::try_from(size.width)?,
+					height: u32::try_from(size.height)?,
+				})
+			}
+			PromptContent::Unknown(unknown) => ContentBlock::Unknown(unknown),
+		});
 	}
 
 	fn ask_permission(&mut self, request: PermissionRequest) {
