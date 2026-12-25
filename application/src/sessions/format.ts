@@ -11,6 +11,9 @@ const MILLISECONDS_PER_MINUTE = 60_000;
 
 const CURRENCY_CODE = /^[A-Z]{3}$/i;
 
+/** The smallest part that a percentage with one decimal can write. */
+const SMALLEST_SHARE = 0.001;
+
 /** A count with the separators of the language that shows. */
 export function formatCount(count: number): string {
 	return count.toLocaleString(shownLocale());
@@ -19,6 +22,19 @@ export function formatCount(count: number): string {
 /** A large count in a few characters, such as `84K`. */
 export function formatShortCount(count: number): string {
 	return count.toLocaleString(shownLocale(), { notation: "compact" });
+}
+
+/** A large count as the rows of a table have it, with a decimal that `formatShortCount` leaves out, such as `50.6K`. */
+export function formatPreciseCount(count: number): string {
+	return count.toLocaleString(shownLocale(), { notation: "compact", maximumFractionDigits: 1 });
+}
+
+/** A part from 0 to 1 with one decimal, such as `4.9%`. One that is there and would be `0.0%` is `<0.1%`. */
+export function formatShare(part: number): string {
+	const format = (shown: number) =>
+		shown.toLocaleString(shownLocale(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+	return part > 0 && part < SMALLEST_SHARE ? `<${format(SMALLEST_SHARE)}` : format(part);
 }
 
 /** A part from 0 to 1 as a whole percentage. It rounds down, so that only the whole is `100%`. */

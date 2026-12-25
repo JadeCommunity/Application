@@ -1,14 +1,63 @@
-import type { HostCost, HostUsage } from "jade-client";
+import type { HostContextPart, HostContextPartKind, HostCost, HostUsage } from "jade-client";
 
 import { t } from "nsh/i18n";
 
-import { formatCost, formatPercentage, formatShortCount } from "./format";
+import { formatCost, formatPercentage, formatPreciseCount, formatShare, formatShortCount } from "./format";
 
 /**
  * From this part of its window on, a context is almost full. Agents make room by themselves later than that, and lose
  * details with it. Pi does it at 92 percent of 200,000 tokens, so the person has time to finish or to start a new session.
  */
 export const ALMOST_FULL_PART = 0.8;
+
+/** A part of what fills a context, as the card shows it. */
+export type ContextPart = {
+	/** What tells it from the others while the numbers change. */
+	key: string;
+
+	kind: HostContextPartKind;
+	name: string;
+
+	/** Its tokens, which set how much of the bar it takes. */
+	tokens: number;
+
+	/** Its part of the tokens in use, from 0 to 1. */
+	share: number;
+};
+
+/** What fills the context, in the order of the agent. There is nothing when the agent does not say it. */
+export function contextParts({ parts }: HostUsage): ContextPart[] {
+	const filled = (parts ?? []).filter(({ tokens }) => tokens > 0);
+	const total = filled.reduce((sum, { tokens }) => sum + tokens, 0);
+
+	return filled.map((part, index) => ({
+		// An agent can have several of the kind `other`.
+		key: part.kind === "other" ? `other/${index}` : part.kind,
+		kind: part.kind,
+		name: nameOf(part),
+		tokens: part.tokens,
+		share: part.tokens / total,
+	}));
+}
+
+/** The name of a part. One of a kind that this version does not know has the name that the agent gives it. */
+function nameOf({ kind, name }: HostContextPart): string {
+	return kind === "other" && name ? name : t(`context.parts.${kind}`);
+}
+
+/** Says that the parts are an estimate, when any of them is. */
+export function describeEstimate({ parts }: HostUsage): string | undefined {
+	const estimated = (parts ?? []).filter((part) => part.estimated);
+
+	if (estimated.length === 0) return undefined;
+
+	return t(estimated.length === parts?.length ? "context.card.estimated" : "context.card.partlyEstimated");
+}
+
+/** What a screen reader says of a part. */
+export function describePart({ name, tokens, share }: ContextPart): string {
+	return t("context.part", { name, tokens: formatPreciseCount(tokens), percentage: formatShare(share) });
+}
 
 /** How much of its window the context takes, from 0 to 1. Unknown when the agent does not say both numbers. */
 export function filledPart({ usedTokens, contextWindow }: HostUsage): number | undefined {

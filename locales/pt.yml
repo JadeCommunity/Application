@@ -146,6 +146,17 @@ context:
   used: "Tokens no contexto: %{used}"
   window: "Tokens que cabem no contexto: %{window}"
   cost: "Custo da sessão: %{cost}"
+  part: "%{name}. Tokens: %{tokens}, %{percentage}"
+  # What fills the context. A part that Jade does not know has the name that the agent gives it.
+  parts:
+    systemPrompt: Prompt de sistema
+    systemTools: Ferramentas do sistema
+    mcpTools: Ferramentas MCP
+    projectInstructions: Instruções do projeto
+    skills: Skills
+    messages: Mensagens
+    toolUses: Uso de ferramentas
+    other: Outros
   # The numbers stand at the end of a line, after the title or the name of the cost.
   card:
     title: Contexto
@@ -154,6 +165,9 @@ context:
     used: "Tokens: %{used}"
     window: "Cabem %{window} tokens"
     cost: Custo da sessão
+    # Under the parts, whose tokens the agent does not count itself.
+    estimated: As partes são estimativas
+    partlyEstimated: Algumas partes são estimativas
 conversation:
   toEnd: Ir para a última mensagem
 # A block of code and a table in an answer, which can be wider than their place. The labels are for screen readers.

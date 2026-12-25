@@ -1,8 +1,10 @@
+import type { HostContextPart } from "jade-client";
 import type { App, OpenOptions } from "nsh/test";
 
 import { describe, expect, open, test } from "nsh/test";
 
-import { ALMOST_FULL_PART, filledPart, isAlmostFull } from "../../src/sessions/usage";
+import { formatPreciseCount, formatShare } from "../../src/sessions/format";
+import { ALMOST_FULL_PART, contextParts, describeEstimate, filledPart, isAlmostFull } from "../../src/sessions/usage";
 
 const WINDOW: OpenOptions = { platform: "macos", width: 1200, height: 780 };
 
@@ -24,6 +26,58 @@ function card(application: App): string[] {
 
 	return start === -1 ? [] : texts.slice(start);
 }
+
+function part(kind: HostContextPart["kind"], tokens: number, more: Partial<HostContextPart> = {}): HostContextPart {
+	return { kind, tokens, estimated: true, ...more };
+}
+
+/** What screen readers hear of the card, line by line. */
+function heard(application: App): (string | undefined)[] {
+	const lines = application.accessibility("id:contextCard")?.children ?? [];
+
+	return lines.map(({ label }) => label?.replaceAll(/\s/g, " "));
+}
+
+describe("the parts of the context", () => {
+	test("have their share of what is in use, in the order of the agent", () => {
+		const parts = [part("messages", 30), part("skills", 10), part("other", 60, { name: "Memories" })];
+
+		expect(contextParts({ parts }).map(({ kind, name, share }) => [kind, name, share])).toEqual([
+			["messages", "Messages", 0.3],
+			["skills", "Skills", 0.1],
+			["other", "Memories", 0.6],
+		]);
+	});
+
+	test("leave out one without tokens, and have a name when the agent gives none", () => {
+		const parts = [part("skills", 0), part("other", 5), part("other", 5, { name: "Memories" })];
+		const shown = contextParts({ parts });
+
+		expect(shown.map(({ name }) => name)).toEqual(["Other", "Memories"]);
+		expect(new Set(shown.map(({ key }) => key)).size).toBe(2);
+		expect([contextParts({}), contextParts({ parts: [part("skills", 0)] })]).toEqual([[], []]);
+	});
+
+	test("say whether all of them or some are estimates", () => {
+		const counted = part("skills", 5, { estimated: false });
+
+		expect(describeEstimate({ parts: [part("messages", 5), part("toolUses", 5)] })).toBe("The parts are estimates");
+		expect(describeEstimate({ parts: [part("messages", 5), counted] })).toBe("Some parts are estimates");
+		expect([describeEstimate({ parts: [counted] }), describeEstimate({})]).toEqual([undefined, undefined]);
+	});
+
+	test("have numbers with one decimal, and one that is there is never nothing", () => {
+		expect([21, 4200, 50_600, 108_000, 1_260_000].map(formatPreciseCount)).toEqual([
+			"21",
+			"4.2K",
+			"50.6K",
+			"108K",
+			"1.3M",
+		]);
+
+		expect([0.049, 0.5, 1, 0.0004].map(formatShare)).toEqual(["4.9%", "50.0%", "100.0%", "<0.1%"]);
+	});
+});
 
 describe("the part of the context", () => {
 	test("is what the context takes of its window, and never more than all of it", () => {
@@ -97,6 +151,80 @@ test("opens a card with a press and never under the pointer, and the card follow
 	// The card belongs to the session that shows.
 	await application.press("text:Unknown window >> nth=0");
 	expect(card(application)).toEqual([]);
+});
+
+test("shows what fills the context between the context and the cost, and follows it", async () => {
+	const application = await openWindow();
+	const usage = { usedTokens: 20_000, contextWindow: 200_000, cost: { amount: 1.5, currency: "USD" } };
+	const parts = [part("systemPrompt", 4000), part("messages", 15_990), part("skills", 10)];
+
+	await application.press(RING);
+	expect(heard(application)).toEqual(["Context 5% full, Tokens: 10K of 200K", "Session cost: $0.04"]);
+
+	await application.host.send("usage", { ...usage, parts });
+	expect(card(application).slice(-12)).toEqual([
+		"System prompt",
+		"4K",
+		"20.0%",
+		"Messages",
+		"16K",
+		"80.0%",
+		"Skills",
+		"10",
+		"<0.1%",
+		"The parts are estimates",
+		"Session cost",
+		"$1.50",
+	]);
+
+	// The bar says nothing that the rows do not.
+	expect(heard(application)).toEqual([
+		"Context 10% full, Tokens: 20K of 200K",
+		"System prompt. Tokens: 4K, 20.0%",
+		"Messages. Tokens: 16K, 80.0%",
+		"Skills. Tokens: 10, <0.1%",
+		"Session cost: $1.50",
+	]);
+
+	// The agent compacted the context.
+	await application.host.send("usage", { ...usage, usedTokens: 5000, parts: [part("systemPrompt", 5000)] });
+	expect(heard(application)).toEqual([
+		"Context 2% full, Tokens: 5K of 200K",
+		"System prompt. Tokens: 5K, 100.0%",
+		"Session cost: $1.50",
+	]);
+});
+
+test("gives each part of the bar the room of its tokens, and a very small one no more than it needs", async () => {
+	const application = await openWindow();
+	const parts = [part("systemPrompt", 1), part("messages", 30_000), part("toolUses", 10_000), part("skills", 2)];
+
+	await application.host.send("usage", { usedTokens: 40_003, contextWindow: 200_000, parts });
+	await application.press(RING);
+
+	const bar = application.layout("id:contextBar");
+	const widths = parts.map((_, index) => application.layout(`id:contextSegment >> nth=${index}`)?.width ?? 0);
+	const room = (bar?.width ?? 0) - 3 * 2 - 2 * 3;
+
+	expect([widths[0], widths[3]]).toEqual([3, 3]);
+	expect(Math.abs(widths[1] - 0.75 * room)).toBeLessThanOrEqual(1);
+	expect(Math.abs(widths[2] - 0.25 * room)).toBeLessThanOrEqual(1);
+});
+
+test("names the parts in Portuguese, and one that it does not know as its agent does", async () => {
+	const application = await openWindow({ locale: "pt-BR" });
+	const parts = [part("toolUses", 50_600), part("other", 35_400, { name: "Custom agents", estimated: false })];
+
+	await application.host.send("usage", { usedTokens: 86_000, contextWindow: 200_000, parts });
+	await application.press(RING);
+
+	expect(heard(application)).toEqual([
+		"Contexto 43% cheio, Tokens: 86 mil de 200 mil",
+		"Uso de ferramentas. Tokens: 50,6 mil, 58,8%",
+		"Custom agents. Tokens: 35,4 mil, 41,2%",
+	]);
+
+	expect(application.texts()).toContain("Algumas partes são estimativas");
 });
 
 test("closes the card with a second press and Escape, which leave the keyboard on the ring, and with a press elsewhere", async () => {
