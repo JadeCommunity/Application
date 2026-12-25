@@ -77,6 +77,8 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"Hide the sidebar",
 		"Open the settings",
 		"Open the plugins",
+		"Widen the sidebar",
+		"Narrow the sidebar",
 	]);
 
 	await application.keyboard.press("enter");
@@ -96,6 +98,8 @@ test("puts the commands first once the person types the name of one, and starts 
 		"Hide the sidebar",
 		"Open the settings",
 		"Open the plugins",
+		"Widen the sidebar",
+		"Narrow the sidebar",
 		"# Sessions",
 		"Draw the shell on NSH, Application, Already open",
 		"Run plugins in JavaScript, Host, Working",
@@ -112,7 +116,13 @@ test("puts the command whose name holds the words before one with them in its ot
 	await application.press("Show the panel");
 	await application.keyboard.press("mod+k");
 	await type(application, "panel");
-	expect(rows(application).slice(0, 3)).toEqual(["# Commands", "Hide the panel", "Hide the sidebar"]);
+	expect(rows(application).slice(0, 5)).toEqual([
+		"# Commands",
+		"Hide the panel",
+		"Widen the panel",
+		"Narrow the panel",
+		"Hide the sidebar",
+	]);
 });
 
 test("puts the sessions first while only the other words of a command match", async () => {
@@ -226,7 +236,7 @@ test("closes with the keys that open it and with a press beside it, and opens wi
 
 	await application.keyboard.press("mod+k");
 	expect(application.value("Search sessions and commands")).toBe("");
-	expect(rows(application)).toHaveLength(10);
+	expect(rows(application)).toHaveLength(12);
 
 	await application.press("id:commandCenterBackdrop", { position: { x: 20, y: 700 } });
 	expect(application.count("label:Command center")).toBe(0);
@@ -371,6 +381,8 @@ test("lists only the commands when there are no sessions", async () => {
 		"Hide the sidebar",
 		"Open the settings",
 		"Open the plugins",
+		"Widen the sidebar",
+		"Narrow the sidebar",
 	]);
 
 	expect(application.enabled("role:option[New session]")).toBe(true);
@@ -382,7 +394,7 @@ test("lists a registered command under its plugin, runs it by its row and its ke
 
 	await register(application, { ...GITHUB, shortcut: "mod+shift+g" });
 	await application.keyboard.press("mod+k");
-	expect(rows(application).slice(-4)).toEqual(["Open the settings", "Open the plugins", "# GitHub", GITHUB.label]);
+	expect(rows(application).slice(-4)).toEqual(["Widen the sidebar", "Narrow the sidebar", "# GitHub", GITHUB.label]);
 	expect(application.shows("⇧⌘G")).toBe(true);
 
 	await type(application, "github pull");
@@ -454,12 +466,14 @@ test("finds one session among 2,000, and says how many it does not show", async 
 		"Measure how long the window takes to open with every session of a year, and say what limits it, A project whose name is longer than its place, Active, 14m",
 	]);
 
-	expect(rows(application).slice(-5)).toEqual([
+	expect(rows(application).slice(-7)).toEqual([
 		"New session",
 		"Settle the session when the agent is done",
 		"Hide the sidebar",
 		"Open the settings",
 		"Open the plugins",
+		"Widen the sidebar",
+		"Narrow the sidebar",
 	]);
 
 	await type(application, "review");

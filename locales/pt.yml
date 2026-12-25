@@ -27,6 +27,12 @@ sidebar:
   hide: Ocultar a barra lateral
   show: Mostrar a barra lateral
   resize: Redimensionar a barra lateral
+  widen: Alargar a barra lateral
+  narrow: Estreitar a barra lateral
+  # Other names for both commands, in both languages.
+  widthWords: aumentar diminuir maior menor largura redimensionar wider narrower width resize
+  # A screen reader says it after a change of the width, in points.
+  width: "Barra lateral: %{width} pontos"
   # Other names for the command, in both languages.
   words: alternar ocultar mostrar esconder painel esquerda sidebar
 sessionList:
@@ -330,6 +336,12 @@ viewPanel:
   show: Mostrar o painel
   hide: Ocultar o painel
   resize: Redimensionar o painel
+  widen: Alargar o painel
+  narrow: Estreitar o painel
+  # Other names for both commands, in both languages.
+  widthWords: aumentar diminuir maior menor largura redimensionar wider narrower width resize
+  # A screen reader says it after a change of the width, in points.
+  width: "Painel: %{width} pontos"
   # A central de comandos também encontra o comando por estas palavras. Ninguém as lê.
   words: alternar ocultar mostrar painel direito visualizações abas toggle hide show right panel views tabs
   tabs: Visualizações

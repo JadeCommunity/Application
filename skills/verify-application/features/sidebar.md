@@ -8,6 +8,7 @@ The sidebar lists the sessions beside the open one. The person hides and shows i
 - `sidebar-show` opens it at the width it had.
 - `sidebar-resize` follows the pointer between 220 and 400 points.
 - `sidebar-reset` returns it to 300 points, and the line that resizes it goes with it.
+- `sidebar-width-keys` makes it 20 points wider or narrower with Control+Command and an arrow, within the same limits, and says the new width to screen readers. A held key goes on.
 - `sidebar-drag-close` closes it when its edge passes 110 points, at once.
 - `sidebar-edge` shows a grip under the pointer.
 - `sidebar-keyboard` moves the focus from the button that hides it to the one that shows it, and back. After a press of the pointer the composer has the caret, also when the sidebar had it.
@@ -19,6 +20,7 @@ The sidebar lists the sessions beside the open one. The person hides and shows i
 - Press Command+B, or choose the command in the [command center](command-center.md), for both. The sidebar then changes at once.
 - Drag the edge between the sidebar and the panel.
 - Click the edge twice to reset it.
+- Press Control+Command+Right to widen it and Control+Command+Left to narrow it, or choose either in the command center. Both exist only while it is open.
 - Turn on Reduce motion in System Settings for the fade.
 
 ## Driving it with verify.ts
@@ -96,6 +98,23 @@ Preconditions: none.
   skills/verify-application/scripts/verify.ts motion "$evidence/sidebar-drag-frames" --live --region 0,200,1200,400 <<'STEPS'
   await application.drag(label("sidebar.resize"), { x: -40 });
   await record("close", 100, () => application.drag(label("sidebar.resize"), { x: -150 }));
+  STEPS
+  ```
+
+- `sidebar-width-keys`. The width goes in steps to both limits, the line goes with it, and the caret stays in the composer.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sidebar-width-keys" --everywhere <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  await application.press(prompt);
+  for (const [key, times, width] of [["right", 1, 320], ["right", 6, 400], ["left", 12, 220]]) {
+    for (let time = 0; time < times; time += 1) await application.keyboard.press(`ctrl+cmd+${key}`);
+    await application.wait(500);
+    expect([application.layout("id:sidebar").width, application.layout(label("sidebar.resize")).x]).toEqual([width, width - 4]);
+    await shot(`${width}`);
+  }
+  await application.keyboard.press("a");
+  expect(application.value(prompt)).toBe("a");
   STEPS
   ```
 

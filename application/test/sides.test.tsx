@@ -24,6 +24,8 @@ const SIDES = [
 		hide: "Hide the sidebar",
 		resize: "Resize the sidebar",
 		shortcut: "mod+b",
+		widen: "ctrl+cmd+right",
+		narrow: "ctrl+cmd+left",
 		firstWidth: 300,
 		minimumWidth: 220,
 		maximumWidth: 400,
@@ -43,6 +45,8 @@ const SIDES = [
 		hide: "Hide the panel",
 		resize: "Resize the panel",
 		shortcut: "mod+alt+b",
+		widen: "ctrl+shift+cmd+left",
+		narrow: "ctrl+shift+cmd+right",
 		firstWidth: 440,
 		minimumWidth: 320,
 
@@ -246,6 +250,81 @@ for (const side of SIDES) {
 			expect(lineOffset(application, side)).toBeLessThan(1);
 		});
 
+	test(`widens and narrows the ${name} by keyboard within its limits, and leaves the keyboard where it is`, async () => {
+		const application = await openWith(side);
+		const width = () => region(application, side).frame.width;
+		await application.press("label:Prompt");
+
+		for (const [key, expected] of [
+			[side.widen, firstWidth + 20],
+			[side.narrow, firstWidth],
+			[side.narrow, firstWidth - 20],
+		] as const) {
+			await application.keyboard.press(key);
+			expect([width(), lineOffset(application, side) < 1]).toEqual([expected, true]);
+		}
+
+		await application.keyboard.press("a");
+		expect(application.value("Prompt")).toBe("a");
+
+		for (const [key, limit] of [
+			[side.widen, maximumWidth],
+			[side.narrow, minimumWidth],
+		] as const) {
+			for (let step = 0; step < 14; step += 1) await application.keyboard.press(key);
+
+			expect(stands(application, side)).toEqual([limit, false]);
+			expect(lineOffset(application, side)).toBeLessThan(1);
+		}
+
+		// The edge still returns to the first width, and a drag goes on from there.
+		await application.press(edge);
+		await application.press(edge);
+		expect(width()).toBe(firstWidth);
+		await application.wait(DOUBLE_CLICK_MILLISECONDS);
+		await application.drag(edge, { x: side.direction * 10 });
+		await application.keyboard.press(side.widen);
+		expect(width()).toBe(firstWidth + 30);
+	});
+
+	test(`says the last width of the ${name} once its keys rest`, async () => {
+		const said: string[] = [];
+		const application = await openWith(side, {
+			modules: { nsh: { announce: (text: string) => void said.push(text) } },
+		});
+
+		await application.wait(500);
+		said.length = 0;
+
+		application.clock?.pause();
+		for (const key of [side.widen, side.widen]) await application.keyboard.press(key);
+
+		await application.clock?.runFor(500);
+		expect(said).toEqual([`${name === "panel" ? "Panel" : "Sidebar"}: ${firstWidth + 40} points`]);
+	});
+
+	test(`offers the commands for the width of the ${name} only while it is open, and runs them from the command center`, async () => {
+		const application = await openWith(side);
+		const command = `role:option[Widen the ${name}]`;
+
+		await application.keyboard.press("mod+k");
+		await application.type("Search sessions and commands", `wider ${name}`);
+		await application.press(command);
+		expect(region(application, side).frame.width).toBe(firstWidth + 20);
+
+		await application.keyboard.press(side.shortcut);
+		await application.keyboard.press("mod+k");
+		await application.type("Search sessions and commands", `wider ${name}`);
+		expect(application.count(command)).toBe(0);
+		await application.keyboard.press("mod+k");
+
+		// Closed, its keys do nothing, and it opens at the width that they gave it.
+		await application.keyboard.press(side.widen);
+		expect(region(application, side).frame.width).toBe(0);
+		await application.keyboard.press(side.shortcut);
+		expect(stands(application, side)).toEqual([firstWidth + 20, false]);
+	});
+
 	test(`closes the ${name} at once while its edge is dragged past half of its minimum`, async () => {
 		const application = await openWith(side);
 
@@ -400,3 +479,25 @@ for (const side of SIDES) {
 		expect(stands(application, side)).toEqual([firstWidth, false]);
 	});
 }
+
+test("gives both sides by keyboard only the room that the conversation leaves", async () => {
+	const [sidebar, panel] = SIDES;
+	const application = await openWith(panel, { width: 960 });
+	const widths = () => [sidebar, panel].map((side) => region(application, side).frame.width);
+	const press = async (key: string) => {
+		for (let step = 0; step < 12; step += 1) await application.keyboard.press(key);
+	};
+
+	// The panel gives way to the sidebar until it is at its narrowest, and then the conversation does.
+	await press(sidebar.widen);
+	expect(widths()).toEqual([320, 320]);
+
+	await press(sidebar.narrow);
+	await press(panel.widen);
+	expect(widths()).toEqual([220, 420]);
+
+	// The keys that find no room change nothing, also once there is some.
+	await press(sidebar.widen);
+	await application.setViewport(1400, 780);
+	expect(widths()[0]).toBe(320);
+});
