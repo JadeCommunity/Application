@@ -35,6 +35,9 @@ type ScrollRegionProperties = {
 	/** Tells how high what it holds is, in points. */
 	onContentHeight?: (height: number) => void;
 
+	/** Tells whether the end of it is out of sight, or its right edge where it scrolls sideways. */
+	onEndHidden?: (isHidden: boolean) => void;
+
 	children?: JSX.Element;
 };
 
@@ -55,10 +58,14 @@ export function ScrollRegion(properties: ScrollRegionProperties) {
 		Math.max(0, properties.horizontal ? content().width - viewport().width : content().height - viewport().height),
 	);
 
+	// A region can rest at a part of a point.
+	const tellEnd = () => properties.onEndHidden?.(range() - offset >= 1);
+
 	const goTo = (place: number) => {
 		const next = Math.min(range(), Math.max(0, place));
 
 		offset = next;
+		tellEnd();
 		element?.scrollTo(properties.horizontal ? { x: next, animated: false } : { y: next, animated: false });
 	};
 
@@ -98,8 +105,14 @@ export function ScrollRegion(properties: ScrollRegionProperties) {
 			testID={properties.testID}
 			class={classes().base({ class: properties.class })}
 			style={properties.style}
-			onLayout={({ bounds }) => viewport.set(bounds.size)}
-			onScroll={(event) => (offset = properties.horizontal ? event.offset.x : event.offset.y)}
+			onLayout={({ bounds }) => {
+				viewport.set(bounds.size);
+				tellEnd();
+			}}
+			onScroll={(event) => {
+				offset = properties.horizontal ? event.offset.x : event.offset.y;
+				tellEnd();
+			}}
 			onFocus={bind}
 			onBlur={() => unbind()}
 		>
@@ -107,6 +120,7 @@ export function ScrollRegion(properties: ScrollRegionProperties) {
 				class={classes().content({ class: properties.contentClass })}
 				onLayout={({ bounds }) => {
 					content.set(bounds.size);
+					tellEnd();
 					properties.onContentHeight?.(bounds.size.height);
 				}}
 			>

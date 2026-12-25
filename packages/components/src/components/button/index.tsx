@@ -1,13 +1,21 @@
+import type { Glyph } from "@jade/icons";
 import type { ViewRef } from "nsh";
 
 import { Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 
+import { Icon } from "../icon";
 import { buttonClasses } from "./classes";
 
 type ButtonProperties = {
 	/** What the button does, which starts with a verb. */
 	label: string;
+
+	/** Stands before the label, for one that alone does not say enough. */
+	icon?: Glyph;
+
+	/** What a press does, for screen readers, for a label or an icon that does not say it. */
+	hint?: string;
 
 	variant?: "secondary" | "primary";
 	disabled?: boolean;
@@ -23,15 +31,17 @@ type ButtonProperties = {
 
 /** A button that says what it does in words. `IconButton` is the one for a place without room for them. */
 export function Button(properties: ButtonProperties) {
-	const classes = () => buttonClasses({ variant: properties.variant });
+	const classes = () => buttonClasses({ variant: properties.variant, hasIcon: properties.icon !== undefined });
 
 	return (
 		<BaseButton
 			ref={properties.ref}
 			disabled={properties.disabled}
+			accessibilityHint={properties.hint}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}
 		>
+			<If when={properties.icon}>{(glyph) => <Icon glyph={glyph()} size={12} class={classes().icon()} />}</If>
 			<Text class={classes().label()}>{properties.label}</Text>
 			<View class={classes().ring()} />
 		</BaseButton>
