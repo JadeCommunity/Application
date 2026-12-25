@@ -111,6 +111,14 @@ describe("each event", () => {
 		expect(shown(application)).toEqual([]);
 	});
 
+	test("tells while the screen is locked over the window", async () => {
+		const application = await openWindow();
+
+		await application.setLifecycle("background");
+		await happen(application, ["end", { session: "work-0", stopReason: "turnEnded" }]);
+		expect(shown(application).length).toBe(1);
+	});
+
 	test("tells nothing of what was there as the application started", async () => {
 		const application = await openAway();
 
