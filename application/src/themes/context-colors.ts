@@ -5,8 +5,9 @@ import type { ThemeKind } from "./theme";
  *
  * They are the application's and not a theme's, because they only work as a set: each is told apart from the others and
  * from the accent also by a person who does not see red and green alike, stands out from `card` with 3 to 1, and gives
- * its text 4.5 to 1. `test/themes/context-colors.test.ts` measures all of it. None is near the hue of `primary`,
- * `positive`, `negative` or `attention`, which have a meaning (D-0092).
+ * its text 4.5 to 1. `test/themes/context-colors.test.ts` measures all of it. In the themes of Jade none is near the hue of
+ * `primary`, `positive`, `negative` or `attention`, which have a meaning (D-0092). In another theme one can be, such as the
+ * blue of the tools where the accent is blue, and the names under the bar say which part each one is.
  */
 export const contextColors = {
 	dark: {
