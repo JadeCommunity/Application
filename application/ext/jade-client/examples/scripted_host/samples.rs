@@ -4,6 +4,7 @@ use super::plugin::write_script;
 use jade_client::Client;
 use jade_client::ClientConfiguration;
 use jade_client::List;
+use jade_client::ListStatus;
 use jade_host::session_store::SessionStore;
 use jade_host::session_store::StoredProject;
 use jade_protocol::AgentIdentifier;
@@ -115,21 +116,37 @@ pub async fn start_sessions(state_directory: &Path) -> Result<(), Failure> {
 	return Ok(());
 }
 
-/// Waits until the person settles the last active session. A session that works or waits is not one, because settling it
-/// takes effect when its turn ends (D-0041).
-pub async fn until_none_active(state_directory: &Path) -> Result<(), Failure> {
+/// Waits until a session is active. Without one, a host that came back would go again at once.
+pub async fn until_one_active(state_directory: &Path) -> Result<(), Failure> {
 	let client = Client::start(ClientConfiguration::in_state_directory(state_directory));
 	let mut sessions = List::<Session>::start(&client).watch();
-	let is_active = |session: &Session| return session.state == SessionState::Active;
 
 	sessions
 		.wait_for(|listing| return listing.entries.iter().any(is_active))
 		.await?;
+
+	return Ok(());
+}
+
+/// Waits until the person settles the last active session. A session that works or waits is not one, because settling it
+/// takes effect when its turn ends (D-0041).
+///
+/// It can be settled before this looks for the first time, because a test sees a session as soon as the host has it.
+pub async fn until_none_active(state_directory: &Path) -> Result<(), Failure> {
+	let client = Client::start(ClientConfiguration::in_state_directory(state_directory));
+	let mut sessions = List::<Session>::start(&client).watch();
+
 	sessions
-		.wait_for(|listing| return !listing.entries.iter().any(is_active))
+		.wait_for(|listing| {
+			return listing.status == ListStatus::Ready && !listing.entries.iter().any(is_active);
+		})
 		.await?;
 
 	return Ok(());
+}
+
+fn is_active(session: &Session) -> bool {
+	return session.state == SessionState::Active;
 }
 
 /// Allows what the sessions of one project ask for, as another device of the person does.

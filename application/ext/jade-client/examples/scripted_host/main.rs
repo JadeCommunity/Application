@@ -2,9 +2,9 @@
 //! and with sessions in each state.
 //!
 //! It takes the arguments that the application gives `jade`, so `JADE_HOST_PROGRAM` can name it. The first start in a
-//! state directory adds the projects and the sessions. Settling the last active session restarts the host, so
-//! that a test without a hand on the process sees it go and come back. The host ends when its state directory goes, and a test that
-//! fails leaves none behind.
+//! state directory adds the projects and the sessions. Settling the last active session takes the host away, and a draft
+//! with the text [`CALL`] brings it back, so a test without a hand on the process says when it goes and when it comes
+//! back. The host ends when its state directory goes, and a test that fails leaves none behind.
 //!
 //! `devenv tasks run application:scripted-host` builds it with the plugin and the agent, which come from the same revision
 //! of Host as `jade-protocol`.
@@ -35,6 +35,7 @@ use jade_host::status::add_host_status;
 use jade_host::status::host_status;
 use std::env;
 use std::error::Error;
+use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -51,11 +52,12 @@ mod samples;
 /// What stops the program. It crosses an `await`, so it can go to another thread.
 pub type Failure = Box<dyn Error + Send + Sync>;
 
-/// How often the host looks whether its state directory is still there.
-const REMOVAL_CHECK: Duration = Duration::from_millis(500);
+/// How often the host looks whether its state directory is still there, and whether a draft in it calls the host.
+const FOLDER_CHECK: Duration = Duration::from_millis(500);
 
-/// How long the host is away after a restart, which is long enough to see what an interface shows meanwhile.
-const RESTART_PAUSE: Duration = Duration::from_secs(4);
+/// The text of a draft that brings the host back. A test cannot write files, but `jade-client` keeps the drafts on the disk
+/// also while the host is away.
+const CALL: &str = "Come back";
 
 const USAGE: &str = "usage: scripted_host serve --state-directory <folder>";
 
@@ -75,11 +77,12 @@ async fn main() -> Result<(), Failure> {
 	let _lock = HostLock::acquire(&folder)?;
 
 	while matches!(serve(&folder, &mut terminate).await?, Ending::Restart) {
-		sleep(RESTART_PAUSE).await;
+		select! {
+			_ = terminate.recv() => break,
 
-		// The test ended meanwhile, and another round would make the folder again.
-		if !folder.exists() {
-			break;
+			// The test ended meanwhile, and another round would make the folder again.
+			() = until_removed(&folder) => break,
+			() = until_called(&folder) => {}
 		}
 	}
 
@@ -133,9 +136,7 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 	let server = Server::new(router);
 
 	let samples = async {
-		if is_new {
-			samples::start_sessions(folder).await?;
-		}
+		bring_sessions(folder, is_new).await?;
 
 		return samples::until_none_active(folder).await;
 	};
@@ -154,6 +155,15 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 	return ending;
 }
 
+/// Starts the samples on a new host, and otherwise waits for the sessions from before.
+async fn bring_sessions(folder: &Path, is_new: bool) -> Result<(), Failure> {
+	if is_new {
+		return samples::start_sessions(folder).await;
+	}
+
+	return samples::until_one_active(folder).await;
+}
+
 fn state_directory() -> Result<PathBuf, &'static str> {
 	let mut arguments = env::args_os().skip(1);
 
@@ -169,8 +179,27 @@ fn state_directory() -> Result<PathBuf, &'static str> {
 /// Waits until the state directory is gone, as when the test that made it ended.
 async fn until_removed(folder: &Path) {
 	while folder.exists() {
-		sleep(REMOVAL_CHECK).await;
+		sleep(FOLDER_CHECK).await;
 	}
+}
+
+/// Waits until a draft in the state directory calls the host. Without a data directory, as in a test, the drafts are there.
+async fn until_called(folder: &Path) {
+	let drafts = folder.join("drafts");
+
+	while !has_call(&drafts) {
+		sleep(FOLDER_CHECK).await;
+	}
+}
+
+/// Whether `path`, or a file somewhere in it, has the text of the call. A file can go while this looks, and an image is no
+/// text: neither calls.
+fn has_call(path: &Path) -> bool {
+	if let Ok(entries) = fs::read_dir(path) {
+		return entries.flatten().any(|entry| return has_call(&entry.path()));
+	}
+
+	return fs::read_to_string(path).is_ok_and(|text| return text.contains(CALL));
 }
 
 /// The environment of this process. The one of the person's login shell takes longer, and the scripted agent needs none

@@ -26,7 +26,7 @@ test("starts a host, lists its sessions, and shows them again after the host was
 
 	await application.type("label:Prompt", "Half a sentence");
 
-	// The scripted host starts again once no session is active.
+	// The scripted host goes once no session is active, and stays away until a draft on the disk calls it.
 	for (const project of ["Plugins", "Database"]) {
 		await application.press(`text:${project}`);
 		await application.keyboard.press("mod+k");
@@ -35,6 +35,7 @@ test("starts a host, lists its sessions, and shows them again after the host was
 
 	await application.waitFor("text:Reconnecting to the host…", STARTED);
 	expect(application.shows("text:Application")).toBe(true);
+	await application.type("label:Prompt", "Come back");
 
 	await application.waitFor("text:Reconnecting to the host…", { ...STARTED, state: "gone" });
 
