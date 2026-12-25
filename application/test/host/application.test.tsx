@@ -571,11 +571,10 @@ for (const [locale, name] of [
 	["en-US", "Development"],
 	["pt-BR", "Desenvolvimento"],
 ])
-	test(`says in the place of the profile that it is the copy in development, in ${locale}`, async () => {
+	test(`says at the top of the sidebar that it is the copy in development, in ${locale}`, async () => {
 		const application = await open("../../src/main.tsx", { ...WINDOW, locale, modules: NO_CLAIM });
 
 		expect(application.shows(`text:${name}`)).toBe(true);
-		expect(application.shows("text:Default")).toBe(false);
 	});
 
 test("says why it has no host when it cannot claim one", async () => {

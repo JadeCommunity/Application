@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 
-// The middle of the window's buttons, which the profile, the sidebar's button and the breadcrumb share (D-0109).
+// The middle of the window's buttons, which back and forward, the button of the sidebar and the breadcrumb share (D-0109).
 import { PANEL_HEADER_MIDDLE as LINE } from "../src/components/molecules/panel-header/measures";
 
 const LANGUAGES = [
@@ -8,6 +8,7 @@ const LANGUAGES = [
 		locale: "en-US",
 		waiting: "Waiting for you",
 		hide: "Hide the sidebar",
+		back: "Back",
 		show: "Show the sidebar",
 		resize: "Resize the sidebar",
 		newSession: "New session",
@@ -18,6 +19,7 @@ const LANGUAGES = [
 		locale: "pt-BR",
 		waiting: "Aguardando você",
 		hide: "Ocultar a barra lateral",
+		back: "Voltar",
 		show: "Mostrar a barra lateral",
 		resize: "Redimensionar a barra lateral",
 		newSession: "Nova sessão",
@@ -327,7 +329,12 @@ for (const { locale, ...texts } of LANGUAGES)
 			};
 
 			await application.waitFor(texts.waiting);
-			expect([middle("text:Default"), middle(`label:${texts.hide}`), middle("text:/")]).toEqual([LINE, LINE, LINE]);
+			expect([middle(`label:${texts.back}`), middle(`label:${texts.hide}`), middle("text:/")]).toEqual([
+				LINE,
+				LINE,
+				LINE,
+			]);
+
 			await capture("open");
 
 			await application.hover(`label:${texts.newSession}`);

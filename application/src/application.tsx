@@ -71,8 +71,8 @@ import { PLUGINS_PAGE } from "./settings/plugins";
 import { viewRegistry } from "./views/registry";
 
 type ApplicationProperties = {
-	/** The name of the profile that the sessions belong to. */
-	profile: string;
+	/** What tells this copy of the application from the one that the person works in, which has none (D-0146). */
+	copyName?: string;
 
 	/** Where the sessions come from. */
 	sessions: SessionSource;
@@ -577,7 +577,7 @@ export function Application(properties: ApplicationProperties) {
 
 					returnCaret();
 				}}
-				sidebarTitle={properties.profile}
+				sidebarTitle={properties.copyName}
 				history={historySteps}
 				sidebar={
 					<SessionList

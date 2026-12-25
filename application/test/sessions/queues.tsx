@@ -234,13 +234,7 @@ mount(() => (
 		minSize={{ width: 720, height: 480 }}
 	>
 		<DuringPress events={events}>
-			<Application
-				profile="Default"
-				sessions={source}
-				drafts={drafts}
-				preferences={preferences}
-				listenToLinks={listenToLinks}
-			/>
+			<Application sessions={source} drafts={drafts} preferences={preferences} listenToLinks={listenToLinks} />
 		</DuringPress>
 		<Overlay style={{ pointerEvents: "none" }}>
 			<Text testID="calls" class="opacity-0">{`asked: ${calls().join(" | ")}`}</Text>

@@ -2,7 +2,7 @@
 language: en
 window:
   title: Jade
-  # Stands in the place of the name of the profile, in the copy of Jade that is being developed.
+  # Stands at the top of the sidebar, in the copy of Jade that is being developed. The one that a person uses has nothing.
   development: Development
 sidebar:
   hide: Hide the sidebar

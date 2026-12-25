@@ -46,12 +46,7 @@ const preferences = await openPreferences("Default");
 
 mount(() => (
 	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}>
-		<Application
-			profile="Default"
-			sessions={createSamples(sessions)}
-			preferences={preferences}
-			listenToLinks={listenToLinks}
-		/>
+		<Application sessions={createSamples(sessions)} preferences={preferences} listenToLinks={listenToLinks} />
 		<Text>{outcome()}</Text>
 	</Window>
 ));

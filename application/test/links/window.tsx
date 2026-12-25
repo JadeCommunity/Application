@@ -20,7 +20,6 @@ let open: (link: string) => void;
 mount(() => (
 	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}>
 		<Application
-			profile="Default"
 			sessions={createSamples(sessions)}
 			preferences={preferences}
 			listenToLinks={(listener) => (open = listener)}
