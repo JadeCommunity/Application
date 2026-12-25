@@ -1,4 +1,4 @@
-//! The rules of a session, on recorded updates and no connection.
+//! What each update does to a session, on recorded updates and no connection.
 
 use super::support::SNAPSHOT;
 use super::support::TestResult;
@@ -10,12 +10,12 @@ use super::support::tool_call;
 use super::support::update;
 use super::support::value;
 use crate::Ask;
-use crate::SessionStatus;
-use crate::SubscriptionError;
+use crate::Status;
 use crate::session::SessionReading;
-use crate::session::keeper::Outcome;
-use crate::session::keeper::SessionKeeper;
-use crate::session::keeper::fail;
+use crate::topic::Followed;
+use crate::topic::keeper::Keeper;
+use crate::topic::tests::keeper::CHANGED;
+use crate::topic::tests::keeper::UNCHANGED;
 use jade_protocol::ContentBlock;
 use jade_protocol::MessageRole;
 use jade_protocol::PermissionRequestStatus;
@@ -35,10 +35,6 @@ use jade_protocol::Update;
 use serde_json::Value;
 use serde_json::json;
 
-const CHANGED: Outcome = Outcome { changed: true, gap: false };
-const UNCHANGED: Outcome = Outcome { changed: false, gap: false };
-const GAP: Outcome = Outcome { changed: false, gap: true };
-
 fn text(text: &str) -> ContentBlock {
 	return ContentBlock::Text(TextContent::new(text));
 }
@@ -48,24 +44,14 @@ fn thinking(text: &str) -> ContentBlock {
 }
 
 #[test]
-fn a_session_starts_loading_and_empty() {
-	let reading = SessionReading::empty();
-	let keeper = SessionKeeper::new();
-
-	assert_eq!(reading.state, None);
-	assert_eq!(reading.status, SessionStatus::Loading);
-	assert_eq!(keeper.sequence(), None);
-}
-
-#[test]
 fn a_snapshot_gives_the_state_and_the_sequence_number() -> TestResult {
-	let mut keeper = SessionKeeper::new();
+	let mut keeper = Keeper::default();
 	let mut reading = SessionReading::empty();
 
 	let outcome = keeper.receive(&mut reading, 20, snapshot()?);
 
 	assert_eq!(outcome, CHANGED);
-	assert_eq!(reading.status, SessionStatus::Ready);
+	assert_eq!(reading.status, Status::Ready);
 	assert_eq!(keeper.sequence(), Some(20));
 
 	let state = state(&reading)?;
@@ -111,15 +97,6 @@ fn a_snapshot_replaces_the_state_and_sets_the_sequence_number() -> TestResult {
 	let next = update(json!({ "kind": "session/plan", "session": "session-1", "entries": [] }))?;
 	assert_eq!(keeper.receive(&mut reading, 91, next), UNCHANGED);
 	assert_eq!(keeper.sequence(), Some(91));
-
-	return Ok(());
-}
-
-#[test]
-fn the_same_snapshot_again_changes_nothing() -> TestResult {
-	let (mut keeper, mut reading) = live(20)?;
-
-	assert_eq!(keeper.receive(&mut reading, 20, snapshot()?), UNCHANGED);
 
 	return Ok(());
 }
@@ -714,128 +691,6 @@ fn a_snapshot_keeps_the_asks_that_closed() -> TestResult {
 	};
 
 	assert_eq!(closed.identifier.as_str(), "request-1");
-
-	return Ok(());
-}
-
-#[test]
-fn a_gap_is_not_applied_and_asks_for_the_updates_after_the_last_one() -> TestResult {
-	let (mut keeper, mut reading) = live(20)?;
-	let before = reading.clone();
-
-	let skipped = update(json!({ "kind": "session/turn", "session": "session-1", "state": "idle" }))?;
-	let outcome = keeper.receive(&mut reading, 23, skipped);
-
-	assert_eq!(outcome, GAP);
-	assert_eq!(reading, before, "the update is not applied");
-	assert_eq!(keeper.sequence(), Some(20), "the host is asked for the updates after 20");
-
-	return Ok(());
-}
-
-#[test]
-fn an_update_that_arrives_again_changes_nothing() -> TestResult {
-	let (mut keeper, mut reading) = live(20)?;
-	let before = reading.clone();
-
-	let again = update(json!({ "kind": "session/turn", "session": "session-1", "state": "idle" }))?;
-
-	assert_eq!(keeper.receive(&mut reading, 19, again.clone()), UNCHANGED);
-	assert_eq!(keeper.receive(&mut reading, 20, again), UNCHANGED);
-	assert_eq!(reading, before);
-	assert_eq!(keeper.sequence(), Some(20));
-
-	return Ok(());
-}
-
-#[test]
-fn an_update_of_a_kind_nobody_knows_counts_in_the_sequence() -> TestResult {
-	let (mut keeper, mut reading) = live(20)?;
-
-	let outcome =
-		keeper.receive(&mut reading, 21, update(json!({ "kind": "session/hologram", "session": "session-1" }))?);
-
-	assert_eq!(outcome, UNCHANGED);
-	assert_eq!(keeper.sequence(), Some(21));
-
-	return Ok(());
-}
-
-#[test]
-fn updates_wait_for_the_snapshot_and_apply_on_top_of_it() -> TestResult {
-	let mut keeper = SessionKeeper::new();
-	let mut reading = SessionReading::empty();
-
-	let turn = |state: &str| return update(json!({ "kind": "session/turn", "session": "session-1", "state": state }));
-
-	// The first two are older than the snapshot, so the snapshot already holds
-	// what they say. The third follows it.
-	assert_eq!(keeper.receive(&mut reading, 19, turn("idle")?), UNCHANGED);
-	assert_eq!(keeper.receive(&mut reading, 20, turn("idle")?), UNCHANGED);
-	assert_eq!(keeper.receive(&mut reading, 21, turn("waitingForAnswer")?), UNCHANGED);
-	assert_eq!(reading.state, None);
-
-	assert_eq!(keeper.receive(&mut reading, 20, snapshot()?), CHANGED);
-
-	assert_eq!(state(&reading)?.turn.state, TurnState::WaitingForAnswer);
-	assert_eq!(keeper.sequence(), Some(21));
-
-	return Ok(());
-}
-
-#[test]
-fn updates_that_waited_and_leave_a_gap_ask_for_the_missing_ones() -> TestResult {
-	let mut keeper = SessionKeeper::new();
-	let mut reading = SessionReading::empty();
-
-	keeper.receive(
-		&mut reading,
-		25,
-		update(json!({ "kind": "session/turn", "session": "session-1", "state": "idle" }))?,
-	);
-
-	let outcome = keeper.receive(&mut reading, 20, snapshot()?);
-
-	assert_eq!(outcome, Outcome { changed: true, gap: true });
-	assert_eq!(keeper.sequence(), Some(20));
-	assert_eq!(state(&reading)?.turn.state, TurnState::Running);
-
-	return Ok(());
-}
-
-#[test]
-fn a_restart_keeps_the_state_until_the_new_snapshot() -> TestResult {
-	let (mut keeper, mut reading) = live(20)?;
-
-	let outcome = keeper.restart(&mut reading);
-
-	assert_eq!(outcome, CHANGED);
-	assert_eq!(reading.status, SessionStatus::Loading);
-	assert_eq!(keeper.sequence(), None);
-	assert_eq!(state(&reading)?.transcript.len(), 4, "the state stays, so a view can show it as stale");
-
-	// A host that started again counts from the start.
-	let mut replacement = value(SNAPSHOT)?;
-	replacement["transcript"] = json!([]);
-
-	keeper.receive(&mut reading, 1, update(replacement)?);
-
-	assert_eq!(reading.status, SessionStatus::Ready);
-	assert_eq!(state(&reading)?.transcript, []);
-	assert_eq!(keeper.sequence(), Some(1));
-
-	return Ok(());
-}
-
-#[test]
-fn a_failed_session_keeps_its_last_state() -> TestResult {
-	let (_, mut reading) = live(20)?;
-
-	let outcome = fail(&mut reading, SubscriptionError::Stopped);
-
-	assert_eq!(outcome, CHANGED);
-	assert_eq!(reading.status, SessionStatus::Failed(SubscriptionError::Stopped));
-	assert!(reading.state.is_some());
 
 	return Ok(());
 }

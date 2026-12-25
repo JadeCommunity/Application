@@ -1,4 +1,5 @@
 {
+	"kind": "settings/snapshot",
 	"plugins": [
 		{
 			"plugin": "claude-code",
@@ -76,6 +77,5 @@
 				}
 			]
 		}
-	],
-	"sequence": 1
+	]
 }

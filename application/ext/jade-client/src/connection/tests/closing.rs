@@ -20,7 +20,7 @@ async fn connection_subscribes_again_without_a_sequence_when_the_host_closes_a_s
 	host.serve(&harness.state_directory)?;
 
 	let client = Client::start(harness.direct());
-	let mut index = client.subscribe(Topic::Index);
+	let mut index = client.subscribe(Topic::Index, None);
 	barrier(&client).await?;
 
 	host.index.publish(removed("seen"));
@@ -49,7 +49,7 @@ async fn connection_subscribes_without_a_sequence_when_the_host_no_longer_keeps_
 
 	let proxy = harness.proxy()?;
 	let client = Client::start(harness.through_proxy());
-	let mut index = client.subscribe(Topic::Index);
+	let mut index = client.subscribe(Topic::Index, None);
 	barrier(&client).await?;
 
 	host.index.publish(removed("seen"));

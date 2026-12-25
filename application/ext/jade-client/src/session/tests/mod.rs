@@ -1,10 +1,6 @@
-//! Tests of the state of a session. The rules run on recorded updates, the
-//! recordings of Claude Code and Pi replay through them, and the scenarios run
-//! a client against a host that sends what a test script says, as the tests of
-//! the lists do.
+//! Tests of the state of a session. The updates run one by one on a recorded snapshot, and the recordings of Claude Code
+//! and Pi replay through them. The [tests of the topic](crate::topic::tests) follow a session on a connection.
 
-mod host;
-mod keeper;
 pub mod recordings;
-mod scenarios;
 pub mod support;
+mod updates;

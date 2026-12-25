@@ -1,7 +1,8 @@
 use crate::SubscriptionError;
 use crate::session::SessionReading;
-use crate::session::keeper::SessionKeeper;
-use crate::session::keeper::fail;
+use crate::topic::Followed;
+use crate::topic::keeper::Keeper;
+use crate::topic::keeper::fail;
 use jade_protocol::MessageIdentifier;
 use jade_protocol::SessionSnapshot;
 use jade_protocol::ToolCall;
@@ -32,8 +33,8 @@ pub fn snapshot() -> Result<Update, serde_json::Error> {
 }
 
 /// A keeper and a reading that took the recorded snapshot at `sequence`.
-pub fn live(sequence: u64) -> Result<(SessionKeeper, SessionReading), Box<dyn Error>> {
-	let mut keeper = SessionKeeper::new();
+pub fn live(sequence: u64) -> Result<(Keeper, SessionReading), Box<dyn Error>> {
+	let mut keeper = Keeper::default();
 	let mut reading = SessionReading::empty();
 
 	keeper.receive(&mut reading, sequence, snapshot()?);
@@ -44,13 +45,13 @@ pub fn live(sequence: u64) -> Result<(SessionKeeper, SessionReading), Box<dyn Er
 /// The topic of a session as a client follows it, for the tests of what the interface makes of it.
 pub struct Topic {
 	pub reading: SessionReading,
-	keeper: SessionKeeper,
+	keeper: Keeper,
 }
 
 impl Topic {
 	/// A session that waits for its first snapshot.
 	pub fn new() -> Self {
-		return Self { reading: SessionReading::empty(), keeper: SessionKeeper::new() };
+		return Self { reading: SessionReading::empty(), keeper: Keeper::default() };
 	}
 
 	/// A session that took the recorded snapshot at `sequence`.

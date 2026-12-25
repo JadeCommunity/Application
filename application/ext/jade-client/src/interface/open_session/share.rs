@@ -2,7 +2,7 @@ use super::transcript::TranscriptChanges;
 use super::transcript::TranscriptShare;
 use crate::Ask;
 use crate::SessionReading;
-use crate::SessionStatus;
+use crate::Status;
 use crate::SubscriptionError;
 use crate::interface::ListState;
 use crate::interface::RequestFailure;
@@ -61,7 +61,7 @@ pub struct CurrentTurn {
 /// What the function that follows the open session has of it.
 #[derive(Debug, Default)]
 pub struct OpenSessionShare {
-	status: Option<SessionStatus>,
+	status: Option<Status>,
 	transcript: TranscriptShare,
 	turn: Option<CurrentTurn>,
 	options: Option<Vec<ConfigurationOption>>,
@@ -78,11 +78,10 @@ impl Share for OpenSessionShare {
 
 	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
 		let is_other_status = self.status.as_ref() != Some(&source.status);
-		let (status, failure) = status_of(&source.status);
 
 		let mut change = OpenSessionChanges {
-			status,
-			failure,
+			status: ListState::from(&source.status),
+			failure: failure_of(&source.status),
 			transcript: None,
 			turn: None,
 			options: None,
@@ -145,19 +144,17 @@ where
 	return held.clone();
 }
 
-fn status_of(status: &SessionStatus) -> (ListState, Option<RequestFailure>) {
-	return match status {
-		SessionStatus::Loading => (ListState::Loading, None),
-		SessionStatus::Ready => (ListState::Ready, None),
-		SessionStatus::Failed(error) => (ListState::Failed, Some(failure_of(error).into())),
+/// Why the session stopped. The host has a topic for each session, so one that it does not have is of a session that is gone.
+fn failure_of(status: &Status) -> Option<RequestFailure> {
+	let Status::Failed(error) = status else {
+		return None;
 	};
-}
 
-/// The host has a topic for each session, so one that it does not have is of a session that is gone.
-fn failure_of(error: &SubscriptionError) -> LocalFailure {
-	return match error {
+	let failure = match error {
 		SubscriptionError::Rejected(error) if error.code == error_code::UNKNOWN_TOPIC => LocalFailure::SessionNotFound,
 		SubscriptionError::Rejected(error) => LocalFailure::Other { message: error.message.clone() },
 		SubscriptionError::VersionNotSupported(_) | SubscriptionError::Stopped => LocalFailure::HostAway,
 	};
+
+	return Some(failure.into());
 }

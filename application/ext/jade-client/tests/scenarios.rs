@@ -3,9 +3,8 @@
 
 use jade_client::Backoff;
 use jade_client::ClientConfiguration;
-use jade_client::List;
-use jade_client::ListStatus;
 use jade_client::Listing;
+use jade_client::Status;
 use jade_client::local_host::HostProcess;
 use jade_client::local_host::LocalHost;
 use jade_client::local_host::LocalHostState;
@@ -68,8 +67,8 @@ impl Computer {
 
 		return Application {
 			states: host.watch(),
-			projects: List::start(host.client()).watch(),
-			sessions: List::start(host.client()).watch(),
+			projects: Listing::follow(host.client()),
+			sessions: Listing::follow(host.client()),
 			host,
 		};
 	}
@@ -106,7 +105,7 @@ impl Application {
 		timeout(
 			PATIENCE,
 			self.sessions
-				.wait_for(|listing| return listing.status == ListStatus::Ready && rows(listing) == expected),
+				.wait_for(|listing| return listing.status == Status::Ready && rows(listing) == expected),
 		)
 		.await??;
 
@@ -168,17 +167,12 @@ async fn an_application_without_a_host_starts_one_and_shows_its_sessions() -> Te
 	application.is(&LocalHostState::Connected).await?;
 	application.shows(&SESSIONS).await?;
 
-	let projects = timeout(
-		PATIENCE,
-		application
-			.projects
-			.wait_for(|listing| return listing.status == ListStatus::Ready),
-	)
-	.await??
-	.entries
-	.iter()
-	.map(|project| return project.name.clone())
-	.collect::<Vec<_>>();
+	let projects = timeout(PATIENCE, application.projects.wait_for(|listing| return listing.status == Status::Ready))
+		.await??
+		.entries
+		.iter()
+		.map(|project| return project.name.clone())
+		.collect::<Vec<_>>();
 
 	assert_eq!(projects, ["Application", "Host", "Plugins", "Database", "Documentation"]);
 

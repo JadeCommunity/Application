@@ -27,8 +27,8 @@ async fn connection_resumes_both_subscriptions_from_the_last_sequence_after_a_dr
 	let proxy = harness.proxy()?;
 	let client = Client::start(harness.through_proxy());
 
-	let mut index = client.subscribe(Topic::Index);
-	let mut agents = client.subscribe(Topic::Agents);
+	let mut index = client.subscribe(Topic::Index, None);
+	let mut agents = client.subscribe(Topic::Agents, None);
 	barrier(&client).await?;
 
 	host.index.publish(removed("first"));
@@ -50,10 +50,10 @@ async fn connection_resumes_both_subscriptions_from_the_last_sequence_after_a_dr
 	proxy.refuse_new_connections(false);
 
 	let third = next_update(&mut index).await?;
-	assert_eq!((third.topic, third.sequence, third.payload), (Topic::Index, 3, removed_update("third")));
+	assert_eq!((third.sequence, third.payload), (3, removed_update("third")));
 
 	let later = next_update(&mut agents).await?;
-	assert_eq!((later.topic, later.sequence, later.payload), (Topic::Agents, 2, removed_update("later")));
+	assert_eq!((later.sequence, later.payload), (2, removed_update("later")));
 
 	wait_until_connected(&client).await?;
 
@@ -114,7 +114,7 @@ async fn connection_ends_a_subscription_to_a_topic_the_host_does_not_have() -> T
 	host.serve(&harness.state_directory)?;
 
 	let client = Client::start(harness.direct());
-	let mut missing = client.subscribe(Topic::Projects);
+	let mut missing = client.subscribe(Topic::Projects, None);
 
 	let error = within(missing.next()).await?.expect_err("the host has no such topic");
 

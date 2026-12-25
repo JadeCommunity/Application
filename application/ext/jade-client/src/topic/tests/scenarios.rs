@@ -2,18 +2,17 @@
 //! updates.
 
 use super::host::ScriptedHost;
-use super::support::SNAPSHOT;
-use super::support::TestResult;
-use super::support::value;
 use crate::Client;
-use crate::LiveSession;
 use crate::SessionReading;
-use crate::SessionStatus;
+use crate::Status;
 use crate::SubscriptionError;
 use crate::connection::tests::support::Harness;
 use crate::connection::tests::support::wait_until_connected;
 use crate::connection::tests::support::wait_until_reconnecting;
 use crate::connection::tests::support::within;
+use crate::session::tests::support::SNAPSHOT;
+use crate::session::tests::support::TestResult;
+use crate::session::tests::support::value;
 use jade_host::socket::Router;
 use jade_host::socket::Server;
 use jade_host::socket::UnixSocketListener;
@@ -28,24 +27,25 @@ use jade_protocol::TurnState;
 use serde_json::Value;
 use serde_json::json;
 use std::error::Error;
+use tokio::sync::watch;
 
-fn start(client: &Client) -> LiveSession {
-	return LiveSession::start(client, SessionIdentifier::new("session-1"));
+fn start(client: &Client) -> watch::Receiver<SessionReading> {
+	return SessionReading::follow(client, SessionIdentifier::new("session-1"));
 }
 
 /// Waits until the reading satisfies `predicate`, and returns it.
 async fn until(
-	session: &LiveSession,
+	session: &watch::Receiver<SessionReading>,
 	predicate: impl FnMut(&SessionReading) -> bool,
 ) -> Result<SessionReading, Box<dyn Error>> {
-	let mut receiver = session.watch();
+	let mut receiver = session.clone();
 	let reading = within(receiver.wait_for(predicate)).await??.clone();
 
 	return Ok(reading);
 }
 
 fn ready(reading: &SessionReading) -> bool {
-	return reading.status == SessionStatus::Ready;
+	return reading.status == Status::Ready;
 }
 
 /// The recorded snapshot, for a script that runs inside the host.
@@ -104,8 +104,8 @@ async fn a_session_takes_the_snapshot_of_the_host() -> TestResult {
 	let client = Client::start(harness.direct());
 	let session = start(&client);
 
-	assert_eq!(session.status(), SessionStatus::Loading);
-	assert_eq!(session.state(), None);
+	assert_eq!(session.borrow().status, Status::Loading);
+	assert_eq!(session.borrow().state, None);
 
 	let reading = until(&session, ready).await?;
 	let state = reading.state.ok_or("no state")?;
@@ -231,7 +231,7 @@ async fn a_gap_does_not_apply_the_update_that_skipped_ahead() -> TestResult {
 	.await?;
 
 	assert_eq!(host.subscribed_from()[..3], [None, Some(20), None]);
-	assert_eq!(session.state().ok_or("no state")?.turn.state, TurnState::Running);
+	assert_eq!(session.borrow().state.as_ref().ok_or("no state")?.turn.state, TurnState::Running);
 
 	return Ok(());
 }
@@ -313,7 +313,7 @@ async fn a_session_starts_again_after_the_host_restarts() -> TestResult {
 	})
 	.await?;
 
-	assert_eq!(reading.status, SessionStatus::Ready);
+	assert_eq!(reading.status, Status::Ready);
 
 	// The connection and the session each subscribe again, and neither
 	// subscribes from a number of the old run.
@@ -330,12 +330,11 @@ async fn a_session_tells_a_reader_when_it_changes() -> TestResult {
 	let _host = ScriptedHost::start(&harness.state_directory, "run-1", |_| return vec![(20, snapshot())])?;
 
 	let client = Client::start(harness.direct());
-	let session = start(&client);
+	let mut session = start(&client);
 
-	let mut receiver = session.watch();
-	within(receiver.changed()).await??;
+	within(session.changed()).await??;
 
-	assert_eq!(receiver.borrow().status, SessionStatus::Ready);
+	assert_eq!(session.borrow().status, Status::Ready);
 
 	return Ok(());
 }
@@ -354,9 +353,9 @@ async fn a_session_fails_when_the_host_refuses_the_topic() -> TestResult {
 	let client = Client::start(harness.direct());
 	let session = start(&client);
 
-	let reading = until(&session, |reading| return matches!(reading.status, SessionStatus::Failed(_))).await?;
+	let reading = until(&session, |reading| return matches!(reading.status, Status::Failed(_))).await?;
 
-	assert!(matches!(reading.status, SessionStatus::Failed(SubscriptionError::Rejected(_))));
+	assert!(matches!(reading.status, Status::Failed(SubscriptionError::Rejected(_))));
 	assert_eq!(reading.state, None);
 
 	task.abort();

@@ -1,23 +1,15 @@
 use super::Ask;
 use super::TranscriptMarks;
-use crate::SubscriptionError;
+use super::apply::apply;
+use crate::Client;
+use crate::topic::Followed;
+use crate::topic::Status;
+use crate::topic::follow;
+use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionSnapshot;
-
-/// How far a followed session is from what the host holds.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SessionStatus {
-	/// The session waits for the host's snapshot. This holds before the first
-	/// one arrives, and again after a host restart. The state is then empty or
-	/// from before.
-	Loading,
-
-	/// The state is what the host holds, up to the updates still on their way.
-	Ready,
-
-	/// The session stopped following the host and keeps its last state, as
-	/// when the host refuses the topic.
-	Failed(SubscriptionError),
-}
+use jade_protocol::Topic;
+use jade_protocol::Update;
+use tokio::sync::watch;
 
 /// A followed session at one moment: what a caller reads, and what a change
 /// notice announces.
@@ -28,7 +20,7 @@ pub struct SessionReading {
 	/// plan, the turn, and the requests and questions that wait.
 	pub state: Option<SessionSnapshot>,
 
-	pub status: SessionStatus,
+	pub status: Status,
 
 	/// When each entry of the transcript of `state` last changed.
 	pub marks: TranscriptMarks,
@@ -42,12 +34,44 @@ pub struct SessionReading {
 }
 
 impl SessionReading {
-	pub(super) fn empty() -> Self {
-		return Self {
-			state: None,
-			status: SessionStatus::Loading,
-			marks: TranscriptMarks::default(),
-			closed: Vec::new(),
+	/// Follows a session on the connection of `client`, as [`follow`] does. That does not start its agent, which
+	/// `session/open` does.
+	#[must_use]
+	pub fn follow(client: &Client, session: SessionIdentifier) -> watch::Receiver<Self> {
+		return follow(client, Topic::Session(session));
+	}
+
+	fn replace(&mut self, snapshot: SessionSnapshot) -> bool {
+		if self.state.as_ref() == Some(&snapshot) {
+			return false;
+		}
+
+		let old = self.state.as_ref().map_or_default(|state| return state.transcript.as_slice());
+
+		self.marks.replace(old, &snapshot.transcript);
+		self.state = Some(snapshot);
+
+		return true;
+	}
+}
+
+impl Followed for SessionReading {
+	fn empty() -> Self {
+		return Self { state: None, status: Status::Loading, marks: TranscriptMarks::default(), closed: Vec::new() };
+	}
+
+	fn status_mut(&mut self) -> &mut Status {
+		return &mut self.status;
+	}
+
+	fn apply(&mut self, update: Update) -> bool {
+		let update = match update {
+			Update::SessionSnapshot(snapshot) => return self.replace(*snapshot),
+			update => update,
 		};
+
+		let Self { state, marks, closed, .. } = self;
+
+		return state.as_mut().is_some_and(|state| return apply(state, marks, closed, update));
 	}
 }

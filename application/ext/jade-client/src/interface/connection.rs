@@ -6,7 +6,7 @@ use super::share::SavedShare;
 use super::share::StateShare;
 use crate::Client;
 use crate::ClientConfiguration;
-use crate::List;
+use crate::Listing;
 use crate::drafts::DraftKeeper;
 use crate::images::ImageFiles;
 use crate::local_host::HostProcess;
@@ -159,20 +159,20 @@ impl Feeds {
 	fn new(host: &LocalHost) -> Self {
 		return Self {
 			state: Feed::new(host.watch()),
-			agents: Feed::new(List::start(host.client()).watch()),
-			plugins: Feed::new(List::start(host.client()).watch()),
-			projects: Feed::new(List::start(host.client()).watch()),
-			sessions: Feed::new(List::start(host.client()).watch()),
+			agents: Feed::new(Listing::follow(host.client())),
+			plugins: Feed::new(Listing::follow(host.client())),
+			projects: Feed::new(Listing::follow(host.client())),
+			sessions: Feed::new(Listing::follow(host.client())),
 		};
 	}
 
 	/// Takes the parts from another connection. `run` has to start again for it.
 	fn replace(&self, host: &LocalHost) {
 		self.state.replace(host.watch());
-		self.agents.replace(List::start(host.client()).watch());
-		self.plugins.replace(List::start(host.client()).watch());
-		self.projects.replace(List::start(host.client()).watch());
-		self.sessions.replace(List::start(host.client()).watch());
+		self.agents.replace(Listing::follow(host.client()));
+		self.plugins.replace(Listing::follow(host.client()));
+		self.projects.replace(Listing::follow(host.client()));
+		self.sessions.replace(Listing::follow(host.client()));
 	}
 }
 
