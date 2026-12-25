@@ -6,6 +6,7 @@ import { Select } from "@jade/components/select";
 import { sunMoonIcon } from "@jade/icons";
 import { t } from "nsh/i18n";
 
+import { ThemeSwatch } from "../components/atoms/theme-swatch";
 import { AppearanceModePicker } from "../components/molecules/appearance-mode-picker";
 import { appearanceModes } from "../preferences/preferences";
 import { findTheme, installedThemes } from "../themes/installed";
@@ -42,6 +43,7 @@ export function appearancePage({ preferences, change }: PreferencesState): Setti
 					value: installed.identifier,
 					title: installed.theme.name,
 				}))}
+				mark={(identifier) => <ThemeSwatch theme={findTheme(kind, identifier).theme} />}
 				value={picked(kind).identifier}
 				onChange={(identifier) => change({ themes: { ...preferences().themes, [kind]: identifier } })}
 			/>
