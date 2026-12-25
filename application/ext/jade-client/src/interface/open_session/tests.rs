@@ -10,6 +10,7 @@ use super::HostEntry;
 use super::HostMessageImage;
 use super::HostPiece;
 use super::HostStopReason;
+use super::HostToolCategory;
 use super::HostTurnState;
 use super::HostUsage;
 use super::OpenSessionChanges;
@@ -89,8 +90,16 @@ fn apply(entries: &mut Vec<HostEntry>, changes: TranscriptChanges) {
 		};
 
 		match blocks.get_mut(piece.block as usize) {
-			Some(block) => block.text.push_str(&piece.text),
-			None => blocks.push(HostBlock { kind: piece.kind, text: piece.text, image: None }),
+			Some(block) => {
+				block.text.push_str(&piece.text);
+				block.thought_milliseconds = piece.thought_milliseconds;
+			}
+			None => blocks.push(HostBlock {
+				kind: piece.kind,
+				text: piece.text,
+				image: None,
+				thought_milliseconds: piece.thought_milliseconds,
+			}),
 		}
 	}
 }
@@ -167,6 +176,64 @@ fn a_piece_of_another_kind_starts_a_block() -> TestResult {
 
 	let changes = transcript(share.update(&topic.reading))?;
 	assert_eq!(texts(&changes.pieces), [(1, 0, "tests"), (1, 1, "Which ones?"), (1, 2, "All")]);
+
+	return Ok(());
+}
+
+#[test]
+fn a_thought_says_how_long_it_took() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+
+	let mut think = |text: &str, times: Value| {
+		let mut piece = chunk("thinking", text);
+		piece["content"]
+			.as_object_mut()
+			.ok_or("no content")?
+			.append(times.as_object().cloned().as_mut().ok_or("no times")?);
+		topic.receive(piece)?;
+
+		let changes = transcript(share.update(&topic.reading))?;
+		let pieces = changes
+			.pieces
+			.into_iter()
+			.map(|piece| return (piece.text, piece.thought_milliseconds));
+
+		return Ok::<_, Box<dyn Error>>(pieces.collect::<Vec<_>>());
+	};
+
+	assert_eq!(think("Which", json!({ "startedAt": 1000, "endedAt": 1000 }))?, [("Which".to_owned(), Some(0))]);
+	assert_eq!(think(" ones?", json!({ "endedAt": 4200 }))?, [(" ones?".to_owned(), Some(3200))]);
+
+	// Only the time is new.
+	assert_eq!(think("", json!({ "endedAt": 5000 }))?, [(String::new(), Some(4000))]);
+
+	return Ok(());
+}
+
+#[test]
+fn a_tool_call_says_which_one_it_runs_in() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+
+	topic.receive(
+		json!({ "kind": "session/toolCall", "session": "session-1", "toolCall": "script", "category": "runTools" }),
+	)?;
+	topic.receive(
+		json!({ "kind": "session/toolCall", "session": "session-1", "toolCall": "read", "parent": "script" }),
+	)?;
+
+	let changes = transcript(share.update(&topic.reading))?;
+
+	let [
+		HostEntry::ToolCall { category: HostToolCategory::RunTools, parent: None, .. },
+		HostEntry::ToolCall { parent: Some(parent), .. },
+	] = changes.entries.iter().map(|change| return &change.entry).collect::<Vec<_>>()[..]
+	else {
+		return Err("a script and the call in it".into());
+	};
+
+	assert_eq!(parent, "script");
 
 	return Ok(());
 }
