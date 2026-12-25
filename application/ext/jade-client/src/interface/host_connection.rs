@@ -147,8 +147,8 @@ impl HostConnection {
 	}
 
 	/// Tells how the last turn of a session ended and what waits for the person, for a notification. The session need not be
-	/// the open one, which stays open. While the host is away this waits, and it gives nothing when the host does not have the
-	/// session.
+	/// the open one, which stays open. It gives nothing when the host does not have the session, and when the host does not
+	/// answer within 3 seconds.
 	pub async fn summarize_session(this: Instance<Self>, session: String) -> Option<Plain<SessionSummary>> {
 		return SessionSummary::read(&client(&this), SessionIdentifier::new(session))
 			.await

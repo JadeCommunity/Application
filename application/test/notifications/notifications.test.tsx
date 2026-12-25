@@ -180,6 +180,26 @@ describe("several sessions", () => {
 		]);
 	});
 
+	test("tells of the others when the host does not answer for some, and of what waits without its kind", async () => {
+		const application = await openAway();
+
+		for (const session of ["work-0", "work-1"]) await application.host.send("silent", session);
+
+		await happen(
+			application,
+			["ask", { session: "work-0", request: "shell" }],
+			["end", { session: "work-1" }],
+			["end", { session: "work-2", stopReason: "turnEnded" }],
+		);
+
+		await application.wait(3000);
+
+		expect(shown(application).map(({ title, body }) => [title, body])).toEqual([
+			["Work 0", "Host · Pi is waiting for your answer"],
+			["Work 2", "Host · Pi finished."],
+		]);
+	});
+
 	test("tells of ten that end within a second at once, and opens the one that failed", async () => {
 		const application = await openAway();
 

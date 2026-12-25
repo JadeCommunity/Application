@@ -6,6 +6,9 @@ export const notifiedEvents = ["permission", "question", "finished", "failed"] a
 
 export type NotifiedEvent = (typeof notifiedEvents)[number];
 
+/** The events of a session that waits for the person. */
+export const asks = ["permission", "question"] as const;
+
 /** What happened to a session in the list, before the host tells the rest: it asks for something, or its turn ended. */
 export type Happening = "asks" | "ended";
 

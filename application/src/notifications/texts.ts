@@ -12,7 +12,9 @@ import { formatCount } from "../sessions/format";
 export type Notice = {
 	session: Session;
 	event: NotifiedEvent;
-	summary: SessionSummary;
+
+	/** What the host says about it, unless it did not answer. */
+	summary?: SessionSummary;
 };
 
 type NotificationText = { title: string; body: string };
@@ -33,7 +35,7 @@ export function isEnding(event: NotifiedEvent): boolean {
  */
 export function describeNotice({ session, event, summary }: Notice): NotificationText {
 	const text = describeEvent(event, summary, nameAgent(session.agent));
-	const queue = isEnding(event) && summary.queued > 0 ? ` ${t("notifications.queueWaits")}` : "";
+	const queue = isEnding(event) && summary && summary.queued > 0 ? ` ${t("notifications.queueWaits")}` : "";
 	const project = session.project === undefined ? "" : `${session.project} · `;
 
 	return { title: session.title, body: project + text + queue };
@@ -63,7 +65,11 @@ function describeCount(notices: readonly Notice[]): string {
 	return t("notifications.severalEnded", { count, failed: formatCount(failed) });
 }
 
-function describeEvent(event: NotifiedEvent, { waiting, stopReason }: SessionSummary, agent: string): string {
+function describeEvent(event: NotifiedEvent, summary: SessionSummary | undefined, agent: string): string {
+	if (!summary) return t("turn.waiting", { agent });
+
+	const { waiting, stopReason } = summary;
+
 	switch (event) {
 		case "finished":
 			return t("notifications.finished", { agent });
