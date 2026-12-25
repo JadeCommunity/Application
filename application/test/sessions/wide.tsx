@@ -1,5 +1,5 @@
 import type { SampleSession } from "../../src/sessions/samples";
-import type { ToolCall, TranscriptEntry } from "jade-client";
+import type { ToolCall, ToolCallCommand, TranscriptEntry } from "jade-client";
 
 import { host } from "nsh";
 
@@ -65,6 +65,22 @@ function edit(name: string, oldText: string, newText: string): TranscriptEntry[]
 	];
 }
 
+/** A call as the host gives it now, with the command apart from the words about it. */
+function commandCall(identifier: string, title: string, command: ToolCallCommand): TranscriptEntry {
+	return call(identifier, title, { command, content: [{ type: "text", text: `The output of ${identifier}` }] });
+}
+
+const SCRIPT = `cd src &&\n  ${COMMAND} |\n\ttail -5\n`;
+const WORDS =
+	"Run the tests of every component with their coverage, write the report beside the others and open it at the end";
+
+/** A command that writes a file, as long as the host lets it be. */
+const LONGEST_COMMAND =
+	`cat > numbers.txt <<'EOF'\n${"A line of the file, in a command that is far too long.\n".repeat(2400)}`.slice(
+		0,
+		131_072,
+	);
+
 const LINE = `const rows = sessions.filter(({ state }) => state === "working").map(({ identifier, title }) => ({ identifier, title, label: t("sessionList.row", { title }) }))`;
 
 /** A file that a program wrote, whose only line changes at its end. */
@@ -86,6 +102,22 @@ const sessions: SampleSession[] = [
 			call("output", COMMAND, { content: [{ type: "text", text: "12 tests passed" }] }),
 			call("silent", `rm -rf .reports &&\n  ${COMMAND}`),
 			call("read", "Read src/list.ts", { category: "read" }),
+		],
+	},
+	{
+		...base,
+		identifier: "whole",
+		title: "Whole commands",
+		transcript: [
+			personMessage("1", "Run the tests."),
+			commandCall("described", "Run the tests", { text: SCRIPT, description: "Run the tests" }),
+			commandCall("wordy", WORDS, { text: "bun test", description: WORDS }),
+			commandCall("first line", "Run cd src &&", { text: SCRIPT }),
+			commandCall("longest", "Write the numbers", {
+				text: LONGEST_COMMAND,
+				description: "Write the numbers",
+				charactersLeftOut: 68_942,
+			}),
 		],
 	},
 	{

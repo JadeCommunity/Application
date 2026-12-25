@@ -61,6 +61,26 @@ test("shows the names of a session in full only where one is cut", async () => {
 	expect(application.count("text:Application / Short")).toBe(0);
 });
 
+test("repeats the words about a command over it only where the line cuts them", async () => {
+	const application = await open("./sessions/wide.tsx", { width: 720, height: 780 });
+	const line = "label:/^Run the tests of every component/";
+
+	await application.setViewport(720, 780);
+	await application.press("text:Whole commands");
+
+	await application.press("role:button[Run the tests]");
+	expect(application.count("id:commandWords")).toBe(0);
+	await application.press("role:button[Run the tests]");
+
+	await application.press(line);
+	expect(application.count("id:commandWords")).toBe(1);
+	expect(application.layout("id:commandWords")).toMatchObject({ clipped: false });
+
+	await application.setViewport(1400, 780);
+	await application.waitFor("id:commandWords", { state: "gone" });
+	expect(application.shows("text:bun test")).toBe(true);
+});
+
 test("shows the names of a session of the command center in full only where one is cut", async () => {
 	const application = await open("./sessions/crowded.tsx", { localeSettings: { languages: ["en-US"] } });
 
