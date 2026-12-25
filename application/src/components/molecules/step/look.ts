@@ -4,6 +4,7 @@ import type { HostToolCategory } from "jade-client";
 
 import {
 	brainIcon,
+	codeXmlIcon,
 	fileInputIcon,
 	filePenIcon,
 	fileTextIcon,
@@ -33,6 +34,7 @@ const ICONS: Readonly<Record<HostToolCategory, Glyph>> = {
 	execute: terminalIcon,
 	think: listChecksIcon,
 	fetch: globeIcon,
+	runTools: codeXmlIcon,
 	other: wrenchIcon,
 };
 
@@ -69,7 +71,10 @@ export function wholeTitleOf(step: Step, folder: string | undefined, isCut: bool
 
 /** What an agent did with a tool. One that it does not describe has the name of the tool alone, such as `web_search`. */
 function nameCall({ title, category }: ToolCall): string {
-	if (category !== "other" || !TOOL_NAME.test(title)) return title;
+	// A script has the name of its tool until the agent wrote all of it.
+	const isUndescribed = category === "other" || category === "runTools";
+
+	if (!isUndescribed || !TOOL_NAME.test(title)) return title;
 
 	const [, server, tool] = MCP_TOOL_NAME.exec(title) ?? [];
 

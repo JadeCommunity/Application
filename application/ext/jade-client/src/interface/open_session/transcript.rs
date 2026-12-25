@@ -42,6 +42,10 @@ pub struct HostPiece {
 
 	pub kind: HostBlockKind,
 	pub text: String,
+
+	/// How long the thought took until this piece, as in `HostBlock`.
+	#[prop(skip_none)]
+	pub thought_milliseconds: Option<u64>,
 }
 
 /// An entry of a transcript.
@@ -57,6 +61,12 @@ pub enum HostEntry {
 	/// Something that the agent does with a tool.
 	ToolCall {
 		identifier: String,
+
+		/// The identifier of the tool call that it runs in, such as a script that calls tools. One that the agent of the
+		/// session called itself has none.
+		#[prop(skip_none)]
+		parent: Option<String>,
+
 		title: String,
 		category: HostToolCategory,
 		status: HostToolStatus,
@@ -110,6 +120,10 @@ pub struct HostBlock {
 	/// The image of an `image` block.
 	#[prop(skip_none)]
 	pub image: Option<HostMessageImage>,
+
+	/// How long a `thinking` block took, once the host said when it started and ended. It grows while the agent thinks.
+	#[prop(skip_none)]
+	pub thought_milliseconds: Option<u64>,
 }
 
 /// An image that the person added to a prompt. `readImage` brings its bytes, which stay on the host until then.
@@ -159,6 +173,9 @@ pub enum HostToolCategory {
 	/// It gets something from the network.
 	Fetch,
 
+	/// It only runs other tools, each a tool call of its own with this one as its `parent`.
+	RunTools,
+
 	#[default]
 	Other,
 }
@@ -197,6 +214,9 @@ struct Extent {
 
 	/// The length of the last block in bytes.
 	length: usize,
+
+	/// How long the last block took, when it is a thought.
+	thought_milliseconds: Option<u64>,
 }
 
 impl TranscriptShare {
@@ -246,9 +266,13 @@ impl Extent {
 			return Self::default();
 		};
 
-		let last = message.content.last().map_or("", text_of);
+		let last = message.content.last();
 
-		return Self { blocks: message.content.len(), length: last.len() };
+		return Self {
+			blocks: message.content.len(),
+			length: last.map_or("", text_of).len(),
+			thought_milliseconds: last.and_then(thought_milliseconds),
+		};
 	}
 
 	/// Whether `content` has an image after this much of it.
@@ -266,8 +290,9 @@ impl Extent {
 		return content.iter().enumerate().skip(last).filter_map(move |(position, block)| {
 			let held = (position < self.blocks).then_some(self.length);
 			let text = text_of(block).get(held.unwrap_or_default()..)?;
+			let thought_milliseconds = thought_milliseconds(block);
 
-			if held.is_some() && text.is_empty() {
+			if held.is_some() && text.is_empty() && thought_milliseconds == self.thought_milliseconds {
 				return None;
 			}
 
@@ -276,6 +301,7 @@ impl Extent {
 				block: place(position),
 				kind: HostBlockKind::from(block),
 				text: text.to_owned(),
+				thought_milliseconds,
 			});
 		});
 	}
@@ -289,6 +315,15 @@ fn text_of(block: &ContentBlock) -> &str {
 	};
 }
 
+/// The time between the first piece of a thought and its last. A thought from a host of before has no times.
+fn thought_milliseconds(block: &ContentBlock) -> Option<u64> {
+	let ContentBlock::Thinking(thought) = block else {
+		return None;
+	};
+
+	return Some(thought.ended_at?.0.saturating_sub(thought.started_at?.0));
+}
+
 impl From<&TranscriptEntry> for HostEntry {
 	fn from(entry: &TranscriptEntry) -> Self {
 		return match entry {
@@ -299,6 +334,7 @@ impl From<&TranscriptEntry> for HostEntry {
 			},
 			TranscriptEntry::ToolCall(call) => Self::ToolCall {
 				identifier: call.identifier.to_string(),
+				parent: call.parent.as_ref().map(ToString::to_string),
 				title: call.title.clone(),
 				category: HostToolCategory::from(&call.category),
 				status: HostToolStatus::from(&call.status),
@@ -334,7 +370,12 @@ impl From<&ContentBlock> for HostBlock {
 			ContentBlock::Text(_) | ContentBlock::Thinking(_) | ContentBlock::Unknown(_) => None,
 		};
 
-		return Self { kind: HostBlockKind::from(block), text: text_of(block).to_owned(), image };
+		return Self {
+			kind: HostBlockKind::from(block),
+			text: text_of(block).to_owned(),
+			image,
+			thought_milliseconds: thought_milliseconds(block),
+		};
 	}
 }
 
@@ -366,7 +407,8 @@ impl From<&ToolCallCategory> for HostToolCategory {
 			ToolCallCategory::Execute => Self::Execute,
 			ToolCallCategory::Think => Self::Think,
 			ToolCallCategory::Fetch => Self::Fetch,
-			ToolCallCategory::RunTools | ToolCallCategory::Other | ToolCallCategory::Unknown(_) => Self::Other,
+			ToolCallCategory::RunTools => Self::RunTools,
+			ToolCallCategory::Other | ToolCallCategory::Unknown(_) => Self::Other,
 		};
 	}
 }

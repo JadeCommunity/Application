@@ -76,13 +76,13 @@ function applyTranscriptChanges(transcript: readonly HostEntry[], changes: Trans
 
 	for (const { index, entry } of changes.entries) next[index] = entry;
 
-	for (const { index, block, kind, text } of changes.pieces) {
+	for (const { index, block, kind, text, thoughtMilliseconds } of changes.pieces) {
 		const entry = next[index];
 
 		if (entry?.kind !== "message") continue;
 
 		const blocks = entry.blocks.slice();
-		blocks[block] = { kind, text: (blocks[block]?.text ?? "") + text };
+		blocks[block] = { kind, text: (blocks[block]?.text ?? "") + text, thoughtMilliseconds };
 		next[index] = { ...entry, blocks };
 	}
 
