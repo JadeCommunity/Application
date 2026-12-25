@@ -22,7 +22,6 @@ use self::folder::DraftFolder;
 mod draft;
 mod folder;
 mod keeper;
-mod lock;
 
 #[cfg(test)]
 mod tests;

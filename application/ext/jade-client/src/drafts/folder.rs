@@ -1,26 +1,20 @@
 use super::Draft;
-use super::lock::Lock;
+use crate::process_folder::ProcessFolder;
+use crate::process_folder::make_private_folder;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::collections::HashSet;
-use std::collections::hash_map::RandomState;
 use std::fs;
-use std::fs::DirBuilder;
 use std::fs::File;
 use std::fs::OpenOptions;
-use std::hash::BuildHasher;
 use std::io;
 use std::io::ErrorKind;
 use std::io::Write;
-use std::os::unix::fs::DirBuilderExt;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 use std::path::PathBuf;
 use std::time::SystemTime;
-
-/// The extension of the file beside a folder that its process holds locked.
-const LOCK_EXTENSION: &str = "lock";
 
 /// The folder beside those of the processes with what no draft can be read from.
 const DAMAGED: &str = "damaged";
@@ -34,15 +28,13 @@ const NEXT_DRAFT_FILE: &str = "draft.json.next";
 const VERSION: u32 = 1;
 
 /// Only the person reads what they wrote.
-const PRIVATE_FOLDER: u32 = 0o700;
 const PRIVATE_FILE: u32 = 0o600;
 
 /// The drafts of this process, one folder for each.
 #[derive(Debug)]
 pub struct DraftFolder {
-	path: PathBuf,
+	folder: ProcessFolder,
 	damaged: PathBuf,
-	lock: Lock,
 
 	/// The names that the images of a draft have in its folder, by the files that they came from.
 	images: HashMap<String, HashMap<PathBuf, String>>,
@@ -61,51 +53,25 @@ impl DraftFolder {
 	/// Takes the drafts in `parent` that belong to no process that runs. Those of several processes come together in one
 	/// folder. Without any, it is a new one.
 	pub fn claim(parent: &Path) -> io::Result<Self> {
-		make_folder(parent)?;
+		make_private_folder(parent)?;
 
-		let mut abandoned = Vec::new();
-
-		for entry in fs::read_dir(parent)? {
-			let lock_path = entry?.path();
-
-			if lock_path
-				.extension()
-				.is_some_and(|extension| return extension == LOCK_EXTENSION)
-				&& let Some(lock) = Lock::take(lock_path.clone())?
-			{
-				abandoned.push(Self::new(parent, lock_path.with_extension(""), lock)?);
-			}
-		}
-
-		let mut others = abandoned.into_iter();
+		let abandoned: Vec<ProcessFolder> = ProcessFolder::take_abandoned(parent)?.collect::<io::Result<_>>()?;
+		let mut others = abandoned.into_iter().map(|folder| return Self::new(parent, folder));
 
 		let Some(mut own) = others.next() else {
-			return Self::create(parent);
+			return Ok(Self::new(parent, ProcessFolder::create(parent)?));
 		};
 
 		for other in others {
 			// What cannot be moved now stays for the next process.
-			let _ = own.adopt(other);
+			let _ = own.adopt(&other);
 		}
 
 		return Ok(own);
 	}
 
-	fn create(parent: &Path) -> io::Result<Self> {
-		loop {
-			let path = parent.join(format!("{:016x}", RandomState::new().hash_one(std::process::id())));
-
-			// Another process that starts now can take the file before this one has its lock.
-			if let Some(lock) = Lock::take(path.with_extension(LOCK_EXTENSION))? {
-				return Self::new(parent, path, lock);
-			}
-		}
-	}
-
-	fn new(parent: &Path, path: PathBuf, lock: Lock) -> io::Result<Self> {
-		make_folder(&path)?;
-
-		return Ok(Self { path, damaged: parent.join(DAMAGED), lock, images: HashMap::new() });
+	fn new(parent: &Path, folder: ProcessFolder) -> Self {
+		return Self { folder, damaged: parent.join(DAMAGED), images: HashMap::new() };
 	}
 
 	/// The drafts, with the paths of their images in this folder. What cannot be read is put aside, and never stops the
@@ -113,7 +79,7 @@ impl DraftFolder {
 	pub fn read(&self) -> io::Result<Vec<Draft>> {
 		let mut drafts = Vec::new();
 
-		for entry in fs::read_dir(&self.path)? {
+		for entry in fs::read_dir(self.folder.path())? {
 			let folder = entry?.path();
 
 			match read_draft(&folder) {
@@ -137,7 +103,7 @@ impl DraftFolder {
 	/// Replaces a draft as a whole. When it fails, the last one is still there.
 	pub fn write(&mut self, draft: &Draft) -> io::Result<()> {
 		let folder = self.folder_of(&draft.identifier)?;
-		make_folder(&folder)?;
+		make_private_folder(&folder)?;
 
 		let held = self.images.remove(&draft.identifier).unwrap_or_default();
 		let mut names = HashMap::with_capacity(draft.images.len());
@@ -187,7 +153,7 @@ impl DraftFolder {
 	}
 
 	/// Takes the drafts of a process that ended. When both have one for the same session, the person gets both texts.
-	fn adopt(&mut self, other: Self) -> io::Result<()> {
+	fn adopt(&mut self, other: &Self) -> io::Result<()> {
 		for draft in other.read()? {
 			let from = other.folder_of(&draft.identifier)?;
 			let to = self.folder_of(&draft.identifier)?;
@@ -204,13 +170,11 @@ impl DraftFolder {
 			fs::remove_dir_all(&from)?;
 		}
 
-		fs::remove_dir_all(&other.path)?;
-
-		return other.lock.remove();
+		return other.folder.remove();
 	}
 
 	fn put_aside(&self, folder: &Path) -> io::Result<()> {
-		make_folder(&self.damaged)?;
+		make_private_folder(&self.damaged)?;
 
 		let name = folder.file_name().unwrap_or_default().to_string_lossy();
 		let mut target = self.damaged.join(&*name);
@@ -240,12 +204,8 @@ impl DraftFolder {
 			));
 		}
 
-		return Ok(self.path.join(identifier));
+		return Ok(self.folder.path().join(identifier));
 	}
-}
-
-fn make_folder(path: &Path) -> io::Result<()> {
-	return DirBuilder::new().recursive(true).mode(PRIVATE_FOLDER).create(path);
 }
 
 /// The draft in `folder`, or `None` when it has none.
