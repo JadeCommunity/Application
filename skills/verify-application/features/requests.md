@@ -13,6 +13,7 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 - `request-several` lets the person pick options and sends them with a button, which is off while none is picked.
 - `request-own` takes an answer in the words of the person, in the last item under the options, when the agent says that it takes one. With one option, Return or the button in the field sends the text. With several, the text goes with the picked options, by the button for both, and Return starts a line.
 - `request-text` answers with a text. Return sends it in one line, and starts a line where the agent takes several.
+- `request-early` answers nothing with a press that comes before the card is in its place for half a second: the second one of a double press, a held key, or a press meant for something that was there. The buttons do not follow the pointer until then, where a card has nothing to pick or to write. What the person picks and writes counts at once.
 - `request-dismiss` closes a question without an answer, with the X of the card.
 - `request-count` says how many wait while there is more than one. The oldest shows, and the next one takes its place.
 - `request-safe` answers nothing with Return in the composer, whose text stays through every answer. After an answer the caret is there.
@@ -45,7 +46,7 @@ Preconditions: the first session of the samples is open, with its five requests.
   await shot("permission");
   await application.press("role:button[Allow]");
   await application.waitFor(position("4"));
-  await application.wait(600);
+  await application.wait(1000);
   await shot("one");
   await application.press("text:Close it");
   await application.waitFor(position("3"));
@@ -53,20 +54,20 @@ Preconditions: the first session of the samples is open, with its five requests.
   expect(application.enabled(send)).toBe(false);
   await application.press("text:macOS");
   await application.press("text:Linux");
-  await application.wait(600);
+  await application.wait(1000);
   await shot("several");
   await application.press(send);
   await application.waitFor(position("2"));
-  await application.wait(600);
+  await application.wait(1000);
   await shot("confirm");
   await application.press(`role:button[${t("request.no")}]`);
   const field = "label:What should the commit message say?";
   await application.waitFor(field);
   await application.type(field, "Draw the shell");
-  await application.wait(600);
+  await application.wait(1000);
   await shot("text");
   await application.keyboard.press("enter");
-  await application.wait(600);
+  await application.wait(1000);
   expect([application.count("id:request"), application.value(prompt)]).toEqual([0, "Half a sentence"]);
   await application.keyboard.press("k");
   expect(application.value(prompt)).toBe("Half a sentencek");
@@ -80,9 +81,10 @@ Preconditions: the first session of the samples is open, with its five requests.
   skills/verify-application/scripts/verify.ts drive "$evidence/requests-own" --everywhere <<'STEPS'
   const own = label("request.ownAnswer");
   const send = `role:button[${t("request.sendAnswer")}]`;
+  await application.wait(1000);
   await application.press("role:button[Allow]");
   await application.waitFor("text:Close it");
-  await application.wait(700);
+  await application.wait(1000);
   await shot("one");
   await application.type(own, "Close it under 800 points");
   await application.press("text:Update the threat model");
@@ -92,7 +94,7 @@ Preconditions: the first session of the samples is open, with its five requests.
   await shot("one-written");
   await application.keyboard.press("enter");
   await application.waitFor("text:macOS");
-  await application.wait(700);
+  await application.wait(1000);
   await shot("several");
   await application.press("text:Linux");
   await application.type(own, "An iPad");
@@ -112,13 +114,13 @@ Preconditions: the first session of the samples is open, with its five requests.
   await application.press("text:Update the threat model");
   await application.host.send("ask", { kind: "question", identifier: "long", title: "Which colors?", detail, input: { kind: "choice", multiple: true, takesText: true, options } });
   await application.waitFor("text:Which colors?");
-  await application.wait(700);
+  await application.wait(1000);
   await shot("start");
   await application.press("text:White");
   await shot("end");
   await application.host.send("failing", { kind: "hostAway" });
   await application.press(`role:button[${t("request.sendAnswer")}]`);
-  await application.wait(500);
+  await application.wait(1000);
   await shot("failed");
   STEPS
   ```
@@ -143,7 +145,7 @@ Preconditions: the first session of the samples is open, with its five requests.
   for (const [name, content] of Object.entries(parts)) {
     await application.host.send("ask", { kind: "permission", identifier: name, title: `Edit ${path}`, content, options });
     await application.waitFor("role:button[Allow]");
-    await application.wait(700);
+    await application.wait(1000);
     await shot(name);
     if (name === "long") {
       for (let stop = 0; stop < 3; stop += 1) await application.keyboard.press("shift+tab");
@@ -153,7 +155,7 @@ Preconditions: the first session of the samples is open, with its five requests.
       expect(application.shows("text:Line 1500 of the notes.")).toBe(true);
     }
     await application.press("role:button[Reject]");
-    await application.wait(700);
+    await application.wait(1000);
   }
   STEPS
   ```
@@ -168,17 +170,17 @@ Preconditions: the first session of the samples is open, with its five requests.
   await shot("allow");
   await press("space");
   await application.waitFor("text:Close it");
-  await application.wait(600);
+  await application.wait(1000);
   await press("shift+tab", "shift+tab");
   await shot("option");
   await press("enter");
   await application.waitFor("text:Android");
-  await application.wait(600);
+  await application.wait(1000);
   await press("shift+tab", "shift+tab", "space", "tab", "tab");
   await shot("send");
   await press("space");
   await application.waitFor(`role:button[${t("request.yes")}]`);
-  await application.wait(600);
+  await application.wait(1000);
   await press("shift+tab", "shift+tab", "shift+tab");
   await shot("dismiss");
   await press("space");
@@ -197,20 +199,41 @@ Preconditions: the first session of the samples is open, with its five requests.
   await application.host.send("failing", { kind: "hostAway" });
   await application.press("role:button[Red]");
   await application.waitFor(`text:${t("request.failed", { reason: t("failures.reasons.hostAway") })}`);
-  await application.wait(600);
+  await application.wait(1000);
   await shot("failed");
   const answered = `text:${t("request.answeredIn").replace("%{client}", "Jade on the phone")}`;
   await application.host.send("answerElsewhere", "Jade on the phone");
   await application.waitFor("text:Which color, second?");
-  await application.wait(600);
+  await application.wait(1000);
   expect(application.shows(answered)).toBe(true);
   await shot("elsewhere-next");
   await application.host.send("answerElsewhere", "Jade on the phone");
-  await application.wait(600);
+  await application.wait(1000);
   await shot("elsewhere");
   await application.press(label("request.close"));
-  await application.wait(600);
+  await application.wait(1000);
   expect(application.count("id:request")).toBe(0);
+  STEPS
+  ```
+
+- `request-early`. Look for the pointer's mark on "Allow" in `ready` and not in `early`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests-early" --entry application/test/sessions/controls.tsx <<'STEPS'
+  const options = [{ identifier: "allow", name: "Allow", kind: "allowOnce" }, { identifier: "reject", name: "Reject", kind: "rejectOnce" }];
+  const told = () => application.texts().find((text) => text.startsWith("answers: "));
+  const allow = () => application.press(`role:button[Allow] >> nth=${application.count("role:button[Allow]") - 1}`);
+  await application.press("text:Update the threat model");
+  for (const identifier of ["first", "second"]) await application.host.send("ask", { kind: "permission", identifier, title: `Run ${identifier}`, content: [], options });
+  await application.wait(1000);
+  await allow();
+  await allow();
+  await shot("early");
+  expect(told()).toBe("answers: allow");
+  await application.wait(1500);
+  await shot("ready");
+  await allow();
+  expect(told()).toBe("answers: allow; allow");
   STEPS
   ```
 
@@ -218,12 +241,13 @@ Preconditions: the first session of the samples is open, with its five requests.
 
   ```sh
   skills/verify-application/scripts/verify.ts motion "$evidence/request-motion" --region 302,40,898,740 <<'STEPS'
+  await application.wait(1000);
   await record("next", 450, () => application.press("role:button[Allow]"));
   for (let question = 0; question < 3; question += 1) {
-    await application.wait(500);
+    await application.wait(1000);
     await application.press(label("request.dismiss"));
   }
-  await application.wait(500);
+  await application.wait(1000);
   await record("leave", 350, () => application.press(label("request.dismiss")));
   STEPS
   ```
@@ -237,14 +261,14 @@ Preconditions: the first session of the samples is open, with its five requests.
   await application.press("text:Update the threat model");
   await application.host.send("ask", { kind: "permission", identifier: "edit", title: "Edit notes.txt", content, options });
   await application.waitFor("role:button[Allow]");
-  await application.wait(900);
+  await application.wait(1000);
   await record("elsewhere", 500, () => application.host.send("answerElsewhere", "Jade on the phone"));
   STEPS
   ```
 
 ## Gotchas
 
-- For 0.4 s after an answer the card before is still under the next one, so a selector finds both. Wait 500 ms between two answers.
+- A card takes no answer before it is in its place for 500 ms, which is 900 ms after it came, and a press before that starts the 500 ms again. Wait 1000 ms before each answer. For the first 400 ms the card before is still under the next one, so a selector finds both.
 - `nsh test` without a window has no keys for the lines of a change, which macOS scrolls itself, and ends each motion at once. Both need the real window.
 - The options, the commands and the names of the answers come from the agent, so they are the same in every language. Only yes and no are ours.
 - An extension of Pi takes only its options, so its questions have no field.
