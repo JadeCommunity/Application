@@ -1,6 +1,6 @@
 import type { InputRef, JSX, LayoutAnimationAnimation, PasteEvent, ViewRef, ViewStyle } from "nsh";
 
-import { cleanup, effect, keymap, platform, signal, View } from "nsh";
+import { cleanup, computed, effect, keymap, platform, signal, View } from "nsh";
 import { Input } from "nsh/base";
 
 import { createCaretFollower } from "./caret";
@@ -89,6 +89,9 @@ type FieldProperties = {
 	/** The person pressed Down in a field of one line, such as to go on to its results. */
 	onDown?: () => void;
 
+	/** The person pressed Up in an empty field, such as to go back to what is over it. */
+	onUp?: () => void;
+
 	/** The focus left the input. */
 	onBlur?: () => void;
 };
@@ -103,6 +106,9 @@ export function Field(properties: FieldProperties) {
 	// A field that takes the focus as it shows has its ring from the start, without the fade of a ring that comes.
 	const focused = signal(properties.autoFocus === true);
 	const composing = signal(false);
+
+	// Its own value, so that a key in a text does not bind the others again.
+	const isEmpty = computed(() => properties.value === "");
 	const classes = () => fieldClasses({ focused: focused(), invalid: properties.invalid });
 	const caret = properties.multiline ? createCaretFollower({ value: () => properties.value, focused }) : undefined;
 
@@ -113,6 +119,7 @@ export function Field(properties: FieldProperties) {
 
 	effect(() => {
 		const { onEscape, onDown, onSubmit, returnStartsLine } = properties;
+		const onUp = isEmpty() ? properties.onUp : undefined;
 
 		// While an input method composes, Return and Escape end that and Down goes through what it offers.
 		if (!focused() || composing()) return;
@@ -120,6 +127,8 @@ export function Field(properties: FieldProperties) {
 		if (onEscape) cleanup(keymap.bind("escape", onEscape, { when: "always" }));
 
 		if (onDown) cleanup(keymap.bind("down", onDown, { when: "always" }));
+
+		if (onUp) cleanup(keymap.bind("up", onUp, { when: "always" }));
 
 		// NSH takes every repeat of a key that is bound, and calls the binding only for a new press.
 		if (onSubmit && !returnStartsLine) cleanup(keymap.bind("enter", onSubmit, { when: "always" }));
