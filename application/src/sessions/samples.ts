@@ -2,6 +2,7 @@ import type { SamplePlugins } from "../plugins/samples";
 import type { DraftStore } from "./draft-store";
 import type { Session, SessionState } from "./session";
 import type { SessionSource } from "./source";
+import type { StartedWork } from "./started";
 import type {
 	Agent,
 	Ask,
@@ -33,6 +34,7 @@ import { agents as defaultAgents, plugins as defaultPlugins } from "./fixtures";
 import { UNOPENED_SESSION } from "./host-open-session";
 import { personContent } from "./messages";
 import { copyPicture, pictures } from "./pictures";
+import { addCosts, NOTHING_STARTED } from "./started";
 
 const HOST = "MacBook Pro";
 
@@ -178,6 +180,9 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		width: images.get(file)?.width ?? 0,
 		height: images.get(file)?.height ?? 0,
 	});
+
+	/** The session that is open. */
+	const followed = signal<string>();
 
 	const goneListeners: ((isGone: (session: string) => boolean) => void)[] = [];
 
@@ -370,6 +375,21 @@ I am done.`,
 		return state === "working" ? { state: "running" } : { state: "idle", stopReason: "turnEnded", ...turn };
 	};
 
+	/** What a host says of a session to the one that started it. */
+	const workOf = ({ identifier, ageMinutes }: Session): StartedWork => {
+		const { transcript = [], turn, usage, waiting = [] } = details().get(identifier) ?? {};
+		const running = transcript.findLast((entry) => entry.type === "toolCall" && entry.status === "running");
+		const { state, stopReason } = turnOf(identifier, turn);
+
+		return {
+			activity: running?.type === "toolCall" ? running.title : undefined,
+			minutes: ageMinutes,
+			cost: usage?.cost,
+			waiting,
+			stopReason: state === "idle" ? stopReason : undefined,
+		};
+	};
+
 	const summarizeAsk = (asked: Ask): AskSummary => {
 		if (asked.kind === "question") return "question";
 
@@ -392,7 +412,7 @@ I am done.`,
 		areAgentsLoaded: () => true,
 		plugins: createSamplePlugins(data.plugins ?? defaultPlugins, request),
 		projects,
-		open: () => {},
+		open: (identifier) => followed.set(identifier),
 		opened: (identifier) => {
 			const session = details().get(identifier);
 
@@ -409,6 +429,21 @@ I am done.`,
 				closed,
 				usage,
 				queue,
+			};
+		},
+		started: (identifier) => {
+			if (identifier !== followed()) return NOTHING_STARTED;
+
+			const direct = all().filter(({ parent, state }) => parent === identifier && state !== "settled");
+			const costs = all().flatMap((session) => {
+				const { cost } = details().get(session.identifier)?.usage ?? {};
+
+				return cost && isUnder(session.identifier, identifier) ? [cost] : [];
+			});
+
+			return {
+				work: new Map(direct.map((session) => [session.identifier, workOf(session)])),
+				total: addCosts([], costs),
 			};
 		},
 		summarizeSession: async (identifier) => {

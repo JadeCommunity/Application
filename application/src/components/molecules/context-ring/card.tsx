@@ -1,3 +1,4 @@
+import type { StartedCosts } from "../../started-costs";
 import type { Usage } from "jade-client";
 
 import { computed, Text, View } from "nsh";
@@ -12,16 +13,18 @@ import {
 	isAlmostFull,
 	summarizeContext,
 } from "../../../sessions/usage";
+import { costLines } from "../../started-costs";
 import { ContextParts } from "../context-parts";
 import { contextCardClasses } from "./classes";
 
 type ContextCardProperties = {
 	usage: Usage;
+	started?: StartedCosts;
 };
 
 /**
- * How full the context of a session is, what fills it, and what the session cost. What the agent does not say is not
- * there.
+ * How full the context of a session is, what fills it, and what the session cost, with those that it started. What the
+ * agent does not say is not there.
  */
 export function ContextCard(properties: ContextCardProperties) {
 	const parts = computed(() => contextParts(properties.usage));
@@ -53,6 +56,17 @@ export function ContextCard(properties: ContextCardProperties) {
 					</View>
 				)}
 			</If>
+			<Each
+				of={properties.started ? costLines(properties.started, properties.usage.cost) : []}
+				key={({ name }) => name}
+			>
+				{(line) => (
+					<View accessible accessibilityLabel={`${line().name}, ${line().amount}`} class={classes().line()}>
+						<Text class={line().isTotal ? classes().title() : classes().name()}>{line().name}</Text>
+						<Text class={classes().amount()}>{line().amount}</Text>
+					</View>
+				)}
+			</Each>
 		</View>
 	);
 }

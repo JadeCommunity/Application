@@ -15,6 +15,10 @@ The panel at the right of a session shows views, such as files or a browser, eac
 - `view-panel-session` keeps the panel and the tabs of each session, and one width for all. A new session has no panel, and what the person did in the others waits behind it.
 - `view-panel-missing` says that a view went away, and shows it again when it comes back. The panel and its tabs stay also when no other view is left, without the +.
 - `view-panel-room` narrows the panel to its 320 points before the conversation gets under 458, in a window smaller than 1200 or beside a wider sidebar. A drag of the edge can leave the conversation less, and it then keeps that. In a window narrower than 860 points only the side that opened last shows.
+- `started-panel` has the sessions that the open one started, for a session that started others or that another one started: what each one does, for how long and at what cost, and what all of it cost. A session that another one started and that started none itself says so calmly.
+- `started-panel-open` opens a session with a press on its row, in the place of the open one, and the panel then has the sessions of that one. The path in the header leads back.
+- `started-panel-answer` answers a permission and a question from there. One request is open, over the list, and "Answer" on another session opens that of it. The next one takes the place of an answered one, with the keyboard, and takes no answer for half a second.
+- `started-panel-stop` ends the turn of one with the button of its row.
 
 ## How to get to it (user POV)
 
@@ -195,6 +199,26 @@ Preconditions: `--entry application/test/views/window.tsx`, which registers thre
   await application.press("text:Files");
   await record("hide", 250, () => application.press(label("viewPanel.hide")));
   await record("show", 350, () => application.press(label("viewPanel.show")));
+  STEPS
+  ```
+
+- `started-panel`, `started-panel-open` and `started-panel-answer`. Run it again with `--size 720x480`, where the panel has its least width.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/started-panel" --everywhere --entry application/test/sessions/levels.tsx <<'STEPS'
+  await application.press("text:Round 6 of Jade >> nth=0");
+  await application.keyboard.press("mod+alt+b");
+  await application.wait(1200);
+  await shot("permission");
+  await application.press(`role:button[${t("started.answer")}]`);
+  await application.wait(1200);
+  await shot("question");
+  await application.press("text:Release 0.6 >> nth=0");
+  await application.keyboard.press("mod+alt+b");
+  await application.press("id:startedItem >> text:Checks on Linux");
+  await application.wait(1200);
+  expect(application.count("id:startedItem")).toBe(1);
+  await shot("one-further");
   STEPS
   ```
 

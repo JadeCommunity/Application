@@ -40,3 +40,18 @@ started:
   oneGoesOn: A sessão abaixo dela continua. O relato aguarda você.
   stopAllCount: "Parar todas as %{count}"
   stopOther: Parar a outra
+  # The view in the panel beside the conversation, with what each session does.
+  title: Sessões
+  none: Esta sessão não iniciou outras.
+  answer: Responder
+  groups:
+    waiting: Aguardando você
+    working: Em andamento
+    stopped: Paradas
+  # What a session that rests waits for, in the line under its title.
+  waitsFor: "Aguarda %{count} sessões"
+  waitsForOne: Aguarda uma sessão
+  # What they cost, at the end of the panel and in the card of the context.
+  countStarted: "%{count} sessões que ela iniciou"
+  oneStarted: 1 sessão que ela iniciou
+  allOfIt: Tudo junto

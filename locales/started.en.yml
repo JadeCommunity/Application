@@ -40,3 +40,18 @@ started:
   oneGoesOn: The session under it goes on. Its report waits for you.
   stopAllCount: "Stop all %{count}"
   stopOther: Stop the other one
+  # The view in the panel beside the conversation, with what each session does.
+  title: Sessions
+  none: This session started no others.
+  answer: Answer
+  groups:
+    waiting: Waiting for you
+    working: Working
+    stopped: Stopped
+  # What a session that rests waits for, in the line under its title.
+  waitsFor: "Waits for %{count} sessions"
+  waitsForOne: Waits for a session
+  # What they cost, at the end of the panel and in the card of the context.
+  countStarted: "%{count} sessions that it started"
+  oneStarted: 1 session that it started
+  allOfIt: All of it

@@ -12,9 +12,7 @@ import { isOneOf } from "../../../host/known";
 import { nameAgent } from "../../../sessions/agents";
 import { RefreshAgents } from "../refresh-agents";
 import { turnStatusClasses } from "./classes";
-
-/** The ends of a turn that the person has to know of. The others need no word: the answer is there. */
-const TOLD_REASONS = ["cancelled", "limitReached", "refused", "agentExited", "hostStopped"] as const;
+import { TOLD_REASONS } from "./reasons";
 
 type TurnStatusProperties = {
 	turn: CurrentTurn;

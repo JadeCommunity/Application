@@ -1,5 +1,6 @@
 import type { Background } from "./background";
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
+import type { StartedTools } from "./components/started-tools";
 import type { WindowPart } from "./components/templates/shell";
 import type { Direction } from "./navigation/history";
 import type { PreferencesState } from "./preferences/state";
@@ -24,7 +25,7 @@ import {
 	settingsIcon,
 	xIcon,
 } from "@jade/icons";
-import { batch, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
+import { batch, cleanup, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -45,6 +46,7 @@ import { ViewPanel } from "./components/organisms/view-panel";
 import { ViewTabs } from "./components/organisms/view-tabs";
 import { OtherSessionsContext } from "./components/other-sessions";
 import { SETTLING_ICONS } from "./components/settling-icons";
+import { StartedToolsContext } from "./components/started-tools";
 import { Shell } from "./components/templates/shell";
 import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
 import { confirmDiscard } from "./discard-question";
@@ -67,10 +69,12 @@ import { createQueue } from "./sessions/queue";
 import { createRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
 import { createSessionHistory } from "./sessions/session-history";
+import { countStarted } from "./sessions/started";
 import { createSessions, sessionText } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
 import { PLUGINS_PAGE } from "./settings/plugins";
 import { viewRegistry } from "./views/registry";
+import { createStartedView } from "./views/started";
 
 type ApplicationProperties = {
 	/** What tells this copy of the application from the one that the person works in, which has none (D-0146). */
@@ -106,7 +110,7 @@ export function Application(properties: ApplicationProperties) {
 	const requestsOf = createRequests(sessions, drafts);
 	const readings = new Map<string, Reading>();
 	const navigation = createNavigation({
-		views: viewRegistry.entries,
+		views: () => offeredViews(),
 		narrow: () => windowSize().width < BOTH_SIDES_WIDTH,
 		onOpen: (session, newSession) => prepareOpened(session, newSession),
 	});
@@ -151,6 +155,17 @@ export function Application(properties: ApplicationProperties) {
 	const session = computed(() => sessions.find(navigation.session()));
 	const families = computed(() => readFamilies(sessions.all()));
 
+	/** The views that the open session can open. */
+	const offeredViews = computed(() => {
+		const shown = session();
+
+		return viewRegistry.entries().filter(({ isFor }) => !isFor || (shown !== undefined && isFor(shown)));
+	});
+
+	const startedView = createStartedView(families);
+
+	cleanup(viewRegistry.register(startedView));
+
 	// The host tells what waits together with the rest of the session, so an answer to anything else has nowhere to go.
 	effect(() => {
 		const opened = navigation.session();
@@ -189,7 +204,7 @@ export function Application(properties: ApplicationProperties) {
 
 	// The views of every session stay drawn in it, also while none of those sessions is open.
 	const hasViewPanel = computed(
-		() => viewRegistry.entries().length > 0 || navigation.panels().some((panel) => panel.tabs.length > 0),
+		() => offeredViews().length > 0 || navigation.panels().some((panel) => panel.tabs.length > 0),
 	);
 
 	/** The input of the composer that shows. */
@@ -577,353 +592,379 @@ export function Application(properties: ApplicationProperties) {
 		if (inputModality() === "keyboard") viewTabs?.focus();
 	};
 
+	const startedTools: StartedTools = {
+		families,
+		started: sessions.started,
+		count: (identifier) => countStarted(sessions.all(), identifier),
+		costOf: (identifier) => sessions.opened(identifier).usage.cost,
+		requestsOf,
+		folds: navigation.folds,
+		open: (identifier) => {
+			openSession(identifier);
+			navigation.openView(startedView);
+		},
+		stop: (identifier) => actions.stopOf(identifier)?.(),
+	};
+
 	return (
 		<OtherSessionsContext.Provider value={{ find: sessions.find, open: openSession }}>
-			<Shell
-				sidebarOpen={navigation.sidebarOpen()}
-				onSidebarOpenChange={(open) => {
-					navigation.setSidebarOpen(open);
+			<StartedToolsContext.Provider value={startedTools}>
+				<Shell
+					sidebarOpen={navigation.sidebarOpen()}
+					onSidebarOpenChange={(open) => {
+						navigation.setSidebarOpen(open);
 
-					returnCaret();
-				}}
-				sidebarTitle={properties.copyName}
-				history={historySteps}
-				sidebar={
-					<SessionList
-						sessions={listed()}
-						loaded={sessions.isLoaded()}
-						selected={navigation.session()}
-						search={sessions.search()}
-						onSearch={(text) => sessions.search.set(text)}
-						onSelect={openSession}
-						hasDraft={drafts.has}
-						drafts={draftRows()}
-						openDraft={navigation.newSession()}
-						isStarting={actions.isStarting}
-						onSelectDraft={(identifier) => {
-							drafts.restore(identifier);
-							openNewSession(identifier);
-						}}
-						onDeleteDraft={deleteDraft}
-						onRestoreDraft={(identifier) => {
-							drafts.restore(identifier);
+						returnCaret();
+					}}
+					sidebarTitle={properties.copyName}
+					history={historySteps}
+					sidebar={
+						<SessionList
+							sessions={listed()}
+							loaded={sessions.isLoaded()}
+							selected={navigation.session()}
+							search={sessions.search()}
+							onSearch={(text) => sessions.search.set(text)}
+							onSelect={openSession}
+							hasDraft={drafts.has}
+							drafts={draftRows()}
+							openDraft={navigation.newSession()}
+							isStarting={actions.isStarting}
+							onSelectDraft={(identifier) => {
+								drafts.restore(identifier);
+								openNewSession(identifier);
+							}}
+							onDeleteDraft={deleteDraft}
+							onRestoreDraft={(identifier) => {
+								drafts.restore(identifier);
 
-							returnCaret();
-						}}
-						onForgetDeleted={drafts.forgetDeleted}
-						folds={navigation.folds}
-						onStop={(identifier) => {
-							actions.stopOf(identifier)?.();
+								returnCaret();
+							}}
+							onForgetDeleted={drafts.forgetDeleted}
+							folds={navigation.folds}
+							onStop={(identifier) => {
+								actions.stopOf(identifier)?.();
 
-							returnCaret();
-						}}
-						settledOpen={navigation.settledOpen()}
-						onSettledOpenChange={(open) => {
-							navigation.setSettledOpen(open);
+								returnCaret();
+							}}
+							settledOpen={navigation.settledOpen()}
+							onSettledOpenChange={(open) => {
+								navigation.setSettledOpen(open);
 
-							returnCaret();
-						}}
-						onSettling={(identifier, settling) => {
-							void actions.changeSettling(identifier, settling);
+								returnCaret();
+							}}
+							onSettling={(identifier, settling) => {
+								void actions.changeSettling(identifier, settling);
 
-							returnCaret();
-						}}
-						onOpenSettings={() => openSettings()}
-						canStartSession={canStartSession()}
-						onNewSession={showNewSession}
-					/>
-				}
-				panelTitle={
-					<If
-						when={newSession()}
-						else={
-							<If when={session()}>
-								{(open) => (
-									<>
-										<SessionPath
-											project={open().project}
-											title={open().title}
-											origins={originsOf(open(), sessions.find)}
-											onOpen={openOrigin}
-										/>
-										{/* Each session has its own ring, so that it moves only as its own context changes. */}
-										<Each of={[open().identifier]} key={(identifier) => identifier}>
-											{(identifier) => <ContextRing usage={sessions.opened(identifier()).usage} />}
-										</Each>
-									</>
-								)}
-							</If>
-						}
-					>
-						{(open) => (
-							<SessionPath
-								project={starting.describe(open().settings, open().projectName).project}
-								title={t("newSession.title")}
-							/>
-						)}
-					</If>
-				}
-				panel={
-					<>
-						<If when={hasHostBanner() ? host : undefined}>
-							{(link) => <HostBanner host={link()} onAct={returnCaret} />}
-						</If>
-						<If when={!sessions.drafts.isSaved()}>
-							<Banner attention text={t("drafts.notSaved")} surfaceClass={conversationWidth} />
-						</If>
-						<If when={bannerFailure()}>
-							{(last) => (
-								<Banner
-									attention
-									text={explainFailure(last())}
-									close={{
-										label: t("failures.close"),
-										onPress: () => {
-											actions.closeFailure();
-											composerInput?.focus();
-										},
-									}}
-									surfaceClass={conversationWidth}
-								/>
-							)}
-						</If>
-						<If when={links.message()}>
-							{(message) => (
-								<Banner
-									text={t(`links.messages.${message()}`, { limit: formatCount(PROMPT_LIMIT) })}
-									close={{
-										label: t("links.close"),
-										onPress: () => {
-											links.closeMessage();
-
-											// The button goes with the message, and the caret would be nowhere.
-											composerInput?.focus();
-										},
-									}}
-									surfaceClass={conversationWidth}
-								/>
-							)}
-						</If>
+								returnCaret();
+							}}
+							onOpenSettings={() => openSettings()}
+							canStartSession={canStartSession()}
+							onNewSession={showNewSession}
+						/>
+					}
+					panelTitle={
 						<If
 							when={newSession()}
 							else={
-								<If
-									when={session()}
-									else={
-										<If
-											when={hostProblem()}
-											else={
-												<NoSession
-													text={emptyPanelText()}
-													action={
-														canStartSession()
-															? { label: t("sessionList.newSession"), onPress: showNewSession }
-															: undefined
-													}
-												/>
-											}
-										>
-											{(problem) => (
-												<HostProblem
-													state={problem()}
-													trying={host?.state().kind === "connecting"}
-													onTryAgain={() => host?.tryAgain()}
-													onOpenLog={() => host?.openLog()}
-												/>
-											)}
-										</If>
-									}
-								>
+								<If when={session()}>
 									{(open) => (
-										// Each session has its own composer, so that neither the focus nor a key on its way reaches the next one.
-										<Each of={[open()]} key={(shown) => shown.identifier}>
-											{(shown) => {
-												const { identifier } = shown();
-												const choices = computed(() =>
-													sessionChoices(sessions, {
-														session: shown(),
-														agent: agentIdentifier(shown().agent),
-														onUse: starting.remember,
-														onChoose: (option, value) => void actions.chooseOption(identifier, option, value),
-													}),
-												);
-												const images = imagesOf(identifier, () => choices().model?.images);
-												const queue = createQueue(
-													{
-														source: sessions,
-														drafts,
-														images,
-														actions,
-														confirmDiscard: () => confirmDiscard("change"),
-													},
-													identifier,
-													() => choices().model?.images,
-												);
-
-												openQueue = queue;
-
-												return (
-													<Conversation
-														session={shown()}
-														opened={sessions.opened(shown().identifier)}
-														startedFrom={navigation.startedFrom()}
-														reading={readingOf(shown().identifier)}
-														draft={drafts.read(shown().identifier)}
-														autoFocus={navigation.focusesComposer()}
-														inputRef={(input) => (composerInput = input)}
-														onDraftChange={(text) => drafts.write(shown().identifier, text)}
-														choices={choices()}
-														images={images()}
-														readImage={(image) => sessions.readImage(identifier, image)}
-														onOpenImages={(shownImages, index) =>
-															imageView.set({ session: identifier, images: shownImages, index })
-														}
-														onCopyImage={(file) => void actions.copyImage(file)}
-														onSaveImage={(file, name) => void actions.saveImage(file, name)}
-														requests={requestsOf(shown().identifier)}
-														queue={queue()}
-														queueProblem={queueProblem()}
-														onCloseQueueProblem={actions.closeFailure}
-														refreshAgents={{
-															...refreshAgents(),
-															run: () => {
-																void actions.refreshAgents();
-																returnCaret();
-															},
+										<>
+											<SessionPath
+												project={open().project}
+												title={open().title}
+												origins={originsOf(open(), sessions.find)}
+												onOpen={openOrigin}
+											/>
+											{/* Each session has its own ring, so that it moves only as its own context changes. */}
+											<Each of={[open().identifier]} key={(identifier) => identifier}>
+												{(identifier) => (
+													<ContextRing
+														usage={sessions.opened(identifier()).usage}
+														started={{
+															count: startedTools.count(identifier()),
+															total: sessions.started(identifier()).total,
 														}}
-														isSending={actions.isSending(shown().identifier)}
-														sendDisabled={isAway()}
-														onSend={(text) => void actions.send(shown().identifier, text)}
-														onStop={actions.stopOf(shown().identifier)}
-														liveUnder={countLive(families().under.get(shown().identifier))}
-														onStopAll={() => void actions.stopAll(shown().identifier)}
 													/>
-												);
-											}}
-										</Each>
+												)}
+											</Each>
+										</>
 									)}
 								</If>
 							}
 						>
-							{(draft) => (
-								// Each has its own composer, as the sessions do.
-								<Each of={[draft()]} key={(shown) => shown.identifier}>
-									{(shown) => {
-										const { identifier } = shown();
-										const settings = computed(() => starting.complete(shown().settings));
-										const choices = computed(() =>
-											newSessionChoices(sessions, {
-												settings: settings(),
-												onChange: (changed) => changeSettings(identifier, changed),
-												onNewProject: () => void createProject(identifier),
-												refresh: refreshAgents(),
-											}),
-										);
-										const images = imagesOf(identifier, () => choices().model?.images);
-
-										return (
-											<NewSession
-												draft={shown()}
-												prompt={drafts.read(identifier)}
-												choices={choices()}
-												images={images()}
-												onOpenImages={(shownImages, index) =>
-													imageView.set({ session: identifier, images: shownImages, index })
-												}
-												agents={sessions.areAgentsLoaded() ? sessions.agents() : undefined}
-												refreshAgents={refreshAgents()}
-												onOpenPlugins={() => openSettings(PLUGINS_PAGE)}
-												autoFocus={navigation.focusesComposer()}
-												inputRef={(input) => (composerInput = input)}
-												isStarting={actions.isStarting(identifier)}
-												sendDisabled={isAway() || settings().agent === undefined}
-												onPromptChange={(prompt) => {
-													// A change that comes after the first message would bring the draft back.
-													if (drafts.findNewSession(identifier)) drafts.write(identifier, prompt);
-												}}
-												onSend={(text) => {
-													const { agent, ...chosen } = settings();
-
-													if (agent !== undefined) void actions.start(identifier, { agent, ...chosen }, text);
-												}}
-												onDiscard={() => void discardNewSession(identifier)}
-												onLeave={navigation.sessionBehind() === undefined ? undefined : leaveNewSession}
-											/>
-										);
-									}}
-								</Each>
+							{(open) => (
+								<SessionPath
+									project={starting.describe(open().settings, open().projectName).project}
+									title={t("newSession.title")}
+								/>
 							)}
 						</If>
-					</>
-				}
-				hasViewPanel={hasViewPanel()}
-				canShowViewPanel={canShowViewPanel()}
-				viewPanelOpen={navigation.panelOpen()}
-				onViewPanelOpenChange={(open) => {
-					navigation.setPanelOpen(open);
-
-					returnCaret();
-				}}
-				onFocusIn={(part) => (keyboardPart = part)}
-				viewPanelTitle={
-					<ViewTabs
-						ref={(tabs) => (viewTabs = tabs)}
-						tabs={navigation.panel()?.tabs ?? []}
-						selected={navigation.panel()?.selected}
-						views={viewRegistry.entries()}
-						onOpen={openView}
-						onSelect={navigation.selectTab}
-						onClose={(tab) => {
-							navigation.closeTab(tab);
-
-							// The panel closes with its last tab.
-							if (pointerPressed() && !navigation.panelOpen()) composerInput?.focus();
-						}}
-					/>
-				}
-				viewPanel={
-					<Each of={navigation.panels()} key={(panel) => panel.session}>
-						{(panel) => (
-							<If when={sessions.find(panel().session)}>
-								{(owner) => (
-									<ViewPanel
-										session={owner()}
-										panel={panel()}
-										shown={panel().session === navigation.session()}
-										views={viewRegistry.entries()}
-										onOpen={openView}
+					}
+					panel={
+						<>
+							<If when={hasHostBanner() ? host : undefined}>
+								{(link) => <HostBanner host={link()} onAct={returnCaret} />}
+							</If>
+							<If when={!sessions.drafts.isSaved()}>
+								<Banner attention text={t("drafts.notSaved")} surfaceClass={conversationWidth} />
+							</If>
+							<If when={bannerFailure()}>
+								{(last) => (
+									<Banner
+										attention
+										text={explainFailure(last())}
+										close={{
+											label: t("failures.close"),
+											onPress: () => {
+												actions.closeFailure();
+												composerInput?.focus();
+											},
+										}}
+										surfaceClass={conversationWidth}
 									/>
 								)}
 							</If>
-						)}
-					</Each>
-				}
-			/>
-			<ImageViewer
-				view={imageView()}
-				read={(owner, image) => sessions.readImage(owner, image)}
-				isAway={isAway}
-				onMove={(index) => imageView.update((view) => view && { ...view, index })}
-				onClose={closeImages}
-				onCopy={async (file) => {
-					await actions.copyImage(file);
-					closeOnFailure();
+							<If when={links.message()}>
+								{(message) => (
+									<Banner
+										text={t(`links.messages.${message()}`, { limit: formatCount(PROMPT_LIMIT) })}
+										close={{
+											label: t("links.close"),
+											onPress: () => {
+												links.closeMessage();
 
-					return actions.failure() === undefined;
-				}}
-				onSave={(file, name) => void actions.saveImage(file, name).then(closeOnFailure)}
-			/>
-			<CommandCenter sessions={sessions.all()} selected={navigation.session()} onSelect={openSession} />
-			<Settings
-				open={navigation.settingsOpen()}
-				page={navigation.settingsPage()}
-				preferences={properties.preferences}
-				sessions={sessions}
-				access={platform.desktop ? properties.background?.access : undefined}
-				onPageChange={navigation.showSettingsPage}
-				onPage={navigation.onSettingsPage}
-				onClose={navigation.closeSettings}
-			/>
+												// The button goes with the message, and the caret would be nowhere.
+												composerInput?.focus();
+											},
+										}}
+										surfaceClass={conversationWidth}
+									/>
+								)}
+							</If>
+							<If
+								when={newSession()}
+								else={
+									<If
+										when={session()}
+										else={
+											<If
+												when={hostProblem()}
+												else={
+													<NoSession
+														text={emptyPanelText()}
+														action={
+															canStartSession()
+																? { label: t("sessionList.newSession"), onPress: showNewSession }
+																: undefined
+														}
+													/>
+												}
+											>
+												{(problem) => (
+													<HostProblem
+														state={problem()}
+														trying={host?.state().kind === "connecting"}
+														onTryAgain={() => host?.tryAgain()}
+														onOpenLog={() => host?.openLog()}
+													/>
+												)}
+											</If>
+										}
+									>
+										{(open) => (
+											// Each session has its own composer, so that neither the focus nor a key on its way reaches the next one.
+											<Each of={[open()]} key={(shown) => shown.identifier}>
+												{(shown) => {
+													const { identifier } = shown();
+													const choices = computed(() =>
+														sessionChoices(sessions, {
+															session: shown(),
+															agent: agentIdentifier(shown().agent),
+															onUse: starting.remember,
+															onChoose: (option, value) => void actions.chooseOption(identifier, option, value),
+														}),
+													);
+													const images = imagesOf(identifier, () => choices().model?.images);
+													const queue = createQueue(
+														{
+															source: sessions,
+															drafts,
+															images,
+															actions,
+															confirmDiscard: () => confirmDiscard("change"),
+														},
+														identifier,
+														() => choices().model?.images,
+													);
+
+													openQueue = queue;
+
+													return (
+														<Conversation
+															session={shown()}
+															opened={sessions.opened(shown().identifier)}
+															startedFrom={navigation.startedFrom()}
+															reading={readingOf(shown().identifier)}
+															draft={drafts.read(shown().identifier)}
+															autoFocus={navigation.focusesComposer()}
+															inputRef={(input) => (composerInput = input)}
+															onDraftChange={(text) => drafts.write(shown().identifier, text)}
+															choices={choices()}
+															images={images()}
+															readImage={(image) => sessions.readImage(identifier, image)}
+															onOpenImages={(shownImages, index) =>
+																imageView.set({ session: identifier, images: shownImages, index })
+															}
+															onCopyImage={(file) => void actions.copyImage(file)}
+															onSaveImage={(file, name) => void actions.saveImage(file, name)}
+															requests={requestsOf(shown().identifier)}
+															queue={queue()}
+															queueProblem={queueProblem()}
+															onCloseQueueProblem={actions.closeFailure}
+															refreshAgents={{
+																...refreshAgents(),
+																run: () => {
+																	void actions.refreshAgents();
+																	returnCaret();
+																},
+															}}
+															isSending={actions.isSending(shown().identifier)}
+															sendDisabled={isAway()}
+															onSend={(text) => void actions.send(shown().identifier, text)}
+															onStop={actions.stopOf(shown().identifier)}
+															liveUnder={countLive(families().under.get(shown().identifier))}
+															onStopAll={() => void actions.stopAll(shown().identifier)}
+														/>
+													);
+												}}
+											</Each>
+										)}
+									</If>
+								}
+							>
+								{(draft) => (
+									// Each has its own composer, as the sessions do.
+									<Each of={[draft()]} key={(shown) => shown.identifier}>
+										{(shown) => {
+											const { identifier } = shown();
+											const settings = computed(() => starting.complete(shown().settings));
+											const choices = computed(() =>
+												newSessionChoices(sessions, {
+													settings: settings(),
+													onChange: (changed) => changeSettings(identifier, changed),
+													onNewProject: () => void createProject(identifier),
+													refresh: refreshAgents(),
+												}),
+											);
+											const images = imagesOf(identifier, () => choices().model?.images);
+
+											return (
+												<NewSession
+													draft={shown()}
+													prompt={drafts.read(identifier)}
+													choices={choices()}
+													images={images()}
+													onOpenImages={(shownImages, index) =>
+														imageView.set({ session: identifier, images: shownImages, index })
+													}
+													agents={sessions.areAgentsLoaded() ? sessions.agents() : undefined}
+													refreshAgents={refreshAgents()}
+													onOpenPlugins={() => openSettings(PLUGINS_PAGE)}
+													autoFocus={navigation.focusesComposer()}
+													inputRef={(input) => (composerInput = input)}
+													isStarting={actions.isStarting(identifier)}
+													sendDisabled={isAway() || settings().agent === undefined}
+													onPromptChange={(prompt) => {
+														// A change that comes after the first message would bring the draft back.
+														if (drafts.findNewSession(identifier)) drafts.write(identifier, prompt);
+													}}
+													onSend={(text) => {
+														const { agent, ...chosen } = settings();
+
+														if (agent !== undefined) void actions.start(identifier, { agent, ...chosen }, text);
+													}}
+													onDiscard={() => void discardNewSession(identifier)}
+													onLeave={navigation.sessionBehind() === undefined ? undefined : leaveNewSession}
+												/>
+											);
+										}}
+									</Each>
+								)}
+							</If>
+						</>
+					}
+					hasViewPanel={hasViewPanel()}
+					canShowViewPanel={canShowViewPanel()}
+					viewPanelOpen={navigation.panelOpen()}
+					onViewPanelOpenChange={(open) => {
+						navigation.setPanelOpen(open);
+
+						returnCaret();
+					}}
+					onFocusIn={(part) => (keyboardPart = part)}
+					viewPanelTitle={
+						<ViewTabs
+							ref={(tabs) => (viewTabs = tabs)}
+							tabs={navigation.panel()?.tabs ?? []}
+							selected={navigation.panel()?.selected}
+							views={viewRegistry.entries()}
+							offered={offeredViews()}
+							onOpen={openView}
+							onSelect={navigation.selectTab}
+							onClose={(tab) => {
+								navigation.closeTab(tab);
+
+								// The panel closes with its last tab.
+								if (pointerPressed() && !navigation.panelOpen()) composerInput?.focus();
+							}}
+						/>
+					}
+					viewPanel={
+						<Each of={navigation.panels()} key={(panel) => panel.session}>
+							{(panel) => (
+								<If when={sessions.find(panel().session)}>
+									{(owner) => (
+										<ViewPanel
+											session={owner()}
+											panel={panel()}
+											shown={panel().session === navigation.session()}
+											views={viewRegistry.entries()}
+											offered={offeredViews()}
+											onOpen={openView}
+										/>
+									)}
+								</If>
+							)}
+						</Each>
+					}
+				/>
+				<ImageViewer
+					view={imageView()}
+					read={(owner, image) => sessions.readImage(owner, image)}
+					isAway={isAway}
+					onMove={(index) => imageView.update((view) => view && { ...view, index })}
+					onClose={closeImages}
+					onCopy={async (file) => {
+						await actions.copyImage(file);
+						closeOnFailure();
+
+						return actions.failure() === undefined;
+					}}
+					onSave={(file, name) => void actions.saveImage(file, name).then(closeOnFailure)}
+				/>
+				<CommandCenter sessions={sessions.all()} selected={navigation.session()} onSelect={openSession} />
+				<Settings
+					open={navigation.settingsOpen()}
+					page={navigation.settingsPage()}
+					preferences={properties.preferences}
+					sessions={sessions}
+					access={platform.desktop ? properties.background?.access : undefined}
+					onPageChange={navigation.showSettingsPage}
+					onPage={navigation.onSettingsPage}
+					onClose={navigation.closeSettings}
+				/>
+			</StartedToolsContext.Provider>
 		</OtherSessionsContext.Provider>
 	);
 }

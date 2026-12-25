@@ -1,0 +1,63 @@
+import { focusRing } from "@jade/components/focus-ring";
+import { tv } from "tailwind-variants/lite";
+
+export const startedPanelClasses = tv({
+	slots: {
+		base: "flex-1",
+		// The request that is open stays over the list, so that its answers never show without what they allow.
+		asking: "shrink-0 px-3 pt-4",
+		list: "flex-1",
+		listContent: "gap-5 px-3 pt-4 pb-4",
+		items: "gap-0.5",
+		heading: "text-tertiary px-1 pb-2 text-xs",
+		finished: [
+			focusRing,
+			"group hover:bg-foreground/6 active:bg-foreground/10 corner-squircle h-7 cursor-default flex-row items-center gap-2 rounded-lg px-1",
+		],
+		finishedLabel: "text-tertiary text-xs",
+		finishedCount: "text-tertiary flex-1 text-xs tabular-nums",
+		none: "text-muted-foreground m-auto max-w-64 p-6 text-center text-[13px]",
+		costs: "border-border shrink-0 gap-1 border-t px-4 py-3",
+		cost: "flex-row items-baseline justify-between gap-3",
+		costName: "text-muted-foreground min-w-0 shrink text-xs",
+		costTotal: "text-foreground min-w-0 shrink text-xs font-medium",
+		amount: "text-muted-foreground shrink-0 text-xs tabular-nums",
+	},
+	variants: {
+		/** More that waits follows it in the list, whose heading is over both. */
+		isFollowed: { true: { asking: "pb-0", listContent: "pt-0.5" } },
+	},
+});
+
+export const startedItemClasses = tv({
+	slots: {
+		// A part of a segmented list, whose corners follow from its place (D-0148).
+		base: "group bg-foreground/7 corner-squircle rounded-sm first:rounded-t-2xl last:rounded-b-2xl",
+		session: [
+			focusRing,
+			// The items nearly touch, so the ring goes inside.
+			"focus-visible:-outline-offset-2",
+			"group-hover:bg-foreground/4 active:bg-foreground/8 corner-squircle cursor-default flex-row items-start gap-2.5 rounded-[inherit] px-3 py-2",
+		],
+		mark: "h-[18px] w-3.5 shrink-0 items-center justify-center",
+		markIcon: "text-tertiary",
+		texts: "min-w-0 flex-1 gap-0.5",
+		line: "h-[18px] flex-row items-center gap-2",
+		title: "text-foreground min-w-0 flex-1 text-[13px]",
+		doing: "text-muted-foreground min-w-0 flex-1 text-xs",
+		size: "text-tertiary shrink-0 flex-row items-center gap-1",
+		number: "text-tertiary shrink-0 text-right text-xs tabular-nums",
+		// Under the texts, past the mark.
+		answer: "mr-3 mb-2 ml-9 self-start",
+		request: "border-border border-t",
+		stop: "bg-muted absolute top-1.5 right-2",
+		whole: "max-w-[320px]",
+	},
+	variants: {
+		/** Its turn ended, and it stays to be opened. */
+		isOver: { true: { title: "text-muted-foreground" } },
+		showsStop: { true: { number: "opacity-0" } },
+		/** It stands alone, so all of its corners are those of an end. */
+		isAlone: { true: { base: "corner-squircle rounded-2xl" } },
+	},
+});

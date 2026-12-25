@@ -1,4 +1,5 @@
 import type { SampleSession } from "../../src/sessions/samples";
+import type { Ask, TranscriptEntry } from "jade-client";
 
 import { host } from "nsh";
 
@@ -33,8 +34,25 @@ const round = [
 	["queue", "T-0195 The queue in the composer", "working", 12],
 	["less", "T-0175 Less code in Application", "working", 21],
 	["notifications", "T-0030 Notifications", "active", 60],
+	["stopped", "T-0173 Speed of the application, five times", "active", 41],
 	["host-queue", "T-0021 The queue in the host", "active", 38],
 ] as const;
+
+const ACTIVITIES = [
+	"Read /Users/person/Developer/Jade/application/src/components/molecules/prompt-queue/index.tsx",
+	"cargo gc clippy --workspace",
+	"nsh test application/test/sessions/ring.test.tsx",
+];
+
+const runs = (title: string): TranscriptEntry => ({
+	type: "toolCall",
+	identifier: "runs",
+	title,
+	category: "execute",
+	status: "running",
+	content: [],
+	locations: [],
+});
 
 /** Sessions that each started the next one. The last of them has that state. */
 function chain(name: string, titles: readonly string[], state: SampleSession["state"]): SampleSession[] {
@@ -49,9 +67,22 @@ function chain(name: string, titles: readonly string[], state: SampleSession["st
 
 const samples = createSamples(
 	[
-		session("round", "Round 6 of Jade", { state: "working" }),
-		...round.map(([identifier, title, state, ageMinutes]) =>
-			session(identifier, title, { parent: "round", state, ageMinutes }),
+		session("round", "Round 6 of Jade", {
+			state: "working",
+			usage: { usedTokens: 412_000, contextWindow: 1_000_000, cost: { amount: 141.83, currency: "USD" } },
+		}),
+		...round.map(([identifier, title, state, ageMinutes], index) =>
+			session(identifier, title, {
+				parent: "round",
+				state,
+				ageMinutes,
+				usage: { cost: { amount: 14.41 + index * 3.07, currency: "USD" } },
+				turn: identifier === "stopped" ? { stopReason: "cancelled" } : undefined,
+				transcript: [
+					personMessage("1", "Do your brief."),
+					...(state === "working" ? [runs(ACTIVITIES[index % 3])] : []),
+				],
+			}),
 		),
 		...chain("two", ["Documentation of the settings", "Pictures for the pages"], "working"),
 		...chain("three", ["Release 0.6", "Checks on Linux", "A test that fails sometimes"], "waiting"),
@@ -76,7 +107,7 @@ const samples = createSamples(
 	{
 		requests: {
 			permission: requests.shell.slice(0, 1),
-			images: requests.shell.slice(0, 1),
+			images: requests.shell.slice(1, 2),
 			"three-3": requests.shell.slice(0, 1),
 			"five-6": requests.shell.slice(0, 1),
 		},
@@ -84,6 +115,9 @@ const samples = createSamples(
 );
 
 host.on<string>("endTurn", (identifier) => samples.endTurn(identifier));
+host.on<{ session: string; request: Ask }>("ask", ({ session: identifier, request }) =>
+	samples.ask(identifier, request),
+);
 
 // Sessions whose agents started others, up to five levels deep.
 await openWindow(samples);

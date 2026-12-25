@@ -26,8 +26,16 @@ export type SessionRequests = {
 export function createRequests(source: SessionSource, drafts: Drafts): (session: string) => SessionRequests {
 	const answeredHere = new Set<string>();
 
+	/** What a session asks: the open one, or one that it started. */
+	const findAsks = (session: string) => {
+		const parent = source.all().find(({ identifier }) => identifier === session)?.parent;
+		const work = parent === undefined ? undefined : source.started(parent).work.get(session);
+
+		return work ? { waiting: work.waiting, closed: [] } : source.opened(session);
+	};
+
 	return (session) => {
-		const { waiting, closed } = source.opened(session);
+		const { waiting, closed } = findAsks(session);
 		const keyOf = ({ identifier }: { identifier: string }) => `${session}/${identifier}`;
 
 		const answer = async (request: PermissionRequest | Question, send: () => Promise<RequestOutcome>) => {
