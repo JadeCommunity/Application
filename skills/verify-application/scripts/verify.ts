@@ -85,6 +85,13 @@ function readMoving(folder: string): Record<string, Region[]> {
 	return files.existsSync(file) ? (JSON.parse(files.readFileSync(file, "utf8")) as Record<string, Region[]>) : {};
 }
 
+/** The last line of a run whose pictures are not those of the screen, so that nobody judges a look by them. */
+function sayDrawnInProcess() {
+	say(
+		"These pictures are not what the screen shows: the window server gave none, as while the screen is locked. NSH drew them without the window's buttons and most of the edge of the composer. Take them again once the person has unlocked it.",
+	);
+}
+
 async function drive(folder: string) {
 	const session = options.attach ? currentSession() : null;
 
@@ -97,7 +104,7 @@ async function drive(folder: string) {
 	const platform = session?.port ?? (options.quick ? "engine" : options.visible ? "window" : "host");
 	files.mkdirSync(folder, { recursive: true });
 
-	const { succeeded, messages } = await withScratch((scratch) =>
+	const { succeeded, messages, drawnInProcess } = await withScratch((scratch) =>
 		run(steps, settings(options.quick ? null : folder, session?.language ?? options.language), {
 			folder: scratch,
 			platform,
@@ -113,6 +120,8 @@ async function drive(folder: string) {
 		}
 
 	if (messages.length > 0) files.writeFileSync(join(folder, MOVING_FILE), JSON.stringify(moving, null, "\t"));
+
+	if (drawnInProcess) sayDrawnInProcess();
 
 	if (!succeeded) process.exitCode = 1;
 }
@@ -161,7 +170,7 @@ async function motion(folder: string) {
 		files.mkdirSync(frames);
 
 		let recorder: ChildProcess | undefined;
-		const { succeeded, messages } = await run(
+		const { succeeded, messages, drawnInProcess } = await run(
 			steps,
 			{ ...settings(folder, options.language), frames: options.live ? "filmed" : { folder: frames } },
 			{
@@ -186,6 +195,8 @@ async function motion(folder: string) {
 
 			say(`${file}: ${chosen.length} frames of ${end - start} ms`);
 		}
+
+		if (drawnInProcess) sayDrawnInProcess();
 	});
 }
 
@@ -250,6 +261,12 @@ function doctor() {
 		"windows can be filmed",
 		compiles && pictures("permission") === "granted",
 		"the terminal needs Screen Recording in System Settings, which only the person can give",
+	);
+
+	check(
+		"the screen is unlocked",
+		!/"CGSSessionScreenIsLocked"\s*=\s*Yes/.test(output("ioreg", "-n", "Root", "-d1")),
+		"pictures lack the window's buttons and most of the edge of the composer, and only the person can unlock it",
 	);
 
 	const sessions = listSessions();

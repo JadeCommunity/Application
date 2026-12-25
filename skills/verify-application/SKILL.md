@@ -23,7 +23,7 @@ Nothing has to be started: `drive` and `motion` open the application, wait until
 
 ## Doctor
 
-`doctor` changes nothing. It checks nsh, the age of the build and the permission to film windows, and lists every nsh session on the machine with whose it is. Run it first, and again when a result looks wrong.
+`doctor` changes nothing. It checks nsh, the age of the build, the permission to film windows and that the screen is unlocked, and lists every nsh session on the machine with whose it is. Run it first, and again when a result looks wrong.
 
 ## Drive
 
@@ -118,6 +118,7 @@ The owner often has a window open from the main checkout, on port 8790, and othe
 - After a pull, an old `dist/` or `application/theme.json` shows an old application. `doctor` says so, and `bun run build` fixes it.
 - `screencapture` fails until the window exists, and takes up to 0.6 s for each picture after that. Use `shot`, or `motion` for frames.
 - A press of a person's mouse anywhere on the screen closes a list that a test has open, as it closes one of any application. When an open list goes away for no reason, run the steps again.
+- While the screen of the Mac is locked, the window server gives no picture, and NSH draws one itself. That one lacks the window's buttons, and the glass of the composer hides its edge except at the corners. `drive` and `motion` then say so on their last line. States, texts and places are right in it, and a look is not.
 - With `--live`, a purple badge covers the window's buttons. macOS draws it while a window is filmed.
 
 ## Cleanup
