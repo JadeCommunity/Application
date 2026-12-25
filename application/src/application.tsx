@@ -11,11 +11,11 @@ import type { InputRef } from "nsh";
 
 import { Banner } from "@jade/components/banner";
 import { panelLeftIcon, panelRightIcon, plusIcon, puzzleIcon, settingsIcon, xIcon } from "@jade/icons";
-import { batch, cleanup, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
+import { batch, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
-import { commandRegistry } from "./commands/registry";
+import { registerCommands } from "./commands/registry";
 import { NoSession } from "./components/atoms/no-session";
 import { conversationWidth } from "./components/conversation-width";
 import { ContextRing } from "./components/molecules/context-ring";
@@ -312,82 +312,6 @@ export function Application(properties: ApplicationProperties) {
 		if (!isOpen && focusComposer) composerInput?.focus();
 	};
 
-	// The command center lists the commands in this order, so the main action of the window comes first.
-	cleanup(
-		commandRegistry.register({
-			identifier: "session.new",
-			icon: plusIcon,
-			label: () => t("sessionList.newSession"),
-			words: () => t("sessionList.words"),
-			shortcut: "mod+n",
-			available: canStartSession,
-			run: showNewSession,
-		}),
-	);
-
-	cleanup(
-		commandRegistry.register({
-			identifier: "session.settle",
-			get icon() {
-				return SETTLING_ICONS[settlingName(session())];
-			},
-			// Without one to settle, or while the host is away, it says what cannot be done.
-			label: () => t(`session.${settlingName(session())}`),
-			words: () => t("session.words"),
-			available: () => settlingOf(session()) !== undefined,
-			run: () => {
-				const open = session();
-				const settling = settlingOf(open);
-
-				if (open && settling) void actions.changeSettling(open.identifier, settling);
-			},
-		}),
-	);
-
-	cleanup(
-		commandRegistry.register({
-			identifier: "sidebar.toggle",
-			icon: panelLeftIcon,
-			label: () => t(navigation.sidebarOpen() ? "sidebar.hide" : "sidebar.show"),
-			words: () => t("sidebar.words"),
-			shortcut: "mod+b",
-			run: () => navigation.setSidebarOpen(!navigation.sidebarOpen()),
-		}),
-	);
-
-	cleanup(
-		commandRegistry.register({
-			identifier: "settings.open",
-			icon: settingsIcon,
-			label: () => t("settings.open"),
-			words: () => t("settings.words"),
-			shortcut: "mod+,",
-			run: () => navigation.openSettings(),
-		}),
-	);
-
-	cleanup(
-		commandRegistry.register({
-			identifier: "settings.plugins",
-			icon: puzzleIcon,
-			label: () => t("settings.plugins.open"),
-			words: () => t("settings.plugins.words"),
-			run: () => navigation.openSettings(PLUGINS_PAGE),
-		}),
-	);
-
-	cleanup(
-		commandRegistry.register({
-			identifier: "viewPanel.toggle",
-			icon: panelRightIcon,
-			label: () => t(navigation.panelOpen() ? "viewPanel.hide" : "viewPanel.show"),
-			words: () => t("viewPanel.words"),
-			shortcut: "mod+alt+b",
-			exists: canShowViewPanel,
-			run: () => navigation.setPanelOpen(!navigation.panelOpen()),
-		}),
-	);
-
 	let viewTabs: ViewTabsRef | undefined;
 
 	/** Where the keyboard is, or was before the command center took it. */
@@ -406,16 +330,74 @@ export function Application(properties: ApplicationProperties) {
 		if (keyboardPart === "viewPanel") viewTabs?.focus();
 	};
 
-	cleanup(
-		commandRegistry.register({
+	// The command center lists the commands in this order, so the main action of the window comes first.
+	registerCommands([
+		{
+			identifier: "session.new",
+			icon: plusIcon,
+			label: () => t("sessionList.newSession"),
+			words: () => t("sessionList.words"),
+			shortcut: "mod+n",
+			available: canStartSession,
+			run: showNewSession,
+		},
+		{
+			identifier: "session.settle",
+			get icon() {
+				return SETTLING_ICONS[settlingName(session())];
+			},
+			// Without one to settle, or while the host is away, it says what cannot be done.
+			label: () => t(`session.${settlingName(session())}`),
+			words: () => t("session.words"),
+			available: () => settlingOf(session()) !== undefined,
+			run: () => {
+				const open = session();
+				const settling = settlingOf(open);
+
+				if (open && settling) void actions.changeSettling(open.identifier, settling);
+			},
+		},
+		{
+			identifier: "sidebar.toggle",
+			icon: panelLeftIcon,
+			label: () => t(navigation.sidebarOpen() ? "sidebar.hide" : "sidebar.show"),
+			words: () => t("sidebar.words"),
+			shortcut: "mod+b",
+			run: () => navigation.setSidebarOpen(!navigation.sidebarOpen()),
+		},
+		{
+			identifier: "settings.open",
+			icon: settingsIcon,
+			label: () => t("settings.open"),
+			words: () => t("settings.words"),
+			shortcut: "mod+,",
+			run: () => navigation.openSettings(),
+		},
+		{
+			identifier: "settings.plugins",
+			icon: puzzleIcon,
+			label: () => t("settings.plugins.open"),
+			words: () => t("settings.plugins.words"),
+			run: () => navigation.openSettings(PLUGINS_PAGE),
+		},
+		{
+			identifier: "viewPanel.toggle",
+			icon: panelRightIcon,
+			label: () => t(navigation.panelOpen() ? "viewPanel.hide" : "viewPanel.show"),
+			words: () => t("viewPanel.words"),
+			shortcut: "mod+alt+b",
+			exists: canShowViewPanel,
+			run: () => navigation.setPanelOpen(!navigation.panelOpen()),
+		},
+		{
 			identifier: "viewPanel.closeTab",
 			icon: xIcon,
 			label: () => t("viewPanel.closeTab"),
 			shortcut: "mod+w",
 			exists: showsTab,
 			run: closeTab,
-		}),
-	);
+		},
+	]);
 
 	// Without a tab, macOS closes the window with Command+W by itself. It also does it for the repeats of a held one, which
 	// may have just closed the last tab, and a binding hears only a new press.
