@@ -15,6 +15,7 @@ import { t } from "nsh/i18n";
 import { explainReason } from "../../../sessions/failures";
 import { createItemPlaces } from "./body-height";
 import { requestCardClasses } from "./classes";
+import { PermissionDetails } from "./permission";
 import { hasFoot, hasOptions, QuestionFoot, QuestionOptions } from "./question";
 
 type RequestCardProperties = {
@@ -103,7 +104,7 @@ export function RequestCard(properties: RequestCardProperties) {
 	const title = () => {
 		const asked = permission();
 
-		return question()?.title ?? (asked && properties.requests.purposeOf(asked)) ?? t("request.permission");
+		return question()?.title ?? asked?.detail ?? t("request.permission");
 	};
 
 	const answerQuestion = (asked: Question, answer: HostAnswer) =>
@@ -124,14 +125,13 @@ export function RequestCard(properties: RequestCardProperties) {
 	});
 
 	/** The body gets what the other parts leave of the card, each with the space after it. */
-	const bodyHeight = computed(() => {
-		if (heights.body() === 0) return undefined;
-
+	const bodyRoom = computed(() => {
 		const others = [heights.note(), heights.title(), heights.foot()].filter((height) => height > 0);
-		const taken = others.reduce((sum, height) => sum + height + SPACE, PADDING);
 
-		return places.fit(heights.body(), properties.maxHeight - taken);
+		return properties.maxHeight - others.reduce((sum, height) => sum + height + SPACE, PADDING);
 	});
+
+	const bodyHeight = computed(() => (heights.body() === 0 ? undefined : places.fit(heights.body(), bodyRoom())));
 
 	return (
 		<View
@@ -204,15 +204,7 @@ export function RequestCard(properties: RequestCardProperties) {
 						<Text class={classes().wholeTitle()}>{title()}</Text>
 					</If>
 					<If when={question()?.detail}>{(detail) => <Text class={classes().detail()}>{detail()}</Text>}</If>
-					<If when={permission()}>
-						{(asked) => (
-							<View class={classes().command()}>
-								<Text accessibilityLabel={asked().title} class={classes().commandText()}>
-									{keepFlagsWhole(asked().title)}
-								</Text>
-							</View>
-						)}
-					</If>
+					<If when={permission()}>{(asked) => <PermissionDetails request={asked()} room={bodyRoom()} />}</If>
 					<If when={question()}>
 						{(asked) => (
 							<QuestionOptions
@@ -276,12 +268,4 @@ function answeredText({ answeredElsewhere }: AttachedCard): string {
 	const client = answeredElsewhere?.answeredBy;
 
 	return client ? t("request.answeredIn", { client }) : t("request.answeredElsewhere");
-}
-
-/**
- * NSH wraps a line after a hyphen, which leaves the `--` of a flag alone at its end. A word joiner forbids that.
- * It would also be in what the person copies, so the text cannot be selected.
- */
-function keepFlagsWhole(command: string): string {
-	return command.replaceAll("-", "-\u2060");
 }

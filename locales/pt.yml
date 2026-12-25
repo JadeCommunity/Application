@@ -475,12 +475,31 @@ modePicker:
   none: Modo do agente
 # What the agent asks, on a card over the composer.
 request:
-  # The title of a request for permission whose tool call has none.
+  # The title of a request for permission about which the agent says nothing.
   permission: O agente pede permissão
   # A screen reader says these as the card comes. The title is what the agent asks.
   permissionArrived: "O agente pede permissão: %{title}"
   questionArrived: "O agente pergunta: %{title}"
   position: "%{position} de %{count}"
+  # What the person allows: changes of files, a plan, or the arguments of a call. Nothing of it happened yet.
+  content:
+    # Over all of it, when the host shortened it, and at the place where it ends.
+    cut: "Este pedido é longo demais para aparecer inteiro. Faltam %{characters} caracteres."
+    cutHere: "Faltam aqui %{characters} caracteres."
+    # A newer host sent something that this version cannot show.
+    unknown: Esta versão do Jade não consegue mostrar tudo o que este pedido permite. Atualize o Jade para ver o resto.
+    # Where the text of a change goes, over its lines.
+    everyPlace: Isto muda todos os lugares em que o arquivo tem este texto.
+    wholeFile: Isto substitui o arquivo inteiro.
+    # The agent does not say what is there now, so the lines look new although they can replace others.
+    wholeFileUnseen: Este passa a ser o arquivo inteiro. Se o arquivo já existe, o agente não diz o que há nele.
+    unseen: O agente não diz qual texto isto substitui.
+    unknownScope: Esta versão do Jade não consegue dizer onde isto entra no arquivo. Atualize o Jade para ver.
+    # Only a screen reader says these, as the request comes and over each part.
+    change: "Mudança em %{path}, linhas adicionadas: %{added}, removidas: %{removed}"
+    text: "Texto para %{path}, linhas: %{lines}"
+    plan: Plano
+    arguments: Argumentos
   yes: "Sim"
   no: "Não"
   # Stands in an empty field for the answer.

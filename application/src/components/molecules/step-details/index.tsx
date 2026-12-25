@@ -1,11 +1,11 @@
-import type { FileChange, Step } from "../../../sessions/transcript";
+import type { Step } from "../../../sessions/transcript";
 import type { ViewRef } from "nsh";
 
 import { computed, List, Scroll, Text, View } from "nsh";
-import { DiffView } from "nsh/base";
 
 import { shortenPaths } from "../../../sessions/format";
 import { FormattedText } from "../formatted-text";
+import { Change } from "./change";
 import { stepDetailsClasses } from "./classes";
 import { splitText } from "./lines";
 import { readOutput } from "./output";
@@ -90,35 +90,5 @@ function Output(properties: OutputProperties) {
 				</List>
 			</If>
 		</View>
-	);
-}
-
-type ChangeProperties = {
-	change: FileChange;
-
-	/** The path to show over it. */
-	path?: string;
-};
-
-function Change(properties: ChangeProperties) {
-	const classes = () => stepDetailsClasses();
-
-	return (
-		<>
-			<If when={properties.path}>{(path) => <Text class={classes().path()}>{path()}</Text>}</If>
-			<View class={classes().box()}>
-				<DiffView
-					testID="change"
-					oldValue={properties.change.oldText ?? ""}
-					newValue={properties.change.newText}
-					language={properties.change.path}
-					layout="unified"
-					// A sign before each changed line, because its color alone does not say what it is to everyone.
-					indicators="classic"
-					fontSize={12}
-					class={classes().changes()}
-				/>
-			</View>
-		</>
 	);
 }

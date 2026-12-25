@@ -1,4 +1,4 @@
-import type { HostAsk, HostQuestionInput } from "jade-client";
+import type { HostAsk, HostPermissionContent, HostQuestionInput } from "jade-client";
 import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -15,6 +15,21 @@ const PERMISSION: HostAsk = {
 		{ identifier: "reject", name: "Reject", kind: "rejectOnce" },
 	],
 };
+
+const PATH = "/work/notes.txt";
+
+/** A request for the permission to do something with what goes with it. */
+function permission(title: string, ...content: HostPermissionContent[]): HostAsk {
+	return { ...PERMISSION, title, content } as HostAsk;
+}
+
+const EDIT = permission(`Edit ${PATH}`, {
+	kind: "change",
+	path: PATH,
+	oldText: "one\ntwo\n",
+	newText: "one\nthree\nfour\n",
+	scope: "onePlace",
+});
 
 const SYSTEMS = ["macOS", "Windows", "Linux"].map((label) => ({ identifier: label.toLowerCase(), label }));
 
@@ -253,6 +268,134 @@ test("reaches the own answer with the keyboard, after the options", async () => 
 	await application.keyboard.press("space");
 	expect(answers(application)).toEqual(['{"kind":"choice","options":["linux"]}']);
 });
+
+for (const { name, request, shown, group } of [
+	{ name: "an edit", request: EDIT, shown: ["two", "three", "four"], group: "lines added: 2, removed: 1" },
+	{
+		name: "an edit of every place",
+		request: permission("Edit it", { kind: "change", path: PATH, oldText: "a", newText: "b", scope: "everyPlace" }),
+		shown: ["This changes every place where the file has this text.", PATH],
+		group: "lines added: 1, removed: 1",
+	},
+	{
+		name: "a file that the agent writes whole",
+		request: permission("Write it", { kind: "change", path: PATH, newText: "one\ntwo\n", scope: "wholeFile" }),
+		shown: [
+			"This becomes the whole file. If the file is there already, the agent does not say what it holds.",
+			"one",
+			"two",
+		],
+		group: "Text for /work/notes.txt, lines: 2",
+	},
+	{
+		name: "an edit whose old text the agent does not say",
+		request: permission("Edit it", { kind: "change", path: PATH, newText: "one", scope: "onePlace" }),
+		shown: ["The agent does not say which text this replaces."],
+		group: "Text for /work/notes.txt, lines: 1",
+	},
+	{
+		name: "a plan",
+		request: permission("Leave plan mode", { kind: "plan", text: "# The date\n\n1. Read the **notes**" }),
+		shown: ["The date", "Read the notes"],
+		group: "Plan",
+	},
+	{
+		name: "the arguments of a call",
+		request: permission("mcp__notes__delete", { kind: "arguments", text: '{\n  "note": 7\n}' }),
+		shown: ["mcp__notes__delete", '{\n  "note": 7\n}'],
+		group: "Arguments",
+	},
+])
+	test(`shows ${name} before the person allows it, also to a screen reader`, async () => {
+		const application = await openAsking([request]);
+		await application.wait(500);
+
+		const texts = application.texts();
+		for (const text of shown) expect(texts).toContain(text);
+
+		const groups = readable(application.accessibility()).filter((view) => view.role === "group");
+		expect(groups.filter((view) => view.name?.includes(group))).toHaveLength(1);
+
+		await application.press("role:button[Reject]");
+		expect(answers(application)).toEqual(["reject"]);
+	});
+
+test("says over a request what of it does not show, and where it is cut", async () => {
+	const application = await openAsking([
+		permission(
+			"Edit them",
+			{ kind: "unknown" },
+			{ kind: "change", path: PATH, oldText: "one", newText: "two", scope: "unknown", charactersLeftOut: 1200 },
+			{ kind: "plan", text: "Read", charactersLeftOut: 34 },
+		),
+	]);
+
+	await application.wait(500);
+
+	const place = (text: string) => edges(application, `text:${text}`).top;
+
+	const order = [
+		"This request is too long to show all of it. 1,234 characters are missing.",
+		"This version of Jade cannot show all that this request allows. Update Jade to see the rest.",
+		"Edit them",
+		"This version of Jade cannot tell where in the file this goes. Update Jade to see it.",
+		"1,200 characters are missing here.",
+		"Read",
+		"34 characters are missing here.",
+	].map(place);
+
+	expect(order).toEqual(order.toSorted((one, other) => one - other));
+});
+
+test("tells a screen reader what a request holds as it comes", async () => {
+	const said: string[] = [];
+
+	const application = await openAsking([], {
+		modules: { nsh: { announce: (text: string) => void said.push(text) } },
+	});
+
+	await application.host.send("ask", EDIT);
+	await application.wait(500);
+
+	expect(said).toEqual([
+		"The agent asks for permission: Edit /work/notes.txt. Change of /work/notes.txt, lines added: 2, removed: 1",
+	]);
+});
+
+for (const { width, height } of [
+	{ width: 720, height: 480 },
+	{ width: 1200, height: 780 },
+])
+	test(`has all of a long change in reach, with the answers in sight, at ${width} by ${height}`, async () => {
+		const linesOf = (count: number) => Array.from({ length: count }, (_, index) => `line ${index + 1}`).join("\n");
+		const write = (count: number) =>
+			permission("Write it", { kind: "change", path: PATH, newText: linesOf(count), scope: "wholeFile" });
+
+		const application = await openAsking([{ ...write(300), identifier: "long" } as HostAsk, write(3000)], {
+			width,
+			height,
+		});
+
+		const areAnswersWhole = () =>
+			["Allow", "Reject"].every((answer) => application.layout(`role:button[${answer}]`)?.clipped === false);
+
+		await application.wait(500);
+		expect(areAnswersWhole()).toBe(true);
+
+		// It is as high as its lines, so what scrolls around it has them all.
+		const body = edges(application, "id:requestBody");
+		await application.scroll("id:requestBody", 100_000);
+		expect(edges(application, "text:line 300").bottom).toBeLessThanOrEqual(body.bottom);
+
+		// A longer one draws only the lines in sight, and is not higher than what scrolls around it.
+		await application.press("role:button[Reject]");
+		await application.wait(700);
+		expect([application.count("text:line 1"), application.count("text:line 3000")]).toEqual([1, 0]);
+		expect(areAnswersWhole()).toBe(true);
+
+		const { height: shown = 0 } = application.layout("id:change") ?? {};
+		expect(shown).toBeLessThanOrEqual(application.layout("id:requestBody")?.height ?? 0);
+	});
 
 test("counts the requests that wait, and shows the oldest", async () => {
 	const application = await openAsking([PERMISSION, ONE]);

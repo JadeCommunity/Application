@@ -14,6 +14,12 @@ export const stepDetailsClasses = tv({
 		outputText: "text-muted-foreground font-mono text-xs/5",
 		thinking: "text-muted-foreground text-[13px]/5",
 		path: "text-muted-foreground text-xs",
-		changes: "max-h-96",
+		changes: "",
+		ring: "corner-squircle outline-primary absolute inset-0 rounded-[7px] outline-2 -outline-offset-2",
 	},
+	variants: {
+		/** All of it is there to be read. */
+		isRead: { true: {}, false: { changes: "max-h-96" } },
+	},
+	defaultVariants: { isRead: false },
 });
