@@ -1,6 +1,7 @@
 import type { AgentRefresh, ComposerChoices } from "../../../sessions/choices";
 import type { OpenHostSession } from "../../../sessions/host-open-session";
 import type { ComposerImages } from "../../../sessions/images";
+import type { SessionQueue } from "../../../sessions/queue";
 import type { SessionRequests } from "../../../sessions/requests";
 import type { Session } from "../../../sessions/session";
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
@@ -24,6 +25,7 @@ import { TurnStatus } from "../../molecules/turn-status";
 import { bindPageKeys, PAGE } from "../../page-keys";
 import { Composer } from "../composer";
 import { createComposerArrival } from "../composer/arrival";
+import { createArrivals } from "./arrivals";
 import { conversationClasses } from "./classes";
 import { createTranscriptRoom } from "./room";
 
@@ -85,6 +87,13 @@ type ConversationProperties = {
 
 	/** What the agent of the session waits for. */
 	requests: SessionRequests;
+
+	/** What waits for the turn of the session to end. */
+	queue: SessionQueue;
+
+	/** What did not happen last with the queue, in words. */
+	queueProblem?: string;
+	onCloseQueueProblem: () => void;
 
 	/** Has the host look for its agents again, after a failure. */
 	refreshAgents: AgentRefresh;
@@ -190,8 +199,12 @@ export function Conversation(properties: ConversationProperties) {
 	};
 
 	const send = (text: string) => {
+		// A message that waits does not come into the transcript yet, and the person can be reading further up.
+		const joinsQueue = properties.onStop !== undefined;
+
 		properties.onSend(text);
-		showEnd();
+
+		if (!joinsQueue) showEnd();
 	};
 
 	/** Brings a line that the keyboard reached out from behind the composer, which floats over it. */
@@ -216,48 +229,55 @@ export function Conversation(properties: ConversationProperties) {
 		});
 	};
 
-	const drawRow = (row: Accessor<TranscriptRow>, index: Accessor<number>) => (
-		<>
-			<If when={messageOf(row())}>
-				{(message) => (
-					<Message
-						images={
-							<If when={message().images.length > 0}>
-								<MessageImages
-									images={message().images.map(showMessageImage)}
-									isOfPerson={message().isOfPerson}
-									read={properties.readImage}
-									isAway={() => properties.sendDisabled}
-									onOpen={(index) => properties.onOpenImages(message().images.map(showMessageImage), index)}
-									onCopy={properties.onCopyImage}
-									onSave={properties.onSaveImage}
-									onReach={(image) => void keepClear(image)}
-								/>
-							</If>
-						}
-						text={message().text}
-						isOfPerson={message().isOfPerson}
-						agent={properties.session.agent}
-						isGrowing={isRunning() && index() === lastRow()}
-						onReach={(block) => void keepClear(block)}
-					/>
-				)}
-			</If>
-			<If when={stepsOf(row())}>
-				{(run) => (
-					<StepRun
-						identifier={run().key}
-						steps={run().steps}
-						folder={properties.session.folder}
-						isGrowing={isRunning() && index() === lastRow()}
-						chosen={reading.chosen()}
-						onChoose={chooseForm}
-						onReach={(line) => void keepClear(line)}
-					/>
-				)}
-			</If>
-		</>
-	);
+	const arrivals = createArrivals(() => properties.queue.prompts);
+
+	const drawRow = (row: Accessor<TranscriptRow>, index: Accessor<number>) => {
+		const arrival = arrivals.enter(untracked(row).key);
+
+		return (
+			<>
+				<If when={messageOf(row())}>
+					{(message) => (
+						<Message
+							images={
+								<If when={message().images.length > 0}>
+									<MessageImages
+										images={message().images.map(showMessageImage)}
+										isOfPerson={message().isOfPerson}
+										read={properties.readImage}
+										isAway={() => properties.sendDisabled}
+										onOpen={(index) => properties.onOpenImages(message().images.map(showMessageImage), index)}
+										onCopy={properties.onCopyImage}
+										onSave={properties.onSaveImage}
+										onReach={(image) => void keepClear(image)}
+									/>
+								</If>
+							}
+							text={message().text}
+							isOfPerson={message().isOfPerson}
+							agent={properties.session.agent}
+							isGrowing={isRunning() && index() === lastRow()}
+							style={arrival?.style}
+							onReach={(block) => void keepClear(block)}
+						/>
+					)}
+				</If>
+				<If when={stepsOf(row())}>
+					{(run) => (
+						<StepRun
+							identifier={run().key}
+							steps={run().steps}
+							folder={properties.session.folder}
+							isGrowing={isRunning() && index() === lastRow()}
+							chosen={reading.chosen()}
+							onChoose={chooseForm}
+							onReach={(line) => void keepClear(line)}
+						/>
+					)}
+				</If>
+			</>
+		);
+	};
 
 	/** Why the host stopped following the session, in the place of a transcript that it never brought. */
 	const failureText = () => {
@@ -267,7 +287,7 @@ export function Conversation(properties: ConversationProperties) {
 	};
 
 	return (
-		<ImageDropArea images={properties.images} onDrop={() => input?.focus()}>
+		<ImageDropArea images={properties.queue.edit?.images ?? properties.images} onDrop={() => input?.focus()}>
 			<View class={classes().base()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
 				<View class={classes().reader()} style={{ translate: [0, room.shift] }}>
 					<If when={isThere()}>
@@ -351,6 +371,11 @@ export function Conversation(properties: ConversationProperties) {
 						images={properties.images}
 						onOpenImages={properties.onOpenImages}
 						requests={properties.requests}
+						queue={properties.queue}
+						isLoaded={isThere()}
+						queueProblem={properties.queueProblem}
+						onCloseQueueProblem={properties.onCloseQueueProblem}
+						readImage={properties.readImage}
 						room={height()}
 						onMove={(growth, transition) => void room.move(growth, transition)}
 						draft={properties.draft}

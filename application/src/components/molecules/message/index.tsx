@@ -1,5 +1,5 @@
 import type { AgentName } from "../../../sessions/session";
-import type { JSX, ViewRef } from "nsh";
+import type { JSX, ViewRef, ViewStyle } from "nsh";
 
 import { Text, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -24,6 +24,9 @@ type MessageProperties = {
 	/** Whether the agent is still writing it. The marks that it has not closed yet then show as if it had. */
 	isGrowing: boolean;
 
+	/** What of its look is computed as it runs, such as a motion. */
+	style?: ViewStyle;
+
 	/** The keyboard came to a block of code or to a table in it. */
 	onReach: (block: ViewRef) => void;
 };
@@ -34,7 +37,7 @@ export function Message(properties: MessageProperties) {
 	const author = () => (properties.isOfPerson ? t("message.person") : nameAgent(properties.agent));
 
 	return (
-		<View role="group" accessibilityLabel={author()} class={classes().base()}>
+		<View role="group" accessibilityLabel={author()} class={classes().base()} style={properties.style}>
 			<If
 				when={!properties.isOfPerson}
 				else={

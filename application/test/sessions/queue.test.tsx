@@ -1,0 +1,517 @@
+import type { App, OpenOptions } from "nsh/test";
+
+import { describe, expect, open, test } from "nsh/test";
+
+const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+const PROMPT = "label:Prompt";
+const EDIT = "label:Changing a queued message";
+const ROW = "id:queuedPrompt";
+const HEAD = "id:queueHead";
+const FIRST = "Run the tests of the host too.";
+const SECOND = "text:/^Then look at the errors/";
+
+/** The queue is in its place after this, and a press that came with a change of the field counts again. */
+const REST = 600;
+
+/** The application with that session open and the caret in its composer. */
+async function openSession(title: string, options?: OpenOptions): Promise<App> {
+	const application = await open("./queues.tsx", { ...WINDOW, clock: {}, ...options });
+
+	await application.press(`text:${title} >> nth=0`);
+	await application.wait(REST);
+
+	return application;
+}
+
+/** What the window asked of the queue so far. */
+function asked(application: App): string[] {
+	const told = application.texts().find((text) => text.startsWith("asked: ")) ?? "";
+
+	return told.slice("asked: ".length).split(" | ").filter(Boolean);
+}
+
+async function press(application: App, ...keys: string[]) {
+	for (const key of keys) await application.keyboard.press(key);
+}
+
+/** The messages that wait, from the top, by the first word of their text. */
+function waiting(application: App): string[] {
+	const words = [
+		[FIRST, "Run"],
+		["Then", "Then"],
+		["4 images", "images"],
+		["next", "next"],
+	] as const;
+
+	const places = words.flatMap(([text, word]) => {
+		const place = application.layout(`${ROW} >> text:/^${text}/`);
+
+		return place ? [{ word, y: place.y }] : [];
+	});
+
+	return places.toSorted((first, second) => first.y - second.y).map(({ word }) => word);
+}
+
+describe("a message during a turn", () => {
+	test("waits over the composer, and goes into the transcript as the turn ends", async () => {
+		const application = await openSession("No message");
+
+		await application.type(PROMPT, "next");
+		expect(application.enabled("label:Send when the agent is done")).toBe(true);
+		await press(application, "enter");
+		expect([application.value(PROMPT), waiting(application)]).toEqual(["", ["next"]]);
+
+		await application.type(PROMPT, "half of another");
+		await application.host.send("endTurn", "none");
+
+		// It is there once at every moment.
+		expect([application.count("text:next"), application.count(ROW)]).toEqual([1, 0]);
+		expect(application.value(PROMPT)).toBe("half of another");
+		await application.wait(REST);
+		expect(application.count("text:next")).toBe(1);
+	});
+
+	test("goes at once when no turn runs, also over a paused queue", async () => {
+		const application = await openSession("Stopped by the person");
+
+		await application.type(PROMPT, "go on like this");
+		await press(application, "enter");
+		await application.host.send("endTurn", "cancelled");
+		await application.wait(REST);
+
+		expect([application.count("text:go on like this"), application.count(ROW)]).toEqual([1, 3]);
+		expect(application.shows("Queue paused: the agent did not finish.")).toBe(true);
+	});
+
+	test("stays in the field when 20 wait, and says over it what to do", async () => {
+		const application = await openSession("Twenty messages");
+
+		await application.type(PROMPT, "one more");
+		await press(application, "enter");
+		await application.wait(REST);
+
+		expect([application.value(PROMPT), application.count(ROW)]).toEqual(["one more", 20]);
+		expect(application.shows("id:queueProblem >> text:/The queue is full with 20 messages. Remove one/")).toBe(true);
+
+		await application.press("id:queueProblem >> label:Close");
+		await application.wait(REST);
+		expect(application.shows("id:queueProblem")).toBe(false);
+	});
+});
+
+describe("the change of a message", () => {
+	test("has the field for itself, and gives it back to the draft", async () => {
+		const application = await openSession("Three messages");
+
+		await application.type(PROMPT, "a draft");
+		await application.press(SECOND);
+		await application.wait(REST);
+		expect([application.value(EDIT)?.slice(0, 4), application.count("id:draftImage")]).toEqual(["Then", 2]);
+
+		// The caret is at the end of the text.
+		await press(application, "k");
+		expect(application.value(EDIT)?.endsWith("last week.k")).toBe(true);
+
+		await press(application, "mod+a");
+		await application.type(EDIT, "Only this");
+		await application.press("label:Remove Image 1 of 2");
+		await application.press("label:Save the change");
+		await application.wait(REST);
+
+		expect(asked(application)).toEqual(["change second to Only this with 1"]);
+		expect([application.value(PROMPT), application.shows("text:Only this")]).toEqual(["a draft", true]);
+	});
+
+	test("sends nothing with the second press of a double one that saves it", async () => {
+		const application = await openSession("Three messages");
+
+		await application.type(PROMPT, "a draft");
+		await application.press(`text:${FIRST}`);
+		await application.wait(REST);
+		await press(application, "k");
+		await application.press("label:Save the change");
+		await application.press("id:send");
+
+		expect(asked(application)).toEqual([`change first to ${FIRST}k with 0`]);
+		expect(application.value(PROMPT)).toBe("a draft");
+	});
+
+	test("takes no other image, and says so", async () => {
+		const application = await openSession("Three messages");
+
+		await application.press(SECOND);
+		await application.paste(EDIT, { uris: ["file:///Users/person/Desktop/Chart.png"] });
+
+		expect(application.count("id:draftImage")).toBe(2);
+		expect(application.shows("A queued message takes no new images. Send them with another message.")).toBe(true);
+		expect(application.enabled("label:Add images")).toBe(false);
+	});
+
+	test("asks before it goes, only when the person wrote something", async () => {
+		const application = await openSession("Three messages");
+		let answer = "Keep my text";
+		application.onDialog(() => answer);
+
+		await application.press(`text:${FIRST}`);
+		await press(application, "escape");
+		expect([application.dialogs().length, application.count(EDIT)]).toEqual([0, 0]);
+
+		await application.press(`text:${FIRST}`);
+		await press(application, "k", "escape");
+		expect(application.dialogs().at(0)).toMatchObject({ title: "Discard your change?" });
+		expect(application.value(EDIT)).toBe(`${FIRST}k`);
+
+		// Another message would take its place.
+		await application.press(SECOND);
+		expect([application.dialogs().length, application.value(EDIT)]).toEqual([2, `${FIRST}k`]);
+
+		answer = "Discard";
+		await application.press(SECOND);
+		expect(application.value(EDIT)?.slice(0, 4)).toBe("Then");
+	});
+
+	test("ends with the turn when the person wrote nothing, and the draft is back", async () => {
+		const application = await openSession("Three messages");
+
+		await application.type(PROMPT, "a draft");
+		await application.press(`text:${FIRST}`);
+		await application.wait(REST);
+		application.clock?.pause();
+		await application.host.send("endTurn", "three");
+		expect([application.count(EDIT), application.value(PROMPT)]).toEqual([0, "a draft"]);
+
+		// A Return that was meant for the change sends nothing.
+		await press(application, "enter");
+		expect(asked(application)).toEqual([]);
+	});
+
+	for (const { ends, event, value, told } of [
+		{
+			ends: "the agent got the message",
+			event: "endTurn",
+			value: "three",
+			told: "The agent already has this message.",
+		},
+		{
+			ends: "somebody removed it",
+			event: "leave",
+			value: { session: "three", message: "first" },
+			told: "This message is no longer in the queue.",
+		},
+	])
+		test(`stays when ${ends} meanwhile, and goes as another message`, async () => {
+			const application = await openSession("Three messages");
+
+			await application.type(PROMPT, "a draft");
+			await application.press(`text:${FIRST}`);
+			await press(application, "k");
+			await application.host.send(event, value);
+			expect([application.value(EDIT), application.shows(`text:/^${told}/`)]).toEqual([`${FIRST}k`, true]);
+
+			await application.wait(REST);
+			await press(application, "enter");
+			await application.wait(REST);
+			expect(asked(application)).toEqual([`send ${FIRST}k`]);
+			expect([application.value(PROMPT), application.count(ROW)]).toEqual(["a draft", 3]);
+		});
+
+	test("is there after the application starts again, with the draft behind it", async () => {
+		const application = await openSession("Three messages");
+
+		await application.type(PROMPT, "a draft");
+		await application.press(SECOND);
+		await application.press("label:Remove Image 1 of 2");
+		await press(application, "k");
+
+		const next = await openSession("Three messages", { storage: application.storage() });
+		expect([next.value(EDIT)?.endsWith("last week.k"), next.count("id:draftImage")]).toEqual([true, 1]);
+
+		next.onDialog(() => "Discard");
+		await press(next, "escape");
+		await next.wait(REST);
+		expect([next.value(PROMPT), next.count(EDIT)]).toEqual(["a draft", 0]);
+	});
+});
+
+describe("a message that waits", () => {
+	test("goes away with a press, and the same button gives its text back until the pointer leaves", async () => {
+		const application = await openSession("Three messages");
+
+		await application.type(PROMPT, "a draft");
+		await application.hover(SECOND);
+		await application.press("label:Remove");
+		await application.wait(REST);
+		expect([asked(application), waiting(application)]).toEqual([["remove second"], ["Run", "Then", "images"]]);
+
+		await application.press("label:Put it back in the field");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["Run", "images"]);
+		expect(application.value(PROMPT)?.startsWith("a draft\n\nThen look")).toBe(true);
+		expect(application.count("id:draftImage")).toBe(2);
+
+		await application.hover(`text:${FIRST}`);
+		await application.press("label:Remove");
+		await application.hover("id:transcript");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["images"]);
+	});
+
+	test("moves, goes and leaves with the keyboard alone", async () => {
+		const application = await openSession("Three messages");
+
+		// From the empty field to the row over it, and back.
+		await press(application, "up", "down", "x", "backspace", "up", "up");
+		await press(application, "alt+up");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["Then", "Run", "images"]);
+
+		await press(application, "alt+down", "alt+down", "alt+down");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["Run", "images", "Then"]);
+
+		await press(application, "home", "backspace", "down");
+		expect(waiting(application)).toEqual(["Run", "images", "Then"]);
+
+		// Its buttons are at the right.
+		await press(application, "right", "right", "right", "space", "down", "mod+enter");
+		await application.wait(REST);
+		expect(asked(application)).toEqual([
+			"move second before first",
+			"move second before third",
+			"move second before nothing",
+			"remove first",
+			"remove third",
+			"send second now",
+		]);
+
+		// The keyboard left the list with the last one, and the rows of the others go.
+		expect(application.count(ROW)).toBe(0);
+		await press(application, "y");
+		expect(application.value(PROMPT)).toBe("y");
+	});
+
+	test("follows the pointer to another place, and a press on it is no move", async () => {
+		const application = await openSession("Three messages");
+
+		await application.drag(`text:${FIRST}`, { x: 0, y: 70 });
+		await application.wait(REST);
+		expect([asked(application), waiting(application)]).toEqual([
+			["move first before third"],
+			["Then", "Run", "images"],
+		]);
+
+		await application.drag("text:4 images", { x: 0, y: -300 });
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["images", "Then", "Run"]);
+
+		// The caret is for the composer again.
+		await press(application, "k");
+		expect(application.value(PROMPT)).toBe("k");
+
+		// Back at its place, it moved nowhere.
+		await application.drag("text:4 images", { x: 0, y: 9 });
+		await application.wait(REST);
+		expect([asked(application).length, application.count(EDIT)]).toEqual([2, 0]);
+	});
+
+	test("stays where it was when Escape ends the move, or when a turn ends meanwhile", async () => {
+		const application = await openSession("Three messages");
+
+		await application.dragAndHold(`text:${FIRST}`, { x: 0, y: 70 });
+		await press(application, "escape");
+		await application.drop();
+		await application.wait(REST);
+		expect([asked(application), waiting(application)]).toEqual([[], ["Run", "Then", "images"]]);
+
+		await application.dragAndHold("text:4 images", { x: 0, y: -40 });
+		await application.host.send("endTurn", "three");
+		await application.drop();
+		await application.wait(REST);
+		expect([asked(application), waiting(application)]).toEqual([[], ["Then", "images"]]);
+	});
+
+	test("goes at once, which ends the turn and leaves the others waiting", async () => {
+		const application = await openSession("Three messages");
+
+		await application.hover("text:4 images");
+		await application.press("label:Stop the agent and send now");
+		await application.wait(REST);
+
+		expect([asked(application), waiting(application)]).toEqual([["send third now"], ["Run", "Then"]]);
+		expect(application.shows(HEAD)).toBe(false);
+	});
+
+	test("shows that it goes until the turn before it ended, and one double press removes one", async () => {
+		const application = await openSession("Three messages");
+
+		await application.host.send("hold", true);
+		await application.hover("text:4 images");
+		await application.press("label:Stop the agent and send now");
+		expect(application.count("id:sendingQueued")).toBe(1);
+		await application.host.send("hold", false);
+		await application.wait(REST);
+		expect(application.count("id:sendingQueued")).toBe(0);
+
+		await application.hover(SECOND);
+		await application.press("label:Remove");
+		await application.press("label:Put it back in the field");
+		expect([asked(application), application.value(PROMPT)]).toEqual([["send third now", "remove second"], ""]);
+	});
+
+	test("cannot be taken from the agent once it has it, and says so", async () => {
+		const application = await openSession("Three messages");
+
+		await application.host.send("hold", true);
+		await application.hover(`text:${FIRST}`);
+		await application.press("label:Remove");
+		await application.host.send("endTurn", "three");
+		await application.host.send("hold", false);
+		await application.wait(REST);
+
+		expect(application.shows("id:queueProblem >> text:/The agent already has it/")).toBe(true);
+		expect([application.count(`text:${FIRST}`), application.count(ROW)]).toEqual([1, 2]);
+	});
+});
+
+describe("a paused queue", () => {
+	for (const [title, text] of [
+		["Stopped by the person", "Queue paused: the agent did not finish."],
+		["After a restart of the host", "Queue paused: the host stopped."],
+		["A damaged database", "Queue paused: the host cannot read the next message. Continue to try again, or remove it."],
+		["A reason of a newer host", "The queue is paused."],
+	])
+		test(`says why, and goes on with one press: ${title}`, async () => {
+			const application = await openSession(title);
+			const count = application.count(ROW);
+
+			expect(application.shows(`${HEAD} >> text:${text}`)).toBe(true);
+			await application.press("role:button[Continue]");
+			await application.wait(REST);
+
+			expect([asked(application), application.shows(HEAD)]).toEqual([["continue"], false]);
+			expect(application.count(ROW)).toBe(count - 1);
+		});
+
+	test("goes on after the person picked a model that takes the images, and says so until then", async () => {
+		const application = await openSession("A model without images");
+		const reason = "This model does not take images. Choose another model, or remove the images.";
+
+		expect(application.shows(`${HEAD} >> text:/this model does not take the next images/`)).toBe(true);
+		await application.press("role:button[Continue]");
+		await application.wait(REST);
+		expect(application.shows(`id:queueProblem >> text:Jade could not continue the queue. ${reason}`)).toBe(true);
+		expect(application.count(ROW)).toBe(2);
+
+		await application.press("id:modelPicker");
+		await application.press("role:radio[Opus 5.5]");
+		await press(application, "escape");
+		await application.press("role:button[Continue]");
+		await application.wait(REST);
+		expect([application.count(ROW), application.shows("id:queueProblem")]).toEqual([1, false]);
+	});
+
+	test("shows in the list of the sessions, also to a screen reader", async () => {
+		const application = await openSession("One message");
+
+		expect(application.count("id:pausedMark")).toBe(5);
+		expect(application.shows("label:/^Stopped by the person, .*Queue paused/")).toBe(true);
+
+		await application.host.send("failTurn", "one");
+		expect(application.count("id:pausedMark")).toBe(6);
+	});
+
+	test("has its commands in the command center while there is something for them", async () => {
+		const application = await openSession("After a restart of the host");
+		const has = async (text: string) => {
+			await press(application, "mod+k");
+			await application.type("label:Search sessions and commands", "queue");
+			const isThere = application.count(`role:option[${text}]`) === 1;
+			await press(application, "escape", "escape");
+
+			return isThere;
+		};
+
+		expect([await has("Continue the queue"), await has("Change the last queued message")]).toEqual([true, true]);
+
+		await press(application, "mod+k");
+		await application.type("label:Search sessions and commands", "continue the queue");
+		await press(application, "enter");
+		await application.wait(REST);
+
+		expect([asked(application), await has("Continue the queue")]).toEqual([["continue"], false]);
+		await press(application, "y");
+		expect(application.value(PROMPT)).toBe("y");
+	});
+});
+
+test("says once that a message waits, that the queue pauses and that it goes on", async () => {
+	const said: string[] = [];
+	const application = await openSession("One message", {
+		modules: { nsh: { announce: (text: string) => void said.push(text) } },
+	});
+
+	const heard = () => said.splice(0).filter((text) => /queue/i.test(text));
+	expect(heard()).toEqual([]);
+
+	await application.type(PROMPT, "next");
+	await press(application, "enter");
+	expect(heard()).toEqual(["Message queued. In the queue: 2"]);
+
+	await application.host.send("failTurn", "one");
+	expect(heard()).toEqual(["Queue paused: the agent did not finish."]);
+
+	await application.press("role:button[Continue]");
+	expect(heard()).toEqual(["The queue goes on"]);
+
+	await application.host.send("endTurn", "one");
+	expect(heard()).toEqual([]);
+});
+
+for (const { width, height } of [
+	{ width: 720, height: 480 },
+	{ width: 1200, height: 780 },
+])
+	describe(`in a window of ${width} by ${height}`, () => {
+		test("folds under the card of a request, whose answers stay in sight", async () => {
+			const application = await openSession("A request over the queue", { width, height });
+			const edges = (selector: string) => {
+				const place = application.layout(selector);
+
+				if (!place) throw new Error(`${selector} is not there`);
+
+				return { top: place.y, bottom: place.y + place.height };
+			};
+
+			expect([application.count(ROW), application.shows("3 queued messages")]).toEqual([0, true]);
+
+			await application.press("label:Show the queued messages");
+			await application.wait(REST);
+			expect(application.count(ROW)).toBe(3);
+			expect(application.layout("role:button[Allow]")?.clipped).toBe(false);
+			expect(edges("id:request").bottom).toBeLessThanOrEqual(edges("id:queue").top + 1);
+			expect(edges("id:request").top).toBeGreaterThanOrEqual(edges("id:transcript").top);
+
+			await application.press("role:button[Allow]");
+			await application.wait(1000);
+			expect([application.count("id:request"), application.shows(HEAD), application.count(ROW)]).toEqual([0, false, 3]);
+
+			await application.press(`text:${FIRST}`);
+			expect(application.value(EDIT)).toBe(FIRST);
+		});
+
+		test("has all of 20 messages in reach, and leaves room for the transcript", async () => {
+			const application = await openSession("Twenty messages", { width, height });
+			const queue = application.layout("id:queue");
+			const field = application.layout("id:composer");
+
+			expect(queue?.y).toBeGreaterThan(120);
+			expect((queue?.y ?? 0) + (queue?.height ?? 0)).toBeLessThanOrEqual((field?.y ?? 0) + 1);
+
+			await press(application, "up");
+			await application.wait(REST);
+			expect(application.layout("text:/^20[.]/")?.clipped).toBe(false);
+			await press(application, "home");
+			await application.wait(REST);
+			expect(application.layout("text:/^1[.]/")?.clipped).toBe(false);
+		});
+	});

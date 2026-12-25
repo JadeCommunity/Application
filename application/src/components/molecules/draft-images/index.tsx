@@ -1,6 +1,6 @@
-import type { ComposerImages, DraftImage, RefusedImage } from "../../../sessions/images";
-import type { ShownImage } from "../../../sessions/shown-images";
-import type { ViewRef } from "nsh";
+import type { ComposerImages, RefusedImage } from "../../../sessions/images";
+import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
+import type { Accessor, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
@@ -12,7 +12,6 @@ import {
 	computed,
 	createMotion,
 	effect,
-	Image,
 	inputModality,
 	keymap,
 	Scroll,
@@ -25,6 +24,7 @@ import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
 import { describeImage } from "../../../sessions/shown-images";
+import { Picture } from "../../atoms/picture";
 import { draftImagesClasses } from "./classes";
 
 /** More images than the row has room for fade out at its end, over this many points. */
@@ -42,15 +42,15 @@ type DraftImagesProperties = {
 	/** The name of the model that the message goes to. */
 	model?: string;
 
+	/** Gets the images of a message that the host has already, and says whether it is away. */
+	read?: ReadImage;
+	isAway?: Accessor<boolean>;
+
 	onOpen: (images: readonly ShownImage[], index: number) => void;
 
 	/** What had the keyboard or a press is gone, and the caret would be nowhere. */
 	onLeave: () => void;
 };
-
-function show({ file, name, width, height }: DraftImage): ShownImage {
-	return { identifier: file, file, name, width, height };
-}
 
 function explainRefusal({ reason, name }: RefusedImage): string {
 	return t(`images.refused.${reason}`, { name: name ?? t("images.pasted") });
@@ -62,7 +62,7 @@ function explainRefusal({ reason, name }: RefusedImage): string {
  */
 export function DraftImages(properties: DraftImagesProperties) {
 	const classes = () => draftImagesClasses();
-	const shown = computed(() => properties.images.images.map(show));
+	const shown = computed(() => properties.images.images);
 	const removals = new Map<string, ViewRef>();
 
 	const problem = computed(() => {
@@ -94,7 +94,7 @@ export function DraftImages(properties: DraftImagesProperties) {
 		if (texts.length > 0) untracked(() => announce(texts.join(" ")));
 	});
 
-	const remove = (image: DraftImage) => {
+	const remove = (image: ShownImage) => {
 		const { images } = properties.images;
 		const index = images.indexOf(image);
 		const next = images.at(index + 1) ?? images.at(index - 1);
@@ -104,7 +104,7 @@ export function DraftImages(properties: DraftImagesProperties) {
 		// The keyboard goes on with the next image, and the pointer gives the caret back to the text.
 		if (images.length < 2 || inputModality() !== "keyboard" || !next) return properties.onLeave();
 
-		queueMicrotask(() => removals.get(next.file)?.focus());
+		queueMicrotask(() => removals.get(next.identifier)?.focus());
 	};
 
 	return (
@@ -117,9 +117,9 @@ export function DraftImages(properties: DraftImagesProperties) {
 					class={classes().row()}
 					contentClass={classes().rowContent()}
 				>
-					<Each of={[...properties.images.images]} key={(image) => image.file}>
+					<Each of={[...shown()]} key={(image) => image.identifier}>
 						{(image, index) => {
-							const { file } = image();
+							const { identifier } = image();
 							const label = () => describeImage(shown(), index());
 
 							// Delete belongs to the image only while the keyboard is on it.
@@ -127,7 +127,7 @@ export function DraftImages(properties: DraftImagesProperties) {
 
 							cleanup(() => {
 								unbind();
-								removals.delete(file);
+								removals.delete(identifier);
 							});
 
 							return (
@@ -143,11 +143,16 @@ export function DraftImages(properties: DraftImagesProperties) {
 										class={classes().image()}
 										onPress={() => properties.onOpen(shown(), index())}
 									>
-										<Image src={file} class={classes().picture()} style={{ objectFit: "cover" }} />
+										<Picture
+											image={image()}
+											read={properties.read}
+											isAway={properties.isAway}
+											class={classes().picture()}
+										/>
 										<View class={classes().edge()} />
 									</Button>
 									<Button
-										ref={(element) => removals.set(file, element)}
+										ref={(element) => removals.set(identifier, element)}
 										accessibilityLabel={t("images.remove", { name: label() })}
 										tooltip={<Tooltip label={t("images.removeAction")} placement="top" />}
 										hitSlop={2}

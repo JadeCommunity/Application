@@ -1,16 +1,27 @@
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { WindowPart } from "./components/templates/shell";
 import type { PreferencesState } from "./preferences/state";
+import type { SessionQueue } from "./sessions/queue";
 import type { ImageView } from "./sessions/shown-images";
 import type { SessionSource } from "./sessions/source";
 import type { NewSessionSettings } from "./sessions/starting";
 import type { Reading } from "./sessions/transcript";
 import type { SessionView } from "./views/registry";
 import type { HostDraft } from "jade-client";
-import type { InputRef } from "nsh";
+import type { Accessor, InputRef } from "nsh";
 
 import { Banner } from "@jade/components/banner";
-import { panelLeftIcon, panelRightIcon, plusIcon, puzzleIcon, settingsIcon, xIcon } from "@jade/icons";
+import {
+	arrowUpIcon,
+	panelLeftIcon,
+	panelRightIcon,
+	pencilIcon,
+	playIcon,
+	plusIcon,
+	puzzleIcon,
+	settingsIcon,
+	xIcon,
+} from "@jade/icons";
 import { batch, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
@@ -33,7 +44,7 @@ import { ViewTabs } from "./components/organisms/view-tabs";
 import { SETTLING_ICONS } from "./components/settling-icons";
 import { Shell } from "./components/templates/shell";
 import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
-import { confirmDiscard } from "./links/question";
+import { confirmDiscard } from "./discard-question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
 import { createNavigation } from "./navigation/state";
@@ -43,10 +54,11 @@ import { agentIdentifier } from "./sessions/agents";
 import { newSessionChoices, sessionChoices } from "./sessions/choices";
 import { createDraftRows } from "./sessions/draft-rows";
 import { createDrafts } from "./sessions/drafts";
-import { explainFailure } from "./sessions/failures";
+import { explainFailure, isAboutQueue } from "./sessions/failures";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
 import { createComposerImages } from "./sessions/images";
+import { createQueue } from "./sessions/queue";
 import { createRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
 import { createSessions, sessionText } from "./sessions/state";
@@ -94,7 +106,7 @@ export function Application(properties: ApplicationProperties) {
 
 	/** The images that the person looks at large. */
 	const imageView = signal<ImageView>();
-	const links = createLinks(sessions, drafts, navigation, confirmDiscard);
+	const links = createLinks(sessions, drafts, navigation, () => confirmDiscard("link"));
 
 	/** Whether the list has a row for what is open, with the search as it is. */
 	const isFound = (session: string | undefined, newSession: string | undefined) =>
@@ -164,6 +176,9 @@ export function Application(properties: ApplicationProperties) {
 	/** The input of the composer that shows. */
 	let composerInput: InputRef | undefined;
 
+	/** The queue of the conversation that shows. */
+	let openQueue: Accessor<SessionQueue> | undefined;
+
 	const window = currentWindow();
 
 	properties.listenToLinks((link) => {
@@ -175,6 +190,19 @@ export function Application(properties: ApplicationProperties) {
 	});
 
 	const canStartSession = () => sessions.isLoaded();
+
+	/** What did not happen last. The queue says over the composer what is about it. */
+	const bannerFailure = () => {
+		const last = actions.failure();
+
+		return last && !isAboutQueue(last) ? last : undefined;
+	};
+
+	const queueProblem = () => {
+		const last = actions.failure();
+
+		return last && isAboutQueue(last) ? explainFailure(last) : undefined;
+	};
 
 	/** The host takes nothing while it is away. The person goes on writing, and only sending waits (D-0140). */
 	const isAway = () => host !== undefined && host.state().kind !== "connected";
@@ -312,6 +340,18 @@ export function Application(properties: ApplicationProperties) {
 		if (!isOpen && focusComposer) composerInput?.focus();
 	};
 
+	/** What waits in the open session, while no new one is in front of it. */
+	const waiting = computed(() =>
+		session() && !newSession() ? sessions.opened(session()?.identifier ?? "").queue : undefined,
+	);
+
+	const hasWaiting = () => (waiting()?.prompts.length ?? 0) > 0;
+
+	/** Runs a command of the queue. The composer has the caret after it, as after a press on the queue itself. */
+	const useQueue = (act: (queue: SessionQueue) => Promise<void>) => {
+		if (openQueue) void act(openQueue()).then(() => composerInput?.focus());
+	};
+
 	let viewTabs: ViewTabsRef | undefined;
 
 	/** Where the keyboard is, or was before the command center took it. */
@@ -356,6 +396,32 @@ export function Application(properties: ApplicationProperties) {
 
 				if (open && settling) void actions.changeSettling(open.identifier, settling);
 			},
+		},
+		{
+			identifier: "queue.continue",
+			icon: playIcon,
+			label: () => t("queue.commands.continue"),
+			words: () => t("queue.commands.words"),
+			exists: () => waiting()?.paused !== undefined,
+			available: () => !isAway(),
+			run: () => useQueue((queue) => queue.goOn()),
+		},
+		{
+			identifier: "queue.sendNext",
+			icon: arrowUpIcon,
+			label: () => t("queue.commands.sendNext"),
+			words: () => t("queue.commands.words"),
+			exists: hasWaiting,
+			available: () => !isAway(),
+			run: () => useQueue((queue) => queue.sendNow(queue.prompts[0].identifier)),
+		},
+		{
+			identifier: "queue.changeLast",
+			icon: pencilIcon,
+			label: () => t("queue.commands.changeLast"),
+			words: () => t("queue.commands.words"),
+			exists: hasWaiting,
+			run: () => useQueue((queue) => queue.change(queue.prompts[queue.prompts.length - 1].identifier)),
 		},
 		{
 			identifier: "sidebar.toggle",
@@ -492,7 +558,7 @@ export function Application(properties: ApplicationProperties) {
 						<If when={!sessions.drafts.isSaved()}>
 							<Banner attention text={t("drafts.notSaved")} surfaceClass={conversationWidth} />
 						</If>
-						<If when={actions.failure()}>
+						<If when={bannerFailure()}>
 							{(last) => (
 								<Banner
 									attention
@@ -569,6 +635,18 @@ export function Application(properties: ApplicationProperties) {
 													}),
 												);
 												const images = imagesOf(identifier, () => choices().model?.images);
+												const queue = createQueue(
+													{
+														source: sessions,
+														drafts,
+														actions,
+														confirmDiscard: () => confirmDiscard("change"),
+													},
+													identifier,
+													() => choices().model?.images,
+												);
+
+												openQueue = queue;
 
 												return (
 													<Conversation
@@ -589,6 +667,9 @@ export function Application(properties: ApplicationProperties) {
 														onCopyImage={(file) => void actions.copyImage(file)}
 														onSaveImage={(file, name) => void actions.saveImage(file, name)}
 														requests={requestsOf(shown().identifier)}
+														queue={queue()}
+														queueProblem={queueProblem()}
+														onCloseQueueProblem={actions.closeFailure}
 														refreshAgents={{
 															...refreshAgents(),
 															run: () => {

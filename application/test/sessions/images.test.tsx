@@ -136,7 +136,7 @@ describe("adding", () => {
 			expect(application.layout(PROMPT)?.x).toBe(left);
 
 			await application.press("label:Send");
-			expectBeside("Stop");
+			expectBeside("Send when the agent is done");
 
 			await application.press("label:New session");
 			expectBeside("Send");
