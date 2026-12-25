@@ -289,7 +289,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 			// The rows fold under a request, also during a press.
 			onTouchStart={press.hold}
 			onTouchEnd={press.end}
-			onTouchCancel={press.end}
+			onTouchCancel={press.release}
 			accessibilityElementsHidden={lines().length === 0 && keys().length === 0}
 		>
 			<View class={classes().surface()} />

@@ -338,7 +338,7 @@ export function SessionList(properties: SessionListProperties) {
 				}}
 				onTouchStart={press.hold}
 				onTouchEnd={press.end}
-				onTouchCancel={press.end}
+				onTouchCancel={press.release}
 			>
 				<If when={drafts().length > 0}>
 					<View class={classes().group()}>

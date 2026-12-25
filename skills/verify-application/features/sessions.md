@@ -13,7 +13,7 @@ The sidebar lists the sessions of the profile in four groups, under one with the
 - `sessions-fold` folds the settled sessions under a heading with their count. The group starts folded, keeps its state until the application ends, and opens for a settled session that opens. A search shows what it finds there and takes the button from the heading.
 - `sessions-keyboard` makes the list one stop of Tab, at the open session or where the arrows were. The arrows, Home and End move without opening anything.
 - `sessions-press` fills a row that is pressed with a stronger gray than the pointer does.
-- `sessions-press-held` keeps the list as it is while a press is on it, so that the press does what it went down for. A session that changes its group meanwhile goes there as the press ends.
+- `sessions-press-held` keeps the list as it is while a press is on it, so that the press does what it went down for. A session that changes its group meanwhile goes there as the press ends, or as the window loses the focus, and after two seconds at the latest. `application/test/press-hold.test.tsx` proves both of the last with a clock that it moves.
 - `sessions-open` shows the transcript of a session, gives its row a mint fill and puts the caret in its composer.
 - `sessions-draft` marks the row of a session with a text that was not sent with a gray pencil, except the open one. A tooltip and the name for screen readers say what it is.
 - `sessions-queue-paused` marks the row of a session whose queue waits for the person with an amber pause sign, also after a restart of the host. A tooltip and the name for screen readers say what it is. [Queue](queue.md) has its recipe.
