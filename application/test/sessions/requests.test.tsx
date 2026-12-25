@@ -429,6 +429,18 @@ for (const { width, height } of [
 		expect(shown).toBeLessThanOrEqual(application.layout("id:requestBody")?.height ?? 0);
 	});
 
+test("shows a change whose line is too long to wrap in a region that scrolls, with the answers in sight", async () => {
+	const line = "x".repeat(60_000);
+	const application = await openAsking([
+		permission("Write it", { type: "change", path: PATH, newText: line, scope: "wholeFile" }),
+	]);
+
+	await application.wait(500);
+	expect(application.layout("id:change")?.width).toBeGreaterThan(300_000);
+	expect(application.layout("id:changeBox")?.width).toBeLessThan(800);
+	expect(application.layout("role:button[Allow]")?.clipped).toBe(false);
+});
+
 test("keeps a change in sight while the answer of another client takes its place, and lets nobody answer it", async () => {
 	const application = await openAsking([EDIT], { clock: {} });
 	await application.wait(500);

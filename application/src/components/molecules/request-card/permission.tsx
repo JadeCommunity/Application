@@ -80,7 +80,8 @@ function Part(properties: PartProperties) {
 						<Change
 							change={proposed()}
 							path={properties.title.endsWith(` ${proposed().path}`) ? undefined : proposed().path}
-							reading={{ label: describePart(proposed()), room: properties.room }}
+							label={describePart(proposed())}
+							room={properties.room}
 						/>
 					</>
 				)}

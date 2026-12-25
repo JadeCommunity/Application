@@ -2,6 +2,7 @@ import type { Step } from "../../../sessions/transcript";
 import type { ViewRef } from "nsh";
 
 import { computed, List, Scroll, Text, View } from "nsh";
+import { t } from "nsh/i18n";
 
 import { shortenPaths } from "../../../sessions/format";
 import { FormattedText } from "../formatted-text";
@@ -22,7 +23,7 @@ type StepDetailsProperties = {
 	/** The folder of the project of the session. */
 	folder?: string;
 
-	/** The keyboard came to a block of code or to a table in a thought. */
+	/** The keyboard came to the changes of a file, or to a block of code or a table in a thought. */
 	onReach: (block: ViewRef) => void;
 };
 
@@ -51,6 +52,8 @@ export function StepDetails(properties: StepDetailsProperties) {
 					// The step names the only file that it changed.
 					<Change
 						change={change()}
+						label={t("step.change", { path: shortenPaths(change().path, properties.folder) })}
+						onReach={properties.onReach}
 						path={changes().length > 1 ? shortenPaths(change().path, properties.folder) : undefined}
 					/>
 				)}
