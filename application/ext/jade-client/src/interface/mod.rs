@@ -6,8 +6,8 @@
 //! of one session does not carry the whole list to TSX. `openSession` does the same for one session with its transcript, in which a piece of an answer
 //! carries only the text of the piece.
 //!
-//! What the person asks for is a function such as `sendPrompt`. It resolves with what came of it, and a failure has a kind
-//! that the application writes a text for ([`RequestFailure`]). None of them runs twice on the host.
+//! What the person asks for is a function such as `sendPrompt`. It resolves with what came of it, and a failure has a
+//! reason that the application writes a text for ([`RequestFailure`]). None of them runs twice on the host.
 
 pub use self::agent::AgentChanges;
 pub use self::agent::HostAgent;
@@ -25,6 +25,7 @@ pub use self::image::HostImageRefusal;
 pub use self::image::ImageOutcome;
 pub use self::image::MessageImageOutcome;
 pub use self::open_session::HostAsk;
+pub use self::open_session::HostAskStatus;
 pub use self::open_session::HostBlock;
 pub use self::open_session::HostBlockKind;
 pub use self::open_session::HostChangeScope;
@@ -65,9 +66,9 @@ pub use self::plugin::HostSettingValue;
 pub use self::plugin::HostVariable;
 pub use self::plugin::PluginChanges;
 pub use self::request::HostAnswer;
-pub use self::request::HostAskStatus;
 pub use self::request::HostModelChoice;
 pub use self::request::HostNewSession;
+pub use self::request::LocalFailure;
 pub use self::request::ProjectOutcome;
 pub use self::request::RequestFailure;
 pub use self::request::RequestOutcome;

@@ -663,7 +663,7 @@ test("says that an answer did not arrive, keeps it, and sends it again", async (
 	const application = await openAsking([SEVERAL]);
 	const failure = "The answer did not reach the agent. The host is away. Try again once Jade is connected to it.";
 
-	await application.host.send("failing", { kind: "hostAway" });
+	await application.host.send("failing", { reason: "hostAway" });
 	await application.press("role:checkbox[Linux]");
 	await application.press("role:button[Send the answer]");
 	expect(await shows(application, failure)).toBe(true);
@@ -768,7 +768,7 @@ for (const { width, height } of [
 		expect(card.bottom).toBeLessThanOrEqual(edges(application, "id:composer").top);
 		expect([isWhole(`text:${LONG.title}`), isWhole(send)]).toEqual([true, true]);
 
-		await application.host.send("failing", { kind: "hostAway" });
+		await application.host.send("failing", { reason: "hostAway" });
 		await application.press("text:Linux");
 		await application.press(send);
 		await application.wait(300);

@@ -421,7 +421,7 @@ test("keeps what the host refused after the person left the page, and says so on
 	const application = await openPlugins("Claude Code");
 	const refused = "text:/The host says: no such program$/";
 	const unsent = "text:A change was not saved. Open the plugin to see why.";
-	await application.host.send("fail", { kind: "settingValueInvalid", problem: "no such program" });
+	await application.host.send("fail", { reason: "settingValueInvalid", problem: "no such program" });
 
 	// The answer comes after the page went away.
 	await application.host.send("hold", true);
@@ -486,7 +486,7 @@ test("says why the host did not take a change, and keeps it to try again", async
 	const application = await openPlugins("Claude Code");
 	const away = "text:Jade could not change the setting. The host is away. Try again once Jade is connected to it.";
 
-	await application.host.send("fail", { kind: "hostAway" });
+	await application.host.send("fail", { reason: "hostAway" });
 	await replace(application, "label:Program", "claude-next");
 	await application.keyboard.press("enter");
 	await application.waitFor(away);

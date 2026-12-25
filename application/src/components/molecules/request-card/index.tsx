@@ -90,7 +90,7 @@ export function RequestCard(properties: RequestCardProperties) {
 		isSending = false;
 
 		// The request can be gone all the same, when another client was faster or its turn ended.
-		if (!reason || reason.kind === "askNotPending" || request()?.identifier !== answered) return;
+		if (!reason || isClosed(reason) || request()?.identifier !== answered) return;
 
 		failure.set(reason);
 		body?.scrollTo({ y: 0, animated: false });
@@ -283,6 +283,11 @@ export function RequestCard(properties: RequestCardProperties) {
 			</If>
 		</View>
 	);
+}
+
+/** Whether the request does not wait any more. */
+function isClosed({ reason }: RequestFailure): boolean {
+	return reason === "permissionRequestNotPending" || reason === "questionNotPending";
 }
 
 /** A text as it is read, however its lines are cut. */

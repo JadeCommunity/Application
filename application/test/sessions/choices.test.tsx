@@ -171,7 +171,7 @@ for (const { locale, prompt, label: about, search, texts } of [
 test("tells that a project was not added, until the person closes that", async () => {
 	const application = await openNewSession();
 
-	await application.host.send("failing", { kind: "hostAway" });
+	await application.host.send("failing", { reason: "hostAway" });
 	await application.press(PROJECT);
 	await application.press("text:New project");
 	expect(
@@ -273,7 +273,7 @@ test("changes the model and the mode of a session that started, among those of i
 	await type(application, "a");
 	expect(application.value("Prompt")).toBe("a");
 
-	await application.host.send("failing", { kind: "hostAway" });
+	await application.host.send("failing", { reason: "hostAway" });
 	await application.press(MODE);
 	await application.press("role:menuitemradio[Ask]");
 	expect(application.shows("text:/^Jade could not change the permission mode of the session./")).toBe(true);
@@ -317,7 +317,7 @@ test("says why an agent cannot start, and has the host look again after the pers
 	expect(application.shows("text:Needs you to sign in")).toBe(true);
 	expect(application.enabled("role:radio[GPT-5.5 Codex]")).toBe(false);
 
-	await application.host.send("failing", { kind: "hostAway" });
+	await application.host.send("failing", { reason: "hostAway" });
 	await application.press(look);
 	expect(application.shows("text:/^Jade could not look for the agents\\. The host is away/")).toBe(true);
 

@@ -1,3 +1,5 @@
+use super::plain::Plain;
+use super::request::LocalFailure;
 use super::request::RequestFailure;
 use super::request::RequestOutcome;
 use crate::images::ImageFile;
@@ -85,7 +87,7 @@ pub enum MessageImageOutcome {
 	},
 
 	Failed {
-		failure: RequestFailure,
+		failure: Plain<RequestFailure>,
 	},
 }
 
@@ -152,12 +154,12 @@ pub async fn save(images: &ImageFiles, file: String, destination: String) -> Req
 }
 
 /// The file made room for others, and asking for the image again brings it back.
-const fn gone() -> RequestOutcome {
-	return RequestOutcome::Failed { failure: RequestFailure::ImageNotFound };
+fn gone() -> RequestOutcome {
+	return Err(LocalFailure::ImageNotFound.into()).into();
 }
 
-const fn other(reason: String) -> RequestOutcome {
-	return RequestOutcome::Failed { failure: RequestFailure::Other { reason } };
+fn other(message: String) -> RequestOutcome {
+	return Err(LocalFailure::Other { message }.into()).into();
 }
 
 impl ImageOutcome {
@@ -196,7 +198,7 @@ impl From<Result<PathBuf, RequestFailure>> for MessageImageOutcome {
 	fn from(read: Result<PathBuf, RequestFailure>) -> Self {
 		return match read {
 			Ok(path) => Self::Done { file: path.display().to_string() },
-			Err(failure) => Self::Failed { failure },
+			Err(failure) => Self::Failed { failure: Plain(failure) },
 		};
 	}
 }

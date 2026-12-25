@@ -78,7 +78,7 @@ let isAway = false;
 const refuse = async (name: string) => {
 	await call(name);
 
-	return { kind: "failed" as const, failure: { kind: "other" as const, reason: "the test does not play this" } };
+	return { kind: "failed" as const, failure: { reason: "other" as const, message: "the test does not play this" } };
 };
 
 /** A host that the test plays: it says what its state is and what its lists hold, and the window shows what it was asked. */
@@ -170,7 +170,9 @@ const connection: HostConnection = {
 	readImage: async (session, image) => {
 		await call(`read ${image} of ${session}`);
 
-		return isAway ? { kind: "failed", failure: { kind: "hostAway" } } : { kind: "done", file: `/images/${image}.png` };
+		return isAway
+			? { kind: "failed", failure: { reason: "hostAway" } }
+			: { kind: "done", file: `/images/${image}.png` };
 	},
 	copyImage: (file) => refuse(`copy ${file}`),
 	saveImage: (file, name) => refuse(`save ${file} as ${name}`),

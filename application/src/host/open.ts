@@ -16,7 +16,7 @@ export function createLostConnection(reason: string): HostConnection {
 	const stop = () => {};
 	const nothing = () => Promise.resolve();
 	const refuse = () =>
-		Promise.resolve({ kind: "failed" as const, failure: { kind: "hostAway" } satisfies RequestFailure });
+		Promise.resolve({ kind: "failed" as const, failure: { reason: "hostAway" } satisfies RequestFailure });
 
 	return {
 		onState: (listener) => {

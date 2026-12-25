@@ -8,38 +8,47 @@ import { explainFailure } from "../../src/sessions/failures";
 
 const FOLDER = "/work/application";
 
-const REASONS: Record<RequestFailure["kind"], RequestFailure> = {
-	hostAway: { kind: "hostAway" },
-	unanswered: { kind: "unanswered" },
-	hostStopping: { kind: "hostStopping" },
-	sessionNotFound: { kind: "sessionNotFound" },
-	sessionNotOpen: { kind: "sessionNotOpen" },
-	turnRunning: { kind: "turnRunning" },
-	projectNotFound: { kind: "projectNotFound" },
-	projectFolderMissing: { kind: "projectFolderMissing", folder: FOLDER },
-	folderNotFound: { kind: "folderNotFound", folder: FOLDER },
-	nameEmpty: { kind: "nameEmpty" },
-	agentNotFound: { kind: "agentNotFound" },
-	agentNotReady: { kind: "agentNotReady", state: "missing" },
-	modelNotOffered: { kind: "modelNotOffered" },
-	modeNotOffered: { kind: "modeNotOffered" },
-	optionNotFound: { kind: "optionNotFound" },
-	optionValueInvalid: { kind: "optionValueInvalid" },
-	askNotFound: { kind: "askNotFound" },
-	askNotPending: { kind: "askNotPending", status: "answered" },
-	answerInvalid: { kind: "answerInvalid" },
-	pluginNotFound: { kind: "pluginNotFound" },
-	settingNotFound: { kind: "settingNotFound" },
-	settingSetInFile: { kind: "settingSetInFile" },
-	settingValueInvalid: { kind: "settingValueInvalid", problem: "30 is above the maximum 20" },
-	imagesNotTaken: { kind: "imagesNotTaken" },
-	imageTypeNotTaken: { kind: "imageTypeNotTaken", position: 0 },
-	imageTooLarge: { kind: "imageTooLarge", position: 1 },
-	imageInvalid: { kind: "imageInvalid", position: 2 },
-	promptTooLarge: { kind: "promptTooLarge" },
-	imageNotFound: { kind: "imageNotFound" },
-	messageTooLong: { kind: "messageTooLong" },
-	other: { kind: "other", reason: "the disk is full" },
+const request = { session: "s-1", request: "r-1" };
+const question = { session: "s-1", question: "q-1" };
+const option = { session: "s-1", option: "model" };
+const setting = { plugin: "pi", key: "turns" };
+const image = { position: 0, mediaType: "image/png" } as const;
+
+const REASONS: Record<RequestFailure["reason"], RequestFailure> = {
+	hostAway: { reason: "hostAway" },
+	unanswered: { reason: "unanswered" },
+	hostStopping: { reason: "hostStopping" },
+	sessionNotFound: { reason: "sessionNotFound", session: "s-1" },
+	sessionNotOpen: { reason: "sessionNotOpen", session: "s-1" },
+	turnRunning: { reason: "turnRunning", session: "s-1" },
+	projectNotFound: { reason: "projectNotFound", project: "p-1" },
+	projectFolderMissing: { reason: "projectFolderMissing", project: "p-1", folder: FOLDER },
+	folderNotFound: { reason: "folderNotFound", folder: FOLDER },
+	nameEmpty: { reason: "nameEmpty" },
+	agentNotFound: { reason: "agentNotFound", agent: "pi" },
+	agentNotReady: { reason: "agentNotReady", agent: "pi", state: "missing" },
+	modelNotOffered: { reason: "modelNotOffered", agent: "pi", model: "huge" },
+	modeNotOffered: { reason: "modeNotOffered", agent: "pi", mode: "plan" },
+	configurationOptionNotFound: { reason: "configurationOptionNotFound", ...option },
+	configurationOptionValueInvalid: { reason: "configurationOptionValueInvalid", ...option },
+	permissionRequestNotFound: { reason: "permissionRequestNotFound", ...request },
+	permissionRequestNotPending: { reason: "permissionRequestNotPending", ...request, status: "answered" },
+	permissionOptionNotFound: { reason: "permissionOptionNotFound", ...request, option: "allow" },
+	questionNotFound: { reason: "questionNotFound", ...question },
+	questionNotPending: { reason: "questionNotPending", ...question, status: "cancelled" },
+	answerInvalid: { reason: "answerInvalid", ...question },
+	pluginNotFound: { reason: "pluginNotFound", plugin: "pi" },
+	settingNotFound: { reason: "settingNotFound", ...setting },
+	settingSetInFile: { reason: "settingSetInFile", ...setting },
+	settingValueInvalid: { reason: "settingValueInvalid", ...setting, problem: "30 is above the maximum 20" },
+	imagesNotTaken: { reason: "imagesNotTaken", agent: "pi" },
+	imageTypeNotTaken: { reason: "imageTypeNotTaken", ...image, mediaTypes: ["image/jpeg"] },
+	imageTooLarge: { reason: "imageTooLarge", position: 1, length: 12, maximum: 10 },
+	imageInvalid: { reason: "imageInvalid", position: 2 },
+	promptTooLarge: { reason: "promptTooLarge", length: 12, maximum: 10 },
+	imageNotFound: { reason: "imageNotFound" },
+	messageTooLong: { reason: "messageTooLong" },
+	other: { reason: "other", message: "the disk is full" },
 };
 
 const ACTIONS: Failure["action"][] = [
@@ -73,7 +82,7 @@ for (const locale of ["en", "pt"] as const)
 test("names an image by its place among the images that the person sees", () => {
 	setLocale("en");
 
-	expect(explainFailure({ action: "send", reason: { kind: "imageTooLarge", position: 1 } })).toContain("Image 2 ");
+	expect(explainFailure({ action: "send", reason: REASONS.imageTooLarge })).toContain("Image 2 ");
 });
 
 test("names what could not change in a session", () => {
@@ -90,6 +99,12 @@ test("names what could not change in a session", () => {
 test("gives the hint of the agent when it has one", () => {
 	setLocale("en");
 
-	const reason: RequestFailure = { kind: "agentNotReady", state: "signInRequired", hint: "Run `claude auth login`." };
+	const reason: RequestFailure = {
+		reason: "agentNotReady",
+		agent: "claude-code",
+		state: "signInRequired",
+		hint: "Run `claude auth login`.",
+	};
+
 	expect(explainFailure({ action: "start", reason })).toBe("Jade could not start the session. Run claude auth login.");
 });

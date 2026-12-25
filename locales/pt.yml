@@ -554,10 +554,9 @@ failures:
     agentNotReady: O agente não consegue iniciar. Escolha um modelo de outro.
     modelNotOffered: O agente não oferece mais este modelo. Escolha outro.
     modeNotOffered: O agente não oferece mais este modo de permissão. Escolha outro.
-    optionNotFound: O agente não oferece esta opção agora. Envie uma mensagem primeiro e depois tente de novo.
-    optionValueInvalid: O agente não oferece mais esta opção. Escolha outra.
-    askNotFound: O agente não espera mais por isto.
-    askNotPending: O agente não espera mais por isto.
+    configurationOptionNotFound: O agente não oferece esta opção agora. Envie uma mensagem primeiro e depois tente de novo.
+    configurationOptionValueInvalid: O agente não oferece mais esta opção. Escolha outra.
+    requestClosed: O agente não espera mais por isto.
     answerInvalid: O agente não aceita esta resposta. Escolha outra.
     pluginNotFound: O host não tem mais este plugin.
     settingNotFound: O plugin não tem mais esta configuração.

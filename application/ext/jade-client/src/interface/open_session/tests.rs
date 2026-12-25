@@ -22,7 +22,8 @@ use crate::SessionReading;
 use crate::SubscriptionError;
 use crate::interface::HostAskStatus;
 use crate::interface::ListState;
-use crate::interface::RequestFailure;
+use crate::interface::LocalFailure;
+use crate::interface::plain::Plain;
 use crate::interface::share::Share;
 use crate::session::tests::recordings::names;
 use crate::session::tests::recordings::recorded;
@@ -462,7 +463,7 @@ fn a_session_that_is_gone_says_so() {
 
 	assert_eq!(
 		changes.map(|changes| return (changes.status, changes.failure)),
-		Some((ListState::Failed, Some(RequestFailure::SessionNotFound)))
+		Some((ListState::Failed, Some(Plain(LocalFailure::SessionNotFound.into()))))
 	);
 }
 

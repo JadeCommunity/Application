@@ -1,14 +1,15 @@
 use super::permission_content::HostPermissionContent;
 use crate::Ask;
 use crate::interface::HostAnswer;
-use crate::interface::HostAskStatus;
 use jade_protocol::Answerer;
 use jade_protocol::PermissionOption;
 use jade_protocol::PermissionOptionKind;
 use jade_protocol::PermissionRequest;
+use jade_protocol::PermissionRequestStatus;
 use jade_protocol::Question;
 use jade_protocol::QuestionInput;
 use jade_protocol::QuestionOption;
+use jade_protocol::QuestionStatus;
 use nsh_core::prelude::JsObject;
 use nsh_core::prelude::PropEnum;
 
@@ -147,6 +148,21 @@ pub enum HostClosedAsk {
 	},
 }
 
+/// Where a permission request or a question is. `unknown` is a status of a newer host.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PropEnum)]
+pub enum HostAskStatus {
+	/// It waits for the person.
+	Pending,
+
+	Answered,
+
+	/// The turn ended before anyone answered.
+	Cancelled,
+
+	#[default]
+	Unknown,
+}
+
 impl From<&PermissionRequest> for HostAsk {
 	fn from(request: &PermissionRequest) -> Self {
 		return Self::Permission {
@@ -245,6 +261,28 @@ impl From<&Ask> for HostClosedAsk {
 				answered_by,
 				answer: question.answer.as_ref().and_then(HostAnswer::of),
 			},
+		};
+	}
+}
+
+impl From<&PermissionRequestStatus> for HostAskStatus {
+	fn from(status: &PermissionRequestStatus) -> Self {
+		return match status {
+			PermissionRequestStatus::Pending => Self::Pending,
+			PermissionRequestStatus::Answered => Self::Answered,
+			PermissionRequestStatus::Cancelled => Self::Cancelled,
+			PermissionRequestStatus::Unknown(_) => Self::Unknown,
+		};
+	}
+}
+
+impl From<&QuestionStatus> for HostAskStatus {
+	fn from(status: &QuestionStatus) -> Self {
+		return match status {
+			QuestionStatus::Pending => Self::Pending,
+			QuestionStatus::Answered => Self::Answered,
+			QuestionStatus::Cancelled => Self::Cancelled,
+			QuestionStatus::Unknown(_) => Self::Unknown,
 		};
 	}
 }

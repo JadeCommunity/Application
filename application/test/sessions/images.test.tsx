@@ -183,7 +183,7 @@ describe("waiting", () => {
 
 		await application.type(PROMPT, "What is this?");
 		await application.paste(PROMPT, { uris: [WINDOW_FILE] });
-		await application.host.send("failing", { kind: "imageInvalid", position: 0 });
+		await application.host.send("failing", { reason: "imageInvalid", position: 0 });
 		await application.press("label:Send");
 
 		expect(application.shows("text:/Image 1 is damaged/")).toBe(true);
@@ -306,7 +306,7 @@ describe("seeing", () => {
 	test("says that an image did not come, and tries again with a press", async () => {
 		const application = await open(ENTRY, WINDOW);
 
-		await application.host.send("failing", { kind: "imageNotFound" });
+		await application.host.send("failing", { reason: "imageNotFound" });
 		await application.press("text:Many pictures");
 		await application.press("text:Compare the pictures");
 		await application.host.send("failing", false);

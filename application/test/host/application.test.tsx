@@ -121,7 +121,7 @@ test("opens the first session of the list once the host gives them, with its mes
 test("says why a session cannot be opened", async () => {
 	const application = await openConnected();
 
-	await application.host.send("session", { status: "failed", failure: { kind: "sessionNotFound" }, closed: [] });
+	await application.host.send("session", { status: "failed", failure: { reason: "sessionNotFound" }, closed: [] });
 	expect(application.shows("text:The host does not have this session any more.")).toBe(true);
 });
 
@@ -152,7 +152,7 @@ test("keeps the text that the host did not take, and says why", async () => {
 
 	await application.type("label:Prompt", "Go on");
 	await application.keyboard.press("enter");
-	await application.host.send("answer", { failure: { kind: "turnRunning" } });
+	await application.host.send("answer", { failure: { reason: "turnRunning" } });
 
 	const failure = "text:/^Jade could not send the message\\. The agent is still working/";
 	expect([application.value("label:Prompt"), application.shows(failure)]).toEqual(["Go on", true]);
@@ -172,7 +172,7 @@ test("keeps a message that a host that stops did not take, and says to send it a
 
 	await application.type("label:Prompt", "Go on");
 	await application.keyboard.press("enter");
-	await application.host.send("answer", { failure: { kind: "hostStopping" } });
+	await application.host.send("answer", { failure: { reason: "hostStopping" } });
 
 	expect(application.value("label:Prompt")).toBe("Go on");
 	expect(application.shows("text:/The host is restarting and did not take this\\. Send it again/")).toBe(true);
@@ -229,7 +229,7 @@ test("keeps the text of a session that the host did not start, and says why", as
 	const application = await openStarting();
 	const failure = "text:/^Jade could not start the session\\. The folder of the project is not in its place: .work.a/";
 
-	await application.host.send("answer", { failure: { kind: "projectFolderMissing", folder: "/work/a" } });
+	await application.host.send("answer", { failure: { reason: "projectFolderMissing", folder: "/work/a" } });
 	expect([application.value("label:Prompt"), application.shows(failure)]).toEqual(["Draw the shell", true]);
 
 	await application.press("text:Quiet");
@@ -245,7 +245,9 @@ test("opens the session with its text when the host started it and did not take 
 
 	await application.host.send("answer", { session: STARTED });
 	await application.host.send("lists", { projects: PROJECTS, sessions: [...QUIET, STARTED] });
-	await application.host.send("answer", { failure: { kind: "agentNotReady", state: "missing", hint: "Install it." } });
+	await application.host.send("answer", {
+		failure: { reason: "agentNotReady", state: "missing", hint: "Install it." },
+	});
 
 	expect(application.count("text:Its own title")).toBe(2);
 	expect(application.value("label:Prompt")).toBe("Draw the shell");
@@ -364,7 +366,7 @@ test("stops a turn, and says when the host could not", async () => {
 	await application.press("label:Stop");
 	expect(asked(application).at(-1)).toBe("cancel Quiet");
 
-	await application.host.send("answer", { failure: { kind: "sessionNotOpen" } });
+	await application.host.send("answer", { failure: { reason: "sessionNotOpen" } });
 	expect(application.shows("text:/^Jade could not stop the agent\\. The agent is not running/")).toBe(true);
 });
 

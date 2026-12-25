@@ -1,6 +1,7 @@
 use super::RequestFailure;
 use crate::interface::HostProject;
 use crate::interface::HostSession;
+use crate::interface::plain::Plain;
 use nsh_core::prelude::JsObject;
 
 /// What came of a request.
@@ -11,7 +12,7 @@ pub enum RequestOutcome {
 	Done,
 
 	Failed {
-		failure: RequestFailure,
+		failure: Plain<RequestFailure>,
 	},
 }
 
@@ -25,7 +26,7 @@ pub enum SessionOutcome {
 	},
 
 	Failed {
-		failure: RequestFailure,
+		failure: Plain<RequestFailure>,
 	},
 }
 
@@ -39,24 +40,30 @@ pub enum ProjectOutcome {
 	},
 
 	Failed {
-		failure: RequestFailure,
+		failure: Plain<RequestFailure>,
 	},
 }
 
 impl From<Result<(), RequestFailure>> for RequestOutcome {
 	fn from(result: Result<(), RequestFailure>) -> Self {
-		return result.map_or_else(|failure| return Self::Failed { failure }, |()| return Self::Done);
+		return result.map_or_else(|failure| return Self::Failed { failure: Plain(failure) }, |()| return Self::Done);
 	}
 }
 
 impl From<Result<HostProject, RequestFailure>> for ProjectOutcome {
 	fn from(result: Result<HostProject, RequestFailure>) -> Self {
-		return result.map_or_else(|failure| return Self::Failed { failure }, |project| return Self::Done { project });
+		return result.map_or_else(
+			|failure| return Self::Failed { failure: Plain(failure) },
+			|project| return Self::Done { project },
+		);
 	}
 }
 
 impl From<Result<HostSession, RequestFailure>> for SessionOutcome {
 	fn from(result: Result<HostSession, RequestFailure>) -> Self {
-		return result.map_or_else(|failure| return Self::Failed { failure }, |session| return Self::Done { session });
+		return result.map_or_else(
+			|failure| return Self::Failed { failure: Plain(failure) },
+			|session| return Self::Done { session },
+		);
 	}
 }
