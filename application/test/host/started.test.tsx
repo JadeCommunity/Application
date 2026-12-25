@@ -1,0 +1,25 @@
+import { expect, open, test } from "nsh/test";
+
+/** How long the host has for the start of its sessions. */
+const STARTED = { timeout: 30_000 };
+
+const REPORT = "role:button[Report from Letters]";
+
+test("shows what the agents of sessions write to each other through a real host", async () => {
+	const application = await open("./main.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.waitFor("text:Words", STARTED);
+	await application.press("text:Have others count.");
+
+	// The first one reported, got a message after that, and reported again.
+	await application.waitUntil(() => application.count(REPORT) === 2, STARTED);
+	await application.press(`${REPORT} >> nth=0`);
+	expect(application.shows("text:/^Report of the session .Letters. .*, which you started\\./")).toBe(true);
+	await application.press("role:button[Open the session]");
+
+	await application.waitFor("role:button[Brief from Have others count.]");
+	expect(application.shows("Count the letters of the first step.")).toBe(true);
+	expect(application.shows("role:button[Message from Have others count.]")).toBe(true);
+	expect(application.shows("Count them once more.")).toBe(true);
+	expect(application.shows("text:/started you\\./")).toBe(false);
+});

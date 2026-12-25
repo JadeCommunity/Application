@@ -27,9 +27,10 @@ export type QueueHeight = {
 };
 
 type QueueHeightOptions = {
-	/** The names of the lines and of the rows that show, from the top. */
+	/** The names of the lines and of the rows that show, from the top, and of the lines under the rows. */
 	lines: Accessor<readonly string[]>;
 	rows: Accessor<readonly string[]>;
+	foot: Accessor<readonly string[]>;
 
 	/** Whether the host has brought the session. What the queue has then is there from the first frame. */
 	isLoaded: Accessor<boolean>;
@@ -37,8 +38,8 @@ type QueueHeightOptions = {
 	/** The most that the rows take, in points. */
 	maximum: Accessor<number>;
 
-	/** Whether a row went into the transcript. */
-	hasStarted: (row: string) => boolean;
+	/** Whether what a part shows went into the transcript. */
+	hasStarted: (part: string) => boolean;
 
 	card: () => ViewRef | undefined;
 
@@ -56,7 +57,7 @@ export function areSame(previous: readonly string[], next: readonly string[]): b
 export function createQueueHeight(options: QueueHeightOptions): QueueHeight {
 	const heights = signal<ReadonlyMap<string, number>>(new Map());
 
-	const parts = computed(() => [...options.lines(), ...options.rows()], { equals: areSame });
+	const parts = computed(() => [...options.lines(), ...options.rows(), ...options.foot()], { equals: areSame });
 
 	/** A part has its room once its height is known, so all of it comes out from behind the field together. */
 	const placed = computed(() => parts().filter((part) => heights().has(part)), { equals: areSame });
@@ -104,9 +105,9 @@ export function createQueueHeight(options: QueueHeightOptions): QueueHeight {
 	const card = computed<number>((previous = 0) => {
 		if (isKept()) return previous;
 
-		const both = [sum(options.lines()), rows()].filter((height) => height > 0);
+		const shares = [sum(options.lines()), rows(), sum(options.foot())].filter((height) => height > 0);
 
-		return both.length === 0 ? 0 : both.reduce((total, height) => total + height, EDGE + (both.length - 1) * GAP);
+		return shares.length === 0 ? 0 : shares.reduce((total, height) => total + height, EDGE + (shares.length - 1) * GAP);
 	});
 
 	let shown: { height: number; parts: readonly string[] } | undefined;

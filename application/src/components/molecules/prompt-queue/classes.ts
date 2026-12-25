@@ -70,6 +70,7 @@ export const queuedPromptClasses = tv({
 		imageEdge: "border-foreground/12 corner-squircle absolute inset-0 rounded-md border",
 		moreImages: "text-muted-foreground text-xs/5 tabular-nums",
 		text: "text-foreground line-clamp-2 min-w-0 flex-1 text-[13px]/5",
+		writer: "text-muted-foreground",
 		// They cover the end of the text, so that nothing wraps anew as the pointer comes, and leave the ring of the row alone.
 		actions: "absolute top-0.5 right-0.5 bottom-0.5 flex-row items-start",
 		actionsFade: "h-full w-8 bg-linear-to-r",

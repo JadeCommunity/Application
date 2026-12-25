@@ -14,6 +14,7 @@ What the person sends while the agent works waits over the composer, in the orde
 - `queue-move` moves a row with the pointer, from anywhere on it, or with Option and the arrows. Escape ends the move of the pointer.
 - `queue-press-held` keeps the rows where they are while a press is on them. A message that the agent gets meanwhile leaves its row empty until the press ends, and is in the transcript at once.
 - `queue-send-now` sends a message before the others. A turn that runs ends for it, and a ring shows in the row until then. The second press of a double one sends no other message.
+- `queue-reports` has the reports of the sessions that this one started on a line of their own under the messages, because the agent gets them after those, all at once. A message that the agent of another session wrote has the name of that session. It can be sent now and moved, and a press opens its writer. Nobody changes or removes it.
 - `queue-paused` says over the rows why the queue waits for the person, with one button to continue: the agent did not finish, the host stopped, the model does not take the images, the host cannot read the message, or a reason that only a newer host has.
 - `queue-paused-list` marks the session in the list with an amber pause sign.
 - `queue-problem` says over the rows what did not happen and what to do: the queue has 20 messages, the agent has the message already, or the model does not take its images.

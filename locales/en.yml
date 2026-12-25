@@ -485,6 +485,12 @@ queue:
   label: Queued messages
   # What a screen reader says of a row. The text is that of the message.
   row: "%{text}. Queued, %{position} of %{count}"
+  # The same for a message that the agent of another session wrote, with the title of that session.
+  rowOfSession: "%{title} wrote: %{text}. Queued, %{position} of %{count}"
+  # Several reports of the sessions that this one started, which wait for the end of its turn.
+  reports: "%{count} reports"
+  # Both kinds, such as "2 queued messages · 3 reports".
+  both: "%{prompts} · %{reports}"
   # In the place of the rows, while the agent asks for something.
   one: 1 queued message
   count: "%{count} queued messages"

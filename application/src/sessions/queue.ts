@@ -11,6 +11,7 @@ import type { Accessor } from "nsh";
 import { batch, computed, effect, signal, untracked } from "nsh";
 
 import { isWritten } from "./drafts";
+import { readFromSession } from "./from-session";
 import { findProblem } from "./images";
 import { showMessageImage } from "./shown-images";
 import { messageKey, textOf } from "./transcript";
@@ -27,6 +28,9 @@ export type WaitingPrompt = {
 
 	/** The row of the transcript that its text becomes, or its images when it has no text. */
 	row: string;
+
+	/** The session that wrote it, when no person did. Nobody else changes its words, or takes them for their own. */
+	writer?: string;
 };
 
 /** A prompt of the queue that the person changes in the composer. What they wrote there before waits meanwhile. */
@@ -66,6 +70,9 @@ export type PromptEdit = {
 export type SessionQueue = {
 	/** In the order they run. */
 	prompts: readonly WaitingPrompt[];
+
+	/** The sessions whose reports wait. The agent gets them after the prompts, all at once. */
+	reports: readonly string[];
 
 	/** Why they wait for the person, and not for the turn alone. */
 	paused?: QueuePause;
@@ -129,10 +136,15 @@ function readContent(content: readonly ContentBlock[]) {
 	};
 }
 
-function readPrompt({ message, content }: QueuedPrompt): WaitingPrompt {
+function readPrompt({ message, content, senders }: QueuedPrompt): WaitingPrompt {
 	const place = content.findIndex((block) => isWritten(textOf(block)));
+	const row = messageKey(message, place === -1 ? "images" : place);
+	const { text, images } = readContent(content);
+	const sender = senders?.at(0);
 
-	return { identifier: message, ...readContent(content), row: messageKey(message, place === -1 ? "images" : place) };
+	if (!sender) return { identifier: message, text, images, row };
+
+	return { identifier: message, text: readFromSession(sender, text).text, images, row, writer: sender.session };
 }
 
 /** The text that the agent got for a prompt, when it did. */
@@ -313,6 +325,7 @@ export function createQueue(
 
 	return computed((): SessionQueue => ({
 		prompts: prompts(),
+		reports: queue().reports ?? [],
 		paused: queue().paused,
 		sending: sending(),
 		edit: edit(),

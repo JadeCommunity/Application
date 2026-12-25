@@ -505,13 +505,13 @@ export function Application(properties: ApplicationProperties) {
 			icon: pencilIcon,
 			label: () => t("queue.commands.changeLast"),
 			words: () => t("queue.commands.words"),
-			exists: hasWaiting,
+			exists: () => waiting()?.prompts.some(({ senders = [] }) => senders.length === 0) === true,
 			// It can ask first, and then the caret is for the message.
 			run: () =>
 				useQueue((queue) => {
-					const last = queue.prompts[queue.prompts.length - 1];
+					const last = queue.prompts.findLast((prompt) => prompt.writer === undefined);
 
-					void queue.change(last.identifier).then(() => composerInput?.focus());
+					if (last) void queue.change(last.identifier).then(() => composerInput?.focus());
 				}),
 		},
 		{

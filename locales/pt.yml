@@ -503,6 +503,12 @@ queue:
   label: Mensagens na fila
   # What a screen reader says of a row. The text is that of the message.
   row: "%{text}. Na fila, %{position} de %{count}"
+  # The same for a message that the agent of another session wrote, with the title of that session.
+  rowOfSession: "%{title} escreveu: %{text}. Na fila, %{position} de %{count}"
+  # Several reports of the sessions that this one started, which wait for the end of its turn.
+  reports: "%{count} relatos"
+  # Both kinds, such as "2 queued messages · 3 reports".
+  both: "%{prompts} · %{reports}"
   # In the place of the rows, while the agent asks for something.
   one: 1 mensagem na fila
   count: "%{count} mensagens na fila"

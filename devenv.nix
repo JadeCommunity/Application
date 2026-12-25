@@ -298,6 +298,7 @@ in
     JADE_STATE_DIRECTORY="$folder/application" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/main.test.tsx
     JADE_STATE_DIRECTORY="$folder/conversation" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/conversation.test.tsx
     JADE_STATE_DIRECTORY="$folder/drafts" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/drafts.test.tsx
+    JADE_STATE_DIRECTORY="$folder/started" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/started.test.tsx
     JADE_STATE_DIRECTORY="$folder/broken" JADE_HOST_PROGRAM="$folder/broken-host" ${testApplication} application/test/host/no-host.test.tsx
     JADE_STATE_DIRECTORY="$folder/none" JADE_HOST_PROGRAM="$folder/no-program" ${testApplication} application/test/host/no-program.test.tsx
   '';
