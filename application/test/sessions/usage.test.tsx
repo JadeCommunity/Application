@@ -103,6 +103,17 @@ describe("the part of the context", () => {
 		]);
 	});
 
+	test("is each whole percentage from its first token on, and the one before until then", () => {
+		const window = 200_000;
+
+		for (let percentage = 2; percentage <= 100; percentage += 1) {
+			const first = (percentage * window) / 100;
+			const shown = [first - 1, first].map((usedTokens) => formatPercentage(usedTokens / window));
+
+			expect(shown).toEqual([`${percentage - 1}%`, `${percentage}%`]);
+		}
+	});
+
 	test("is almost full from its limit on", () => {
 		const contextWindow = 1000;
 		const limit = ALMOST_FULL_PART * contextWindow;
