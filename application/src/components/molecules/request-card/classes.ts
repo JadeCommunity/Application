@@ -27,7 +27,9 @@ export const requestCardClasses = tv({
 		code: "text-xs/5",
 		foot: "shrink-0",
 		send: "self-start",
-		answers: "flex-row flex-wrap gap-2",
+		// The region would cut the rings of the answers at its edges.
+		answersRegion: "-m-1",
+		answers: "flex-row flex-wrap gap-2 p-1",
 		// The lines of a long answer start at the same place.
 		answerButton: "items-start",
 		// It has no look, so nothing in the card changes as it goes.

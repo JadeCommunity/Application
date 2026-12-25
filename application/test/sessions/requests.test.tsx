@@ -804,6 +804,40 @@ test("shows all of a long answer to a permission, in more than one line", async 
 	expect(answers(application)).toEqual(["reject"]);
 });
 
+// A test cannot see an outline, and what cuts it is all that it can tell.
+test("leaves the ring of each answer its room in the region that cuts it", async () => {
+	const names = [
+		"Allow",
+		"Always allow what is in this folder and in every folder under it ".repeat(3).trim(),
+		"Reject",
+	];
+	const options = names.map((name, index) => ({
+		identifier: name,
+		name,
+		kind: index === 2 ? "rejectOnce" : "allowOnce",
+	}));
+
+	const application = await openAsking([{ ...PERMISSION, options } as HostAsk]);
+
+	const region = application.layout("id:requestAnswers");
+	if (!region) throw new Error("The region of the answers does not show");
+
+	for (const name of names) {
+		const answer = application.layout(`role:button[${name}]`);
+		if (!answer) throw new Error(`${name} does not show`);
+
+		const room = Math.min(
+			answer.x - region.x,
+			answer.y - region.y,
+			region.x + region.width - answer.x - answer.width,
+			region.y + region.height - answer.y - answer.height,
+		);
+
+		// The ring is 2 points wide and 2 points away.
+		expect([name, room]).toEqual([name, 4]);
+	}
+});
+
 test("ends the options in the middle of one when not all of them fit", async () => {
 	const application = await openAsking([{ ...LONG, detail: undefined } as HostAsk], { width: 720, height: 480 });
 	await application.wait(500);

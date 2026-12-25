@@ -1,4 +1,4 @@
-import { focusRing } from "@jade/components/focus-ring";
+import { focusRing, outerFocusRing } from "@jade/components/focus-ring";
 import { pressScale } from "@jade/components/press-scale";
 import { tv } from "tailwind-variants/lite";
 
@@ -9,14 +9,17 @@ export const draftImagesClasses = tv({
 		row: "-m-1 shrink-0",
 		rowContent: "flex-row gap-2 p-1",
 		// The corners share their center with those of the field: its 21 points, less the padding and the border.
-		image: [
-			focusRing,
-			"bg-muted corner-squircle h-14 w-14 cursor-default items-center justify-center overflow-hidden rounded-lg active:opacity-80",
-		],
+		image:
+			"group bg-muted corner-squircle h-14 w-14 cursor-default items-center justify-center rounded-lg active:opacity-80",
 		picture: "corner-squircle h-14 w-14 rounded-lg",
-		edge: "border-foreground/12 corner-squircle pointer-events-none absolute inset-0 rounded-lg border",
+		edge: [
+			outerFocusRing,
+			"border-foreground/12 corner-squircle pointer-events-none absolute inset-0 rounded-lg border",
+		],
 		remove: [
 			focusRing,
+			// Around it is the image, which can have any color, so the ring goes inside.
+			"focus-visible:-outline-offset-2",
 			pressScale,
 			"border-border bg-card hover:bg-muted absolute top-0.5 right-0.5 h-5 w-5 cursor-default items-center justify-center rounded-full border",
 		],

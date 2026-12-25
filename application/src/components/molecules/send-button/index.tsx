@@ -57,6 +57,7 @@ export function SendButton(properties: SendButtonProperties) {
 			<View class={classes().squarePlace()}>
 				<View class={classes().square()} />
 			</View>
+			<View class={classes().focusRing()} />
 		</Button>
 	);
 }

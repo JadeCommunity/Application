@@ -1,14 +1,11 @@
-import { focusRing } from "@jade/components/focus-ring";
+import { outerFocusRing } from "@jade/components/focus-ring";
 import { pressScale } from "@jade/components/press-scale";
 import { tv } from "tailwind-variants/lite";
 
 export const sendButtonClasses = tv({
 	slots: {
-		base: [
-			focusRing,
-			pressScale,
-			"corner-squircle h-7 w-7 shrink-0 cursor-default items-center justify-center rounded-lg",
-		],
+		base: [pressScale, "group corner-squircle h-7 w-7 shrink-0 cursor-default items-center justify-center rounded-lg"],
+		focusRing: [outerFocusRing, "corner-squircle pointer-events-none absolute inset-0 rounded-lg"],
 		// better-motion: the icon of a state that changes now and then cross-fades from a quarter of its size.
 		arrowPlace:
 			"absolute items-center justify-center transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-opacity motion-reduce:duration-150",
