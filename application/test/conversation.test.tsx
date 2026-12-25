@@ -37,7 +37,7 @@ test("keeps the focus in the composer after Return and after the button, so that
 	expect([application.value("Prompt"), application.shows("one")]).toEqual(["two", true]);
 
 	await stop(application);
-	for (const key of ["tab", "space", "e", "n", "d"]) await application.keyboard.press(key);
+	for (const key of ["tab", "tab", "space", "e", "n", "d"]) await application.keyboard.press(key);
 
 	expect([application.value("Prompt"), application.shows("two")]).toEqual(["end", true]);
 });

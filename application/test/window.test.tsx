@@ -142,6 +142,23 @@ test("goes from the search into 23 sessions with one Tab, through them with the 
 	expect(application.value("label:Prompt")).toBe("a");
 });
 
+test("goes with Tab from the text to the button that adds images, and then to the one that sends", async () => {
+	const application = await open("./sessions/images.tsx", { localeSettings: { languages: ["en-US"] } });
+	const press = async (...keys: string[]) => {
+		for (const key of keys) await application.keyboard.press(key);
+	};
+
+	await application.press("text:Many pictures");
+	await application.press("label:Prompt");
+	await press("a", "tab", "space");
+	await application.waitUntil(() => application.count("id:draftImage") === 3);
+
+	await press("tab", "tab", "space");
+	await application.waitUntil(() => application.count("id:draftImage") === 0);
+	expect(application.value("label:Prompt")).toBe("");
+	expect(application.shows("label:Stop")).toBe(true);
+});
+
 // The engine of NSH has no Command+W, and does not keep the focus of a window behind another.
 test("closes the settings with Command+W and with their button, and gives the caret back to the composer", async () => {
 	const application = await open("../src/samples.tsx", { localeSettings: { languages: ["en-US"] } });

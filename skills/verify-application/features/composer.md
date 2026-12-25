@@ -20,7 +20,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-choices-fail` says over the conversation that a change did not happen, until the person closes that.
 - `composer-width` has the text, the code, the tables and the composer between the same two edges, 720 points apart or as far as the panel lets them.
 - `composer-empty` keeps Send disabled while the field has only spaces and no image waits.
-- `composer-images` adds images to a message: pasted from the clipboard, as files that were copied in the Finder, dropped anywhere on the conversation or on a new session, or picked with the button at the left of the row. They wait over the text, and stay with the draft of their session. An image alone can be sent.
+- `composer-images` adds images to a message: pasted from the clipboard, as files that were copied in the Finder, dropped anywhere on the conversation or on a new session, or picked with the button in the field, at the left of Send. They wait over the text, and stay with the draft of their session. An image alone can be sent.
 - `composer-images-remove` takes an image away with the button on it, or with Delete while the keyboard is on it. The keyboard goes on with the next one.
 - `composer-images-refused` says beside the images what cannot be sent and what to do, before the person sends: the model takes no images or not their type, they are too large together, or a file is no image. On macOS another type becomes a PNG or a JPEG, and a large image gets smaller.
 
@@ -28,7 +28,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 
 - Press the field at the bottom of the panel, or in the middle of a [new session](sessions.md), type, and press the button with the arrow.
 - Press Return in the field. In a new session whose text came from a link, only the button sends.
-- Press the project at the left of the row under the field, or the model or the mode at its right. Tab goes there from the field. In the list of the projects, type to search, and press the arrows and Return. Escape empties the search and then closes the list.
+- Press the project at the left of the row under the field, or the model or the mode at its right. Tab goes there from the field, past the buttons in it. In the list of the projects, type to search, and press the arrows and Return. Escape empties the search and then closes the list.
 
 ## Driving it with verify.ts
 
