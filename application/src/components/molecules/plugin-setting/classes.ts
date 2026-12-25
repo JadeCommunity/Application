@@ -14,8 +14,8 @@ export const pluginSettingClasses = tv({
 		variable: "min-w-0 flex-1 gap-1 @md:flex-row",
 		rowField: "flex-1",
 		variableField: "@md:flex-1",
-		// 2 points from the edge of the field on three sides.
-		reveal: "-mr-[9px] h-[22px] w-[22px]",
+		// The least that WCAG 2.5.8 asks for, with 1 point to the border of the field on three sides.
+		reveal: "-mr-[10px] h-6 w-6",
 		buttons: "flex-row flex-wrap gap-2",
 		value: "text-foreground min-w-0 shrink font-mono",
 		values: "gap-1",
