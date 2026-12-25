@@ -191,6 +191,40 @@ test("shows at once a script that ended without a tool", async () => {
 	expect(application.shows("text:Run a script")).toBe(true);
 });
 
+test("keeps a thought and the command of a script open together, while the agent thinks again", async () => {
+	const application = await openSession("Growing");
+	const command = "cd src &&\n  bun test list";
+	const line = "It ran the tests of the list, and the first one of them fails for the place that it keeps.\n\n";
+
+	await application.host.send("think", "The tests say it.");
+	await application.host.send("change", { identifier: "script", title: "Run a script", category: "runTools" });
+	await application.host.send("change", {
+		identifier: "script/1",
+		title: command,
+		category: "execute",
+		parent: "script",
+		blocks: [{ kind: "text", text: "1 test failed" }],
+	});
+
+	await application.press("role:button[cd src && bun test list]");
+	await application.press("role:button[Thought]");
+	expect(steps(application)).toEqual(["Thought *", "cd src && bun test list *"]);
+	expect(application.texts()).toContain(command);
+
+	for (const text of ["The tests say it.", "1 test failed"])
+		expect([text, application.shows(`text:${text}`)]).toEqual([text, true]);
+
+	// The excerpt of the next thought opens under both, by itself.
+	for (let piece = 0; piece < 8; piece += 1) await application.host.send("think", line);
+
+	await application.waitFor("id:thoughtExcerpt");
+	expect(steps(application)).toEqual(["Thought *", "cd src && bun test list *", "Thinking *"]);
+
+	await application.press("role:button[cd src && bun test list]");
+	expect(steps(application)).toEqual(["Thought *", "cd src && bun test list", "Thinking *"]);
+	expect(application.count("id:wholeTitle")).toBe(0);
+});
+
 test("draws only what is in sight of an output of 50,000 lines and of a change of 5,000", async () => {
 	const application = await openSession("Large output");
 
