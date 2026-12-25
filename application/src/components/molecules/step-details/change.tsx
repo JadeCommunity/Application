@@ -9,10 +9,11 @@ import { changeWidth, measureChange } from "./change-size";
 import { stepDetailsClasses } from "./classes";
 
 /**
- * The most lines, before and after, of a change that is as high as its lines. NSH draws every one of them then, which takes
- * 0.2 s for this many and 10 s for 1500, and a request carries many more (T-0186).
+ * The most lines and characters, before and after, of a change that is as high as its lines. NSH draws every one of them
+ * then, and the window stands still meanwhile: 0.2 s for this many lines, 1.2 s for 400, and 0.7 s for 100 lines of 1000
+ * characters. A longer change draws only what is in sight, which takes 0.2 s however long it is.
  */
-const WHOLE_LINES = 400;
+const WHOLE = { lines: 100, characters: 25_000 };
 
 /**
  * The longest line that wraps, in characters. NSH draws all of a line at once, which takes 0.1 s for one of these. One of
@@ -67,7 +68,7 @@ export function Change(properties: ChangeProperties) {
 	const goesOn = signal(false);
 
 	const size = computed(() => measureChange(properties.change));
-	const isLong = () => size().lines > WHOLE_LINES;
+	const isLong = () => size().lines > WHOLE.lines || size().characters > WHOLE.characters;
 	const isWide = computed(() => size().longest > LONGEST_WRAPPED_LINE);
 
 	const classes = () => stepDetailsClasses();

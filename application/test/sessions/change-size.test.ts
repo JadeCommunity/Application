@@ -5,6 +5,7 @@ import { changeWidth, measureChange } from "../../src/components/molecules/step-
 test("measures a change by its longest line, before or after", () => {
 	expect(measureChange({ oldText: "a longer line\nb\n", newText: "c\n" })).toEqual({
 		lines: 3,
+		characters: 18,
 		longest: 13,
 		columns: 13,
 		numberColumns: 2,

@@ -17,7 +17,8 @@ export type ChangeSize = {
 	/** Its line breaks, before and after. */
 	lines: number;
 
-	/** The characters of its longest line. */
+	/** All of its characters, and those of its longest line. */
+	characters: number;
 	longest: number;
 
 	/** The columns of its widest line, and those of the greatest number of a line. */
@@ -33,6 +34,7 @@ export function measureChange({ oldText, newText }: Pick<Diff, "oldText" | "newT
 
 	return {
 		lines: before.length + after.length - 2,
+		characters: (oldText?.length ?? 0) + newText.length,
 		longest: longest.length,
 		columns: countColumns(longest),
 		numberColumns: Math.max(2, String(Math.max(before.length, after.length)).length),
