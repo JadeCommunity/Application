@@ -59,7 +59,7 @@ import { newSessionChoices, sessionChoices } from "./sessions/choices";
 import { createDraftRows } from "./sessions/draft-rows";
 import { createDrafts } from "./sessions/drafts";
 import { explainFailure, isAboutQueue } from "./sessions/failures";
-import { countLive, readFamilies } from "./sessions/family";
+import { countLive, originsOf, readFamilies } from "./sessions/family";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
 import { createComposerImages } from "./sessions/images";
@@ -269,6 +269,12 @@ export function Application(properties: ApplicationProperties) {
 		navigation.openSession(identifier, focusComposer);
 
 		if (focusComposer) composerInput?.focus();
+	};
+
+	/** Goes up to a session that the open one comes from. The step forward then leads down again. */
+	const openOrigin = (identifier: string) => {
+		history.returnTo({ kind: "session", identifier });
+		openSession(identifier);
 	};
 
 	properties.background?.listenToSessions((identifier) => {
@@ -634,7 +640,12 @@ export function Application(properties: ApplicationProperties) {
 							<If when={session()}>
 								{(open) => (
 									<>
-										<SessionPath project={open().project} title={open().title} />
+										<SessionPath
+											project={open().project}
+											title={open().title}
+											origins={originsOf(open(), sessions.find)}
+											onOpen={openOrigin}
+										/>
 										{/* Each session has its own ring, so that it moves only as its own context changes. */}
 										<Each of={[open().identifier]} key={(identifier) => identifier}>
 											{(identifier) => <ContextRing usage={sessions.opened(identifier()).usage} />}

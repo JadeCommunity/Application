@@ -2,7 +2,7 @@ import type { Session, SessionState } from "../../src/sessions/session";
 
 import { describe, expect, test } from "nsh/test";
 
-import { ageOf, countLive, readFamilies, sizeOf, standingOf, wayUp } from "../../src/sessions/family";
+import { ageOf, countLive, originsOf, readFamilies, sizeOf, standingOf, wayUp } from "../../src/sessions/family";
 import { groupSessions } from "../../src/sessions/groups";
 
 const session = (identifier: string, parent?: string, state: SessionState = "active", ageMinutes = 0): Session => ({
@@ -97,6 +97,17 @@ describe("the sessions under another one", () => {
 		expect(wayUp(readFamilies(deep("active")), "four")).toEqual(["three", "two", "one"]);
 		expect(wayUp(readFamilies(deep("active")), "one")).toEqual([]);
 	});
+});
+
+test("a session knows where it comes from, also after the person settled a part of the way", () => {
+	const sessions = deep("active").map((each) =>
+		each.identifier === "two" ? { ...each, state: "settled" as const } : each,
+	);
+	const find = (identifier: string) => sessions.find((each) => each.identifier === identifier);
+
+	expect(names(originsOf(sessions[3], find))).toEqual(["one", "two", "three"]);
+	expect(originsOf(sessions[0], find)).toEqual([]);
+	expect(originsOf(session("alone", "deleted"), find)).toEqual([]);
 });
 
 describe("the group of a session with others under it", () => {
