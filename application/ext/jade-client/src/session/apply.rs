@@ -228,7 +228,8 @@ fn upsert_tool_call(
 	marks: &mut TranscriptMarks,
 	update: ToolCallUpdate,
 ) -> bool {
-	let ToolCallUpdate { tool_call, parent, title, category, status, content, locations, .. } = update;
+	// Every member has its name here, so that the compiler asks for one that Host adds.
+	let ToolCallUpdate { session: _, tool_call, parent, title, command, category, status, content, locations } = update;
 
 	let Some((position, held)) = find_tool_call(transcript, &tool_call) else {
 		marks.add();
@@ -236,6 +237,7 @@ fn upsert_tool_call(
 			identifier: tool_call,
 			parent,
 			title: title.unwrap_or_default(),
+			command,
 			category: category.unwrap_or(ToolCallCategory::Other),
 			status: status.unwrap_or(ToolCallStatus::Pending),
 			content: content.unwrap_or_default(),
@@ -247,6 +249,7 @@ fn upsert_tool_call(
 
 	let mut changed = parent.is_some_and(|parent| return replace(&mut held.parent, Some(parent)));
 	changed |= replace_given(&mut held.title, title);
+	changed |= command.is_some_and(|command| return replace(&mut held.command, Some(command)));
 	changed |= replace_given(&mut held.category, category);
 	changed |= replace_given(&mut held.status, status);
 	changed |= replace_given(&mut held.content, content);

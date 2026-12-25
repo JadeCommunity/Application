@@ -27,6 +27,7 @@ use jade_protocol::StopReason;
 use jade_protocol::TextContent;
 use jade_protocol::ThinkingContent;
 use jade_protocol::ToolCallCategory;
+use jade_protocol::ToolCallCommand;
 use jade_protocol::ToolCallIdentifier;
 use jade_protocol::ToolCallStatus;
 use jade_protocol::TranscriptEntry;
@@ -41,6 +42,14 @@ fn text(text: &str) -> ContentBlock {
 
 fn thinking(text: &str) -> ContentBlock {
 	return ContentBlock::Thinking(ThinkingContent::new(text));
+}
+
+fn command(text: &str, description: Option<&str>) -> ToolCallCommand {
+	return ToolCallCommand {
+		text: text.to_owned(),
+		description: description.map(str::to_owned),
+		characters_left_out: None,
+	};
 }
 
 #[test]
@@ -137,6 +146,7 @@ fn an_update_that_gives_a_field_replaces_it() -> TestResult {
 			"session": "session-1",
 			"toolCall": "tool-1",
 			"title": "Run cargo nextest",
+			"command": { "text": "cargo nextest run", "description": "Run the tests" },
 			"content": [{ "type": "text", "text": "3 passed" }],
 			"locations": []
 		}))?,
@@ -144,6 +154,7 @@ fn an_update_that_gives_a_field_replaces_it() -> TestResult {
 
 	let held = tool_call(&reading, "tool-1")?;
 	assert_eq!(held.title, "Run cargo nextest");
+	assert_eq!(held.command, Some(command("cargo nextest run", Some("Run the tests"))));
 	assert_eq!(held.content, [text("3 passed")]);
 	assert_eq!(held.locations, [] as [String; 0]);
 	assert_eq!(held.status, ToolCallStatus::Running);
@@ -164,6 +175,7 @@ fn a_new_tool_call_takes_the_defaults_for_what_it_leaves_out() -> TestResult {
 	let held = tool_call(&reading, "tool-2")?;
 	assert_eq!(held.parent, None);
 	assert_eq!(held.title, "");
+	assert_eq!(held.command, None);
 	assert_eq!(held.category, ToolCallCategory::Other);
 	assert_eq!(held.status, ToolCallStatus::Pending);
 	assert_eq!(held.content, []);
@@ -174,6 +186,28 @@ fn a_new_tool_call_takes_the_defaults_for_what_it_leaves_out() -> TestResult {
 	);
 
 	assert_eq!(position, Some(4), "a new tool call goes last");
+
+	return Ok(());
+}
+
+#[test]
+fn a_tool_call_keeps_its_command() -> TestResult {
+	let (mut keeper, mut reading) = live(20)?;
+
+	let run = json!({
+		"kind": "session/toolCall",
+		"session": "session-1",
+		"toolCall": "tool-2",
+		"command": { "text": "cd src\nls" },
+	});
+
+	let end =
+		json!({ "kind": "session/toolCall", "session": "session-1", "toolCall": "tool-2", "status": "completed" });
+
+	keeper.receive(&mut reading, 21, update(run)?);
+	keeper.receive(&mut reading, 22, update(end)?);
+
+	assert_eq!(tool_call(&reading, "tool-2")?.command, Some(command("cd src\nls", None)));
 
 	return Ok(());
 }
