@@ -14,6 +14,10 @@ pub use self::agent::HostAgent;
 pub use self::agent::HostAgentState;
 pub use self::agent::HostChoice;
 pub use self::agent::HostModel;
+pub use self::draft::HostAnswerDraft;
+pub use self::draft::HostDraft;
+pub use self::draft::HostDraftImage;
+pub use self::draft::HostNewSessionDraft;
 pub use self::host_connection::HostConnection;
 pub use self::image::FittedImages;
 pub use self::image::HostImage;
@@ -74,16 +78,21 @@ pub use self::values::SessionChanges;
 
 use self::claim::Claim;
 use self::connection::Connection;
+use self::connection::Folders;
 use crate::local_host::host_state_directory;
 use nsh_core::cache_dir;
+use nsh_core::data_dir;
 use nsh_core::prelude::global;
 use nsh_core::prelude::module;
 use std::env::temp_dir;
+use std::path::Path;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 mod agent;
 mod claim;
 mod connection;
+mod draft;
 mod feed;
 mod host_connection;
 mod image;
@@ -95,6 +104,13 @@ mod values;
 
 /// The folder of the images in the cache directory of the application, for all of its processes.
 const IMAGE_DIRECTORY: &str = "session-images";
+
+/// The folder of what the person wrote and did not send, in the data directory of the application, where NSH keeps the
+/// preferences too.
+const DRAFT_DIRECTORY: &str = "drafts";
+
+/// The profile that a host serves until a person can make others (D-0036).
+const PROFILE: &str = "Default";
 
 /// The host of this computer.
 #[module]
@@ -121,12 +137,34 @@ impl Host {
 		let state_directory = host_state_directory().ok_or("no state directory: set HOME")?;
 
 		// `nsh.json` lets `Image` read the folder with this name. Without a cache directory, as in a test, no image shows.
-		let image_directory = cache_dir().unwrap_or_else(temp_dir).join(IMAGE_DIRECTORY);
-
-		let connection = Connection::start(claim, state_directory, image_directory);
+		let images = cache_dir().unwrap_or_else(temp_dir).join(IMAGE_DIRECTORY);
+		let drafts = draft_directory(&data_dir().unwrap_or_else(|| return state_directory.clone()), &state_directory);
+		let connection = Connection::start(claim, state_directory, Folders { images, drafts });
 
 		held.set(Some(Rc::clone(&connection)));
 
 		return Ok(HostConnection::new(connection));
+	}
+}
+
+/// The folder of the drafts for the host of `state_directory`. A draft belongs to a session or a project of one host, and a
+/// copy in development meets the hosts of several checkouts.
+fn draft_directory(data_directory: &Path, state_directory: &Path) -> PathBuf {
+	let host = state_directory.to_string_lossy().replace('/', "%");
+
+	return data_directory.join(DRAFT_DIRECTORY).join(PROFILE).join(host);
+}
+
+#[cfg(test)]
+mod tests {
+	use super::draft_directory;
+	use std::path::Path;
+
+	#[test]
+	fn the_drafts_of_each_host_have_a_folder_of_their_own_in_the_profile() {
+		assert_eq!(
+			draft_directory(Path::new("/data"), Path::new("/Users/person/.local/state/jade")),
+			Path::new("/data/drafts/Default/%Users%person%.local%state%jade"),
+		);
 	}
 }

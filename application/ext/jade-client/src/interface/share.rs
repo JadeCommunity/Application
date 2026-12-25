@@ -53,6 +53,19 @@ impl Share for StateShare {
 	}
 }
 
+/// Whether the disk has the drafts, as a function knows it.
+#[derive(Debug, Default)]
+pub struct SavedShare(Option<bool>);
+
+impl Share for SavedShare {
+	type Source = bool;
+	type Change = bool;
+
+	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
+		return (self.0.replace(*source) != Some(*source)).then_some(*source);
+	}
+}
+
 /// The entries of a list that a function has, and the status that it knows.
 #[derive(Debug)]
 struct ListShare<Item>
