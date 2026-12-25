@@ -14,6 +14,9 @@ export const pluginSettingClasses = tv({
 		variable: "min-w-0 flex-1 gap-1 @md:flex-row",
 		rowField: "flex-1",
 		variableField: "@md:flex-1",
+		// As high as the fields that were there, so that nothing moves.
+		removed: "min-w-0 flex-1 flex-row items-center gap-2",
+		removedName: "text-muted-foreground min-w-0 shrink truncate font-mono",
 		// The least that WCAG 2.5.8 asks for, with 1 point to the border of the field on three sides.
 		reveal: "-mr-[10px] h-6 w-6",
 		buttons: "flex-row flex-wrap gap-2",
@@ -25,8 +28,21 @@ export const pluginSettingClasses = tv({
 	},
 	variants: {
 		touch: {
-			true: { value: "text-sm", variableName: "text-sm", note: "text-sm", reveal: "-mr-[13px] h-9 w-9" },
-			false: { value: "text-xs/[17px]", variableName: "text-xs/[17px]", note: "text-xs/[17px]" },
+			true: {
+				removed: "h-11",
+				removedName: "text-sm",
+				value: "text-sm",
+				variableName: "text-sm",
+				note: "text-sm",
+				reveal: "-mr-[13px] h-9 w-9",
+			},
+			false: {
+				removed: "h-7",
+				removedName: "text-xs/[17px]",
+				value: "text-xs/[17px]",
+				variableName: "text-xs/[17px]",
+				note: "text-xs/[17px]",
+			},
 		},
 	},
 });

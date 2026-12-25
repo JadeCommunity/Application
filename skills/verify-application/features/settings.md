@@ -13,6 +13,8 @@ A person picks the appearance, a theme for each appearance and the language, and
 - `settings-language` shows every text in the language of the system, in English or in Brazilian Portuguese.
 - `settings-plugins` lists each plugin with its version, how its agent is and what to do about it, and the ones that did not load. A plugin opens a page of its own, with a way back.
 - `settings-plugin-values` changes the settings of a plugin, each with a control of its kind, and takes each back to its default. What the configuration file sets is read only. The value of a variable stays hidden until the person asks to see it.
+- `settings-plugin-drafts` keeps a change that the host refused, or that cannot be sent, with what is wrong. It is there when the person comes back to the page, and the row of the plugin in the list says that a change was not saved.
+- `settings-plugin-bring-back` leaves a removed variable or argument in its place in gray, and brings it back with the button that removed it, until the person leaves the page. The button that restores a default does the same.
 - `settings-kept` opens the application in the look and the language that were picked, from the first frame.
 - `settings-phone` shows the list of the pages, a page over it and the way back.
 
@@ -214,6 +216,34 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
       await application.press(back);
     }
   }
+  STEPS
+  ```
+
+- `settings-plugin-drafts` and `settings-plugin-bring-back`. The event `fail` plays a host that refuses each change.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-plugin-drafts" --everywhere --entry application/test/settings/plugins-window.tsx <<'STEPS'
+  const back = label("settings.back").replace("%{page}", t("settings.plugins.title"));
+  const program = label("settings.plugins.standard.program.label");
+  await application.press(label("sessionList.settings"));
+  await application.press(`role:tab[${t("settings.plugins.title")}]`);
+  await application.press("text:Claude Code");
+  await application.host.send("fail", { kind: "settingValueInvalid", problem: "no such program" });
+  await application.clear(program);
+  await application.type(program, "claude-next");
+  await application.press(back);
+  await application.waitFor(`text:${t("settings.plugins.unsent")}`);
+  await shot("left", "settings");
+  await application.press("text:Claude Code");
+  expect(application.value(program)).toBe("claude-next");
+  await shot("again", "settings");
+  await application.host.send("fail", undefined);
+  await application.press(`role:button[${t("settings.plugins.variables.add")}]`);
+  await application.type(label("settings.plugins.variables.name"), "SERVICE_TOKEN");
+  await application.press(label("settings.plugins.variables.remove").replace("%{name}", "SERVICE_TOKEN"));
+  await shot("removed", "settings");
+  await application.keyboard.press("space");
+  expect(application.value(label("settings.plugins.variables.name"))).toBe("SERVICE_TOKEN");
   STEPS
   ```
 

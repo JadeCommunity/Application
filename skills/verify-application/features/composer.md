@@ -16,7 +16,7 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-mode` picks when the agent asks for permission. It shows only for an agent that has modes. A mode in which the agent never asks has a warning sign and says so, in the list and on the button.
 - `composer-agents` says of an agent that cannot start what it needs, with the commands to copy, and has the host look for the agents again.
 - `composer-last-model` starts a new session on the model used last, also after the application was closed.
-- `composer-without-agents` says over the composer that no agent can start, what each one needs, and looks for them again. The person can write meanwhile.
+- `composer-without-agents` says over the composer that no agent can start, what each one needs, and looks for them again. The person can write meanwhile. When the host has no agent at all, it leads to the plugins instead, with the entry `application/test/sessions/no-agents-at-all.tsx`.
 - `composer-choices-fail` says over the conversation that a change did not happen, until the person closes that.
 - `composer-width` has the text, the code, the tables and the composer between the same two edges, 720 points apart or as far as the panel lets them.
 - `composer-empty` keeps Send disabled while the field has only spaces and no image waits.

@@ -5,8 +5,8 @@ import type { InputRef, JSX, ViewRef } from "nsh";
 import { Button } from "@jade/components/button";
 import { IconButton } from "@jade/components/icon-button";
 import { TextField } from "@jade/components/text-field";
-import { eyeIcon, eyeOffIcon, xIcon } from "@jade/icons";
-import { cleanup, computed, platform, signal, View } from "nsh";
+import { eyeIcon, eyeOffIcon, undo2Icon, xIcon } from "@jade/icons";
+import { cleanup, computed, platform, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { createDraft } from "../../../plugins/draft";
@@ -21,42 +21,60 @@ import {
 	variableProblem,
 	variableRow,
 	variablesOf,
+	withoutRow,
+	withoutRows,
+	withRemovedRows,
+	withRow,
 } from "./rows";
 
-type SeveralProperties<Row> = {
+type SeveralProperties<Edited> = {
 	/** The title of the setting. */
 	label: string;
 
 	describedBy?: ViewRef | null;
-	rows: Row[];
+	rows: Edited[];
 
 	/** What the button that starts another row does. */
 	addLabel: string;
 
 	canReset: boolean;
 
-	/** Draws the fields of a row. `ref` takes the first one. */
-	children: (row: () => Row, position: () => number, ref: (input: InputRef) => void) => JSX.Element;
+	/** Whether the rows hold something else than the host has. */
+	isChanged: boolean;
 
-	/** What the button that takes a row away does. */
-	removeLabel: (row: Row, position: number) => string;
+	/** Draws the fields of a row. The position is that among the rows that the host gets, and `ref` takes the first field. */
+	children: (row: () => Edited, position: () => number, ref: (input: InputRef) => void) => JSX.Element;
+
+	/** What the button that takes a row away does, and the one in its place after that. */
+	removeLabel: (row: Edited, position: number) => string;
+	bringBackLabel: (row: Edited) => string;
+
+	/** What stands in the place of a row that went away: what it held, as far as it is no secret, and that it went. */
+	removedName: (row: Edited) => string;
+	removedText: string;
 
 	/** Gives the new row. */
-	onAdd: () => Row;
+	onAdd: () => Edited;
 
-	onRemove: (row: Row) => void;
+	/** The person changes which rows there are. */
+	onRowsChange: (rows: Edited[]) => void;
 
 	/** The keyboard left a row. */
 	onLeave: () => void;
 
-	onReset: () => void;
+	onReset: (shown: Edited[]) => void;
 };
 
-/** The rows of a setting that holds several values, with the buttons that add and take away one. */
-function Several<Row extends { identifier: number }>(properties: SeveralProperties<Row>) {
+/**
+ * The rows of a setting that holds several values, with the buttons that add and take away one. What the person takes away
+ * can be a secret that is nowhere else, so its row stays until they leave the page, and the same button brings it back.
+ */
+function Several<Edited extends ArgumentRow | VariableRow>(properties: SeveralProperties<Edited>) {
 	const classes = () => pluginSettingClasses({ touch: !platform.desktop });
 	const inputs = new Map<number, InputRef>();
 	const addButton = signal<ViewRef>();
+	const isBroughtBack = signal(false);
+	let resetButton: ViewRef | undefined;
 
 	// The row is there once the handler of the press ends.
 	const add = () => {
@@ -65,15 +83,32 @@ function Several<Row extends { identifier: number }>(properties: SeveralProperti
 		queueMicrotask(() => inputs.get(identifier)?.focus());
 	};
 
-	// What had the keyboard goes away with the press.
-	const remove = (row: Row) => {
-		properties.onRemove(row);
-		addButton()?.focus();
+	// The keyboard stays on the button, which takes back what it did. A row that nobody filled goes away with it.
+	const toggle = (row: Edited, button: ViewRef | undefined) => {
+		const rows = row.isRemoved ? withRow(properties.rows, row.identifier) : withoutRow(properties.rows, row);
+
+		properties.onRowsChange(rows);
+		(rows.length < properties.rows.length ? addButton() : button)?.focus();
 	};
 
-	const reset = () => {
-		properties.onReset();
-		addButton()?.focus();
+	const positionOf = (row: Edited) =>
+		properties.rows.filter(({ isRemoved }) => !isRemoved).findIndex(({ identifier }) => identifier === row.identifier) +
+		1;
+
+	const bringAllBack = () => {
+		isBroughtBack.set(true);
+		properties.onRowsChange(withRow(properties.rows));
+	};
+
+	/** The button for all rows: the default, which takes them away, or what brings them back after that. */
+	const resets = () => {
+		// The button stays while the host takes what came back, and the keyboard with it.
+		if (properties.canReset || (isBroughtBack() && properties.isChanged))
+			return { label: t("settings.plugins.reset"), run: () => properties.onReset(withoutRows(properties.rows)) };
+
+		return properties.rows.some(({ isRemoved }) => isRemoved)
+			? { label: t("settings.plugins.bringAllBack"), run: bringAllBack }
+			: undefined;
 	};
 
 	return (
@@ -86,8 +121,9 @@ function Several<Row extends { identifier: number }>(properties: SeveralProperti
 			<If when={properties.rows.length > 0}>
 				<View class={classes().rows()}>
 					<Each of={properties.rows} key={(row) => row.identifier}>
-						{(row, index) => {
+						{(row) => {
 							const { identifier } = row();
+							let button: ViewRef | undefined;
 							let leaving: ReturnType<typeof setTimeout> | undefined;
 
 							cleanup(() => {
@@ -104,16 +140,29 @@ function Several<Row extends { identifier: number }>(properties: SeveralProperti
 										leaving = setTimeout(properties.onLeave, 0);
 									}}
 								>
-									{properties.children(
-										row,
-										() => index() + 1,
-										(input) => inputs.set(identifier, input),
-									)}
+									<If
+										when={row().isRemoved}
+										else={properties.children(
+											row,
+											() => positionOf(row()),
+											(input) => inputs.set(identifier, input),
+										)}
+									>
+										<View class={classes().removed()}>
+											<Text class={classes().removedName()}>{properties.removedName(row())}</Text>
+											<Text class={classes().note()}>{properties.removedText}</Text>
+										</View>
+									</If>
 									<IconButton
-										icon={xIcon}
-										label={properties.removeLabel(row(), index() + 1)}
+										ref={(element) => (button = element)}
+										icon={row().isRemoved ? undo2Icon : xIcon}
+										label={
+											row().isRemoved
+												? properties.bringBackLabel(row())
+												: properties.removeLabel(row(), positionOf(row()))
+										}
 										tooltipAlign="end"
-										onPress={() => remove(row())}
+										onPress={() => toggle(row(), button)}
 									/>
 								</View>
 							);
@@ -123,8 +172,17 @@ function Several<Row extends { identifier: number }>(properties: SeveralProperti
 			</If>
 			<View class={classes().buttons()}>
 				<Button ref={(button) => addButton.set(button)} label={properties.addLabel} onPress={add} />
-				<If when={properties.canReset}>
-					<Button label={t("settings.plugins.reset")} onPress={reset} />
+				<If when={resets()}>
+					{(button) => (
+						<Button
+							ref={(element) => (resetButton = element)}
+							label={button().label}
+							onPress={() => {
+								button().run();
+								resetButton?.focus();
+							}}
+						/>
+					)}
 				</If>
 			</View>
 		</View>
@@ -141,6 +199,7 @@ export function ArgumentsControl(properties: ControlProperties<"arguments">) {
 		take: properties.takeDraft,
 		fallback: () => [],
 		equals: sameArguments,
+		discard: withRemovedRows,
 		send: (rows) => properties.onChange(rows && { kind: "arguments", value: argumentsOf(rows) }),
 		onProblem: properties.onProblem,
 	});
@@ -152,6 +211,7 @@ export function ArgumentsControl(properties: ControlProperties<"arguments">) {
 			rows={draft.value()}
 			addLabel={t("settings.plugins.arguments.add")}
 			canReset={canReset(properties.setting)}
+			isChanged={draft.isChanged()}
 			removeLabel={(_row, position) => t("settings.plugins.arguments.remove", { position })}
 			onAdd={() => {
 				const row = argumentRow();
@@ -159,8 +219,11 @@ export function ArgumentsControl(properties: ControlProperties<"arguments">) {
 
 				return row;
 			}}
-			onRemove={(removed) => {
-				draft.write(draft.value().filter((row) => row.identifier !== removed.identifier));
+			bringBackLabel={({ text }) => t("settings.plugins.arguments.bringBack", { text })}
+			removedName={({ text }) => text}
+			removedText={t("settings.plugins.arguments.removed")}
+			onRowsChange={(rows) => {
+				draft.write(rows);
 				draft.commit();
 			}}
 			onLeave={draft.commit}
@@ -227,6 +290,7 @@ export function VariablesControl(properties: ControlProperties<"variables">) {
 		take: properties.takeDraft,
 		fallback: () => [],
 		equals: sameVariables,
+		discard: withRemovedRows,
 		check: (rows) => rows.map((row) => variableProblem(row, rows)).find((problem) => problem !== undefined),
 		send: (rows) => properties.onChange(rows && { kind: "variables", value: variablesOf(rows) }),
 		onProblem: (problem) => {
@@ -247,6 +311,7 @@ export function VariablesControl(properties: ControlProperties<"variables">) {
 			rows={draft.value()}
 			addLabel={t("settings.plugins.variables.add")}
 			canReset={canReset(properties.setting)}
+			isChanged={draft.isChanged()}
 			removeLabel={(row) => t("settings.plugins.variables.remove", { name: nameOf(row) })}
 			onAdd={() => {
 				const row = variableRow();
@@ -254,8 +319,11 @@ export function VariablesControl(properties: ControlProperties<"variables">) {
 
 				return row;
 			}}
-			onRemove={(removed) => {
-				draft.write(draft.value().filter((row) => row.identifier !== removed.identifier));
+			bringBackLabel={(row) => t("settings.plugins.variables.bringBack", { name: nameOf(row) })}
+			removedName={nameOf}
+			removedText={t("settings.plugins.variables.removed")}
+			onRowsChange={(rows) => {
+				draft.write(rows);
 				draft.commit();
 			}}
 			onLeave={draft.commit}
