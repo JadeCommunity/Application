@@ -8,7 +8,7 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 - `request-permission` shows what the agent wants to do in full, with the answers that it offers. A long command scrolls, and the answers stay in sight. The words of the agent about it are the title.
 - `request-content` shows what the person allows besides the title: the change of a file with its lines, a plan as formatted text, and the arguments of a call as code. Over a change stands what its lines do not say, such as that it replaces the whole file. Long lines go on in another one.
 - `request-gaps` says first, with a warning, when the host shortened the request or when this version cannot show a part of it, and again at the place where a part ends.
-- `request-content-long` scrolls a change of more than 400 lines by itself, in a box as high as what scrolls around it.
+- `request-content-long` scrolls a change of more than 100 lines or 25,000 characters by itself, in a box as high as what scrolls around it.
 - `request-one` and `request-confirm` answer with one press of an option.
 - `request-several` lets the person pick options and sends them with a button, which is off while none is picked.
 - `request-own` takes an answer in the words of the person, in the last item under the options, when the agent says that it takes one. With one option, Return or the button in the field sends the text. With several, the text goes with the picked options, by the button for both, and Return starts a line.

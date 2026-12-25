@@ -403,7 +403,7 @@ for (const { width, height } of [
 		const write = (count: number) =>
 			permission("Write it", { type: "change", path: PATH, newText: linesOf(count), scope: "wholeFile" });
 
-		const application = await openAsking([{ ...write(300), identifier: "long" } as Ask, write(3000)], {
+		const application = await openAsking([{ ...write(100), identifier: "long" } as Ask, write(3000)], {
 			width,
 			height,
 		});
@@ -417,7 +417,7 @@ for (const { width, height } of [
 		// It is as high as its lines, so what scrolls around it has them all.
 		const body = edges(application, "id:requestBody");
 		await application.scroll("id:requestBody", 100_000);
-		expect(edges(application, "text:line 300").bottom).toBeLessThanOrEqual(body.bottom);
+		expect(edges(application, "text:line 100").bottom).toBeLessThanOrEqual(body.bottom);
 
 		// A longer one draws only the lines in sight, and is not higher than what scrolls around it.
 		await application.press("role:button[Reject]");
