@@ -83,9 +83,12 @@ export const queuedPromptClasses = tv({
 				actionsButtons: "corner-squircle rounded-tr-[13px]",
 			},
 		},
-		/** The person changes it in the composer, and the row marks which one that is. */
+		/**
+		 * The person changes it in the composer, and the row marks which one that is. The fill lies over the gray of the queue,
+		 * because alone over the background it is that same gray in some themes.
+		 */
 		isEdited: {
-			true: { base: "bg-foreground/14", text: "text-muted-foreground" },
+			true: { prompt: "bg-foreground/10" },
 			false: { actionsFade: "from-muted/0 to-muted", actionsButtons: "bg-muted" },
 		},
 		/** The pointer or the keyboard has it, and moves it over the others. */
