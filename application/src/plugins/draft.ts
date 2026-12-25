@@ -2,7 +2,7 @@ import type { KeptDraft } from "./draft-memory";
 import type { RequestOutcome } from "jade-client";
 import type { Accessor } from "nsh";
 
-import { cleanup, linkedSignal, untracked } from "nsh";
+import { cleanup, linkedSignal, signal, untracked } from "nsh";
 
 import { explainFailure } from "../sessions/failures";
 
@@ -20,6 +20,9 @@ type DraftOptions<Value> = {
 
 	/** Why a value cannot be sent, for the person. */
 	check?: (value: Value) => string | undefined;
+
+	/** The value of the host, with what stays from the one of the person when they go back to it. */
+	discard?: (saved: Value, latest: Value) => Value;
 
 	/** Sends a value to the host, or takes the setting back to its default without one. */
 	send: (value?: Value) => Promise<RequestOutcome>;
@@ -42,8 +45,14 @@ export type Draft<Value> = {
 	/** Goes back to the value that the host has. */
 	discard: () => void;
 
-	/** Takes the setting back to its default. */
-	reset: () => void;
+	/** Takes the setting back to its default. A setting with several values can show what went away with `shown`. */
+	reset: (shown?: Value) => void;
+
+	/** The value that a reset took away, until the person writes another one or leaves the page. */
+	replaced: Accessor<{ value: Value } | undefined>;
+
+	/** Sends that value again. */
+	bringBack: () => void;
 };
 
 /**
@@ -54,6 +63,7 @@ export type Draft<Value> = {
 export function createDraft<Value>(options: DraftOptions<Value>): Draft<Value> {
 	const equals = options.equals ?? Object.is;
 	const kept = options.take(untracked(options.saved));
+	const replaced = signal<{ value: Value }>();
 
 	const value = linkedSignal(() => {
 		const next = options.saved();
@@ -74,6 +84,7 @@ export function createDraft<Value>(options: DraftOptions<Value>): Draft<Value> {
 		kept.latest = next;
 		kept.toDefault = false;
 		value.set(next);
+		replaced.set(undefined);
 	};
 
 	const deliver = async (sent: Value) => {
@@ -127,13 +138,32 @@ export function createDraft<Value>(options: DraftOptions<Value>): Draft<Value> {
 		commit,
 		isChanged: () => !equals(value(), options.saved()),
 		discard: () => {
-			write(untracked(options.saved));
+			const saved = untracked(options.saved);
+
+			write(options.discard ? options.discard(saved, kept.latest) : saved);
 			kept.report();
 		},
-		reset: () => {
-			write(untracked(options.fallback));
+		reset: (shown) => {
+			const { latest } = kept;
+
+			write(shown ?? untracked(options.fallback));
 			kept.toDefault = true;
+
+			if (!equals(latest, kept.latest)) replaced.set({ value: latest });
+
 			void deliver(kept.latest);
+		},
+		replaced,
+		bringBack: () => {
+			const last = untracked(replaced);
+
+			if (!last) return;
+
+			write(last.value);
+
+			// It can be brought back again until the host has it, because the host may be away.
+			replaced.set(last);
+			commit();
 		},
 	};
 }

@@ -125,9 +125,91 @@ test("changes a text with Return and as the field loses the keyboard, and takes 
 	await application.press("label:Restore the default of Program: claude");
 	expect([value(), resets(application, "Program")]).toEqual(["claude", 0]);
 
-	// The button went away, and the keyboard is in the field.
-	await application.keyboard.press("x");
-	expect(value()).toContain("x");
+	// The keyboard is on the button, which brings the value back and restores the default again.
+	expect(application.count("label:Bring the value of Program back: /opt/claude")).toBe(1);
+	await application.keyboard.press("space");
+	expect([value(), resets(application, "Program")]).toEqual(["/opt/claude", 1]);
+	await application.keyboard.press("space");
+	expect(value()).toBe("claude");
+
+	// Another value takes the place of the one that went away, and so does leaving the page.
+	await replace(application, "label:Program", "claude-other");
+	await application.keyboard.press("enter");
+	await application.press("label:Restore the default of Program: claude");
+	expect(application.count("label:Bring the value of Program back: claude-other")).toBe(1);
+	await openAgain(application, "Claude Code");
+	expect([value(), application.count("label:/^Bring the value/")]).toEqual(["claude", 0]);
+});
+
+test("keeps what the person removed in its place until they leave the page, and brings it back", async () => {
+	const application = await openPlugins("Claude Code");
+	const values = () => [
+		application.count("label:Name"),
+		application.count("text:Removed"),
+		application.count("role:button[Restore the default]"),
+	];
+	const add = async (name: string, value: string) => {
+		await application.press("role:button[Add a variable]");
+		await application.type("label:Name", name);
+		await application.type(`label:Value of ${name}`, value);
+		await application.keyboard.press("enter");
+	};
+
+	await add("SERVICE_TOKEN", "made-up-token");
+	await application.press("label:Remove SERVICE_TOKEN");
+	expect(values()).toEqual([0, 1, 1]);
+	expect(heard(application)).not.toContain("made-up-token");
+
+	// The same press takes it back, with the keyboard still there.
+	await application.keyboard.press("space");
+	expect([...values(), application.value("label:Value of SERVICE_TOKEN")]).toEqual([1, 0, 1, "made-up-token"]);
+
+	// Escape in another field goes back to what the host has, and leaves the removed one.
+	await application.keyboard.press("space");
+	await application.press("role:button[Add a variable]");
+	await application.type("label:Name", "REGION");
+	await application.keyboard.press("escape");
+	expect(values()).toEqual([0, 1, 1]);
+	await application.press("label:Bring SERVICE_TOKEN back");
+
+	await application.press("role:button[Restore the default]");
+	expect(values()).toEqual([0, 1, 0]);
+	await application.press("role:button[Bring all back]");
+	expect([...values(), application.value("label:Value of SERVICE_TOKEN")]).toEqual([1, 0, 1, "made-up-token"]);
+
+	await application.press("label:Remove SERVICE_TOKEN");
+	await openAgain(application, "Claude Code");
+	expect(values()).toEqual([0, 0, 1]);
+});
+
+test("numbers the arguments that are left, and says when a name is taken by the time that a variable comes back", async () => {
+	const application = await openPlugins("Claude Code");
+
+	for (const text of ["--first", "--second"]) {
+		await application.press("role:button[Add an argument]");
+
+		for (const key of text) await application.keyboard.press(key);
+	}
+
+	await application.press("label:Remove argument 1");
+	expect([application.value("label:Argument 1"), application.count("label:Argument 2")]).toEqual(["--second", 0]);
+	await application.press("label:Bring “--first” back");
+	expect([1, 2].map((position) => application.value(`label:Argument ${position}`))).toEqual(["--first", "--second"]);
+
+	for (const value of ["one", "two"]) {
+		await application.press("role:button[Add a variable]");
+		await application.type("label:Name", "REGION");
+		await application.type("label:Value of REGION", value);
+		await application.keyboard.press("enter");
+
+		if (value === "one") await application.press("label:Remove REGION");
+	}
+
+	await application.press("label:Bring REGION back");
+	expect([application.count("label:Name"), application.shows("text:/^There is already a variable “REGION”/")]).toEqual([
+		2,
+		true,
+	]);
 });
 
 test("keeps a program that cannot be used in its field, and says why", async () => {
@@ -181,7 +263,8 @@ test("holds a number between its limits, and takes only a whole one where the se
 	await application.keyboard.press("tab");
 	expect(application.shows("text:This setting needs a whole number.")).toBe(false);
 	await application.press("label:Restore the default of Temperature: 0.5");
-	await application.keyboard.press("up");
+	expect(application.count("label:Bring the value of Temperature back: 0.7")).toBe(1);
+	await replace(application, temperature, "0.6");
 	await openAgain(application, "Assistant");
 	expect([application.value(turns), application.value(temperature)]).toEqual(["100", "0.6"]);
 });

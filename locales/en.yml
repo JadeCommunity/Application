@@ -269,6 +269,9 @@ settings:
     # Takes back a change, with the default beside the title.
     resetTo: "Restore the default of %{title}: %{value}"
     reset: Restore the default
+    # Takes the button above back, for as long as the page is open.
+    bringBack: "Bring the value of %{title} back: %{value}"
+    bringAllBack: Bring all back
     # In the place of a value that has nothing in it.
     empty: None
     "on": "On"
@@ -277,6 +280,9 @@ settings:
       add: Add an argument
       label: Argument %{position}
       remove: Remove argument %{position}
+      # Stands after an argument that the person removed, until they leave the page. The button beside it brings it back.
+      removed: Removed
+      bringBack: "Bring “%{text}” back"
     variables:
       add: Add a variable
       name: Name
@@ -286,6 +292,8 @@ settings:
       show: Show the value of %{name}
       hide: Hide the value of %{name}
       remove: Remove %{name}
+      removed: Removed
+      bringBack: "Bring %{name} back"
       # What a screen reader says in the place of a value that is hidden.
       hidden: Hidden value
       # Stands for the name of a variable that has none yet.

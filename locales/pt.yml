@@ -287,6 +287,9 @@ settings:
     # Takes back a change, with the default beside the title.
     resetTo: "Restaurar o padrão de %{title}: %{value}"
     reset: Restaurar o padrão
+    # Takes the button above back, for as long as the page is open.
+    bringBack: "Trazer de volta o valor de %{title}: %{value}"
+    bringAllBack: Trazer tudo de volta
     # In the place of a value that has nothing in it.
     empty: Nenhum
     "on": Ativado
@@ -295,6 +298,9 @@ settings:
       add: Adicionar um argumento
       label: Argumento %{position}
       remove: Remover o argumento %{position}
+      # Stands after an argument that the person removed, until they leave the page. The button beside it brings it back.
+      removed: Removido
+      bringBack: "Trazer “%{text}” de volta"
     variables:
       add: Adicionar uma variável
       name: Nome
@@ -304,6 +310,8 @@ settings:
       show: Mostrar o valor de %{name}
       hide: Ocultar o valor de %{name}
       remove: Remover %{name}
+      removed: Removida
+      bringBack: "Trazer %{name} de volta"
       # What a screen reader says in the place of a value that is hidden.
       hidden: Valor oculto
       # Stands for the name of a variable that has none yet.
