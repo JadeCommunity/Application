@@ -4,7 +4,7 @@
 //! application follows a part of the host with a function: `onState`, `onAgents`, `onPlugins`, `onProjects` and
 //! `onSessions`. The function gets what is there now, and after that only what is different from what it had, so an update
 //! of one session does not carry the whole list to TSX. `openSession` does the same for one session with its transcript, in which a piece of an answer
-//! carries only the text of the piece.
+//! carries only the text of the piece. `summarizeSession` tells once what a notification says of any session.
 //!
 //! What the person asks for is a function such as `sendPrompt`. It resolves with what came of it, and a failure has a
 //! reason that the application writes a text for ([`RequestFailure`]). None of them runs twice on the host.
@@ -28,6 +28,8 @@ pub use self::request::ProjectOutcome;
 pub use self::request::RequestFailure;
 pub use self::request::RequestOutcome;
 pub use self::request::SessionOutcome;
+pub use self::session_summary::AskSummary;
+pub use self::session_summary::SessionSummary;
 pub use self::share::ListChanges;
 pub use self::values::HostState;
 pub use self::values::ListState;
@@ -54,6 +56,7 @@ mod image;
 mod open_session;
 mod plain;
 mod request;
+mod session_summary;
 mod share;
 mod values;
 

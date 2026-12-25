@@ -153,6 +153,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 
 			return current?.identifier === identifier ? current.session : UNOPENED_SESSION;
 		},
+		summarizeSession: (session) => connection.summarizeSession(session),
 		createSession: (start) => connection.createSession(start),
 		sendPrompt: (session, text, images) => connection.sendPrompt(session, text, images),
 		cancelTurn: (session) => connection.cancelTurn(session),

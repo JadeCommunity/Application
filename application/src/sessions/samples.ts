@@ -5,6 +5,7 @@ import type { SessionSource } from "./source";
 import type {
 	Agent,
 	Ask,
+	AskSummary,
 	ConfigurationOption,
 	ConfigurationOptionChoice,
 	CurrentTurn,
@@ -344,6 +345,14 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		return state === "working" ? { state: "running" } : { state: "idle", stopReason: "turnEnded", ...turn };
 	};
 
+	const summarizeAsk = (asked: Ask): AskSummary => {
+		if (asked.kind === "question") return "question";
+
+		const [content] = asked.content ?? [];
+
+		return content?.type === "change" || content?.type === "plan" ? content.type : "command";
+	};
+
 	return {
 		all,
 		isLoaded: () => true,
@@ -375,6 +384,22 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 				closed,
 				usage,
 				queue,
+			};
+		},
+		summarizeSession: async (identifier) => {
+			await pass();
+
+			const session = details().get(identifier);
+
+			if (!session) return null;
+
+			const { state, stopReason } = turnOf(identifier, session.turn);
+
+			return {
+				turn: state,
+				stopReason,
+				waiting: session.waiting.map(summarizeAsk),
+				queued: session.queue.prompts.length,
 			};
 		},
 		createSession: async (start) => {

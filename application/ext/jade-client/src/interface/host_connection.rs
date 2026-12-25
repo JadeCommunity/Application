@@ -17,6 +17,7 @@ use super::request::RequestFailure;
 use super::request::RequestOutcome;
 use super::request::SessionOutcome;
 use super::request::send;
+use super::session_summary::SessionSummary;
 use super::share::ListChanges;
 use super::values::HostState;
 use crate::Client;
@@ -143,6 +144,15 @@ impl HostConnection {
 	#[must_use]
 	pub fn open_session(&self, session: String, listener: Callback<Plain<OpenSessionChanges>>) -> Stop {
 		return self.connection.open_session.open(SessionIdentifier::new(session), listener);
+	}
+
+	/// Tells how the last turn of a session ended and what waits for the person, for a notification. The session need not be
+	/// the open one, which stays open. While the host is away this waits, and it gives nothing when the host does not have the
+	/// session.
+	pub async fn summarize_session(this: Instance<Self>, session: String) -> Option<Plain<SessionSummary>> {
+		return SessionSummary::read(&client(&this), SessionIdentifier::new(session))
+			.await
+			.map(Plain);
 	}
 
 	/// Starts a session. Its agent runs when this resolves, and says what it offers a moment later.

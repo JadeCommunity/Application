@@ -5,6 +5,8 @@ use jade_client::Backoff;
 use jade_client::ClientConfiguration;
 use jade_client::Listing;
 use jade_client::Status;
+use jade_client::interface::AskSummary;
+use jade_client::interface::SessionSummary;
 use jade_client::local_host::HostProcess;
 use jade_client::local_host::LocalHost;
 use jade_client::local_host::LocalHostState;
@@ -13,6 +15,7 @@ use jade_protocol::AgentIdentifier;
 use jade_protocol::Project;
 use jade_protocol::Session;
 use jade_protocol::SessionCreateParameters;
+use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionState;
 use jade_protocol::location::host_log_path_in;
 use jade_protocol::location::socket_path_in;
@@ -286,6 +289,40 @@ async fn a_session_without_a_project_runs_in_a_folder_of_its_own() -> TestResult
 
 	assert_eq!(agents.len(), 2);
 	assert_ne!(agents[0], agents[1]);
+
+	return Ok(());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_that_is_not_open_says_what_it_waits_for() -> TestResult {
+	let computer = Computer::new()?;
+	let mut application = computer.open_application();
+
+	application.is(&LocalHostState::Connected).await?;
+
+	let waiting = timeout(
+		PATIENCE,
+		application
+			.sessions
+			.wait_for(|listing| return listing.entries.iter().any(|session| return session.waiting_for_person)),
+	)
+	.await??
+	.entries
+	.iter()
+	.find(|session| return session.waiting_for_person)
+	.map(|session| return session.identifier.clone())
+	.ok_or("no session waits")?;
+
+	let client = application.host.client();
+	let summary = timeout(PATIENCE, SessionSummary::read(client, waiting))
+		.await?
+		.ok_or("the host has no summary")?;
+
+	assert_eq!(summary.waiting.len(), 1);
+	assert!(summary.waiting.iter().all(|ask| return *ask != AskSummary::Question));
+
+	let unknown = SessionSummary::read(client, SessionIdentifier::new("gone"));
+	assert_eq!(timeout(PATIENCE, unknown).await?, None);
 
 	return Ok(());
 }
