@@ -5,7 +5,10 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 ## Sub-features
 
 - `request-long` keeps the title, and the answers to a permission or the button that sends, in sight, and scrolls what is between them: a failure, the detail and the options. When not all of the options fit, the last one in sight is cut in its middle. A title of more than five lines is whole in what scrolls.
-- `request-permission` shows what the agent wants to do in full, with the answers that it offers. A long command scrolls, and the answers stay in sight.
+- `request-permission` shows what the agent wants to do in full, with the answers that it offers. A long command scrolls, and the answers stay in sight. The words of the agent about it are the title.
+- `request-content` shows what the person allows besides the title: the change of a file with its lines, a plan as formatted text, and the arguments of a call as code. Over a change stands what its lines do not say, such as that it replaces the whole file. Long lines go on in another one.
+- `request-gaps` says first, with a warning, when the host shortened the request or when this version cannot show a part of it, and again at the place where a part ends.
+- `request-content-long` scrolls a change of more than 400 lines by itself, in a box as high as what scrolls around it.
 - `request-one` and `request-confirm` answer with one press of an option.
 - `request-several` lets the person pick options and sends them with a button, which is off while none is picked.
 - `request-own` takes an answer in the words of the person, in the last item under the options, when the agent says that it takes one. With one option, Return or the button in the field sends the text. With several, the text goes with the picked options, by the button for both, and Return starts a line.
@@ -15,7 +18,7 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 - `request-safe` answers nothing with Return in the composer, whose text stays through every answer. After an answer the caret is there.
 - `request-draft` keeps what the person picked or wrote, an own answer too, while another session is open.
 - `request-failed` says that an answer did not reach the agent. The card stays, and the same answer can be given again.
-- `request-elsewhere` says which client answered, when it was another one. It stays until the person closes it, or stands over the next request until that is answered.
+- `request-elsewhere` says which client answered, when it was another one. It stays until the person closes it, or stands over the next request until that is answered. What was asked stays in sight behind it until the card has its new height.
 - `request-motion` brings the card out from behind the composer and takes it back, with the end of the transcript on its edge all the way. The transcript of a person who reads further up stays.
 - `request-less-motion` fades the card in and out in its place.
 
@@ -24,6 +27,7 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 - Open a session under Waiting for you. The first one of the samples asks five things, one of each kind.
 - Press an answer. On the keyboard, press Shift+Tab in the composer to go back to the card, and Space or Return on an answer.
 - To read a long detail with the keyboard, go back to the X of the card and press Tab once. The arrows, Home and End then scroll it.
+- To read a change with the keyboard, press Shift+Tab once more on the first answer. The arrows, Home and End scroll the change, or the card when all of the change fits in it.
 
 ## Driving it with verify.ts
 
@@ -119,6 +123,41 @@ Preconditions: the first session of the samples is open, with its five requests.
   STEPS
   ```
 
+- `request-content`, `request-gaps` and `request-content-long`. Look for the answers in each picture, and for a ring around the lines in `long-read`. Run it again with `--size 720x480`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests-content" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
+  const path = "/Users/person/notes.txt";
+  const lines = (count) => Array.from({ length: count }, (_, index) => `Line ${index + 1} of the notes.\n`).join("");
+  const options = [{ identifier: "allow", name: "Allow", kind: "allowOnce" }, { identifier: "reject", name: "Reject", kind: "rejectOnce" }];
+  const change = { kind: "change", path, oldText: "Monday\nTwo\n", newText: "Monday\nThree\n", scope: "onePlace" };
+  const parts = {
+    edit: [change],
+    write: [{ kind: "change", path, newText: "Monday\n", scope: "wholeFile" }],
+    plan: [{ kind: "plan", text: "# The date\n\n1. Read `notes.txt`\n2. Write the date **above** it" }],
+    arguments: [{ kind: "arguments", text: JSON.stringify({ title: "Release", tags: ["jade"] }, null, 2) }],
+    gaps: [{ ...change, charactersLeftOut: 287020 }, { kind: "unknown" }],
+    long: [{ kind: "change", path, newText: lines(1500), scope: "wholeFile" }],
+  };
+  await application.press("text:Update the threat model");
+  for (const [name, content] of Object.entries(parts)) {
+    await application.host.send("ask", { kind: "permission", identifier: name, title: `Edit ${path}`, content, options });
+    await application.waitFor("role:button[Allow]");
+    await application.wait(700);
+    await shot(name);
+    if (name === "long") {
+      for (let stop = 0; stop < 3; stop += 1) await application.keyboard.press("shift+tab");
+      await application.keyboard.press("end");
+      await application.wait(300);
+      await shot("long-read");
+      expect(application.shows("text:Line 1500 of the notes.")).toBe(true);
+    }
+    await application.press("role:button[Reject]");
+    await application.wait(700);
+  }
+  STEPS
+  ```
+
 - The same by keyboard, with `request-dismiss`. Look for one ring in each picture.
 
   ```sh
@@ -180,13 +219,33 @@ Preconditions: the first session of the samples is open, with its five requests.
   ```sh
   skills/verify-application/scripts/verify.ts motion "$evidence/request-motion" --region 302,40,898,740 <<'STEPS'
   await record("next", 450, () => application.press("role:button[Allow]"));
-  for (let question = 0; question < 3; question += 1) await application.press(label("request.dismiss"));
+  for (let question = 0; question < 3; question += 1) {
+    await application.wait(500);
+    await application.press(label("request.dismiss"));
+  }
+  await application.wait(500);
   await record("leave", 350, () => application.press(label("request.dismiss")));
+  STEPS
+  ```
+
+- `request-elsewhere` with its motion. The lines of the change leave under the edge of the composer, and no frame has an empty card.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts motion "$evidence/request-elsewhere-motion" --region 302,40,898,740 --entry application/test/sessions/controls.tsx <<'STEPS'
+  const content = [{ kind: "change", path: "notes.txt", oldText: "One\nTwo\n", newText: "One\nThree\nFour\n", scope: "onePlace" }];
+  const options = [{ identifier: "allow", name: "Allow", kind: "allowOnce" }];
+  await application.press("text:Update the threat model");
+  await application.host.send("ask", { kind: "permission", identifier: "edit", title: "Edit notes.txt", content, options });
+  await application.waitFor("role:button[Allow]");
+  await application.wait(900);
+  await record("elsewhere", 500, () => application.host.send("answerElsewhere", "Jade on the phone"));
   STEPS
   ```
 
 ## Gotchas
 
+- For 0.4 s after an answer the card before is still under the next one, so a selector finds both. Wait 500 ms between two answers.
+- `nsh test` without a window has no keys for the lines of a change, which macOS scrolls itself, and ends each motion at once. Both need the real window.
 - The options, the commands and the names of the answers come from the agent, so they are the same in every language. Only yes and no are ours.
 - An extension of Pi takes only its options, so its questions have no field.
 - `press` scrolls an option into sight first, so a list in a small window moves under it.
