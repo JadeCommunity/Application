@@ -10,6 +10,8 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 - `conversation-open-step` opens a line to its output or to the changes of files. The line stays where it is, also at the end of the transcript.
 - `conversation-run` shows the last three steps of a run of more than five, and the others with a press. A step that the person opened stays in sight as the run grows.
 - `conversation-large` opens an output of 50,000 lines and a change of 5,000 without a wait that a person notices.
+- `conversation-wide` fades the end of a table or of a line of code that is wider than the conversation. It scrolls sideways with a trackpad, and with the arrows, Home and End once Tab reached it.
+- `conversation-copy` copies a whole block of code with a button in its corner, which shows under the pointer and with the keyboard, and says that it did.
 - `conversation-status` says under the last message that the agent works, or why it stopped and what to do. It says nothing after an answer, or while a request says that the agent waits.
 - `conversation-follow` keeps the end of an answer in sight while it comes.
 - `conversation-stay` leaves a person who scrolled up where they are, and has a button that goes to the end.
@@ -63,6 +65,22 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await shot("large");
   await application.keyboard.press("escape");
   expect(application.shows("id:imageViewer")).toBe(false);
+  STEPS
+  ```
+
+- `conversation-wide` and `conversation-copy`, with the entry `application/test/sessions/wide.tsx`. Look for the fade at the right of the code and of the table, and for a ring around the table. The clipboard is that of the test.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-wide" --everywhere --size 720x780 --entry application/test/sessions/wide.tsx <<'STEPS'
+  await application.press("text:Wide answer >> nth=0");
+  await application.press(label("composer.prompt.label"));
+  await shot("start");
+  await application.keyboard.press("shift+tab");
+  await application.keyboard.press("end");
+  await shot("table-end");
+  await application.press(`${label("code.copy")} >> nth=0`);
+  expect(application.clipboard()).toContain("bun run report:coverage --open");
+  await shot("copied");
   STEPS
   ```
 

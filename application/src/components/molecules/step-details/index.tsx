@@ -1,9 +1,11 @@
 import type { FileChange, Step } from "../../../sessions/transcript";
+import type { ViewRef } from "nsh";
 
 import { computed, List, Scroll, Text, View } from "nsh";
-import { DiffView, TextView } from "nsh/base";
+import { DiffView } from "nsh/base";
 
 import { shortenPaths } from "../../../sessions/format";
+import { FormattedText } from "../formatted-text";
 import { stepDetailsClasses } from "./classes";
 import { splitText } from "./lines";
 import { readOutput } from "./output";
@@ -16,6 +18,9 @@ type StepDetailsProperties = {
 
 	/** The folder of the project of the session. */
 	folder?: string;
+
+	/** The keyboard came to a block of code or to a table in a thought. */
+	onReach: (block: ViewRef) => void;
 };
 
 /** What a step holds: a thought, the output of a tool, or the changes of files that it made. */
@@ -29,9 +34,7 @@ export function StepDetails(properties: StepDetailsProperties) {
 	return (
 		<>
 			<If when={thought()}>
-				{(text) => (
-					<TextView markdown={text()} options={{ preserveLineBreaks: true }} selectable class={classes().thinking()} />
-				)}
+				{(text) => <FormattedText text={text()} class={classes().thinking()} onReach={properties.onReach} />}
 			</If>
 			<Each of={changes()} key={(change) => change.identifier}>
 				{(change) => (

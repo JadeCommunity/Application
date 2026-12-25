@@ -1,12 +1,11 @@
 import type { AgentName } from "../../../sessions/session";
-import type { JSX } from "nsh";
+import type { JSX, ViewRef } from "nsh";
 
 import { Text, View } from "nsh";
-import { TextView } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { openWebPage } from "../../../links/web";
 import { nameAgent } from "../../../sessions/agents";
+import { FormattedText } from "../formatted-text";
 import { messageClasses } from "./classes";
 
 type MessageProperties = {
@@ -24,6 +23,9 @@ type MessageProperties = {
 
 	/** Whether the agent is still writing it. The marks that it has not closed yet then show as if it had. */
 	isGrowing: boolean;
+
+	/** The keyboard came to a block of code or to a table in it. */
+	onReach: (block: ViewRef) => void;
 };
 
 /** A message of a transcript: what the person wrote in a bubble at the right, and an answer of the agent across. */
@@ -47,26 +49,11 @@ export function Message(properties: MessageProperties) {
 				}
 			>
 				{properties.images}
-				<TextView
-					markdown={properties.text}
-					// Agents end a line where they mean it, as in a verse or an address.
-					options={{ streaming: properties.isGrowing, preserveLineBreaks: true }}
-					selectable
-					onLinkPress={({ url }) => openWebPage(url)}
+				<FormattedText
+					text={properties.text}
+					isGrowing={properties.isGrowing}
 					class={classes().text()}
-					classes={{
-						heading: classes().heading(),
-						heading1: classes().heading1(),
-						heading2: classes().heading2(),
-						heading3: classes().headingBelow(),
-						heading4: classes().headingBelow(),
-						heading5: classes().headingBelow(),
-						heading6: classes().headingBelow(),
-						codeBlock: classes().codeBlock(),
-						taskMarker: classes().box(),
-						alert: classes().box(),
-						mathBlock: classes().box(),
-					}}
+					onReach={properties.onReach}
 				/>
 			</If>
 		</View>

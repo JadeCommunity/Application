@@ -1,0 +1,83 @@
+import type { App } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+const WINDOW = { platform: "macos", width: 720, height: 780 } as const;
+
+const COMMAND =
+	"bun test packages/components --coverage --coverage-reporter=lcov --coverage-dir=.reports/components && bun run report:coverage --open";
+
+async function openSession(title: string): Promise<App> {
+	const application = await open("./wide.tsx", WINDOW);
+	await application.press(`text:${title} >> nth=0`);
+
+	return application;
+}
+
+function sides(application: App, selector: string): { left: number; right: number } {
+	const frame = application.layout(selector);
+
+	if (frame === null) throw new Error(`Nothing matches ${selector}`);
+
+	return { left: frame.x, right: frame.x + frame.width };
+}
+
+const LAST_CELL = "text:/^In every session/";
+
+test("copies all of a block of code with its button", async () => {
+	const application = await openSession("Wide answer");
+
+	await application.press("label:Copy the code >> nth=0");
+	expect(application.clipboard()).toBe(`${COMMAND}\nls`);
+	expect(application.count("label:Copied")).toBe(1);
+
+	await application.wait(1600);
+	expect(application.count("label:Copied")).toBe(0);
+});
+
+test("scrolls a wide table with the keyboard, up to its last column and back", async () => {
+	const application = await openSession("Wide answer");
+	const table = sides(application, "id:table >> nth=0");
+	const start = sides(application, LAST_CELL);
+	expect(start.left).toBeGreaterThan(table.right);
+
+	// The first stop before the composer is the link in the table, and the table itself is before that.
+	await application.press("label:Prompt");
+	await application.keyboard.press("shift+tab");
+	await application.keyboard.press("shift+tab");
+	await application.keyboard.press("home");
+	await application.keyboard.press("right");
+	expect(sides(application, LAST_CELL).left).toBe(start.left - 80);
+
+	await application.keyboard.press("end");
+	expect(sides(application, LAST_CELL).right).toBeLessThanOrEqual(table.right);
+
+	await application.keyboard.press("home");
+	expect(sides(application, LAST_CELL)).toEqual(start);
+});
+
+test("opens the web page of a link in a table", async () => {
+	const application = await openSession("Wide answer");
+
+	await application.press("text:/^In every session/ >> text:session");
+	expect(application.openedUrls()).toEqual(["https://example.com/session"]);
+});
+
+test("keeps the height of an answer as it ends, when its code and its tables get a room of their own", async () => {
+	const application = await openSession("Growing");
+
+	// The transcript follows its end, so only the way from the first line of the answer to its last one tells.
+	const height = () =>
+		(application.layout("text:The end of the answer.")?.y ?? 0) - (application.layout("text:The tests pass:")?.y ?? 0);
+
+	for (const length of [100, 400, 2000]) await application.host.send("write", length);
+
+	expect([application.count("id:table"), application.count("id:codeBlock")]).toEqual([0, 0]);
+
+	const growing = height();
+	expect(growing).toBeGreaterThan(200);
+
+	await application.host.send("endTurn");
+	expect([application.count("id:table"), application.count("id:codeBlock")]).toEqual([2, 2]);
+	expect(height()).toBe(growing);
+});

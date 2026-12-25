@@ -149,6 +149,8 @@ test("goes from the search into 23 sessions with one Tab, through them with the 
 		for (const key of keys) await application.keyboard.press(key);
 	};
 
+	// In a narrow panel the code scrolls sideways, and is one stop more.
+	await application.setViewport(1200, 780);
 	await application.press("label:Search sessions");
 	await press("tab", "down", "down", "enter");
 	await application.waitUntil(() => application.count("text:Answered 1") === 2);
@@ -167,7 +169,8 @@ test("goes from the search into 23 sessions with one Tab, through them with the 
 		await application.waitUntil(() => !hasCard());
 	}
 
-	await press("tab", "a");
+	// The block of code in the answer has a button that copies it.
+	await press("tab", "tab", "a");
 	expect(application.value("label:Prompt")).toBe("a");
 });
 
