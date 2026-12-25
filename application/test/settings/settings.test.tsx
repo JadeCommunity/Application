@@ -230,6 +230,7 @@ test("names every control", async () => {
 		"tablist Settings",
 		"tab Appearance on",
 		"tab Language",
+		"tab Notifications",
 		"tab Plugins",
 		"tabpanel Appearance",
 		"header Appearance",
@@ -244,6 +245,7 @@ test("names every control", async () => {
 	expect(controls(application).slice(2)).toEqual([
 		"tab Appearance",
 		"tab Language on",
+		"tab Notifications",
 		"tab Plugins",
 		"tabpanel Language",
 		"header Language",
@@ -439,9 +441,10 @@ test("shows a registered page after its own, and the first one when it goes", as
 	await application.press("label:Settings");
 
 	await application.host.send("page");
-	expect(controls(application).slice(2, 6)).toEqual([
+	expect(controls(application).slice(2, 7)).toEqual([
 		"tab Appearance on",
 		"tab Language",
+		"tab Notifications",
 		"tab Plugins",
 		"tab Weather",
 	]);
@@ -451,9 +454,10 @@ test("shows a registered page after its own, and the first one when it goes", as
 
 	await application.host.send("remove");
 	expect(application.shows("text:Forecast")).toBe(false);
-	expect(controls(application).slice(2, 6)).toEqual([
+	expect(controls(application).slice(2, 7)).toEqual([
 		"tab Appearance on",
 		"tab Language",
+		"tab Notifications",
 		"tab Plugins",
 		"tabpanel Appearance",
 	]);

@@ -279,11 +279,33 @@ describe("the permission of the system", () => {
 		expect(shown(application).length).toBe(1);
 	});
 
-	test("is never asked for when the person refused it", async () => {
+	test("is never asked for when the person refused it, and the settings say so", async () => {
 		const application = await openAway({ permission: "denied" });
 
 		await happen(application, ["end", { session: "work-0", stopReason: "turnEnded" }]);
 		expect([asked(application), shown(application)]).toEqual([0, []]);
+
+		await application.reopen();
+		await application.keyboard.press("mod+,");
+		await application.press("role:tab[Notifications]");
+		expect(application.shows("text:macOS does not show the notifications of Jade")).toBe(true);
+
+		await application.press("id:setting >> text:Open System Settings");
+		expect(application.openedUrls()).toEqual([
+			"x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=community.jade.application.development",
+		]);
+	});
+
+	test("can be given from the settings, before the person leaves", async () => {
+		const application = await openWindow({ permission: "default" });
+
+		await application.keyboard.press("mod+,");
+		await application.press("role:tab[Notifications]");
+		await application.wait(GATHERED);
+		expect(asked(application)).toBe(0);
+
+		await application.press("id:setting >> text:Allow");
+		expect([asked(application), application.count("id:setting >> text:Allow")]).toEqual([1, 0]);
 	});
 });
 

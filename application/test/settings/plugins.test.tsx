@@ -77,8 +77,7 @@ test("opens a plugin and goes back by keyboard, which stays on what leads on", a
 
 	// The settings open with the keyboard on the first page.
 	await application.keyboard.press("mod+,");
-	await application.keyboard.press("down");
-	await application.keyboard.press("down");
+	for (let page = 0; page < 3; page += 1) await application.keyboard.press("down");
 
 	// From the page in the column to the first row, and to the second one.
 	await application.keyboard.press("tab");
@@ -95,7 +94,7 @@ test("opens a plugin and goes back by keyboard, which stays on what leads on", a
 
 test("goes back to the list with the page in the column too", async () => {
 	const application = await openPlugins("Pi");
-	expect(application.count("role:tab")).toBe(3);
+	expect(application.count("role:tab")).toBe(4);
 
 	await application.press("role:tab[Plugins]");
 	expect(isOpen(application, "Plugins")).toBe(true);
