@@ -10,7 +10,7 @@ const KEY = "tray/login";
  * macOS does not tell NSH what started an application. It starts the login items first of all, so with the setting on, the
  * first start of a login is that one.
  *
- * The window waits for this. The system takes almost 40 ms to say whether the setting is on, so it is asked only when the
+ * The window waits for this. The system takes 40 to 100 ms to say whether the setting is on, so it is asked only when the
  * storage says that it was.
  */
 export async function wasStartedByLogin(): Promise<boolean> {
