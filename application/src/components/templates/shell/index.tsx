@@ -196,21 +196,20 @@ export function Shell(properties: ShellProperties) {
 		onOpenChange: (open) => properties.onViewPanelOpenChange(open),
 	});
 
-	for (const side of [sidebar, viewPanel]) registerWidthCommands(side);
+	const sides = [sidebar, viewPanel];
 
-	const move = (side: Side, open: boolean) => moveSide(side, open, [sidebar, viewPanel]);
+	for (const side of sides) registerWidthCommands(side);
+
+	const move = (side: Side, open: boolean) => moveSide(side, open, sides);
 
 	const press = (touch: GestureResponderEvent) => {
-		sidebar.press(touch);
-		viewPanel.press(touch);
+		for (const side of sides) side.press(touch);
 	};
 	const drag = (touch: GestureResponderEvent) => {
-		sidebar.drag(touch);
-		viewPanel.drag(touch);
+		for (const side of sides) side.drag(touch);
 	};
 	const release = () => {
-		sidebar.release();
-		viewPanel.release();
+		for (const side of sides) side.release();
 	};
 
 	const rightFrame = () => {
