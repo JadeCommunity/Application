@@ -35,8 +35,8 @@ export type Navigation = {
 	/** Opens a session that has not started. With `focusComposer`, the next key is for its composer, as in `openSession`. */
 	openNewSession: (identifier: string, focusComposer?: boolean) => void;
 
-	/** Whether a session was open before the new one in front, to go back to. */
-	hasSessionBehind: Accessor<boolean>;
+	/** The identifier of the session that was open before the new one in front, to go back to. */
+	sessionBehind: Accessor<string | undefined>;
 
 	/** Goes back to the session that was open before the new one. `focusComposer` is as in `openSession`. */
 	closeNewSession: (focusComposer?: boolean) => void;
@@ -188,7 +188,7 @@ export function createNavigation({
 		focusesComposer,
 		newSession,
 		openNewSession: (identifier, focusComposer = false) => batch(() => show(identifier, focusComposer)),
-		hasSessionBehind: () => chosenSession() !== undefined,
+		sessionBehind: chosenSession,
 		closeNewSession: (focusComposer = false) => batch(() => show(undefined, focusComposer)),
 		settingsOpen,
 		settingsPage,

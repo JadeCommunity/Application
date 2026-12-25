@@ -56,6 +56,7 @@ export function IconButton(properties: IconButtonProperties) {
 			placement={properties.tooltipPlacement}
 			align={properties.tooltipAlign}
 			disabled={properties.expanded}
+			class={classes().hint()}
 		/>
 	);
 

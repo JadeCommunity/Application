@@ -36,6 +36,15 @@ sidebar:
   width: "Barra lateral: %{width} pontos"
   # Other names for the command, in both languages.
   words: alternar ocultar mostrar esconder painel esquerda sidebar
+# Voltar e avançar pelo que uma janela mostrou, como em um navegador: em dois botões no alto à esquerda, na central de
+# comandos e no menu do aplicativo. O lugar é o título de uma sessão ou de uma página das configurações.
+history:
+  label: Voltar e avançar
+  back: Voltar
+  backTo: Voltar para %{place}
+  forward: Avançar
+  forwardTo: Avançar para %{place}
+  words: ir anterior próxima histórico back forward
 # O caminho no cabeçalho de um painel, como "Application / Desenhar a janela". Leitores de tela leem o rótulo.
 breadcrumb:
   label: Caminho
