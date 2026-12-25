@@ -1,3 +1,4 @@
+import type { KeptDraft } from "./draft-memory";
 import type { RequestOutcome } from "jade-client";
 import type { Accessor } from "nsh";
 
@@ -11,6 +12,9 @@ type DraftOptions<Value> = {
 
 	/** The value without a change of anyone. */
 	fallback: Accessor<Value>;
+
+	/** Gives what the person made of the setting before, or a draft without a change. */
+	take: (saved: Value) => KeptDraft<Value>;
 
 	equals?: (one: Value, other: Value) => boolean;
 
@@ -44,71 +48,76 @@ export type Draft<Value> = {
 
 /**
  * A setting as the person changes it. What they wrote stays until the host has it, also when that fails, and gives way to
- * a value that comes from somewhere else. What is not sent as its control goes away is sent then.
+ * a value that comes from somewhere else. What is not sent as its control goes away is sent then. What the host does not
+ * take, or cannot get yet, is there with its problem when the person comes back.
  */
 export function createDraft<Value>(options: DraftOptions<Value>): Draft<Value> {
 	const equals = options.equals ?? Object.is;
-
-	// The value that the host had last, what shows, and what is on its way.
-	let known = untracked(options.saved);
-	let latest = known;
-	let sending: { value: Value } | undefined;
-	let isGone = false;
+	const kept = options.take(untracked(options.saved));
 
 	const value = linkedSignal(() => {
 		const next = options.saved();
 
-		if (!equals(next, known)) {
-			known = next;
+		if (!equals(next, kept.known)) {
+			kept.known = next;
 
 			// What the person wrote after what they sent stays.
-			const isOwn = sending !== undefined && equals(next, sending.value);
+			const isOwn = kept.sending !== undefined && equals(next, kept.sending.value);
 
-			if (!isOwn && !equals(next, latest)) latest = next;
+			if (!isOwn && !equals(next, kept.latest)) kept.latest = next;
 		}
 
-		return latest;
+		return kept.latest;
 	});
 
-	const report = (problem?: string) => {
-		if (!isGone) options.onProblem(problem);
-	};
-
 	const write = (next: Value) => {
-		latest = next;
+		kept.latest = next;
+		kept.toDefault = false;
 		value.set(next);
 	};
 
-	const deliver = async (sent: Value, isDefault: boolean) => {
+	const deliver = async (sent: Value) => {
 		const delivery = { value: sent };
-		sending = delivery;
-		report();
+		kept.sending = delivery;
+		kept.report();
 
-		const outcome = await options.send(isDefault ? undefined : sent);
+		const outcome = await options.send(kept.toDefault ? undefined : sent);
 
-		if (sending !== delivery) return;
+		if (kept.sending !== delivery) return;
 
-		sending = undefined;
+		kept.sending = undefined;
 
-		if (outcome.kind === "failed") return report(explainFailure({ action: "setting", reason: outcome.failure }));
+		if (outcome.kind === "failed") return kept.report(explainFailure({ action: "setting", reason: outcome.failure }));
 
-		known = sent;
+		kept.known = sent;
+		kept.toDefault = false;
 	};
 
 	const commit = () => {
+		const { known, latest, sending, toDefault } = kept;
+
 		if (sending && equals(latest, sending.value)) return;
 
-		if (!sending && equals(latest, known)) return report();
+		if (!sending && !toDefault && equals(latest, known)) return kept.report();
 
 		const problem = options.check?.(latest);
 
-		if (problem !== undefined) return report(problem);
+		if (problem !== undefined) return kept.report(problem);
 
-		void deliver(latest, false);
+		void deliver(latest);
 	};
 
+	// The value came from somewhere else while the person was away, and nothing is wrong with that one.
+	const left = kept.latest;
+
+	if (untracked(value) !== left) kept.report();
+
+	kept.listen(options.onProblem);
+
+	if (kept.problem !== undefined) options.onProblem(kept.problem);
+
 	cleanup(() => {
-		isGone = true;
+		kept.listen();
 		commit();
 	});
 
@@ -119,13 +128,12 @@ export function createDraft<Value>(options: DraftOptions<Value>): Draft<Value> {
 		isChanged: () => !equals(value(), options.saved()),
 		discard: () => {
 			write(untracked(options.saved));
-			report();
+			kept.report();
 		},
 		reset: () => {
-			const fallback = untracked(options.fallback);
-
-			write(fallback);
-			void deliver(fallback, true);
+			write(untracked(options.fallback));
+			kept.toDefault = true;
+			void deliver(kept.latest);
 		},
 	};
 }

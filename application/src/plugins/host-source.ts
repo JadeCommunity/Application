@@ -5,6 +5,7 @@ import type { HostConnection, HostFailedPlugin, HostPlugin } from "jade-client";
 import { effect, signal } from "nsh";
 
 import { applyChanges } from "../host/changes";
+import { createDraftMemory } from "./draft-memory";
 
 /** The plugins of the host of this computer, as they change. */
 export function createHostPlugins(connection: HostConnection, host: HostLink): PluginSource {
@@ -31,6 +32,7 @@ export function createHostPlugins(connection: HostConnection, host: HostLink): P
 		all: () => [...plugins().values()],
 		isLoaded,
 		failed,
+		drafts: createDraftMemory(),
 		changeSetting: (plugin, key, value) => connection.changeSetting(plugin, key, value),
 	};
 }

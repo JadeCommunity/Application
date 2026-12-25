@@ -264,6 +264,8 @@ settings:
     # The key is where the value is in the file, such as plugins.pi.settings.program.
     setInFile: "The configuration file of the host sets this, in %{key}. Change it there, then restart the host."
     unknown: This version of Jade cannot change this setting. Update Jade.
+    # In the row of a plugin in the list, after the person left its page.
+    unsent: A change was not saved. Open the plugin to see why.
     # Takes back a change, with the default beside the title.
     resetTo: "Restore the default of %{title}: %{value}"
     reset: Restore the default

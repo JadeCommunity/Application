@@ -55,6 +55,7 @@ export function TextControl(properties: ControlProperties<"text">) {
 
 	const draft = createDraft<string>({
 		saved: () => control().value,
+		take: properties.takeDraft,
 		fallback: () => control().default,
 		check: (value) =>
 			isProgram(properties.setting) && value.trim() === "" ? t("settings.plugins.problems.programEmpty") : undefined,
@@ -133,6 +134,7 @@ export function NumberControl(properties: ControlProperties<"number" | "integer"
 
 	const draft = createDraft<number | null>({
 		saved: () => control().value,
+		take: properties.takeDraft,
 		fallback: () => control().default,
 		check,
 		send: (value) => properties.onChange(value === undefined || value === null ? undefined : { kind, value }),
@@ -179,6 +181,7 @@ export function BooleanControl(properties: ControlProperties<"boolean">) {
 
 	const draft = createDraft<boolean>({
 		saved: () => control().value,
+		take: properties.takeDraft,
 		fallback: () => control().default,
 		send: (value) => properties.onChange(value === undefined ? undefined : { kind: "boolean", value }),
 		onProblem: properties.onProblem,

@@ -1,3 +1,4 @@
+import type { DraftMemory } from "./draft-memory";
 import type { HostFailedPlugin, HostPlugin, HostSettingValue, RequestOutcome } from "jade-client";
 import type { Accessor } from "nsh";
 
@@ -11,6 +12,9 @@ export type PluginSource = {
 
 	/** The plugins that the host could not load. */
 	failed: Accessor<HostFailedPlugin[]>;
+
+	/** What the person wrote in the settings and the host does not have. */
+	drafts: DraftMemory;
 
 	/** Gives a setting another value, or its default without one. The change comes through `all`. */
 	changeSetting: (plugin: string, key: string, value?: HostSettingValue) => Promise<RequestOutcome>;
