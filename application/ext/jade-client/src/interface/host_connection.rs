@@ -1,5 +1,7 @@
 use super::agent::AgentChanges;
 use super::connection::Connection;
+use super::draft::HostDraft;
+use super::draft::bring;
 use super::image::FittedImages;
 use super::image::HostImage;
 use super::image::ImageOutcome;
@@ -24,6 +26,7 @@ use super::values::HostState;
 use super::values::ProjectChanges;
 use super::values::SessionChanges;
 use crate::Client;
+use crate::drafts::DraftKeeper;
 use crate::images::ImageFiles;
 use crate::images::MessageImage;
 use crate::local_host::log_path;
@@ -199,6 +202,42 @@ impl HostConnection {
 		return save(&image_files(&this), image, destination).await;
 	}
 
+	/// Gives what the person wrote and did not send, from the disk of this device. A copy of the application that runs at the
+	/// same time keeps its own drafts, which the next start brings.
+	pub async fn read_drafts(this: Instance<Self>) -> Vec<HostDraft> {
+		let files = image_files(&this);
+		let kept = drafts(&this).read().await;
+		let mut brought = Vec::with_capacity(kept.len());
+
+		for draft in kept {
+			brought.push(bring(draft, &files).await);
+		}
+
+		return brought;
+	}
+
+	/// Keeps a draft on the disk, in the place of the last one of its session. It is there about 250 milliseconds later, as a
+	/// whole or not at all.
+	pub fn keep_draft(&self, draft: HostDraft) {
+		self.connection.drafts().keep(draft.into());
+	}
+
+	/// Takes the draft of a session from the disk, with its images.
+	pub fn remove_draft(&self, session: String) {
+		self.connection.drafts().remove(session);
+	}
+
+	/// Resolves once the disk has every change of the drafts, or did not take it.
+	pub async fn flush_drafts(this: Instance<Self>) {
+		drafts(&this).flush().await;
+	}
+
+	/// Follows whether the disk took the drafts. What it did not take is written again every few seconds.
+	#[must_use]
+	pub fn on_drafts_saved(&self, listener: Callback<bool>) -> Stop {
+		return self.connection.drafts_saved().follow(listener);
+	}
+
 	/// Asks the agent to stop the turn that runs, which ends when the agent says so. What waits for the person is cancelled
 	/// at once. Without a turn it does nothing.
 	pub async fn cancel_turn(this: Instance<Self>, session: String) -> RequestOutcome {
@@ -337,6 +376,10 @@ fn client(connection: &Instance<HostConnection>) -> Client {
 
 fn image_files(connection: &Instance<HostConnection>) -> Rc<ImageFiles> {
 	return connection.with(|held| return Rc::clone(held.connection.images()));
+}
+
+fn drafts(connection: &Instance<HostConnection>) -> Rc<DraftKeeper> {
+	return connection.with(|held| return Rc::clone(held.connection.drafts()));
 }
 
 /// The blocks of a prompt. The images come first, where a person sees them over the text.

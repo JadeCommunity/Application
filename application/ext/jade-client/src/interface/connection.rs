@@ -4,11 +4,13 @@ use super::open_session::OpenSession;
 use super::share::AgentShare;
 use super::share::PluginShare;
 use super::share::ProjectShare;
+use super::share::SavedShare;
 use super::share::SessionShare;
 use super::share::StateShare;
 use crate::Client;
 use crate::ClientConfiguration;
 use crate::List;
+use crate::drafts::DraftKeeper;
 use crate::images::ImageFiles;
 use crate::local_host::HostProcess;
 use crate::local_host::LocalHost;
@@ -34,7 +36,19 @@ pub struct Connection {
 	feeds: Feeds,
 	open_session: Rc<OpenSession>,
 	images: Rc<ImageFiles>,
+	drafts: Rc<DraftKeeper>,
+	drafts_saved: Rc<Feed<SavedShare>>,
+	_drafts_task: Spawned<()>,
 	tasks: RefCell<Tasks>,
+}
+
+/// Where the application keeps files of its own.
+pub struct Folders {
+	/// The images that this process shows, which go with it.
+	pub images: PathBuf,
+
+	/// What the person wrote and did not send, which stays.
+	pub drafts: PathBuf,
 }
 
 /// The parts of the host that functions of TSX follow.
@@ -50,13 +64,17 @@ struct Feeds {
 type Tasks = [Spawned<()>; 6];
 
 impl Connection {
-	/// Connects to the host of `state_directory`, and starts one when none runs. The files of the images are in
-	/// `image_directory`. It must be called in a task of the engine.
-	pub fn start(claim: Claim, state_directory: PathBuf, image_directory: PathBuf) -> Rc<Self> {
+	/// Connects to the host of `state_directory`, and starts one when none runs. It must be called in a task of the engine.
+	pub fn start(claim: Claim, state_directory: PathBuf, folders: Folders) -> Rc<Self> {
 		let host = connect(&state_directory);
 		let feeds = Feeds::new(&host);
 		let open_session = OpenSession::new();
 		let tasks = RefCell::new(run(&feeds, &open_session, host.client()));
+		let drafts = Rc::new(DraftKeeper::new(folders.drafts));
+		let drafts_saved = Feed::new(drafts.watch());
+
+		// As in `run`.
+		let drafts_task = Owner::detached().run(|| return spawn(Rc::clone(&drafts_saved).run()));
 
 		return Rc::new(Self {
 			_claim: claim,
@@ -64,7 +82,10 @@ impl Connection {
 			host: RefCell::new(host),
 			feeds,
 			open_session,
-			images: Rc::new(ImageFiles::new(image_directory)),
+			images: Rc::new(ImageFiles::new(folders.images)),
+			drafts,
+			drafts_saved,
+			_drafts_task: drafts_task,
 			tasks,
 		});
 	}
@@ -122,6 +143,14 @@ impl Connection {
 
 	pub const fn images(&self) -> &Rc<ImageFiles> {
 		return &self.images;
+	}
+
+	pub const fn drafts(&self) -> &Rc<DraftKeeper> {
+		return &self.drafts;
+	}
+
+	pub const fn drafts_saved(&self) -> &Rc<Feed<SavedShare>> {
+		return &self.drafts_saved;
 	}
 }
 

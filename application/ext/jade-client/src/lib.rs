@@ -70,6 +70,7 @@ mod client;
 mod command;
 mod configuration;
 mod connection;
+mod drafts;
 mod error;
 mod images;
 pub mod interface;

@@ -8,6 +8,7 @@ use super::plan::Target;
 use super::plan::smaller_target;
 use super::plan::targets;
 use super::refusal::ImageRefusal;
+use crate::drafts::share_file;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use jade_protocol::ImageMediaType;
@@ -114,6 +115,31 @@ impl ImageFiles {
 		remove(vec![source]).await;
 
 		return converted.map(|image| return self.keep(image));
+	}
+
+	/// Adds an image that was added before, from the file where a draft kept it. That file stays.
+	///
+	/// # Errors
+	///
+	/// Fails when the file is gone or cannot be read.
+	pub async fn add_kept(
+		&self,
+		path: PathBuf,
+		media_type: ImageMediaType,
+		(width, height): (u32, u32),
+	) -> Result<ImageFile, ImageRefusal> {
+		let target = self.new_path(&media_type).await?;
+		let shared = target.clone();
+		let length = blocking(move || {
+			share_file(&path, &shared).map_err(unreadable)?;
+
+			return fs::metadata(shared).map(|metadata| return metadata.len()).map_err(unreadable);
+		})
+		.await?;
+
+		let length = usize::try_from(length).map_err(|_| return ImageRefusal::TooLarge)?;
+
+		return Ok(self.keep(ImageFile { path: target, media_type, length, width, height }));
 	}
 
 	/// Makes the images `paths` fit in a prompt for a model that takes `taken`, and says whether they fit together. An image
