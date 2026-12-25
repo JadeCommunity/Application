@@ -16,6 +16,9 @@ const LONG_OUTPUT = 8000;
 type StepDetailsProperties = {
 	step: Step;
 
+	/** The whole of its title, when the line of the step does not show it or lets nobody select it. */
+	title?: string;
+
 	/** The folder of the project of the session. */
 	folder?: string;
 
@@ -23,7 +26,7 @@ type StepDetailsProperties = {
 	onReach: (block: ViewRef) => void;
 };
 
-/** What a step holds: a thought, the output of a tool, or the changes of files that it made. */
+/** What a step holds: its whole title, such as a command, and a thought, the output of a tool or the changes of files. */
 export function StepDetails(properties: StepDetailsProperties) {
 	const classes = () => stepDetailsClasses();
 	const thought = () => (properties.step.kind === "thinking" ? properties.step.text : undefined);
@@ -33,6 +36,13 @@ export function StepDetails(properties: StepDetailsProperties) {
 
 	return (
 		<>
+			<If when={properties.title}>
+				{(title) => (
+					<View selectable testID="wholeTitle" class={classes().title()}>
+						<Text class={classes().titleText()}>{title()}</Text>
+					</View>
+				)}
+			</If>
 			<If when={thought()}>
 				{(text) => <FormattedText text={text()} class={classes().thinking()} onReach={properties.onReach} />}
 			</If>

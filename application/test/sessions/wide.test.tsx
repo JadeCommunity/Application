@@ -56,6 +56,25 @@ test("scrolls a wide table with the keyboard, up to its last column and back", a
 	expect(sides(application, LAST_CELL)).toEqual(start);
 });
 
+test("opens a command to all of it, with its lines, also when it has no output", async () => {
+	const application = await openSession("Long commands");
+	const whole = `rm -rf .reports &&\n  ${COMMAND}`;
+
+	await application.press(`role:button[${COMMAND}]`);
+	expect(application.layout("id:wholeTitle")).toMatchObject({ clipped: false });
+	expect(application.shows("text:12 tests passed")).toBe(true);
+
+	await application.press(`role:button[${COMMAND}]`);
+	expect(application.count("id:wholeTitle")).toBe(0);
+
+	// The keyboard goes back from the composer to the last command.
+	await application.press("label:Prompt");
+	await application.keyboard.press("shift+tab");
+	await application.keyboard.press("space");
+	expect(application.count("id:wholeTitle")).toBe(1);
+	expect(application.texts()).toContain(whole);
+});
+
 test("opens the web page of a link in a table", async () => {
 	const application = await openSession("Wide answer");
 

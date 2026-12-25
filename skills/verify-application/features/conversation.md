@@ -6,7 +6,8 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 
 - `conversation-steps` has one line for each thing that the agent did: what it thought, or a tool call. The line of what runs now is stronger, and one that failed, waits or was not done says so.
 - `conversation-thought` shows the last five lines of a thought under "Thinking" while the agent writes it, and closes them to "Thought" when it ends. They follow the end, and the person can scroll in them, which keeps them until they are at the end again. What the person closes or opens with a press stays so. A thought of one line, or one that comes whole, has only its line.
-- `conversation-arrow` has an arrow on each line that opens, also on that of the earlier steps, which is stronger under the pointer and with the keyboard. A tool without an output has none, and its line does nothing.
+- `conversation-arrow` has an arrow on each line that opens, also on that of the earlier steps, which is stronger under the pointer and with the keyboard. A tool without an output has none, and its line does nothing, unless it is a command or its title is cut.
+- `conversation-command` opens a command to all of it, with its own lines, over its output. It can be selected.
 - `conversation-open-step` opens a line to its output or to the changes of files. The line stays where it is, also at the end of the transcript.
 - `conversation-run` shows the last three steps of a run of more than five, and the others with a press. A step that the person opened stays in sight as the run grows.
 - `conversation-large` opens an output of 50,000 lines and a change of 5,000 without a wait that a person notices.
@@ -81,6 +82,20 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await application.press(`${label("code.copy")} >> nth=0`);
   expect(application.clipboard()).toContain("bun run report:coverage --open");
   await shot("copied");
+  STEPS
+  ```
+
+- `conversation-command`, with the same entry. The second command has no output.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-command" --everywhere --size 720x480 --entry application/test/sessions/wide.tsx <<'STEPS'
+  await application.press("text:Long commands >> nth=0");
+  await application.press("label:/^rm -rf/");
+  expect(application.count("id:wholeTitle")).toBe(1);
+  await shot("silent");
+  await application.press("label:/^bun test/");
+  await application.drag("id:wholeTitle >> nth=0", { x: 100, y: 10 });
+  await shot("selected");
   STEPS
   ```
 

@@ -169,8 +169,8 @@ test("goes from the search into 23 sessions with one Tab, through them with the 
 		await application.waitUntil(() => !hasCard());
 	}
 
-	// The block of code in the answer has a button that copies it.
-	await press("tab", "tab", "a");
+	// The block of code in the answer has a button that copies it, and the command under it opens.
+	await press("tab", "tab", "tab", "a");
 	expect(application.value("label:Prompt")).toBe("a");
 });
 
