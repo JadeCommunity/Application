@@ -84,6 +84,7 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 	const height = signal<number>();
 	const isNext = signal(false);
 	let isArriving = false;
+	let arrivesUntil = 0;
 	let isAnswered = false;
 	let hasKeyboard = false;
 	let region: ViewRef | undefined;
@@ -199,10 +200,14 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 		measure: (points) => {
 			if (isArriving) {
 				isArriving = false;
+				arrivesUntil = Date.now() + ARRIVING_SECONDS * 1000;
 				move(points, ARRIVING_SECONDS);
 
 				return;
 			}
+
+			// A card finds its height in more than one layout, and a height that is set at once would end its motion.
+			if (isOpen() && points !== height() && Date.now() < arrivesUntil) return move(points, ARRIVING_SECONDS);
 
 			if (isOpen()) height.set(points);
 		},

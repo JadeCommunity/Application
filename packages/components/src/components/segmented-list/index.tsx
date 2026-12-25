@@ -1,4 +1,4 @@
-import type { JSX, ViewRef } from "nsh";
+import type { Bounds, JSX, ViewRef } from "nsh";
 
 import { checkIcon } from "@jade/icons";
 import { context, platform, Text, View } from "nsh";
@@ -19,6 +19,9 @@ type SegmentedListProperties = {
 
 	/** Where the list sits in its parent, as classes of layout. */
 	class?: string;
+
+	/** Tells its place in its parent. */
+	onPlace?: (bounds: Bounds) => void;
 
 	/** The items, one right after the other: a view around several of them takes their corners. */
 	children?: JSX.Element;
@@ -53,6 +56,9 @@ type ItemContent = {
 
 	/** Changes to the item, as classes. */
 	class?: string;
+
+	/** Tells its place in the list. */
+	onPlace?: (bounds: Bounds) => void;
 };
 
 type RowProperties = { onPress?: undefined; checked?: undefined; onChange?: undefined };
@@ -81,13 +87,19 @@ export function SegmentedList(properties: SegmentedListProperties) {
 				accessibilityLabel={properties.label}
 				accessibilityDescribedBy={properties.describedBy}
 				class={classes()}
+				onLayout={({ bounds }) => properties.onPlace?.(bounds)}
 			>
 				<SingleChoice.Provider value={true}>{properties.children}</SingleChoice.Provider>
 			</RadioGroup>
 		);
 
 	return (
-		<View role={properties.label ? "group" : undefined} accessibilityLabel={properties.label} class={classes()}>
+		<View
+			role={properties.label ? "group" : undefined}
+			accessibilityLabel={properties.label}
+			class={classes()}
+			onLayout={({ bounds }) => properties.onPlace?.(bounds)}
+		>
 			{properties.children}
 		</View>
 	);
@@ -113,6 +125,7 @@ export function SegmentedListItem(properties: SegmentedListItemProperties) {
 		});
 
 	const base = () => classes().base({ class: properties.class });
+	const place = ({ bounds }: { bounds: Bounds }) => properties.onPlace?.(bounds);
 
 	const content = () => (
 		<>
@@ -139,13 +152,19 @@ export function SegmentedListItem(properties: SegmentedListItemProperties) {
 	switch (kind) {
 		case "row":
 			return (
-				<View testID={properties.testID} class={base()}>
+				<View testID={properties.testID} class={base()} onLayout={place}>
 					{content()}
 				</View>
 			);
 		case "button":
 			return (
-				<Button ref={properties.ref} testID={properties.testID} class={base()} onPress={() => properties.onPress?.()}>
+				<Button
+					ref={properties.ref}
+					testID={properties.testID}
+					class={base()}
+					onLayout={place}
+					onPress={() => properties.onPress?.()}
+				>
 					{content()}
 				</Button>
 			);
@@ -155,6 +174,7 @@ export function SegmentedListItem(properties: SegmentedListItemProperties) {
 					testID={properties.testID}
 					checked={properties.checked}
 					class={base()}
+					onLayout={place}
 					onChange={({ checked }) => properties.onChange?.(checked)}
 				>
 					<View class={classes().indicator()}>
@@ -169,6 +189,7 @@ export function SegmentedListItem(properties: SegmentedListItemProperties) {
 					testID={properties.testID}
 					checked={properties.checked}
 					class={base()}
+					onLayout={place}
 					indicatorClass={classes().indicator()}
 					indicator={<Icon glyph={checkIcon} size={12} class={classes().mark()} />}
 					onChange={({ checked }) => properties.onChange?.(checked)}

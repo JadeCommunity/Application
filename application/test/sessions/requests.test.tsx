@@ -369,6 +369,96 @@ for (const reducedMotion of [false, true])
 		expect(edges(application, "text:/^Done. It names/").bottom).toBeLessThanOrEqual(card.top);
 	});
 
+const SENTENCE = "A sentence about it that needs more than one line of a small window. ";
+
+const LONG: HostAsk = {
+	...SEVERAL_AND_OWN,
+	title: SENTENCE.repeat(2).trim(),
+	detail: `The start. ${SENTENCE.repeat(12)}`,
+	input: {
+		kind: "choice",
+		multiple: true,
+		takesText: true,
+		options: SYSTEMS.map((system) => ({ ...system, description: SENTENCE })),
+	},
+} as HostAsk;
+
+for (const { width, height } of [
+	{ width: 720, height: 480 },
+	{ width: 1200, height: 780 },
+])
+	test(`keeps the title and the button of a long question in sight, and each option in reach, at ${width} by ${height}`, async () => {
+		const application = await openAsking([LONG], { width, height });
+		await application.wait(500);
+
+		const card = edges(application, "id:request");
+		const isWhole = (selector: string) => {
+			const { top, bottom } = edges(application, selector);
+
+			return top >= card.top && bottom <= card.bottom;
+		};
+
+		const send = "role:button[Send the answer]";
+		expect(card.bottom).toBeLessThanOrEqual(edges(application, "id:composer").top);
+		expect([isWhole(`text:${LONG.title}`), isWhole(send)]).toEqual([true, true]);
+
+		await application.host.send("failing", { kind: "hostAway" });
+		await application.press("text:Linux");
+		await application.press(send);
+		await application.wait(300);
+		expect(isWhole("text:/^The answer did not reach the agent/")).toBe(true);
+
+		// The options are still there after the failure.
+		await application.host.send("failing", false);
+		await application.press("text:macOS");
+		await application.type(OWN, "None");
+		await application.press(send);
+		expect(answers(application).at(-1)).toBe('{"kind":"choice","options":["macos","linux"],"text":"None"}');
+	});
+
+test("ends the options in the middle of one when not all of them fit", async () => {
+	const application = await openAsking([{ ...LONG, detail: undefined } as HostAsk], { width: 720, height: 480 });
+	await application.wait(500);
+
+	const { bottom } = edges(application, "id:requestBody");
+
+	// The sentence of the option at the end starts in sight or right after it, and the next option is out of sight.
+	const shown = SYSTEMS.filter(({ label }) => edges(application, `text:${label}`).top < bottom);
+	const last = edges(application, `text:${shown.at(-1)?.label}`);
+	const sentence = edges(
+		application,
+		`text:/^A sentence about it that needs more than one line of a small window. $/ >> nth=${shown.length - 1}`,
+	);
+
+	expect(shown.length).toBeGreaterThan(0);
+	expect(last.bottom).toBeLessThanOrEqual(bottom);
+	expect(sentence.bottom).toBeGreaterThan(bottom);
+});
+
+test("scrolls a long detail with the keyboard, from the stop of Tab before the options", async () => {
+	const application = await openAsking([LONG], { width: 720, height: 480 });
+	const start = () => edges(application, "text:/^The start/").top;
+	await application.wait(500);
+
+	await goBack(application, 5);
+	await application.keyboard.press("home");
+	const top = start();
+
+	await application.keyboard.press("down");
+	expect(start()).toBe(top - 40);
+	await application.keyboard.press("home");
+	expect(start()).toBe(top);
+});
+
+test("scrolls nothing with the arrows, and adds no stop of Tab, where all of a question fits", async () => {
+	const application = await openAsking([ONE]);
+
+	await goBack(application, 4);
+	await application.keyboard.press("tab");
+	await application.keyboard.press("space");
+	expect(answers(application)).toEqual(['{"kind":"choice","options":["macos"]}']);
+});
+
 test("fits a long command and a long text in the smallest window, with the answers in sight", async () => {
 	const command = "bun test --coverage && ".repeat(80);
 	const application = await openAsking([{ ...PERMISSION, title: command }], { width: 720, height: 480 });
