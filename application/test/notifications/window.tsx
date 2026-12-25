@@ -1,5 +1,6 @@
 import type { SystemNotifications } from "../../src/notifications/system";
 import type { SampleSession } from "../../src/sessions/samples";
+import type { SessionSource } from "../../src/sessions/source";
 import type { StopReason } from "jade-client";
 import type { NotificationPermission, ShowNotificationOptions } from "nsh";
 
@@ -92,4 +93,17 @@ host.on<string>("settle", (session) => void samples.settleSession(session));
 host.on<string>("press", (notification) => press(notification));
 host.on("quit", () => Application.quit());
 
-await openWindow(samples, { notifications });
+const silent = new Set<string>();
+
+/** The host never answers for this session, so `jade-client` gives nothing after 3 seconds. */
+host.on<string>("silent", (session) => silent.add(session));
+
+const source: SessionSource = {
+	...samples,
+	summarizeSession: (session) =>
+		silent.has(session)
+			? new Promise((resolve) => setTimeout(() => resolve(null), 3000))
+			: samples.summarizeSession(session),
+};
+
+await openWindow(source, { notifications });

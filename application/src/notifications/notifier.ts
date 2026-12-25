@@ -8,7 +8,7 @@ import type { Accessor } from "nsh";
 
 import { cleanup, effect, untracked } from "nsh";
 
-import { eventOf, happeningOf, notifiedEvents } from "./events";
+import { asks, eventOf, happeningOf, notifiedEvents } from "./events";
 import { describeNotice, describeNotices, isEnding } from "./texts";
 
 /**
@@ -111,7 +111,11 @@ export function createNotifier(options: NotifierOptions): Notifier {
 		});
 	};
 
-	/** Reads what happened to a session. It gives nothing when that is over, or when the person does not want to know it. */
+	/**
+	 * Reads what happened to a session. It gives nothing when that is over, or when the person does not want to know it. The
+	 * host can fail to answer. What waits for the person is known all the same, and why a turn ended is not: the person may
+	 * have stopped it.
+	 */
 	const read = async (identifier: string, entry: Entry): Promise<Notice[]> => {
 		const summary = await sessions.summarizeSession(identifier);
 		const session = known?.get(identifier);
@@ -120,7 +124,15 @@ export function createNotifier(options: NotifierOptions): Notifier {
 
 		happened.delete(identifier);
 
-		const event = summary && session && eventOf(entry.happening, session, summary);
+		if (!session) return [];
+
+		if (!summary) {
+			const event = asks.find((kind) => preferences()[kind]);
+
+			return entry.happening === "asks" && event ? [{ session, event }] : [];
+		}
+
+		const event = eventOf(entry.happening, session, summary);
 
 		return event && preferences()[event] ? [{ session, event, summary }] : [];
 	};

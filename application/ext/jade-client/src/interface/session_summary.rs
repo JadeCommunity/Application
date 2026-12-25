@@ -14,6 +14,11 @@ use jade_protocol::Update;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde::Serialize;
+use std::time::Duration;
+use tokio::time::timeout;
+
+/// How long the host has for a summary. The notifications of the other sessions wait for it.
+const PATIENCE: Duration = Duration::from_secs(3);
 
 /// What a notification says of a session, which the list of sessions does not have. It holds no text of the agent and none
 /// of the person, because a notification can show on a locked screen.
@@ -52,9 +57,13 @@ pub enum AskSummary {
 }
 
 impl SessionSummary {
-	/// Asks the host for a session once. While the host is away, it waits for it. Without the session, or without a host
-	/// that Jade can use, there is none.
+	/// Asks the host for a session once. There is none when the host does not have the session, and when it does not answer
+	/// within 3 seconds, as while it is away.
 	pub async fn read(client: &Client, session: SessionIdentifier) -> Option<Self> {
+		return timeout(PATIENCE, Self::wait(client, session)).await.ok().flatten();
+	}
+
+	async fn wait(client: &Client, session: SessionIdentifier) -> Option<Self> {
 		let mut updates = client.subscribe(Topic::Session(session), None);
 
 		// The host starts a subscription with a snapshot.

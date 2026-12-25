@@ -2,6 +2,7 @@
 //! go and come back. The host is `examples/scripted_host`, which `devenv tasks run application:scripted-host` builds.
 
 use jade_client::Backoff;
+use jade_client::Client;
 use jade_client::ClientConfiguration;
 use jade_client::Listing;
 use jade_client::Status;
@@ -323,6 +324,17 @@ async fn a_session_that_is_not_open_says_what_it_waits_for() -> TestResult {
 
 	let unknown = SessionSummary::read(client, SessionIdentifier::new("gone"));
 	assert_eq!(timeout(PATIENCE, unknown).await?, None);
+
+	return Ok(());
+}
+
+#[tokio::test]
+async fn a_summary_does_not_wait_for_a_host_that_never_answers() -> TestResult {
+	let computer = Computer::new()?;
+	let client = Client::start(ClientConfiguration::in_state_directory(&computer.state_directory()));
+	let summary = SessionSummary::read(&client, SessionIdentifier::new("silent"));
+
+	assert_eq!(timeout(Duration::from_secs(10), summary).await?, None);
 
 	return Ok(());
 }
