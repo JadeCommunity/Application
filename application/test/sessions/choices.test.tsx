@@ -250,7 +250,7 @@ test("changes the model and the mode of a session that started, among those of i
 	await application.host.send("failing", { kind: "hostAway" });
 	await application.press(MODE);
 	await application.press("role:menuitemradio[Ask]");
-	expect(application.shows("text:/^Jade could not change that in the session./")).toBe(true);
+	expect(application.shows("text:/^Jade could not change the permission mode of the session./")).toBe(true);
 	expect(label(application, "Permission mode")).toBe("Permission mode: Plan");
 
 	// The message goes with the next try.

@@ -189,8 +189,15 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		isSending: (session) => sendingTo().has(session),
 		stopOf: (session) => (hasTurn(session) ? () => void stop(session) : undefined),
 		chooseOption: async (session, option, value) => {
+			const chosen = sessions.opened(session).options.find(({ identifier }) => identifier === option);
+
 			failure.set(undefined);
-			tell("option", await sessions.chooseOption(session, option, value), session);
+
+			const outcome = await sessions.chooseOption(session, option, value);
+
+			// The message stays after the list closed, so it says what did not change.
+			if (outcome.kind === "failed")
+				failure.set({ action: "option", option: chosen?.category, reason: outcome.failure, session });
 		},
 		changeSettling: async (session, settling) => {
 			failure.set(undefined);
