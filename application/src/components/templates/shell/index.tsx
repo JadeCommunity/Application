@@ -12,6 +12,7 @@ import { PanelHeader } from "../../molecules/panel-header";
 import { SIDE_TITLE_BAR_HEIGHT } from "../../molecules/panel-header/measures";
 import { shellClasses } from "./classes";
 import { createSide, moveSide } from "./side";
+import { registerWidthCommands } from "./width-commands";
 import {
 	HANDLE_WIDTH,
 	PANEL_MINIMUM_WIDTH,
@@ -170,11 +171,18 @@ export function Shell(properties: ShellProperties) {
 		firstWidth: SIDEBAR_WIDTH,
 		minimumWidth: SIDEBAR_MINIMUM_WIDTH,
 		maximumWidth: SIDEBAR_MAXIMUM_WIDTH,
+		room: () =>
+			windowSize().width -
+			2 * HANDLE_WIDTH -
+			PANEL_MINIMUM_WIDTH -
+			(viewPanel.takesRoom() ? VIEW_PANEL_MINIMUM_WIDTH : 0),
 		open: () => properties.sidebarOpen,
 		onOpenChange: (open) => properties.onSidebarOpenChange(open),
 	});
 
-	const viewPanel = createSide({
+	const sharedWidth = () => windowSize().width - sidebar.takenWidth() - 2 * HANDLE_WIDTH;
+
+	const viewPanel: Side = createSide({
 		name: "viewPanel",
 		edge: "right",
 		firstWidth: VIEW_PANEL_WIDTH,
@@ -182,10 +190,13 @@ export function Shell(properties: ShellProperties) {
 
 		// The group stops it where the panel is at its narrowest.
 		maximumWidth: Number.MAX_SAFE_INTEGER,
-		sharedWidth: () => windowSize().width - sidebar.takenWidth() - 2 * HANDLE_WIDTH,
+		sharedWidth,
+		room: () => sharedWidth() - PANEL_MINIMUM_WIDTH,
 		open: () => properties.viewPanelOpen,
 		onOpenChange: (open) => properties.onViewPanelOpenChange(open),
 	});
+
+	for (const side of [sidebar, viewPanel]) registerWidthCommands(side);
 
 	const move = (side: Side, open: boolean) => moveSide(side, open, [sidebar, viewPanel]);
 

@@ -72,7 +72,7 @@ export function CommandCenter(properties: CommandCenterProperties) {
 
 	effect(() => {
 		for (const command of commandRegistry.entries())
-			if (command.shortcut) keymap.bind(command.shortcut, () => run(command));
+			if (command.shortcut) keymap.bind(command.shortcut, () => run(command), command.binding);
 	});
 
 	// After a key, NSH highlights the first of the rows that were there before it, and keeps that row among the new ones.

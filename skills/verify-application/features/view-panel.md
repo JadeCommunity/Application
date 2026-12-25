@@ -21,6 +21,7 @@ The panel at the right of a session shows views, such as files or a browser, eac
 - Press the button at the right end of the title bar of the session, and the one at the right edge of the window to hide the panel. Only these two have a motion.
 - Press Option+Command+B, or choose the command in the [command center](command-center.md), for both.
 - Drag the edge between the session and the panel, and click it twice to reset it.
+- Press Control+Shift+Command+Left to widen the panel and Control+Shift+Command+Right to narrow it, or choose either in the command center. The arrow says where the edge goes.
 - Press the + in the panel, a tab, or the cross in a tab. Press Command+W, or choose Close the tab in the command center.
 - Scroll the row of the tabs with a trackpad or a wheel.
 

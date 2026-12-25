@@ -1,9 +1,8 @@
 import type { Accessor, GestureResponderEvent, ViewRef } from "nsh";
 
-import { batch, effect, inputModality, LayoutAnimation, reduceMotion, signal, untracked, windowSize } from "nsh";
+import { batch, effect, inputModality, reduceMotion, signal, untracked, windowSize } from "nsh";
 
-import { spring } from "../../motion";
-import { CLOSING_SECONDS, fadeMilliseconds, OPENING_SECONDS } from "./motion";
+import { fadeMilliseconds, springWidth } from "./motion";
 import { PANEL_KEPT_WIDTH } from "./widths";
 
 /**
@@ -25,6 +24,9 @@ type SideOptions = {
 	/** How far the person can drag its edge. A drag past half of the minimum closes it. */
 	minimumWidth: number;
 	maximumWidth: number;
+
+	/** The most that the window leaves to it, with everything beside it at its narrowest. */
+	room: Accessor<number>;
 
 	/**
 	 * The width that the window leaves to it and the panel together, for a side that gets narrower before the panel does.
@@ -62,6 +64,9 @@ export type Side = SideOptions & {
 
 	/** Takes the width that the person gave it with a drag or a screen reader. */
 	resize: (width: number) => void;
+
+	/** Makes it wider by so many points, or narrower, within its limits, and gives the width that it then has. */
+	changeWidth: (by: number) => number;
 
 	/** Takes the width that the layout gave it, which can be less in a narrow window. */
 	measure: (width: number) => void;
@@ -162,6 +167,25 @@ export function createSide(options: SideOptions): Side {
 			);
 	};
 
+	const changeWidth = (by: number) => {
+		const current = measuredWidth();
+		const most = Math.min(options.maximumWidth, options.room());
+		const next = Math.max(options.minimumWidth, Math.min(most, current + by));
+
+		// The person holds the edge, or it is at a limit. A narrow window can show less than the width that the side keeps.
+		if (dragsEdge() || next === current) return current;
+
+		springWidth(by > 0);
+		batch(() => {
+			resize(next);
+
+			// The next step can come before the layout.
+			measuredWidth.set(next);
+		});
+
+		return next;
+	};
+
 	const reset = () => {
 		width.set(options.firstWidth);
 		panelWidth.set(PANEL_KEPT_WIDTH);
@@ -250,6 +274,7 @@ export function createSide(options: SideOptions): Side {
 		fade,
 		play,
 		resize,
+		changeWidth,
 		measure,
 		doubleClicked,
 		press,
@@ -263,17 +288,12 @@ export function createSide(options: SideOptions): Side {
 
 /**
  * Opens or closes a side with a motion, as its buttons do. Everything else that opens or closes one is seen at once. The
- * width of the side springs and the panel follows it. A new motion starts from where the last one left the frames, so a
- * press halfway turns the side back. In a narrow window the change can close the other side, which goes with it.
+ * width of the side springs and the panel follows it, and a press halfway turns the side back. In a narrow window the change can close the other side, which goes with it.
  */
 export function moveSide(side: Side, open: boolean, sides: Side[]) {
 	const openBefore = sides.filter((each) => each.open());
 
-	if (!reduceMotion()) {
-		const seconds = open ? OPENING_SECONDS : CLOSING_SECONDS;
-
-		LayoutAnimation.configureNext({ duration: seconds * 1000, update: spring(seconds) });
-	}
+	springWidth(open);
 
 	batch(() => {
 		side.onOpenChange(open);

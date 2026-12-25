@@ -1,5 +1,5 @@
 import type { Glyph } from "@jade/icons";
-import type { Accessor } from "nsh";
+import type { Accessor, KeyBindingOptions } from "nsh";
 
 import { keymap, signal, untracked } from "nsh";
 
@@ -21,6 +21,12 @@ export type Command = {
 
 	/** The keys that run it from anywhere, as `keymap` of NSH writes them, such as `mod+b`. */
 	readonly shortcut?: string;
+
+	/**
+	 * How NSH hears its keys, when once for each press and never in a field that uses them is not right. A held key repeats
+	 * only what does no harm many times.
+	 */
+	readonly binding?: Pick<KeyBindingOptions, "when" | "repeat">;
 
 	/** Whether it can run now. While it cannot, its row is dimmed and its keys do nothing. */
 	readonly available?: () => boolean;
