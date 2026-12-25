@@ -1,10 +1,11 @@
 import { tv } from "tailwind-variants/lite";
 
-import { focusRing } from "../../focus-ring";
+import { outerFocusRing } from "../../focus-ring";
 
 export const switchClasses = tv({
 	slots: {
-		base: [focusRing, "shrink-0 cursor-default rounded-full"],
+		base: "group shrink-0 cursor-default rounded-full",
+		ring: [outerFocusRing, "pointer-events-none absolute inset-0 rounded-full"],
 		track: "bg-tertiary checked:bg-primary rounded-full p-0.5",
 		thumb: "bg-background rounded-full motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out",
 	},

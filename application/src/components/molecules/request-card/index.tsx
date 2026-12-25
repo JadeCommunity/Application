@@ -246,6 +246,8 @@ export function RequestCard(properties: RequestCardProperties) {
 						{(asked) => (
 							<ScrollRegion
 								label={title()}
+								testID="requestAnswers"
+								class={classes().answersRegion()}
 								contentClass={classes().answers()}
 								style={{ maxHeight: ANSWERS_SHARE * properties.maxHeight }}
 							>

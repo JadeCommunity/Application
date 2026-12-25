@@ -1,16 +1,16 @@
 import { tv } from "tailwind-variants/lite";
 
-import { focusRing } from "../../focus-ring";
+import { outerFocusRing } from "../../focus-ring";
 import { pressScale } from "../../press-scale";
 
 export const buttonClasses = tv({
 	slots: {
 		base: [
-			focusRing,
 			pressScale,
 			// A label that is wider than its place goes on in another line.
 			"group corner-squircle disabled:bg-foreground/6 min-h-7 max-w-full shrink-0 cursor-default items-center justify-center rounded-lg px-3 py-1",
 		],
+		ring: [outerFocusRing, "corner-squircle pointer-events-none absolute inset-0 rounded-lg"],
 		label: "group-disabled:text-tertiary text-[13px] font-medium",
 	},
 	variants: {

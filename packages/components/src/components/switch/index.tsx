@@ -1,6 +1,6 @@
 import type { ViewRef } from "nsh";
 
-import { platform } from "nsh";
+import { platform, View } from "nsh";
 import { Switch as BaseSwitch } from "nsh/base";
 
 import { switchClasses } from "./classes";
@@ -37,6 +37,8 @@ export function Switch(properties: SwitchProperties) {
 			trackClass={classes().track()}
 			thumbClass={classes().thumb()}
 			onChange={({ checked }) => properties.onChange(checked)}
-		/>
+		>
+			<View class={classes().ring()} />
+		</BaseSwitch>
 	);
 }

@@ -1,6 +1,6 @@
 import type { ViewRef } from "nsh";
 
-import { Text } from "nsh";
+import { Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 
 import { buttonClasses } from "./classes";
@@ -33,6 +33,7 @@ export function Button(properties: ButtonProperties) {
 			onPress={properties.onPress}
 		>
 			<Text class={classes().label()}>{properties.label}</Text>
+			<View class={classes().ring()} />
 		</BaseButton>
 	);
 }
