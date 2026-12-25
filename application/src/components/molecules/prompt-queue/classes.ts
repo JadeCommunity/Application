@@ -93,6 +93,8 @@ export const queuedPromptClasses = tv({
 		isHeld: { true: { base: "corner-squircle rounded-xl shadow-md" } },
 		/** What is left of a prompt that the person removed. */
 		isRemoved: { true: { text: "text-muted-foreground", images: "opacity-50" } },
+		/** Only the room of a prompt that left, so that the rows under it stay where they are. */
+		isGone: { true: { prompt: "opacity-0", actions: "opacity-0" } },
 		withoutText: { true: { text: "text-muted-foreground" } },
 	},
 });

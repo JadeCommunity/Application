@@ -61,6 +61,9 @@ type ReorderOptions = {
 	/** The space between two rows, in points. */
 	gap: number;
 
+	/** The pointer moves a row from here on, so its press is over. */
+	onTake: () => void;
+
 	/** The person put a row before another one, or at the end. It resolves once the keys follow, or do not. */
 	onMove: (key: string, before: string | undefined) => Promise<unknown>;
 
@@ -68,7 +71,7 @@ type ReorderOptions = {
 	onRelease: () => void;
 };
 
-export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions): Reorder {
+export function createReorder({ keys, gap, onTake, onMove, onRelease }: ReorderOptions): Reorder {
 	const drag = signal<Drag>();
 	const offsets = new Map<string, AnimatedValue>();
 	const places = new Map<string, Place>();
@@ -237,6 +240,7 @@ export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions):
 		take: (key, event) => {
 			if (untracked(current) || untracked(keys).length < 2) return;
 
+			onTake();
 			isHolding = true;
 			pointer = event.pageY;
 			edges = undefined;

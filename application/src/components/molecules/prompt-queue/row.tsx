@@ -48,6 +48,9 @@ type QueuedPromptProperties = {
 	/** The person removed it, and its row takes that back. */
 	isRemoved: boolean;
 
+	/** The agent has it, or somebody removed it, and only its room is here until the press on the list ends. */
+	isGone: boolean;
+
 	/** Whether a turn runs, which ends when a prompt goes now. */
 	stopsTurn: boolean;
 
@@ -91,6 +94,7 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 			isOver: isHeld() || hasKeyboard(),
 			isHeld: isHeld(),
 			isRemoved: properties.isRemoved,
+			isGone: properties.isGone,
 			withoutText: properties.prompt.text === "",
 		});
 
@@ -181,6 +185,7 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 	return (
 		<View
 			testID="queuedPrompt"
+			accessibilityElementsHidden={properties.isGone}
 			class={classes().base()}
 			style={{ translate: [0, reorder.offset(identifier)] }}
 			// A finger scrolls the list, so there only the actions move a row.
