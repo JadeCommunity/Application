@@ -46,9 +46,30 @@ const SEVERAL_AND_OWN = ask({ kind: "choice", multiple: true, takesText: true, o
 
 const OWN = "label:Another answer";
 
-/** The application with the session open whose agent asks. The caret is in its composer. */
+/** A card comes into its place in this time, and takes answers this long after that. */
+const ARRIVAL = 400;
+const PAUSE = 500;
+
+/**
+ * The application with the session open whose agent asks, once its card takes answers. The caret is in its composer. The
+ * clock moves only with the steps of the test.
+ */
 async function openAsking(requests: HostAsk[], options?: OpenOptions): Promise<App> {
-	const application = await open("./controls.tsx", { ...WINDOW, ...options });
+	const application = await openJustAsking(requests, options);
+
+	await rest(application);
+
+	return application;
+}
+
+/** Waits until the card that shows takes answers. */
+async function rest(application: App) {
+	await application.wait(ARRIVAL + PAUSE);
+}
+
+/** The same at the moment when the card comes. */
+async function openJustAsking(requests: HostAsk[], options?: OpenOptions): Promise<App> {
+	const application = await open("./controls.tsx", { ...WINDOW, clock: {}, ...options });
 
 	await application.press("text:Update the threat model");
 	for (const request of requests) await application.host.send("ask", request);
@@ -76,9 +97,9 @@ async function goBack(application: App, stops: number) {
 	for (let stop = 0; stop < stops; stop += 1) await application.keyboard.press("shift+tab");
 }
 
-/** Whether a request shows, also once the motion that takes it away has ended. */
+/** Whether a request shows, also once the motion that takes it away has ended. A next one takes answers then. */
 async function shows(application: App, title: string): Promise<boolean> {
-	await application.wait(500);
+	await rest(application);
 
 	return application.shows(`text:${title}`);
 }
@@ -171,6 +192,7 @@ test("answers with a text, by Return in one line and by the button in several", 
 	expect(await shows(application, "Which branch?")).toBe(false);
 
 	await application.host.send("ask", ask({ kind: "text", multiline: true, initialText: "One" }, "notes"));
+	await rest(application);
 	await application.press("label:Which notes?");
 	await application.keyboard.press("end");
 	await application.keyboard.press("enter");
@@ -245,7 +267,7 @@ test("sends a text alone where the person could pick several, and no blank one",
 
 	await application.host.send("ask", { ...SEVERAL_AND_OWN, identifier: "next" });
 	await application.waitFor(OWN);
-	await application.wait(500);
+	await rest(application);
 	await application.type(OWN, "None");
 	await application.press(send);
 	expect(answers(application).at(-1)).toBe('{"kind":"choice","options":[],"text":"None"}');
@@ -411,6 +433,190 @@ test("keeps a change in sight while the answer of another client takes its place
 
 	await application.wait(500);
 	expect(application.count("id:change")).toBe(0);
+});
+
+const NEXT = { ...EDIT, identifier: "next" } as HostAsk;
+
+/**
+ * Presses a button of the card that came last, before that takes answers. The card before it is still there for a moment.
+ * Where a card has only answers, the pointer reaches the card and not the button, which a test cannot press then.
+ */
+async function pressEarly(application: App, button: string) {
+	const selector = `role:button[${button}]`;
+	const refusal = await application
+		.press(`${selector} >> nth=${application.count(selector) - 1}`)
+		.then(() => undefined, String);
+
+	if (refusal === undefined) return;
+
+	expect(refusal).toContain("is covered");
+	const card = `id:request >> nth=${application.count("id:request") - 1}`;
+	await application.touch([{ id: 1, actions: [{ type: "down", target: card }, { type: "up" }] }]);
+}
+
+for (const reducedMotion of [false, true]) {
+	const arrival = reducedMotion ? 0 : ARRIVAL;
+	const motion = reducedMotion ? "with less motion" : "with its motion";
+
+	// A press of a test can take 150 ms of the clock itself.
+	for (const moment of new Set([0, arrival, arrival + PAUSE - 200]))
+		test(`answers nothing of the next request with a press ${moment} ms after the answer of the first, ${motion}`, async () => {
+			const application = await openAsking([PERMISSION, NEXT], { reducedMotion });
+
+			await application.press("role:button[Allow]");
+			await application.wait(moment);
+			await pressEarly(application, "Allow");
+			expect(answers(application)).toEqual(["allow"]);
+
+			// The press counts for nothing later either, and the request takes the one that is meant for it.
+			await rest(application);
+			expect(answers(application)).toEqual(["allow"]);
+			await application.press("role:button[Reject]");
+			expect(answers(application)).toEqual(["allow", "reject"]);
+		});
+
+	test(`takes an answer ${PAUSE} ms after the card is in its place, ${motion}`, async () => {
+		const application = await openAsking([PERMISSION, NEXT], { reducedMotion });
+
+		await application.press("role:button[Allow]");
+		await application.wait(arrival + PAUSE);
+		await application.press("role:button[Reject]");
+		expect(answers(application)).toEqual(["allow", "reject"]);
+	});
+}
+
+test("answers one request with many quick presses, and the next one after a pause", async () => {
+	const application = await openAsking([PERMISSION, NEXT]);
+
+	for (let press = 0; press < 12; press += 1) {
+		await pressEarly(application, "Allow");
+		await application.wait(PAUSE - 200);
+	}
+
+	expect(answers(application)).toEqual(["allow"]);
+
+	await application.wait(PAUSE);
+	await application.press("role:button[Allow]");
+	expect(answers(application)).toEqual(["allow", "allow"]);
+});
+
+for (const key of ["space", "enter"])
+	test(`answers nothing with a ${key} that is held as the next request comes, and the next one after a pause`, async () => {
+		const application = await openAsking([PERMISSION, NEXT]);
+
+		await goBack(application, 2);
+		await application.keyboard.press(key);
+		await goBack(application, 2);
+
+		for (let repeat = 0; repeat < 40; repeat += 1) {
+			await application.keyboard.press(key);
+			await application.wait(50);
+		}
+
+		expect(answers(application)).toEqual(["allow"]);
+
+		await application.wait(PAUSE);
+		await application.keyboard.press(key);
+		expect(answers(application)).toEqual(["allow", "allow"]);
+	});
+
+for (const { request, button, answer } of [
+	{ request: PERMISSION, button: "Allow", answer: "allow" },
+	{ request: ONE, button: "Windows", answer: '{"kind":"choice","options":["windows"]}' },
+	{ request: ONE_OR_OWN, button: "Linux", answer: '{"kind":"choice","options":["linux"]}' },
+	{ request: ask({ kind: "confirmation" }), button: "Yes", answer: '{"kind":"confirmation","confirmed":true}' },
+	{ request: SEVERAL, button: "Dismiss the question", answer: '{"kind":"dismissed"}' },
+]) {
+	test(`answers nothing with a press of ${button} as its card comes, and looks the same to a screen reader before and after`, async () => {
+		const application = await openJustAsking([request]);
+		const read = () => readable(application.accessibility()).filter((view) => view.name === button);
+
+		const before = read();
+		await pressEarly(application, button);
+		await application.wait(ARRIVAL);
+		await pressEarly(application, button);
+		expect(answers(application)).toEqual([]);
+
+		await application.wait(PAUSE);
+		expect(read()).toEqual(before);
+		expect(before.map(({ disabled }) => disabled)).toEqual([false]);
+
+		await application.press(`role:button[${button}]`);
+		expect(answers(application)).toEqual([answer]);
+	});
+
+	test(`answers nothing with a press of ${button} as its session opens`, async () => {
+		const application = await openAsking([request]);
+
+		await application.press("text:Run plugins in JavaScript");
+		await application.press("text:Update the threat model");
+		await pressEarly(application, button);
+		expect(answers(application)).toEqual([]);
+
+		await application.wait(PAUSE);
+		await application.press(`role:button[${button}]`);
+		expect(answers(application)).toEqual([answer]);
+	});
+}
+
+test("answers nothing when a press that began before the card ends over its answer", async () => {
+	const application = await openAsking([PERMISSION]);
+	const answer = edges(application, "role:button[Reject]");
+
+	await application.press("role:button[Reject]");
+	await rest(application);
+	expect(application.count("id:request")).toBe(0);
+
+	const transcript = edges(application, "id:transcript");
+	const middle = (edge: Edges) => ({ x: (edge.left + edge.right) / 2, y: (edge.top + edge.bottom) / 2 });
+	const [from, to] = [middle(transcript), middle(answer)];
+
+	await application.dragAndHold("id:transcript", { x: to.x - from.x, y: to.y - from.y });
+	await application.host.send("ask", NEXT);
+	await rest(application);
+	await application.drop();
+	expect(answers(application)).toEqual(["reject"]);
+
+	await application.press("role:button[Reject]");
+	expect(answers(application)).toEqual(["reject", "reject"]);
+});
+
+test("keeps what the person picks and writes as the card comes", async () => {
+	const application = await openJustAsking([SEVERAL_AND_OWN]);
+	const send = "role:button[Send the answer]";
+
+	await application.press("role:checkbox[Linux]");
+	await application.press(OWN);
+	await type(application, "ipad");
+	await application.press(send);
+	expect(answers(application)).toEqual([]);
+
+	await rest(application);
+	await application.press(send);
+	expect(answers(application)).toEqual(['{"kind":"choice","options":["linux"],"text":"ipad"}']);
+});
+
+test("takes the caret into the own answer at once, as the session opens again", async () => {
+	const application = await openAsking([ONE_OR_OWN]);
+
+	await application.press("text:Run plugins in JavaScript");
+	await application.press("text:Update the threat model");
+	await application.press(OWN);
+	await type(application, "both");
+	expect([application.value(OWN), application.value("Prompt")]).toEqual(["both", ""]);
+});
+
+test("keeps the text of an answer that Return sends as the card comes", async () => {
+	const application = await openJustAsking([ask({ kind: "text", multiline: false }, "branch")]);
+
+	await application.press("label:Which branch?");
+	await type(application, "next");
+	await application.keyboard.press("enter");
+	expect([answers(application), application.value("label:Which branch?")]).toEqual([[], "next"]);
+
+	await rest(application);
+	await application.keyboard.press("enter");
+	expect(answers(application)).toEqual(['{"kind":"text","text":"next"}']);
 });
 
 test("counts the requests that wait, and shows the oldest", async () => {

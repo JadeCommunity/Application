@@ -22,12 +22,10 @@ import { pickerSide } from "../../picker-room";
 import { COMPOSER_MOVE } from "./arrival";
 import { AttachmentRegion, createAttachment } from "./attachment";
 import { composerClasses } from "./classes";
+import { DOUBLE_PRESS_MILLISECONDS } from "./double-press";
 
 /** What the field is made of over a transcript. Linux draws no blur, so nothing may show through there. */
 const FLOATING_SURFACE = platform.select<Surface>({ ios: "glass", macos: "glass", linux: "card" }) ?? "frosted";
-
-/** The second press of a double one comes within this time on every desktop, and must not stop what the first one sent. */
-const DOUBLE_PRESS_MILLISECONDS = 500;
 
 /** What a browser copies with a picture beside the picture itself. */
 const WEB_ADDRESS = /^https?:\/\/\S+$/i;
@@ -191,6 +189,7 @@ export function Composer(properties: ComposerProperties) {
 	const stop = () => {
 		focus();
 
+		// The second press of a double one must not stop what the first one sent.
 		if (Date.now() - sentAt > DOUBLE_PRESS_MILLISECONDS) properties.onStop?.();
 	};
 
@@ -232,6 +231,8 @@ export function Composer(properties: ComposerProperties) {
 								card={card()}
 								requests={requests()}
 								maxHeight={cardRoom()}
+								takesAnswers={attachment.takesAnswers(card())}
+								onEarlyPress={attachment.waitAgain}
 								onAnswer={() => attachment.expectAnswer(true)}
 								onFailure={() => attachment.expectAnswer(false)}
 								onClose={attachment.close}

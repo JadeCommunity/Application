@@ -1,4 +1,4 @@
-import type { AccessibilityNode, App } from "nsh/test";
+import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
@@ -10,6 +10,9 @@ type WindowOptions = {
 	width?: number;
 	height?: number;
 	colorScheme?: "light" | "dark";
+
+	/** A clock that moves only with the steps of the test. */
+	clock?: OpenOptions["clock"];
 };
 
 function openWindow(options?: WindowOptions): Promise<App> {
@@ -332,7 +335,7 @@ async function ask(application: App) {
 }
 
 test("follows a request that comes and goes at the end of the transcript, and stays where a person reads further up", async () => {
-	const application = await openWindow({ height: 480 });
+	const application = await openWindow({ height: 480, clock: {} });
 	const last = "text:This removes the file.";
 	const bottomOf = (selector: string) => {
 		const frame = application.layout(selector);
@@ -347,6 +350,8 @@ test("follows a request that comes and goes at the end of the transcript, and st
 	expect(bottomOf(last)).toBeLessThan(application.layout("id:attachment")?.y ?? 0);
 
 	// Under the last message is now that the agent works on the answer, and nothing once its turn ends.
+	// A card takes no answer at first.
+	await application.wait(1000);
 	await application.press("role:button[No]");
 	await application.host.send("endTurn", "rich");
 	await application.wait(500);
@@ -357,6 +362,7 @@ test("follows a request that comes and goes at the end of the transcript, and st
 	await ask(application);
 	expect(bottomOf("text:A task that waits")).toBe(place);
 
+	await application.wait(1000);
 	await application.press("role:button[No]");
 	await application.wait(500);
 	expect(bottomOf("text:A task that waits")).toBe(place);

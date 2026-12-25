@@ -53,6 +53,11 @@ function choiceOf({ input }: Question) {
 	return input.kind === "choice" ? input : undefined;
 }
 
+/** Whether a question has nothing to pick or to write, and a press on any of its options answers it. */
+export function hasOnlyAnswers(question: Question): boolean {
+	return answersOf(question) !== undefined && choiceOf(question)?.takesText !== true;
+}
+
 /** The options that answer with one press, when the question takes one of them. */
 function answersOf({ input }: Question): Answer[] | undefined {
 	if (input.kind === "confirmation")

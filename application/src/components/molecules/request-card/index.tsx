@@ -16,7 +16,7 @@ import { explainReason } from "../../../sessions/failures";
 import { createItemPlaces } from "./body-height";
 import { requestCardClasses } from "./classes";
 import { PermissionDetails } from "./permission";
-import { hasFoot, hasOptions, QuestionFoot, QuestionOptions } from "./question";
+import { hasFoot, hasOnlyAnswers, hasOptions, QuestionFoot, QuestionOptions } from "./question";
 
 type RequestCardProperties = {
 	card: AttachedCard;
@@ -24,6 +24,12 @@ type RequestCardProperties = {
 
 	/** The most that the card can take of the screen, in points. Its parts that can be long scroll. */
 	maxHeight: number;
+
+	/** Whether a press on the card is meant for it. Until then it answers nothing. */
+	takesAnswers: boolean;
+
+	/** Something was pressed before that. */
+	onEarlyPress: () => void;
 
 	/** The person gave an answer, which is on its way. */
 	onAnswer: () => void;
@@ -68,6 +74,9 @@ export function RequestCard(properties: RequestCardProperties) {
 	};
 
 	const send = async (answer: () => Promise<RequestFailure | undefined>) => {
+		// Also a key and a screen reader come here. The button is never off, which a screen reader would say with each card.
+		if (!properties.takesAnswers) return properties.onEarlyPress();
+
 		// A second press while the first answer is on its way answers nothing more.
 		if (isSending) return;
 
@@ -118,6 +127,16 @@ export function RequestCard(properties: RequestCardProperties) {
 		return Boolean(asked.detail) || hasOptions(asked) || isTitleCut() || failure() !== undefined;
 	});
 
+	/**
+	 * The pointer does not reach the answers yet, so they show no mark under it. A card with something to pick or to write
+	 * takes that at once, and only its answers wait.
+	 */
+	const isCovered = computed(() => {
+		const asked = question();
+
+		return !properties.takesAnswers && (asked === undefined ? permission() !== undefined : hasOnlyAnswers(asked));
+	});
+
 	const showsFoot = computed(() => {
 		const asked = question();
 
@@ -140,6 +159,9 @@ export function RequestCard(properties: RequestCardProperties) {
 			accessibilityLabel={request() ? title() : answeredText(properties.card)}
 			class={classes().base()}
 			style={{ maxHeight: properties.maxHeight }}
+			onTouchStart={() => {
+				if (!properties.takesAnswers) properties.onEarlyPress();
+			}}
 		>
 			<If when={properties.card.answeredElsewhere}>
 				<View class={classes().note()} onLayout={({ bounds }) => heights.note.set(bounds.size.height)}>
@@ -253,6 +275,9 @@ export function RequestCard(properties: RequestCardProperties) {
 						)}
 					</If>
 				</View>
+			</If>
+			<If when={isCovered()}>
+				<View class={classes().cover()} />
 			</If>
 		</View>
 	);

@@ -41,6 +41,21 @@ async function start(application: App, project: string, text: string) {
 	await application.waitFor(`text:${text}`, STARTED);
 }
 
+/**
+ * Gives an answer to the request that shows. Its card takes none at first (T-0191), and the clock of the application is the
+ * real one here, so the press comes again until the card is gone.
+ */
+async function answer(application: App, name: string) {
+	const button = `role:button[${name}]`;
+	await application.waitFor(button);
+
+	while (application.count(button) > 0) {
+		await application.wait(1000);
+
+		if (application.count(button) > 0) await application.press(button);
+	}
+}
+
 test("says that the agent works, keeps a text during the turn, and stops the turn", async () => {
 	const application = await openApplication();
 	await openSession(application, "Host");
@@ -67,9 +82,8 @@ test("answers a permission request, and the agent goes on", async () => {
 	await application.waitFor("role:button[Allow]");
 	expect(application.shows("text:Run a command")).toBe(true);
 
-	await application.press("role:button[Allow]");
+	await answer(application, "Allow");
 	await application.waitFor("text:Thank you.");
-	await application.waitFor("role:button[Allow]", { state: "gone" });
 	expect(application.count("label:Send")).toBe(1);
 });
 
@@ -87,8 +101,7 @@ test("starts a session without a project, sends its first message and answers a 
 	expect(application.value(COMPOSER)).toBe("");
 	expect(application.shows("text:No project")).toBe(true);
 
-	await application.waitFor("label:Dismiss the question");
-	await application.press("role:button[yes]");
+	await answer(application, "yes");
 	await application.waitFor("text:Thank you.");
 	await application.waitFor("label:Send");
 }, 60_000);
@@ -119,7 +132,7 @@ test("finds that turn again in the next window, and answers what it waits for", 
 	await openSession(application, "Application");
 	expect(application.count("text:Once more")).toBe(1);
 
-	await application.press("role:button[Allow]");
+	await answer(application, "Allow");
 	await application.waitUntil(() => application.count("text:Thank you.") === 2);
 });
 
@@ -148,7 +161,7 @@ test("settles a session once its turn ends, and brings it back without a prompt"
 	await run("Settle the session when the agent is done");
 	await application.waitFor("id:settlingMark");
 
-	await application.press("role:button[Allow]");
+	await answer(application, "Allow");
 	await application.waitFor("label:Send");
 	await application.waitUntil(() => application.texts().includes("2"));
 	expect(application.count("id:settlingMark")).toBe(0);

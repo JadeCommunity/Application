@@ -8,6 +8,7 @@ import { t } from "nsh/i18n";
 import { describeRequest } from "../../molecules/request-card/content";
 import { fadeWithLessMotion, spring } from "../../motion";
 import { attachmentClasses } from "./classes";
+import { DOUBLE_PRESS_MILLISECONDS } from "./double-press";
 
 // better-motion: 0.4 s is between its springs for a tab and for a drawer, and an exit runs shorter than its enter.
 const ARRIVING_SECONDS = 0.4;
@@ -32,6 +33,15 @@ export type Attachment = {
 
 	/** The card before it, which stays under it until the room has the height of the new one. */
 	outgoing: Accessor<AttachedCard | undefined>;
+
+	/**
+	 * Whether a card is in its place for so long that a press on it is meant for it. The one before a card had its answers in
+	 * the same place, and a card can come under a pointer that presses something else (T-0191).
+	 */
+	takesAnswers: (card: AttachedCard) => boolean;
+
+	/** A press came before that, so it belongs to those before the card. The time begins again, as others can follow it. */
+	waitAgain: () => void;
 
 	/** The person answered what shows, so the caret is for the composer once that goes. */
 	expectAnswer: (expected: boolean) => void;
@@ -88,6 +98,9 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 	const height = signal<number>();
 	const isNext = signal(false);
 	const outgoing = signal<AttachedCard>();
+
+	/** The last card that was in its place for long enough. */
+	const ready = signal<string>();
 	let isArriving = false;
 	let arrivesUntil = 0;
 	let isAnswered = false;
@@ -95,6 +108,21 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 	let region: ViewRef | undefined;
 	let leaving: ReturnType<typeof setTimeout> | undefined;
 	let covering: ReturnType<typeof setTimeout> | undefined;
+
+	/** The card that the layout gave a place, when it takes answers, and what waits for that. */
+	let placed: string | undefined;
+	let readyAt = 0;
+	let waiting: ReturnType<typeof setTimeout> | undefined;
+
+	/** Lets the card take answers a while after it is in its place, which it is in that many seconds. */
+	const waitForPlace = (seconds: number) => {
+		// Another card can come before the time of this one is over.
+		const waits = keyOf(card());
+
+		readyAt = Math.max(readyAt, Date.now() + seconds * 1000 + DOUBLE_PRESS_MILLISECONDS);
+		clearTimeout(waiting);
+		waiting = setTimeout(() => ready.set(waits), readyAt - Date.now());
+	};
 
 	const forgetOutgoing = () => {
 		clearTimeout(covering);
@@ -107,12 +135,17 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 			height.set(undefined);
 			isNext.set(false);
 			forgetOutgoing();
+			ready.set(undefined);
 		});
+
+		placed = undefined;
+		clearTimeout(waiting);
 	};
 
 	cleanup(() => {
 		clearTimeout(leaving);
 		clearTimeout(covering);
+		clearTimeout(waiting);
 	});
 
 	/** Moves the edge of the card and the end of the transcript together. */
@@ -209,6 +242,8 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 		height,
 		isNext,
 		outgoing,
+		takesAnswers: (asked) => keyOf(asked) === ready() && keyOf(asked) === keyOf(card()),
+		waitAgain: () => waitForPlace(0),
 		expectAnswer: (expected) => {
 			isAnswered = expected;
 		},
@@ -221,16 +256,27 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 		},
 		setRegion: (element) => (region = element),
 		measure: (points) => {
+			const isNew = placed !== keyOf(card());
+
+			placed = keyOf(card());
+
 			if (isArriving) {
 				isArriving = false;
 				arrivesUntil = Date.now() + ARRIVING_SECONDS * 1000;
+				waitForPlace(ARRIVING_SECONDS);
 				move(points, ARRIVING_SECONDS);
 
 				return;
 			}
 
 			// A card finds its height in more than one layout, and a height that is set at once would end its motion.
-			if (isOpen() && points !== height() && Date.now() < arrivesUntil) return move(points, ARRIVING_SECONDS);
+			if (isOpen() && points !== height() && Date.now() < arrivesUntil) {
+				waitForPlace(ARRIVING_SECONDS);
+
+				return move(points, ARRIVING_SECONDS);
+			}
+
+			if (isNew) waitForPlace(0);
 
 			if (isOpen()) height.set(points);
 		},
