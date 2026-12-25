@@ -95,15 +95,15 @@ for (const { locale, prompt, resize, draft, name } of [
 		locale: "en-US",
 		prompt: "Prompt",
 		resize: "Resize the sidebar",
-		draft: "Text not sent",
-		name: "Waiting for you, 12 minutes ago, Text not sent. ",
+		draft: "Message not sent",
+		name: "Waiting for you, 12 minutes ago, Message not sent. ",
 	},
 	{
 		locale: "pt-BR",
 		prompt: "Prompt",
 		resize: "Redimensionar a barra lateral",
-		draft: "Texto não enviado",
-		name: "Aguardando você, há 12 minutos, Texto não enviado. ",
+		draft: "Mensagem não enviada",
+		name: "Aguardando você, há 12 minutos, Mensagem não enviada. ",
 	},
 ])
 	test(`marks a session with a text that was not sent, in the narrowest sidebar and in ${locale}`, async () => {

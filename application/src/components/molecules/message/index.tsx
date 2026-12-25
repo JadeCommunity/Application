@@ -1,4 +1,5 @@
 import type { AgentName } from "../../../sessions/session";
+import type { JSX } from "nsh";
 
 import { Text, View } from "nsh";
 import { TextView } from "nsh/base";
@@ -9,7 +10,11 @@ import { nameAgent } from "../../../sessions/agents";
 import { messageClasses } from "./classes";
 
 type MessageProperties = {
+	/** A message that has only images has an empty one. */
 	text: string;
+
+	/** The images of the message, which stand over its text. */
+	images?: JSX.Element;
 
 	/** Whether the person wrote it, and not the agent. */
 	isOfPerson: boolean;
@@ -32,12 +37,16 @@ export function Message(properties: MessageProperties) {
 				when={!properties.isOfPerson}
 				else={
 					<View class={classes().personPlace()}>
-						<View selectable class={classes().person()}>
-							<Text class={classes().text()}>{properties.text}</Text>
-						</View>
+						{properties.images}
+						<If when={properties.text !== ""}>
+							<View selectable class={classes().person()}>
+								<Text class={classes().text()}>{properties.text}</Text>
+							</View>
+						</If>
 					</View>
 				}
 			>
+				{properties.images}
 				<TextView
 					markdown={properties.text}
 					// Agents end a line where they mean it, as in a verse or an address.
