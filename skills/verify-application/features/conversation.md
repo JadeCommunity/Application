@@ -5,7 +5,8 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 ## Sub-features
 
 - `conversation-steps` has one line for each thing that the agent did: what it thought, or a tool call. The line of what runs now is stronger, and one that failed, waits or was not done says so.
-- `conversation-thought` shows the last five lines of a thought under "Thinking" while the agent writes it, and closes them to "Thought" when it ends. They follow the end, and the person can scroll in them, which keeps them until they are at the end again. What the person closes or opens with a press stays so. A thought of one line, or one that comes whole, has only its line.
+- `conversation-thought` shows the last five lines of a thought under "Thinking" while the agent writes it, and closes them to "Thought for 6 s" when it ends, or to "Thought" when the host does not know how long it took. They follow the end, and the person can scroll in them, which keeps them until they are at the end again. What the person closes or opens with a press stays so. A thought of one line, or one that comes whole, has only its line.
+- `conversation-script` leaves out the line of a call that only runs other tools, such as a script of Pi, when one of those shows. It has a line when it failed and when it ran no tool. While it runs without one yet, its line is blank for a second and then shows, and the first tool takes its place. The earlier steps of a long run count only what has a line.
 - `conversation-arrow` has an arrow on each line that opens, also on that of the earlier steps, which is stronger under the pointer and with the keyboard. A tool without an output has none, and its line does nothing, unless it is a command or its title is cut.
 - `conversation-command` opens a command to all of it, with its own lines, over its output. It can be selected.
 - `conversation-open-step` opens a line to its output or to the changes of files, whose lines have a plus or a minus. The line stays where it is, also at the end of the transcript.
@@ -134,6 +135,27 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await shot("stayed");
   await application.press(toEnd);
   expect(application.count(toEnd)).toBe(0);
+  STEPS
+  ```
+
+- `conversation-script`, with the entry `application/test/sessions/transcripts.tsx`. The event `change` starts a tool call of the session "Growing", or changes it.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-script" --everywhere --entry application/test/sessions/transcripts.tsx <<'STEPS'
+  await application.press("text:Scripts >> nth=0");
+  expect(application.count("label:Run a script")).toBe(0);
+  expect(application.count("role:button[Run a script]")).toBe(1);
+  await shot("ended");
+  await application.press("text:Growing >> nth=0");
+  const say = (changes) => application.host.send("change", { identifier: "script", ...changes });
+  await say({ title: "Run a script", category: "runTools", status: "running" });
+  expect(application.shows("text:Run a script")).toBe(false);
+  await application.wait(1200);
+  expect(application.shows("text:Run a script")).toBe(true);
+  await shot("runs");
+  await say({ identifier: "read", title: "Read list.ts", parent: "script", status: "running" });
+  expect(application.shows("text:Run a script")).toBe(false);
+  await shot("runs-a-tool");
   STEPS
   ```
 

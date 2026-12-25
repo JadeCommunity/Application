@@ -1,3 +1,4 @@
+import type { ToolCall } from "../../src/sessions/transcript";
 import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -159,6 +160,35 @@ test("says that the agent used a tool when it gives the name of that and nothing
 		"Ask which color to use",
 		"ls",
 	]);
+});
+
+test("leaves a script blank for a second, and then shows it until it runs a tool", async () => {
+	const application = await openSession("Growing");
+	const say = (changes: Partial<ToolCall>) => application.host.send("change", { identifier: "script", ...changes });
+
+	await say({ title: "codemode", category: "runTools", status: "pending" });
+	const answer = () => application.layout("text:/is working/")?.y;
+	const place = answer();
+	expect(application.shows("text:Use the tool codemode")).toBe(false);
+
+	await application.wait(1100);
+	expect([application.shows("text:Use the tool codemode"), answer()]).toEqual([true, place]);
+
+	// The first tool takes the place of the script, and nothing moves.
+	await say({ title: "Run a script", status: "running" });
+	await say({ identifier: "read", title: "Read list.ts", parent: "script", status: "running" });
+	expect([application.shows("text:Run a script"), application.shows("text:Read list.ts")]).toEqual([false, true]);
+	expect(answer()).toBe(place);
+
+	await say({ status: "failed" });
+	expect(application.shows("text:Run a script")).toBe(true);
+});
+
+test("shows at once a script that ended without a tool", async () => {
+	const application = await openSession("Growing");
+
+	await application.host.send("change", { identifier: "script", title: "Run a script", category: "runTools" });
+	expect(application.shows("text:Run a script")).toBe(true);
 });
 
 test("draws only what is in sight of an output of 50,000 lines and of a change of 5,000", async () => {

@@ -1,4 +1,4 @@
-import type { Step, TranscriptRow } from "../../src/sessions/transcript";
+import type { Step, ToolCall, TranscriptRow } from "../../src/sessions/transcript";
 import type { HostEntry } from "jade-client";
 
 import { describe, expect, test } from "nsh/test";
@@ -6,7 +6,7 @@ import { describe, expect, test } from "nsh/test";
 import { agentMessage, personMessage } from "../../src/sessions/messages";
 import { choose, countEarlier, createReading, createTranscriptReader, rowOf } from "../../src/sessions/transcript";
 
-function call(identifier: string): HostEntry {
+function call(identifier: string, changes: Partial<ToolCall> = {}): ToolCall {
 	return {
 		kind: "toolCall",
 		identifier,
@@ -15,6 +15,7 @@ function call(identifier: string): HostEntry {
 		status: "completed",
 		blocks: [],
 		locations: [],
+		...changes,
 	};
 }
 
@@ -109,6 +110,45 @@ describe("the rows", () => {
 
 		expect(short.kind === "steps" && countEarlier(short.steps, new Map())).toBe(0);
 		expect(long.kind === "steps" && countEarlier(long.steps, new Map())).toBe(6);
+	});
+});
+
+describe("a call that only runs others", () => {
+	const script = (changes: Partial<ToolCall> = {}) => call("script", { category: "runTools", ...changes });
+	const inside = (identifier: string) => call(identifier, { parent: "script" });
+
+	test("has no line when one of those shows", () => {
+		expect(read([call("a"), script(), inside("b"), inside("c"), call("d")])).toEqual(["a, b, c, d"]);
+		expect(read([script({ status: "running" }), inside("a")])).toEqual(["a"]);
+		expect(read([script({ status: "cancelled" }), inside("a")])).toEqual(["a"]);
+	});
+
+	test("has one when it failed, ran nothing or changed a file itself", () => {
+		expect(read([script({ status: "failed" }), inside("a")])).toEqual(["script, a"]);
+		expect(read([script(), call("a")])).toEqual(["script, a"]);
+		expect(read([script(), inside("a"), change("one", "script")])).toEqual(["script one.ts, a"]);
+	});
+
+	test("counts neither in the steps before the last ones nor in the length of a run", () => {
+		const [row] = createTranscriptReader()([script(), ...["a", "b", "c", "d", "e"].map(inside)]);
+
+		expect(row.kind === "steps" && [row.steps.length, countEarlier(row.steps, new Map())]).toEqual([5, 0]);
+	});
+
+	test("gives its place to the first of them, in the same row, and takes it back when it fails", () => {
+		const reader = createTranscriptReader();
+		const start = [personMessage("m-1", "Go"), script({ status: "running" })];
+
+		const rows = [start, [...start, inside("a")], [start[0], script({ status: "failed" }), inside("a")]].map((next) =>
+			reader(next).at(-1),
+		);
+
+		expect(rows.map((row) => row && describeRow(row))).toEqual(["script", "a", "script, a"]);
+		expect(new Set(rows.map((row) => row?.key)).size).toBe(1);
+	});
+
+	test("leaves one that runs in any other call its line, and that call too", () => {
+		expect(read([call("agent"), call("a", { parent: "agent" })])).toEqual(["agent, a"]);
 	});
 });
 

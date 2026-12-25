@@ -20,6 +20,8 @@ export const stepClasses = tv({
 		/** What the agent does now stands out from what it did. */
 		isRunning: { true: { icon: "text-foreground", title: "text-foreground" } },
 		hasFailed: { true: { state: "text-negative" } },
+		/** The room of a line that may go to another step in a moment. */
+		isWaiting: { true: { base: "invisible" } },
 		/** A line that has nothing to open is a text. */
 		opens: { true: { line: openingLine } },
 	},
