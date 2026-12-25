@@ -26,6 +26,7 @@ export type StartOutcome =
  */
 type SessionRequests = Pick<
 	HostConnection,
+	| "summarizeSession"
 	| "sendPrompt"
 	| "cancelTurn"
 	| "editQueuedPrompt"

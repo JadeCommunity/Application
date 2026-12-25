@@ -117,6 +117,11 @@ const connection: HostConnection = {
 
 		return () => {};
 	},
+	summarizeSession: async (session) => {
+		await call(`summarize ${session}`);
+
+		return null;
+	},
 	createSession: async ({ project, agent, model, mode }): Promise<SessionOutcome> => {
 		const outcome = await ask(`create ${[project, agent, model?.model, model?.effort, mode].join(" ")}`);
 
