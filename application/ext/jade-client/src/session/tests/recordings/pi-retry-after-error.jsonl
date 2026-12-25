@@ -9,6 +9,6 @@
 {"payload":{"content":{"text":"Back ","type":"text"},"kind":"session/messageChunk","message":"assistant-1797550736979","role":"assistant","session":"session-1"},"sequence":9}
 {"payload":{"content":{"text":"again.","type":"text"},"kind":"session/messageChunk","message":"assistant-1797550736979","role":"assistant","session":"session-1"},"sequence":10}
 {"payload":{"content":[{"text":"Back again.","type":"text"}],"kind":"session/message","message":"assistant-1797550736979","role":"assistant","session":"session-1"},"sequence":11}
-{"payload":{"kind":"session/usage","session":"session-1","usage":{"contextWindow":100000,"usedTokens":13}},"sequence":12}
+{"payload":{"kind":"session/usage","session":"session-1","usage":{"contextWindow":100000,"parts":[{"estimated":true,"kind":"messages","tokens":13}],"usedTokens":13}},"sequence":12}
 {"payload":{"kind":"session/turn","session":"session-1","state":"idle","stopReason":"turnEnded","times":{"endedAt":1781000002000,"prompt":"prompt-1","startedAt":1781000001000}},"sequence":13}
 {"payload":{"kind":"session/details","session":"session-1","state":"active","updatedAt":1781000002000},"sequence":14}

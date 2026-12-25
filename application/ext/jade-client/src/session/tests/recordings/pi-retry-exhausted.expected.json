@@ -61,8 +61,7 @@
 	"slashCommands": [],
 	"usage": {},
 	"turn": {
-		"state": "idle",
-		"stopReason": "turnEnded"
+		"state": "idle"
 	},
 	"turnTimes": [
 		{

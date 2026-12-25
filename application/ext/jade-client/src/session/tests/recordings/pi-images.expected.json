@@ -1,0 +1,185 @@
+{
+	"details": {
+		"identifier": "session-1",
+		"agent": "pi",
+		"agentSession": "01a2aa13-bec8-74b9-ba6c-ca6793714c31",
+		"project": "project-1",
+		"state": "active",
+		"waitingForPerson": false,
+		"settlesAfterTurn": false,
+		"queuePaused": false,
+		"createdAt": 1781000000000,
+		"updatedAt": 1781000004000,
+		"linesAdded": 0,
+		"linesRemoved": 0
+	},
+	"transcript": [
+		{
+			"type": "message",
+			"identifier": "prompt-1",
+			"role": "user",
+			"content": [
+				{
+					"type": "text",
+					"text": "What is in this picture?"
+				},
+				{
+					"type": "image",
+					"image": "image-1-1",
+					"mediaType": "image/png",
+					"length": 265,
+					"width": 96,
+					"height": 64
+				}
+			]
+		},
+		{
+			"type": "message",
+			"identifier": "assistant-1798149751158",
+			"role": "assistant",
+			"content": [
+				{
+					"type": "text",
+					"text": "A red circle on a white background, which resembles the Japanese flag (Nisshōki)."
+				}
+			]
+		},
+		{
+			"type": "message",
+			"identifier": "prompt-2",
+			"role": "user",
+			"content": [
+				{
+					"type": "image",
+					"image": "image-2-0",
+					"mediaType": "image/png",
+					"length": 282,
+					"width": 64,
+					"height": 96
+				}
+			]
+		},
+		{
+			"type": "message",
+			"identifier": "assistant-1798149752051",
+			"role": "assistant",
+			"content": [
+				{
+					"type": "text",
+					"text": "A yellow triangle pointing upward on a blue background."
+				}
+			]
+		}
+	],
+	"plan": {
+		"entries": []
+	},
+	"configurationOptions": [
+		{
+			"identifier": "model",
+			"name": "Model",
+			"category": "model",
+			"control": {
+				"type": "select",
+				"currentValue": "anthropic/claude-haiku-5-5",
+				"choices": [
+					{
+						"value": "anthropic/claude-haiku-5-5",
+						"name": "Claude Haiku 5.5",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
+					},
+					{
+						"value": "anthropic/claude-sonnet-5-6",
+						"name": "Claude Sonnet 5.6",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
+					}
+				]
+			}
+		},
+		{
+			"identifier": "thinkingLevel",
+			"name": "Thinking level",
+			"category": "thinkingLevel",
+			"control": {
+				"type": "select",
+				"currentValue": "low",
+				"choices": [
+					{
+						"value": "off",
+						"name": "Off"
+					},
+					{
+						"value": "low",
+						"name": "Low"
+					},
+					{
+						"value": "medium",
+						"name": "Medium"
+					},
+					{
+						"value": "high",
+						"name": "High"
+					},
+					{
+						"value": "xhigh",
+						"name": "Xhigh"
+					},
+					{
+						"value": "max",
+						"name": "Max"
+					}
+				]
+			}
+		}
+	],
+	"slashCommands": [],
+	"usage": {
+		"usedTokens": 418,
+		"contextWindow": 1000000,
+		"cost": {
+			"amount": 0.0001,
+			"currency": "USD"
+		},
+		"parts": [
+			{
+				"kind": "messages",
+				"tokens": 418,
+				"estimated": true
+			}
+		]
+	},
+	"turn": {
+		"state": "idle",
+		"stopReason": "turnEnded"
+	},
+	"turnTimes": [
+		{
+			"prompt": "prompt-1",
+			"startedAt": 1781000001000,
+			"endedAt": 1781000002000
+		},
+		{
+			"prompt": "prompt-2",
+			"startedAt": 1781000003000,
+			"endedAt": 1781000004000
+		}
+	],
+	"permissionRequests": [],
+	"questions": []
+}

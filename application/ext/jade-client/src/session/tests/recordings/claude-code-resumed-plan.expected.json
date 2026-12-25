@@ -78,27 +78,67 @@
 					{
 						"value": "default",
 						"name": "Default (recommended)",
-						"description": "Use the default model (currently Opus 5.5) · $4/$20 per Mtok"
+						"description": "Use the default model (currently Opus 5.5) · $4/$20 per Mtok",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
 					},
 					{
 						"value": "opus",
 						"name": "Opus",
-						"description": "Opus 5.5 · Best for everyday, complex tasks · $4/$20 per Mtok"
+						"description": "Opus 5.5 · Best for everyday, complex tasks · $4/$20 per Mtok",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
 					},
 					{
 						"value": "fable",
 						"name": "Fable",
-						"description": "Fable 5.2 · Most capable for your hardest and longest-running tasks · $8/$40 per Mtok"
+						"description": "Fable 5.2 · Most capable for your hardest and longest-running tasks · $8/$40 per Mtok",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
 					},
 					{
 						"value": "sonnet",
 						"name": "Sonnet",
-						"description": "Sonnet 5.5 · Efficient for routine tasks · $2/$10 per Mtok"
+						"description": "Sonnet 5.5 · Efficient for routine tasks · $2/$10 per Mtok",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
 					},
 					{
 						"value": "haiku",
 						"name": "Haiku",
-						"description": "Haiku 5.5 · Fastest for quick answers · $0.10/$0.50 per Mtok ($0.50/$2.50 for prompts over 100k)"
+						"description": "Haiku 5.5 · Fastest for quick answers · $0.10/$0.50 per Mtok ($0.50/$2.50 for prompts over 100k)",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
 					}
 				]
 			}
