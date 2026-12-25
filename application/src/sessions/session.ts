@@ -31,6 +31,9 @@ export function settlingName(
 export type Session = {
 	identifier: string;
 
+	/** The session whose agent started this one. Without it a person did. */
+	parent?: string;
+
 	/** The name of its project. A session without one runs in a temporary folder of its own (D-0143). */
 	project?: string;
 

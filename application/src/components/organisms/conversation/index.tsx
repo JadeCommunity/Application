@@ -15,11 +15,13 @@ import { t } from "nsh/i18n";
 
 import { explainReason } from "../../../sessions/failures";
 import { showMessageImage } from "../../../sessions/shown-images";
-import { choose, createTranscriptReader, rowOf } from "../../../sessions/transcript";
+import { choose, createTranscriptReader, isOpened, rowOf } from "../../../sessions/transcript";
 import { NoSession } from "../../atoms/no-session";
 import { ImageDropArea } from "../../molecules/image-drop-area";
 import { Message } from "../../molecules/message";
 import { MessageImages } from "../../molecules/message-images";
+import { ReportLine } from "../../molecules/report-line";
+import { SessionMessage } from "../../molecules/session-message";
 import { StepRun } from "../../molecules/step-run";
 import { TurnStatus } from "../../molecules/turn-status";
 import { bindPageKeys, PAGE } from "../../page-keys";
@@ -262,6 +264,22 @@ export function Conversation(properties: ConversationProperties) {
 						/>
 					)}
 				</If>
+				<If when={fromSessionOf(row())}>
+					{(written) => (
+						<If
+							when={written().sender.purpose === "report"}
+							else={<SessionMessage {...written()} style={arrival?.style} onReach={(view) => void keepClear(view)} />}
+						>
+							<ReportLine
+								{...written()}
+								isOpen={isOpened(reading.chosen(), written().key)}
+								onOpenChange={(isOpen) => chooseForm(written().key, isOpen ? "whole" : undefined)}
+								style={arrival?.style}
+								onReach={(view) => void keepClear(view)}
+							/>
+						</If>
+					)}
+				</If>
 				<If when={stepsOf(row())}>
 					{(run) => (
 						<StepRun
@@ -398,6 +416,10 @@ export function Conversation(properties: ConversationProperties) {
 
 function messageOf(row: TranscriptRow) {
 	return row.kind === "message" ? row : undefined;
+}
+
+function fromSessionOf(row: TranscriptRow) {
+	return row.kind === "fromSession" ? row : undefined;
 }
 
 function stepsOf(row: TranscriptRow) {

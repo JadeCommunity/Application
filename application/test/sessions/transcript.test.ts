@@ -1,5 +1,5 @@
 import type { Step, TranscriptRow } from "../../src/sessions/transcript";
-import type { ContentBlock, ToolCall, TranscriptEntry, Unknown } from "jade-client";
+import type { ContentBlock, MessageSender, ToolCall, TranscriptEntry, Unknown } from "jade-client";
 
 import { describe, expect, test } from "nsh/test";
 
@@ -30,6 +30,8 @@ function describeRow(row: TranscriptRow): string {
 	if (row.kind === "message")
 		return [`${row.isOfPerson ? "person" : "agent"}: ${row.text}`, ...row.images.map(({ image }) => image)].join(" + ");
 
+	if (row.kind === "fromSession") return [row.sender.purpose, row.sender.session, row.note, row.text].join(" | ");
+
 	return row.steps.map(describeStep).join(", ");
 }
 
@@ -46,6 +48,41 @@ const image = (identifier: string) =>
 const newer = { type: "table" as Unknown, text: "a | b" };
 
 const read = (transcript: TranscriptEntry[]) => createTranscriptReader()(transcript).map(describeRow);
+
+describe("what other sessions wrote", () => {
+	const written = (texts: string[], senders: MessageSender[]): TranscriptEntry => ({
+		type: "message",
+		identifier: "m-1",
+		role: "user",
+		content: texts.map((text) => ({ type: "text", text })),
+		senders,
+	});
+
+	test("has a row for each session, without the line of the host in its text", () => {
+		const reports = written(
+			['Report of the session "Letters".\n\nThere are 7.\n\nAll of them.', 'Report of the session "Lines".\n\n12'],
+			[
+				{ session: "letters", purpose: "report" },
+				{ session: "lines", purpose: "report" },
+			],
+		);
+
+		expect(read([personMessage("0", "Count"), reports, agentMessage("2", "Done")])).toEqual([
+			"person: Count",
+			'report | letters | Report of the session "Letters". | There are 7.\n\nAll of them.',
+			'report | lines | Report of the session "Lines". | 12',
+			"agent: Done",
+		]);
+	});
+
+	test("is a message for a purpose that only a newer host knows, and whole without the line of the host", () => {
+		const purpose = "warning" as Unknown;
+
+		expect(read([written(["Look at this."], [{ session: "letters", purpose }])])).toEqual([
+			"warning | letters |  | Look at this.",
+		]);
+	});
+});
 
 describe("the rows", () => {
 	test("have the images of a message with its text, and in a row of their own without one", () => {

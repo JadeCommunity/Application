@@ -30,6 +30,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 
 	return {
 		identifier: session.identifier,
+		parent: session.parent,
 
 		// A project that the host does not list any more keeps its identifier as its name.
 		project: project?.name ?? session.project,

@@ -43,6 +43,7 @@ import { SessionList } from "./components/organisms/session-list";
 import { Settings } from "./components/organisms/settings";
 import { ViewPanel } from "./components/organisms/view-panel";
 import { ViewTabs } from "./components/organisms/view-tabs";
+import { OtherSessionsContext } from "./components/other-sessions";
 import { SETTLING_ICONS } from "./components/settling-icons";
 import { Shell } from "./components/templates/shell";
 import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
@@ -569,7 +570,7 @@ export function Application(properties: ApplicationProperties) {
 	};
 
 	return (
-		<>
+		<OtherSessionsContext.Provider value={{ find: sessions.find, open: openSession }}>
 			<Shell
 				sidebarOpen={navigation.sidebarOpen()}
 				onSidebarOpenChange={(open) => {
@@ -902,6 +903,6 @@ export function Application(properties: ApplicationProperties) {
 				onPage={navigation.onSettingsPage}
 				onClose={navigation.closeSettings}
 			/>
-		</>
+		</OtherSessionsContext.Provider>
 	);
 }
