@@ -10,7 +10,6 @@ use super::support::tool_call;
 use super::support::update;
 use super::support::value;
 use crate::Ask;
-use crate::AskKey;
 use crate::SessionStatus;
 use crate::SubscriptionError;
 use crate::session::SessionReading;
@@ -19,7 +18,6 @@ use crate::session::keeper::SessionKeeper;
 use crate::session::keeper::fail;
 use jade_protocol::ContentBlock;
 use jade_protocol::MessageRole;
-use jade_protocol::PermissionRequestIdentifier;
 use jade_protocol::PermissionRequestStatus;
 use jade_protocol::PlanEntryStatus;
 use jade_protocol::QuestionStatus;
@@ -657,14 +655,8 @@ fn an_answered_request_closes_with_the_client_that_answered() -> TestResult {
 
 	assert_eq!(closed.identifier.as_str(), "request-1");
 	assert_eq!(closed.selected_option.as_ref().map(|option| return option.as_str()), Some("allow"));
-	assert_eq!(reading.closed[0].key(), AskKey::Permission(PermissionRequestIdentifier::new("request-1")));
-	assert!(reading.closed[0].is_answered());
-	assert_eq!(
-		reading.closed[0]
-			.answered_by()
-			.and_then(|answerer| return answerer.name.as_deref()),
-		Some("Phone")
-	);
+	assert_eq!(closed.status, PermissionRequestStatus::Answered);
+	assert_eq!(closed.answered_by.as_ref().and_then(|answerer| return answerer.name.as_deref()), Some("Phone"));
 
 	return Ok(());
 }
@@ -692,8 +684,7 @@ fn a_cancelled_question_closes_with_its_status_and_no_answerer() -> TestResult {
 	};
 
 	assert_eq!(closed.status, QuestionStatus::Cancelled);
-	assert!(!reading.closed[0].is_answered());
-	assert_eq!(reading.closed[0].answered_by(), None);
+	assert_eq!(closed.answered_by, None);
 
 	return Ok(());
 }
@@ -718,8 +709,11 @@ fn a_snapshot_keeps_the_asks_that_closed() -> TestResult {
 	keeper.receive(&mut reading, 22, permission_request("answered", &json!({ "selectedOption": "reject" }))?);
 	keeper.receive(&mut reading, 40, snapshot()?);
 
-	assert_eq!(reading.closed.len(), 1);
-	assert_eq!(reading.closed[0].key(), AskKey::Permission(PermissionRequestIdentifier::new("request-1")));
+	let [Ask::Permission(closed)] = reading.closed.as_slice() else {
+		return Err(format!("one closed permission request, not {:?}", reading.closed).into());
+	};
+
+	assert_eq!(closed.identifier.as_str(), "request-1");
 
 	return Ok(());
 }
