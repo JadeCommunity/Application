@@ -1,8 +1,10 @@
 import { tv } from "tailwind-variants/lite";
 
+import { textSelection } from "../../text-selection";
+
 export const shellClasses = tv({
 	slots: {
-		base: "bg-sidebar flex-1",
+		base: [textSelection, "bg-sidebar flex-1"],
 		// The handle takes no room, because the border of the panel marks the edge. Its grip shows where to drag, while the
 		// pointer is over the edge and until a drag ends.
 		handle: "w-0",
