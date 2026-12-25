@@ -2,6 +2,7 @@ import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { Accessor, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
+import { Tooltip } from "@jade/components/tooltip";
 import { copyIcon, downloadIcon, imageOffIcon } from "@jade/icons";
 import { Image, Text, untracked, View } from "nsh";
 import { Button, ContextMenu, MenuItem } from "nsh/base";
@@ -49,6 +50,8 @@ export function ImageThumbnail(properties: ImageThumbnailProperties) {
 		() => properties.isAway(),
 	);
 
+	const label = () => (file.hasFailed() ? t("images.failed", { name: properties.label }) : properties.label);
+
 	const withFile = (act: (source: string) => void) => {
 		const source = file.source();
 
@@ -64,7 +67,9 @@ export function ImageThumbnail(properties: ImageThumbnailProperties) {
 				<Button
 					ref={(button) => (element = button)}
 					testID="messageImage"
-					accessibilityLabel={file.hasFailed() ? t("images.failed", { name: properties.label }) : properties.label}
+					accessibilityLabel={label()}
+					// The image itself says what it is, and the icon in its place does not.
+					tooltip={<Tooltip label={label()} disabled={!file.hasFailed()} />}
 					class={classes().base()}
 					style={{ width: size().width, height: size().height }}
 					onFocusIn={() => {
