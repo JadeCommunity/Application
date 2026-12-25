@@ -3,11 +3,11 @@ import type { ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { ProgressRing } from "@jade/components/progress-ring";
-import { computed } from "nsh";
+import { computed, signal } from "nsh";
 import { Popover } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { describeUsage, filledPart, isAlmostFull } from "../../../sessions/usage";
+import { describeUsage, filledPart, hintContext, isAlmostFull } from "../../../sessions/usage";
 import { PICKER_MARGIN } from "../../picker-room";
 import { ContextCard } from "./card";
 import { contextRingClasses } from "./classes";
@@ -24,6 +24,7 @@ type ContextRingProperties = {
 export function ContextRing(properties: ContextRingProperties) {
 	let button: ViewRef | undefined;
 
+	const isOpen = signal(false);
 	const classes = () => contextRingClasses();
 	const usage = () => properties.usage ?? {};
 	const texts = computed(() => describeUsage(usage()));
@@ -39,7 +40,9 @@ export function ContextRing(properties: ContextRingProperties) {
 				popupClass={classes().popup()}
 				popupEndingClass={classes().popupEnding()}
 				// A press of the pointer on a button leaves the keyboard nowhere. After one elsewhere it is where that went.
-				onOpenChange={({ reason }) => {
+				onOpenChange={({ open, reason }) => {
+					isOpen.set(open);
+
 					if (reason !== "pressOutside") button?.focus();
 				}}
 				trigger={
@@ -47,7 +50,9 @@ export function ContextRing(properties: ContextRingProperties) {
 						ref={(element) => (button = element)}
 						testID="contextRing"
 						label={t("context.show", { usage: texts().join(", ") })}
-						withoutTooltip
+						hint={hintContext(usage())}
+						expanded={isOpen()}
+						tooltipAlign="end"
 						class={classes().button()}
 					>
 						<ProgressRing part={filledPart(usage())} attention={isAlmostFull(usage())} />

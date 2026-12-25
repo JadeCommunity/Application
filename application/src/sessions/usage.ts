@@ -106,6 +106,11 @@ export function summarizeContext(usage: Usage): string | undefined {
 	return usage.contextWindow ? t("context.card.window", { window }) : undefined;
 }
 
+/** How full the context is, for a glance at it, or that nobody knows it. */
+export function hintContext(usage: Usage): string {
+	return filledPart(usage) === undefined ? t("context.unknown") : describeContext(usage)[0];
+}
+
 /** Whether the agent said a number, which can be 0. */
 function isSaid(count: number | undefined): count is number {
 	return count !== undefined;
