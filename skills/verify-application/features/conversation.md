@@ -4,13 +4,15 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 
 ## Sub-features
 
-- `conversation-steps` has one line for each thing that the agent did: what it thought, or a tool call. The line of what runs now is stronger, and one that failed, waits or was not done says so.
-- `conversation-thought` shows the last five lines of a thought under "Thinking" while the agent writes it, and closes them to "Thought for 6 s" when it ends, or to "Thought" when the host does not know how long it took. They follow the end, and the person can scroll in them, which keeps them until they are at the end again. What the person closes or opens with a press stays so. A thought of one line, or one that comes whole, has only its line.
-- `conversation-script` leaves out the line of a call that only runs other tools, such as a script of Pi, when one of those shows. It has a line when it failed and when it ran no tool. While it runs without one yet, its line is blank for a second and then shows, and the first tool takes its place. The earlier steps of a long run count only what has a line.
-- `conversation-arrow` has an arrow on each line that opens, also on that of the earlier steps, which is stronger under the pointer and with the keyboard. A tool without an output has none, and its line does nothing, unless it is a command or its title is cut.
+- `conversation-line` has one line for all that the agent did between two messages. While the agent works it shows the step of this moment with a mark that turns, and how many steps there are. When the run is over it says what it did, such as "Ran 6 commands, read 4 files", with the lines that it changed. A run of one step shows that step.
+- `conversation-failure` says on that line how many steps failed and which one was first, and that a step waits for a permission, without opening anything.
+- `conversation-programs` names the programs of a command beside the words of the agent. It names none when a part of the command cannot be read for sure, or in a narrow window.
+- `conversation-thought` shows the last five lines of a thought while the agent writes it, under the line of the run, or under that of the thought in an open run. They follow the end, and the person can scroll in them, which keeps them until they are at the end again. In a closed run they stay for three seconds after their thought, and the next one goes on in the same place. The line of a thought that is over says how long it took. A thought of one line, or one that comes whole, has only its line.
+- `conversation-script` has the tools of a script or of a subagent one level under it. A script that ran one tool shows only that tool, unless the script failed by itself. While a script runs without a tool yet, the line of the run says that the agent works, and names the script after a second.
+- `conversation-arrow` has an arrow at the end of each line that opens, which is stronger under the pointer and with the keyboard. A tool without an output has none, and its line does nothing, unless it is a command or its title is cut.
 - `conversation-command` opens a command to all of it, with its own lines, over its output. It can be selected and copied, and scrolls when it is high. What the agent says about it shows over it only when the line of the step cuts that. When the host shortened the command, a text under it says how many characters are missing.
 - `conversation-open-step` opens a line to its output or to the changes of files, whose lines have a plus or a minus. The line stays where it is, also at the end of the transcript.
-- `conversation-run` shows the last three steps of a run of more than five, and the others with a press. A step that the person opened stays in sight as the run grows.
+- `conversation-run` opens the line of a run to a tree with a line for each step, and the line stays over it. The tree comes out from under the line in 300 ms, also while steps come, and the line does not move. A run of more than 12 lines opens at its last 8, with all of the script that they begin in when there is room. A press brings the 30 before them, and the last three failures are always there. What the person opened stays open as the run grows, and when the run closes and opens again.
 - `conversation-large` opens an output of 50,000 lines and a change of 5,000 without a wait that a person notices.
 - `conversation-wide` fades the end of a table or of a line of code that is wider than the conversation. It scrolls sideways with a trackpad, and with the arrows, Home and End once Tab reached it.
 - `conversation-changed-line` wraps a long line in the change of a file under its number. The low box fades at its lower edge while more lines follow, and has a ring when the keyboard scrolls it. A line of more than 10,000 characters does not wrap. It fades where it goes on, and scrolls sideways with a trackpad, the arrows, Home and End. The card of a permission shows a change in the same way.
@@ -38,14 +40,15 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 
 Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sessions have a long run, a stopped turn, an agent that is not signed in and a large output. Its last session works, and the events `say`, `think`, `call` and `endTurn` play its agent.
 
-- `conversation-steps`, `conversation-run`, `conversation-open-step`, `conversation-large` and `conversation-status`.
+- `conversation-line`, `conversation-failure`, `conversation-run`, `conversation-open-step`, `conversation-large` and `conversation-status`.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/conversation" --everywhere --entry application/test/sessions/transcripts.tsx <<'STEPS'
   await application.press("text:Long run >> nth=0");
   await shot("run");
+  await application.press("id:runLine >> nth=1");
+  await application.wait(400);
   await application.press("role:button[Edit src/room.ts]");
-  await application.press(`text:${t("step.earlierWithFailures", { count: "6", failed: "1" })}`);
   expect(application.shows("text:Read src/list.ts")).toBe(true);
   await shot("opened");
   await application.press("text:Stopped >> nth=0");
@@ -54,7 +57,10 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await application.press("text:Not signed in >> nth=0");
   await shot("failed");
   await application.press("text:Large output >> nth=0");
+  await application.press("id:runLine");
+  await application.wait(400);
   await application.press("role:button[cat host.log]");
+  await application.waitFor("id:output");
   expect(application.layout("id:output").height).toBe(320);
   await shot("output");
   STEPS
@@ -86,6 +92,8 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
     for (let stop = 0; stop < 5 && application.count("id:changeRing") === 0; stop += 1) await application.keyboard.press("shift+tab");
   };
   await application.press("text:Long changed lines >> nth=0");
+  await application.press("id:runLine");
+  await application.wait(400);
   await step("list.ts");
   await application.wait(400);
   await shot("one-line");
@@ -107,6 +115,7 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await application.wait(700);
   await shot("too-long");
   await reach();
+  await application.keyboard.press("end");
   await application.keyboard.press("end");
   await application.wait(400);
   expect(edge("text:/read.3,4.$/", "right")).toBeLessThanOrEqual(edge("id:changeBox", "right"));
@@ -135,6 +144,8 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/conversation-command" --everywhere --size 720x480 --entry application/test/sessions/wide.tsx <<'STEPS'
   await application.press("text:Long commands >> nth=0");
+  await application.press("id:runLine");
+  await application.wait(400);
   await application.press("label:/^rm -rf/");
   expect(application.count("id:wholeTitle")).toBe(1);
   await shot("silent");
@@ -149,10 +160,12 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/conversation-whole-command" --everywhere --size 720x780 --entry application/test/sessions/wide.tsx <<'STEPS'
   await application.press("text:Whole commands");
-  await application.press("role:button[Run the tests]");
+  await application.press("id:runLine");
+  await application.wait(400);
+  await application.press("role:button[Run the tests: bun, tail]");
   await application.drag("id:command", { x: 100, y: 10 });
   await shot("selected");
-  await application.press("role:button[Run the tests]");
+  await application.press("role:button[Run the tests: bun, tail]");
   await application.press("label:/^Run the tests of every component/");
   expect(application.count("id:commandWords")).toBe(1);
   await shot("words");
@@ -176,10 +189,33 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await application.waitFor(excerpt);
   await application.wait(500);
   await shot("thinking");
-  await application.host.send("call", 1);
+  await application.press("id:runLine");
+  await application.wait(400);
+  await shot("whole");
+  await application.press("id:runLine");
+  await application.host.send("endTurn");
   await application.waitFor(excerpt, { state: "gone" });
   expect(application.count(`role:button[${t("step.thought")}]`)).toBe(1);
   await shot("thought");
+  STEPS
+  ```
+
+- `conversation-failure` and `conversation-programs`. The event `ask` has the turn wait for a permission. For the motion of a run that opens, put the press into a `record` of `verify.ts motion`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-failure" --everywhere --entry application/test/sessions/transcripts.tsx <<'STEPS'
+  const say = (identifier, description, text, status) => application.host.send("change", { identifier, category: "execute", command: { description, text }, status });
+  await application.press("text:Growing >> nth=0");
+  await say("a", "Run the tests", "bun test | tail -4", "failed");
+  await say("b", "Push the branch", "git push", "pending");
+  await application.host.send("ask");
+  await application.wait(700);
+  expect(application.shows(`id:runLine >> text:${t("stepRun.asksPermission")}`)).toBe(true);
+  expect(application.shows(`id:runLine >> text:${t("stepRun.failed.one")}`)).toBe(true);
+  await shot("closed");
+  await application.press("id:runLine");
+  await application.wait(400);
+  await shot("open");
   STEPS
   ```
 
@@ -208,18 +244,22 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/conversation-script" --everywhere --entry application/test/sessions/transcripts.tsx <<'STEPS'
   await application.press("text:Scripts >> nth=0");
-  expect(application.count("label:Run a script")).toBe(0);
-  expect(application.count("role:button[Run a script]")).toBe(1);
+  for (const run of [0, 1, 2]) await application.press(`id:runLine >> nth=${run}`);
+  await application.wait(400);
+  const left = (text) => application.layout(`id:stepTree >> text:${text}`).x;
+  expect(left("Read stops.ts") - left("Check the count")).toBe(22);
   await shot("ended");
   await application.press("text:Growing >> nth=0");
+  const line = (text) => application.shows(`id:runLine >> text:${text}`);
   const say = (changes) => application.host.send("change", { identifier: "script", ...changes });
-  await say({ title: "Run a script", category: "runTools", status: "running" });
-  expect(application.shows("text:Run a script")).toBe(false);
+  await say({ category: "runTools", status: "running" });
+  expect(line(t("stepRun.between"))).toBe(true);
   await application.wait(1200);
-  expect(application.shows("text:Run a script")).toBe(true);
+  expect(line(t("step.script.now"))).toBe(true);
   await shot("runs");
   await say({ identifier: "read", title: "Read list.ts", parent: "script", status: "running" });
-  expect(application.shows("text:Run a script")).toBe(false);
+  await application.wait(500);
+  expect(line("Read list.ts")).toBe(true);
   await shot("runs-a-tool");
   STEPS
   ```
@@ -310,4 +350,5 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
 ## Gotchas
 
 - The titles and the outputs come from the agent, so they are the same in every language.
+- In the real window End goes first to the end of the transcript, while that is out of sight, and only the next press goes to the end of a long line in a change.
 - A driver of the real window waits until nothing moves, and the mark of a turn that runs always does. A fast answer can end before the next step.
