@@ -1,9 +1,12 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import * as files from "node:fs";
 import { join } from "node:path";
 
 import { createIdentity, findIdentity } from "./identity";
+
+// The keychain and `codesign` answer in a second, and take more than the 5 s of bun on a very busy Mac.
+setDefaultTimeout(60_000);
 
 /** Only macOS has keychains. */
 const testOnMac = test.if(process.platform === "darwin");
