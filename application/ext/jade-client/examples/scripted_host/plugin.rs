@@ -171,7 +171,7 @@ fn single_manifest() -> String {
 identifier = "{SINGLE}"
 name = "Single"
 version = "0.2.0"
-host_api_version = "0.6.0"
+host_api_version = "0.7.0"
 exports = ["driver"]
 component = "plugin.wasm"
 
@@ -208,7 +208,7 @@ install_hint = "Build it first."
 identifier = "{PLUGIN}"
 name = "Scripted"
 version = "0.1.0"
-host_api_version = "0.6.0"
+host_api_version = "0.7.0"
 exports = ["driver"]
 component = "plugin.wasm"
 {agents}
