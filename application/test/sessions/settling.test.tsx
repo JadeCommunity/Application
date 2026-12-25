@@ -1,6 +1,6 @@
 import type { AccessibilityNode, App } from "nsh/test";
 
-import { expect, open, test } from "nsh/test";
+import { describe, expect, open, test } from "nsh/test";
 
 import { sessions as data } from "../../src/sessions/fixtures";
 import { groupSessions } from "../../src/sessions/groups";
@@ -145,6 +145,89 @@ test("shows a session whose turn ended among the active ones, and the keyboard g
 	await application.keyboard.press("right");
 	await application.keyboard.press("enter");
 	expect(list(application)).toContain("# Settled 2");
+});
+
+describe("a press during which the list changes", () => {
+	const RUNNER = "text:Run plugins in JavaScript >> nth=0";
+	const SETTLE_LATER = "label:Settle the session when the agent is done";
+	const KEEP = "label:Keep the session active";
+
+	/** The list with another session open, and what happens as the next press goes down. */
+	async function openList(event?: string, value?: string): Promise<App> {
+		const application = await open("./changing.tsx", WINDOW);
+
+		await application.press(THREAT_MODEL);
+
+		if (event) await application.host.send("duringPress", { event, value });
+
+		return application;
+	}
+
+	test("opens the session whose turn ended", async () => {
+		const application = await openList("endTurn", "runner");
+
+		await application.press(RUNNER);
+		expect(list(application).slice(2, 4)).toEqual(["# Active", "Run plugins in JavaScript: Active"]);
+		expect(marked(application).join()).toMatch(/^Run plugins in JavaScript, Active/);
+	});
+
+	test("opens the session that went into the folded group with its turn", async () => {
+		const application = await openList();
+
+		await application.hover(RUNNER);
+		await application.press(SETTLE_LATER);
+		await application.hover("label:Search sessions");
+		await application.host.send("duringPress", { event: "endTurn", value: "runner" });
+		await application.press(RUNNER);
+		expect(marked(application)).toEqual(["Settled 2, with the open session"]);
+	});
+
+	test("does what the button said as it went down", async () => {
+		const settles = await openList();
+
+		await settles.hover(RUNNER);
+		await settles.host.send("duringPress", { event: "endTurn", value: "runner" });
+		await settles.press(SETTLE_LATER);
+		expect(list(settles)).toContain("# Settled 2");
+
+		const keeps = await openList();
+
+		await keeps.hover(RUNNER);
+		await keeps.press(SETTLE_LATER);
+		await keeps.host.send("duringPress", { event: "endTurn", value: "runner" });
+		await keeps.press(KEEP);
+		await keeps.hover("label:Search sessions");
+		expect(list(keeps)).toContain("Run plugins in JavaScript: Active");
+		expect(list(keeps)).toContain("# Settled 1");
+	});
+
+	test("moves no row under the pointer until the press ends, however it ends", async () => {
+		const application = await openList("ask", "runner");
+		const before = list(application);
+		const place = application.layout(THREAT_MODEL)?.y;
+
+		await application.dragAndHold(THREAT_MODEL, { x: 0, y: 0 });
+		await application.wait(300);
+		expect([list(application), application.layout(THREAT_MODEL)?.y]).toEqual([before, place]);
+
+		await application.drop();
+		await application.wait(100);
+		expect(list(application)).toContain("Run plugins in JavaScript: Waiting for you");
+
+		await application.host.send("duringPress", { event: "endTurn", value: "runner" });
+		await application.drag(THREAT_MODEL, { x: 200, y: 0 });
+		await application.host.send("remove", "runner");
+		await application.wait(100);
+		expect(application.count(RUNNER)).toBe(0);
+	});
+
+	test("opens nothing when the session is gone", async () => {
+		const application = await openList("remove", "runner");
+
+		await application.press(RUNNER);
+		expect(application.count(RUNNER)).toBe(0);
+		expect(marked(application).join()).toMatch(/^Update the threat model/);
+	});
 });
 
 test("settles a session with a press, and takes it back with another in the same place", async () => {

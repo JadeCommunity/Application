@@ -17,6 +17,7 @@ import { DraftRow } from "../../molecules/draft-row";
 import { FoldingGroup } from "../../molecules/folding-group";
 import { SessionRow } from "../../molecules/session-row";
 import { fadeWithLessMotion } from "../../motion";
+import { createPressHold } from "../../press-hold";
 import { createStops } from "../../stops";
 import { sessionListClasses } from "./classes";
 
@@ -97,15 +98,19 @@ export function SessionList(properties: SessionListProperties) {
 	 */
 	const movedFrom = signal<ReadonlyMap<string, SessionState>>(new Map());
 
-	const groups = computed(() => groupSessions(properties.sessions, movedFrom()));
 	const isSearching = computed(() => properties.search.trim() !== "");
 
-	const drafts = computed(() =>
+	const currentGroups = computed(() => groupSessions(properties.sessions, movedFrom()));
+	const currentDrafts = computed(() =>
 		// A key in one of many drafts comes here too, and a search reads all of them.
 		isSearching()
 			? properties.drafts.filter((draft) => holdsWords(sessionText(draft), properties.search))
 			: [...properties.drafts],
 	);
+
+	const press = createPressHold(computed(() => ({ groups: currentGroups(), drafts: currentDrafts() })));
+	const groups = computed(() => press.shown().groups);
+	const drafts = computed(() => press.shown().drafts);
 
 	const openSession = computed(() => properties.sessions.find((session) => session.identifier === properties.selected));
 
@@ -202,8 +207,12 @@ export function SessionList(properties: SessionListProperties) {
 
 	/** Opens something from its row. A finger is never in the list, so what it moved goes with the next opening. */
 	const select = (open: (identifier: string) => void, identifier: string) => {
+		// What opens comes in sight, in the place that it has now.
+		press.release();
 		forgetMoves();
-		open(identifier);
+
+		// It can be gone since the press went down.
+		if ([...properties.sessions, ...properties.drafts].some((each) => each.identifier === identifier)) open(identifier);
 	};
 
 	const deleteDraft = (identifier: string) => {
@@ -216,7 +225,12 @@ export function SessionList(properties: SessionListProperties) {
 		announce(t("draftRow.deleted"));
 	};
 
-	const changeSettling = (session: Session, group: SessionState, settling: Settling) => {
+	const changeSettling = (pressed: Session, group: SessionState, settling: Settling) => {
+		// Its turn can have ended since the press went down.
+		const session = properties.sessions.find(({ identifier }) => identifier === pressed.identifier) ?? pressed;
+
+		press.release();
+
 		batch(() => {
 			movedFrom.update((moves) => new Map(moves).set(session.identifier, group));
 			properties.onSettling(session.identifier, settling);
@@ -322,6 +336,9 @@ export function SessionList(properties: SessionListProperties) {
 					hasPointer.set(false);
 					forgetMoves();
 				}}
+				onTouchStart={press.hold}
+				onTouchEnd={press.end}
+				onTouchCancel={press.end}
 			>
 				<If when={drafts().length > 0}>
 					<View class={classes().group()}>
