@@ -12,13 +12,14 @@
 		"application": true,
 		"windows": { "kinds": ["normal"] },
 		"picker": true,
-		"openUrl": { "schemes": ["http", "https"] },
+		"notifications": true,
+		"openUrl": { "schemes": ["http", "https", "x-apple.systempreferences"] },
 		"clipboard": true,
 		"fs": { "read": ["${cacheDir}/session-images"] },
-		"process": { "execute": ["/usr/bin/defaults"], "env": ["JADE_STATE_DIRECTORY"] }
+		"process": { "execute": ["/usr/bin/defaults", "/usr/bin/who"], "env": ["JADE_STATE_DIRECTORY"] }
 	},
 	"application": {
-		"quitMode": "lastWindowClosed"
+		"quitMode": "explicit"
 	},
 	"dependencies": {
 		"jade-client": { "path": "application/ext/jade-client" }

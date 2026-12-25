@@ -89,7 +89,7 @@ draftRow:
   restored: O rascunho voltou
 drafts:
   # The disk is full, or the folder of the drafts cannot be written.
-  notSaved: O Jade não consegue salvar o que você não enviou. Isso fica só até o Jade fechar. Veja se o disco está cheio.
+  notSaved: O Jade não consegue salvar o que você não enviou. Isso fica só até você encerrar o Jade. Veja se o disco está cheio.
 commandCenter:
   label: Central de comandos
   search: Buscar sessões e comandos
@@ -122,7 +122,7 @@ host:
     installed: "O Jade precisa da versão %{application} do protocolo, e o host em execução tem a %{host}, de antes da última atualização. Quando nenhuma sessão estiver em andamento, rode “devenv tasks run application:install” de novo, o que reinicia o host. Depois tente de novo."
   newer:
     title: O Jade é mais antigo que o host
-    text: "O host precisa da versão %{host} do protocolo, e o Jade tem a %{application}. Feche o Jade e abra de novo. Se não resolver, atualize o Jade."
+    text: "O host precisa da versão %{host} do protocolo, e o Jade tem a %{application}. Encerre o Jade e abra de novo. Se não resolver, atualize o Jade."
 agent:
   unknown: Agente desconhecido
   # The host looks for the agents again, after the person installed one or signed in to one. The plugins and the other
@@ -258,6 +258,34 @@ discard:
   change:
     title: Descartar sua mudança?
     text: O que você escreveu será perdido. Uma mensagem que ainda está na fila fica como estava.
+# What macOS shows of the sessions while the person is elsewhere. It can show on a locked screen, so none of these has a
+# command, a file or an answer in it. The title of a session stands over the text, and the agent is its name.
+notifications:
+  asks:
+    command: "%{agent} pede para executar um comando"
+    change: "%{agent} pede para alterar arquivos"
+    plan: "%{agent} tem um plano para você aprovar"
+    permission: "%{agent} pede permissão"
+    question: "%{agent} tem uma pergunta para você"
+  finished: "%{agent} terminou."
+  failed:
+    limitReached: "%{agent} chegou a um dos seus limites e parou."
+    refused: "%{agent} se recusou a continuar."
+    agentExited: "%{agent} parou no meio do trabalho."
+    hostStopped: "O host parou enquanto %{agent} trabalhava."
+    other: "%{agent} parou antes de terminar."
+  # Follows both of the endings above, when messages wait for the turn that ended.
+  queueWaits: As mensagens da fila aguardam você.
+  # Three or more sessions at the same moment. Their titles stand under it, and "more" after the last one.
+  severalWait: "%{count} sessões aguardam você"
+  severalFinished: "%{count} sessões terminaram"
+  severalFailed: "%{count} sessões pararam antes de terminar"
+  severalEnded: "%{count} sessões pararam, %{failed} antes de terminar"
+  more: "mais %{count}"
+# The icon at the right end of the menu bar, and its menu. The name is that of the application.
+tray:
+  open: "Abrir o %{name}"
+  waiting: "%{name}, sessões que aguardam você: %{count}"
 settings:
   title: Configurações
   open: Abrir as configurações
@@ -296,6 +324,49 @@ settings:
     description: Muda o texto do Jade. As sessões continuam no idioma em que foram escritas.
     system: Sistema
     name: Português (Brasil)
+  notifications:
+    title: Notificações
+    # The search of the settings also finds the page by these, in both languages. Nobody reads them.
+    words: alerts sound banner tray menu bar login startup background avisos alertas som bandeja barra de menus início segundo plano
+    events: Avisar quando
+    silence: O Jade não avisa nada enquanto você está em uma das janelas dele.
+    permission:
+      label: Um agente pedir permissão
+      description: Para executar um comando ou alterar um arquivo, por exemplo.
+    question:
+      label: Um agente fizer uma pergunta
+      description: Ele continua quando você responder.
+    finished:
+      label: Um agente terminar
+      description: Ele acabou, e nenhuma mensagem da fila vem depois.
+    failed:
+      label: Um agente falhar
+      description: Ele parou antes de terminar. Parar o agente você mesmo não é uma falha.
+    sounds: Som
+    sound:
+      label: Tocar um som
+      description: Várias notificações no mesmo momento tocam um som só.
+    start: Início
+    login:
+      label: Abrir na barra de menus ao iniciar a sessão do Mac
+      description: O Jade começa sem a janela e avisa você de lá.
+      # The system waits for the person after the switch.
+      notApproved: O macOS espera você permitir. Ative o Jade nos Ajustes do Sistema, em Itens de Início.
+      failed: O macOS não aceitou a mudança. Tente de novo, ou mude nos Ajustes do Sistema, em Itens de Início.
+    # The person refused them, or turned them off later.
+    refused:
+      label: O macOS não mostra as notificações do Jade
+      description: Elas estão desativadas nos Ajustes do Sistema. Permita lá para receber as que estão abaixo.
+      open: Abrir os Ajustes do Sistema
+    # The system did not ask the person yet.
+    notAsked:
+      label: O macOS ainda não permitiu as notificações
+      description: Ele pergunta na primeira vez que você sai do Jade enquanto um agente trabalha. Você também pode permitir agora.
+      allow: Permitir
+    # In the copy of Jade that is being developed.
+    unavailable:
+      label: Esta cópia do Jade não mostra notificações
+      description: O macOS só aceita as de um aplicativo instalado.
   plugins:
     title: Plugins
     open: Abrir os plugins

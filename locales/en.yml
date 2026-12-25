@@ -69,7 +69,7 @@ draftRow:
   restored: The draft is back
 drafts:
   # The disk is full, or the folder of the drafts cannot be written.
-  notSaved: Jade cannot save what you have not sent. It stays only until Jade closes. See if the disk is full.
+  notSaved: Jade cannot save what you have not sent. It stays only until Jade quits. See if the disk is full.
 commandCenter:
   label: Command center
   search: Search sessions and commands
@@ -103,7 +103,7 @@ host:
     installed: "Jade needs version %{application} of the protocol, and the host that runs has %{host}, from before the last update. Once no session works, run “devenv tasks run application:install” again, which restarts the host. Then try again."
   newer:
     title: Jade is older than the host
-    text: "The host needs version %{host} of the protocol, and Jade has %{application}. Close Jade and open it again. If that does not help, update Jade."
+    text: "The host needs version %{host} of the protocol, and Jade has %{application}. Quit Jade and open it again. If that does not help, update Jade."
 agent:
   unknown: Unknown agent
   # The host looks for the agents again, after the person installed one or signed in to one. The plugins and the other
@@ -239,6 +239,34 @@ discard:
   change:
     title: Discard your change?
     text: What you wrote will be lost. A message that is still in the queue stays as it was.
+# What macOS shows of the sessions while the person is elsewhere. It can show on a locked screen, so none of these has a
+# command, a file or an answer in it. The title of a session stands over the text, and the agent is its name.
+notifications:
+  asks:
+    command: "%{agent} asks to run a command"
+    change: "%{agent} asks to change files"
+    plan: "%{agent} has a plan for you to approve"
+    permission: "%{agent} asks for permission"
+    question: "%{agent} has a question for you"
+  finished: "%{agent} finished."
+  failed:
+    limitReached: "%{agent} reached one of its limits and stopped."
+    refused: "%{agent} refused to go on."
+    agentExited: "%{agent} ended in the middle of its work."
+    hostStopped: "The host stopped while %{agent} was working."
+    other: "%{agent} stopped before it finished."
+  # Follows both of the endings above, when messages wait for the turn that ended.
+  queueWaits: The queued messages wait for you.
+  # Three or more sessions at the same moment. Their titles stand under it, and "more" after the last one.
+  severalWait: "%{count} sessions wait for you"
+  severalFinished: "%{count} sessions finished"
+  severalFailed: "%{count} sessions stopped before they finished"
+  severalEnded: "%{count} sessions ended, %{failed} before they finished"
+  more: "%{count} more"
+# The icon at the right end of the menu bar, and its menu. The name is that of the application.
+tray:
+  open: "Open %{name}"
+  waiting: "%{name}, sessions that wait for you: %{count}"
 settings:
   title: Settings
   open: Open the settings
@@ -277,6 +305,49 @@ settings:
     description: Changes the text of Jade. Sessions keep the language they were written in.
     system: System
     name: English
+  notifications:
+    title: Notifications
+    # The search of the settings also finds the page by these, in both languages. Nobody reads them.
+    words: alerts sound banner tray menu bar login startup background avisos alertas som bandeja barra de menus início segundo plano
+    events: Notify me when
+    silence: Jade tells you nothing while you are in one of its windows.
+    permission:
+      label: An agent asks for permission
+      description: Such as to run a command or to change a file.
+    question:
+      label: An agent asks a question
+      description: It goes on once you answer.
+    finished:
+      label: An agent finishes
+      description: It is done, and no queued message follows.
+    failed:
+      label: An agent fails
+      description: It stopped before it finished. A stop of your own is no failure.
+    sounds: Sound
+    sound:
+      label: Play a sound
+      description: Several notifications at the same moment make one sound.
+    start: Start
+    login:
+      label: Open in the menu bar at login
+      description: Jade starts without its window and notifies you from there.
+      # The system waits for the person after the switch.
+      notApproved: macOS waits for you to allow it. Turn Jade on in System Settings, under Login Items.
+      failed: macOS did not take the change. Try again, or change it in System Settings, under Login Items.
+    # The person refused them, or turned them off later.
+    refused:
+      label: macOS does not show the notifications of Jade
+      description: They are off in System Settings. Allow them there to get the ones below.
+      open: Open System Settings
+    # The system did not ask the person yet.
+    notAsked:
+      label: macOS has not allowed notifications yet
+      description: It asks you the first time that you leave Jade while an agent works. You can also do it now.
+      allow: Allow
+    # In the copy of Jade that is being developed.
+    unavailable:
+      label: This copy of Jade cannot show notifications
+      description: macOS takes them only from an installed application.
   plugins:
     title: Plugins
     open: Open the plugins

@@ -291,10 +291,10 @@ test("forgets the draft of a session once the host says that it is gone, and of 
 
 test("says that the disk does not take the drafts, for as long as that is so", async () => {
 	for (const [locale, text] of [
-		["en-US", "Jade cannot save what you have not sent. It stays only until Jade closes. See if the disk is full."],
+		["en-US", "Jade cannot save what you have not sent. It stays only until Jade quits. See if the disk is full."],
 		[
 			"pt-BR",
-			"O Jade não consegue salvar o que você não enviou. Isso fica só até o Jade fechar. Veja se o disco está cheio.",
+			"O Jade não consegue salvar o que você não enviou. Isso fica só até você encerrar o Jade. Veja se o disco está cheio.",
 		],
 	]) {
 		const application = await openApplication({ locale, width: 720, height: 480 });

@@ -24,9 +24,8 @@ const DATABASE = "label:/^Start .*Database/";
 
 const PICTURE = new URL("../sessions/pixel.png", import.meta.url).href;
 
-/** NSH ends only this entry with its last window, as `nsh.json` says. */
 async function openApplication(): Promise<App> {
-	const application = await open("../../src/main.tsx", WINDOW);
+	const application = await open("./main.tsx", WINDOW);
 
 	// The scripted host makes its sessions one after the other, and the settled one last. A press on a row that goes to
 	// another group meanwhile opens nothing.
@@ -37,7 +36,7 @@ async function openApplication(): Promise<App> {
 
 /** The application ends once the disk has the drafts. */
 async function close(application: App) {
-	await application.window("main").pressClose();
+	await application.host.send("quit");
 	await application.waitUntil(() => application.quit());
 }
 
