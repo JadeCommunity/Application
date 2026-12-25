@@ -223,12 +223,25 @@ describe("a transcript that grows", () => {
 	});
 });
 
-test("finds the row that shows an entry, or the last one before it", () => {
-	const rows = createTranscriptReader()([personMessage("m-1", "Go"), ...calls(8), agentMessage("m-2", "Done")]);
+test("finds the row of a place, or the last one up to its entry", () => {
+	const answer = agentMessage("m-2", "Done");
+	const thought: ContentBlock = { type: "thinking", text: "Is it done?" };
 
-	expect(rows.map(({ entry }) => entry)).toEqual([0, 1, 9]);
-	expect([0, 4, 9, 20].map((entry) => rowOf(rows, entry))).toEqual([0, 1, 2, 2]);
-	expect(rowOf([], 3)).toBe(0);
+	const rows = createTranscriptReader()([
+		personMessage("m-1", "Go"),
+		...calls(8),
+		answer.type === "message" ? { ...answer, content: [thought, ...answer.content] } : answer,
+		personMessage("m-3", "Go on"),
+		{ type: "message", identifier: "m-4", role: "assistant", content: [thought, { type: "text", text: "Again" }] },
+	]);
+
+	expect(rows.map(({ entry }) => entry)).toEqual([0, 1, 9, 10, 11, 11]);
+
+	// The thought and the answer of the last message have one entry.
+	for (const [index, { key, entry }] of rows.entries()) expect(rowOf(rows, { row: key, entry })).toBe(index);
+
+	expect([0, 4, 9, 20].map((entry) => rowOf(rows, { row: "gone", entry }))).toEqual([0, 1, 2, 5]);
+	expect(rowOf([], { row: "gone", entry: 3 })).toBe(0);
 });
 
 test("keeps what the person opened until they close it", () => {

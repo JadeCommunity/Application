@@ -157,7 +157,7 @@ export function Conversation(properties: ConversationProperties) {
 
 		if (place)
 			queueMicrotask(() =>
-				list.scrollToIndex({ index: rowOf(untracked(rows), place.entry), viewOffset: -place.offset, animated: false }),
+				list.scrollToIndex({ index: rowOf(untracked(rows), place), viewOffset: -place.offset, animated: false }),
 			);
 	};
 
@@ -183,7 +183,9 @@ export function Conversation(properties: ConversationProperties) {
 		const top = await transcript?.measureScrollPosition();
 
 		// The transcript may have moved on while it was measured.
-		if (top && position === event) reading.place = { entry: rows().at(top.index)?.entry ?? 0, offset: top.offset };
+		const row = top && position === event ? rows().at(top.index) : undefined;
+
+		if (top && row) reading.place = { row: row.key, entry: row.entry, offset: top.offset };
 	};
 
 	const turnPage = (direction: 1 | -1) => {
@@ -329,7 +331,7 @@ export function Conversation(properties: ConversationProperties) {
 							keyExtractor={(row) => row.key}
 							estimatedItemSize={56}
 							initialScrollAtEnd={reading.place === undefined}
-							initialScrollIndex={reading.place && rowOf(rows(), reading.place.entry)}
+							initialScrollIndex={reading.place && rowOf(rows(), reading.place)}
 							maintainVisibleContentPosition={holdsPlace() ? undefined : { autoscrollToBottomThreshold: END_REACH }}
 							testID="transcript"
 							style={entrance?.style}

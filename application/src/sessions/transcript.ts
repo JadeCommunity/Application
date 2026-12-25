@@ -32,8 +32,10 @@ export type TranscriptRow = {
 		| { kind: "steps"; steps: readonly Step[] }
 	);
 
-/** Where the person reads in a transcript: the entry at the top, and how many points of its row are above the edge. */
+/** Where the person reads in a transcript: the row at the top, and how many points of it are above the edge. */
 export type ReadingPlace = {
+	/** The key of the row, because a message can have several, and its entry for when that row is gone. */
+	row: string;
 	entry: number;
 	offset: number;
 };
@@ -258,10 +260,14 @@ function isBehindOthers(step: Step, parents: ReadonlySet<string>): boolean {
 	return category === "runTools" && status !== "failed" && parents.has(identifier);
 }
 
-/** The index of the row that shows an entry, or of the last one before it. */
-export function rowOf(rows: readonly TranscriptRow[], entry: number): number {
-	return Math.max(
-		0,
-		rows.findLastIndex((row) => row.entry <= entry),
-	);
+/** The index of the row of a place, or of the last one up to its entry. */
+export function rowOf(rows: readonly TranscriptRow[], { row, entry }: Omit<ReadingPlace, "offset">): number {
+	const index = rows.findIndex(({ key }) => key === row);
+
+	return index === -1
+		? Math.max(
+				0,
+				rows.findLastIndex((other) => other.entry <= entry),
+			)
+		: index;
 }
