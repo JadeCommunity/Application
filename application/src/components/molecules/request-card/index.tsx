@@ -240,6 +240,7 @@ export function RequestCard(properties: RequestCardProperties) {
 										<Button
 											label={option().name}
 											variant={option().kind === "allowOnce" ? "primary" : "secondary"}
+											class={classes().answerButton()}
 											onPress={() =>
 												void send(() => properties.requests.answerPermission(asked(), option().identifier))
 											}

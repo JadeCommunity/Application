@@ -25,6 +25,8 @@ export const requestCardClasses = tv({
 		foot: "shrink-0",
 		send: "self-start",
 		answers: "flex-row flex-wrap gap-2",
+		// The lines of a long answer start at the same place.
+		answerButton: "items-start",
 		// The corners share their center with those of the button inside: its 8 points, the padding and the border.
 		answer: "bg-card corner-squircle shrink-0 flex-row items-end gap-2 rounded-[13px] p-1 pl-3",
 		// The mark with which a field follows its caret reaches past the item, and would give the list more to scroll.
