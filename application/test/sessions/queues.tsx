@@ -16,6 +16,7 @@ import { UNOPENED_SESSION } from "../../src/sessions/host-open-session";
 import { agentMessage, personContent, personMessage } from "../../src/sessions/messages";
 import { copyPicture, pictures } from "../../src/sessions/pictures";
 import { createSamples } from "../../src/sessions/samples";
+import { DuringPress } from "./during-press";
 import { openStorage } from "./storage";
 
 const store = await openStorage();
@@ -199,8 +200,13 @@ const source: SessionSource = {
 };
 
 // The test plays the agent, the host and another client.
-host.on<string>("endTurn", (identifier) => samples.endTurn(identifier));
-host.on<string>("failTurn", (identifier) => samples.endTurn(identifier, { stopReason: "limitReached" }));
+const events = {
+	endTurn: (identifier: string) => samples.endTurn(identifier),
+	failTurn: (identifier: string) => samples.endTurn(identifier, { stopReason: "limitReached" }),
+	ask: (identifier: string) => samples.ask(identifier, requests.shell[0]),
+};
+
+for (const [name, happen] of Object.entries(events)) host.on<string>(name, happen);
 
 host.on<{ session: string; message: string }>("leave", ({ session: identifier, message }) =>
 	samples.setQueue(identifier, ({ prompts, paused }) => ({
@@ -209,7 +215,6 @@ host.on<{ session: string; message: string }>("leave", ({ session: identifier, m
 	})),
 );
 
-host.on<string>("ask", (identifier) => samples.ask(identifier, requests.shell[0]));
 host.on<RequestFailure | false>("failing", (failure) => samples.setFailure(failure || undefined));
 host.on<boolean>("hold", samples.setHeld);
 host.on<boolean>("losing", (loses) => isLosing.set(loses));
@@ -224,13 +229,15 @@ mount(() => (
 		defaultSize={{ width: 1200, height: 780 }}
 		minSize={{ width: 720, height: 480 }}
 	>
-		<Application
-			profile="Default"
-			sessions={source}
-			drafts={drafts}
-			preferences={preferences}
-			listenToLinks={listenToLinks}
-		/>
+		<DuringPress events={events}>
+			<Application
+				profile="Default"
+				sessions={source}
+				drafts={drafts}
+				preferences={preferences}
+				listenToLinks={listenToLinks}
+			/>
+		</DuringPress>
 		<Overlay style={{ pointerEvents: "none" }}>
 			<Text testID="calls" class="opacity-0">{`asked: ${calls().join(" | ")}`}</Text>
 		</Overlay>
