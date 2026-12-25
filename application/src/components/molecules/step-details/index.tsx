@@ -113,6 +113,8 @@ function Change(properties: ChangeProperties) {
 					newValue={properties.change.newText}
 					language={properties.change.path}
 					layout="unified"
+					// A sign before each changed line, because its color alone does not say what it is to everyone.
+					indicators="classic"
 					fontSize={12}
 					class={classes().changes()}
 				/>

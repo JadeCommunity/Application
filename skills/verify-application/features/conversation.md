@@ -8,7 +8,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 - `conversation-thought` shows the last five lines of a thought under "Thinking" while the agent writes it, and closes them to "Thought" when it ends. They follow the end, and the person can scroll in them, which keeps them until they are at the end again. What the person closes or opens with a press stays so. A thought of one line, or one that comes whole, has only its line.
 - `conversation-arrow` has an arrow on each line that opens, also on that of the earlier steps, which is stronger under the pointer and with the keyboard. A tool without an output has none, and its line does nothing, unless it is a command or its title is cut.
 - `conversation-command` opens a command to all of it, with its own lines, over its output. It can be selected.
-- `conversation-open-step` opens a line to its output or to the changes of files. The line stays where it is, also at the end of the transcript.
+- `conversation-open-step` opens a line to its output or to the changes of files, whose lines have a plus or a minus. The line stays where it is, also at the end of the transcript.
 - `conversation-run` shows the last three steps of a run of more than five, and the others with a press. A step that the person opened stays in sight as the run grows.
 - `conversation-large` opens an output of 50,000 lines and a change of 5,000 without a wait that a person notices.
 - `conversation-wide` fades the end of a table or of a line of code that is wider than the conversation. It scrolls sideways with a trackpad, and with the arrows, Home and End once Tab reached it.
