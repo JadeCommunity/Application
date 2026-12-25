@@ -1,9 +1,16 @@
+import { focusRing } from "@jade/components/focus-ring";
 import { tv } from "tailwind-variants/lite";
 
 export const requestCardClasses = tv({
 	slots: {
 		// The texts start near where that of the composer does. index.tsx repeats the space at both ends and between the parts.
 		base: "shrink-0 cursor-default gap-3 px-4 pt-3.5 pb-4",
+		// Which session asks. It belongs to the title under it, and its padding hangs outside of the texts.
+		asker: [
+			focusRing,
+			"group hover:bg-foreground/8 active:bg-foreground/12 corner-squircle -mx-2 -my-1.5 h-7 shrink-0 cursor-default flex-row items-center gap-1.5 self-start rounded-lg px-2",
+		],
+		askerTitle: "text-muted-foreground min-w-0 shrink text-xs",
 		titleLine: "shrink-0 flex-row items-start gap-2",
 		dot: "bg-attention mt-1.5 h-2 w-2 shrink-0 rounded-full",
 		title: "text-foreground min-w-0 flex-1 text-sm/5 font-medium",

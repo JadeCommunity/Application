@@ -3,7 +3,7 @@ import type { Usage } from "jade-client";
 import { computed, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
-import { formatCost } from "../../../sessions/format";
+import { formatCost, formatCount } from "../../../sessions/format";
 import {
 	contextParts,
 	describeContext,
@@ -17,7 +17,10 @@ import { contextCardClasses } from "./classes";
 
 type ContextCardProperties = {
 	usage: Usage;
+	started?: { count: number; cost: number };
 };
+
+const dollars = (amount: number) => formatCost({ amount, currency: "USD" });
 
 /**
  * How full the context of a session is, what fills it, and what the session cost. What the agent does not say is not
@@ -51,6 +54,24 @@ export function ContextCard(properties: ContextCardProperties) {
 						<Text class={classes().name()}>{t("context.card.cost")}</Text>
 						<Text class={classes().amount()}>{formatCost(cost())}</Text>
 					</View>
+				)}
+			</If>
+			<If when={properties.started}>
+				{(started) => (
+					<>
+						<View class={classes().line()}>
+							<Text class={classes().name()}>
+								{started().count === 1
+									? t("family.panel.ofOne")
+									: t("family.panel.ofFamily", { count: formatCount(started().count) })}
+							</Text>
+							<Text class={classes().amount()}>{dollars(started().cost)}</Text>
+						</View>
+						<View class={classes().line()}>
+							<Text class={classes().title()}>{t("family.panel.all")}</Text>
+							<Text class={classes().amount()}>{dollars(started().cost + (properties.usage.cost?.amount ?? 0))}</Text>
+						</View>
+					</>
 				)}
 			</If>
 		</View>

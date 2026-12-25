@@ -15,6 +15,9 @@ import { contextRingClasses } from "./classes";
 type ContextRingProperties = {
 	/** What the agent says about the context and the cost of the session. Without any of it there is no ring. */
 	usage?: Usage;
+
+	/** How many sessions it started, and what they cost, in dollars. */
+	started?: { count: number; cost: number };
 };
 
 /**
@@ -54,7 +57,7 @@ export function ContextRing(properties: ContextRingProperties) {
 					</IconButton>
 				}
 			>
-				<ContextCard usage={usage()} />
+				<ContextCard usage={usage()} started={properties.started} />
 			</Popover>
 		</If>
 	);

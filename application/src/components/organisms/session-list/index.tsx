@@ -11,8 +11,12 @@ import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
 import { holdsWords } from "../../../search";
+import { familyOf, liveOf, readFamilies, standingOf } from "../../../sessions/family";
 import { groupSessions } from "../../../sessions/groups";
 import { sessionText } from "../../../sessions/state";
+import { FamilyToolsContext } from "../../family/context";
+import { finishedStop, StartedRows, startedStop, startedStops } from "../../family/started-rows";
+import { summarizeFamily } from "../../family/texts";
 import { DraftRow } from "../../molecules/draft-row";
 import { FoldingGroup } from "../../molecules/folding-group";
 import { SessionRow } from "../../molecules/session-row";
@@ -108,16 +112,38 @@ export function SessionList(properties: SessionListProperties) {
 			: [...properties.drafts],
 	);
 
-	const press = createPressHold(computed(() => ({ groups: currentGroups(), drafts: currentDrafts() })));
+	const familyTools = FamilyToolsContext();
+	const currentFamilies = computed(() => readFamilies(properties.sessions));
+
+	const press = createPressHold(
+		computed(() => ({ groups: currentGroups(), drafts: currentDrafts(), families: currentFamilies() })),
+	);
 	const groups = computed(() => press.shown().groups);
 	const drafts = computed(() => press.shown().drafts);
+	const families = computed(() => press.shown().families);
 
 	const openSession = computed(() => properties.sessions.find((session) => session.identifier === properties.selected));
+
+	const startedBy = (session: string) => familyOf(families(), session);
+
+	/** Whether the list is the place for the sessions that another one started, and not the composer or the panel. */
+	const showsStarted = () => familyTools.way() === "list";
+	const isUnfolded = (session: string) =>
+		showsStarted() && families().has(session) && (isSearching() || familyTools.isListOpen(session));
+	const showsFinished = (session: string) => isSearching() || familyTools.isFinishedOpen(session);
+
+	/** What the arrows reach under the row of a session. */
+	const stopsUnder = (session: string) =>
+		isUnfolded(session) ? startedStops(session, startedBy(session), showsFinished(session)) : [];
+
+	/** The row that stands for a session: its own one, or that of the session that started it. */
+	const headOf = (session: Session) =>
+		properties.sessions.find(({ identifier }) => identifier === session.started?.by) ?? session;
 
 	const order = computed(() => [
 		...drafts().map(({ identifier }) => rowOf(DRAFTS, identifier)),
 		...groups().flatMap(({ state, sessions }) => {
-			const rows = sessions.map((session) => rowOf(state, session.identifier));
+			const rows = sessions.flatMap(({ identifier }) => [rowOf(state, identifier), ...stopsUnder(identifier)]);
 
 			if (state !== "settled" || isSearching()) return rows;
 
@@ -133,7 +159,12 @@ export function SessionList(properties: SessionListProperties) {
 
 		if (!session) return undefined;
 
-		const row = rowOf(session.state, session.identifier);
+		const own = startedStop(session.identifier);
+
+		if (order().includes(own)) return own;
+
+		const head = headOf(session);
+		const row = rowOf(standingOf(head, families()), head.identifier);
 
 		return order().includes(row) ? row : SETTLED_HEADING;
 	};
@@ -167,12 +198,58 @@ export function SessionList(properties: SessionListProperties) {
 			const lost = row.slice(row.indexOf("/") + 1);
 			const session = properties.sessions.find(({ identifier }) => identifier === lost);
 
-			return session && rowOf(session.state, session.identifier);
+			if (!session) return undefined;
+
+			const head = headOf(session);
+
+			return rowOf(standingOf(head, families()), head.identifier);
+		},
+		takesSide: (stop, direction) => {
+			const family = familyAt(stop);
+
+			// The right arrow opens a closed one first, and then goes to the button of the row.
+			if (family === undefined || isUnfolded(family) === (direction === "right")) return false;
+
+			fold(family, direction === "left");
+
+			return true;
 		},
 		onSide: (stop, direction) => {
-			if (stop === SETTLED_HEADING) foldSettled(direction === "left");
+			if (stop === SETTLED_HEADING) return foldSettled(direction === "left");
+
+			const finished = finishedAt(stop);
+
+			if (finished !== undefined && showsFinished(finished) === (direction === "left"))
+				return familyTools.setFinishedOpen(finished, direction === "right");
+
+			// As in a tree, the left arrow goes from a row to the one that holds it.
+			const at = order().indexOf(stop);
+			const parent = order()
+				.slice(0, at)
+				.findLast((before) => familyAt(before) !== undefined);
+
+			if (direction === "left" && isUnder(stop) && parent !== undefined) stops.focus(parent);
 		},
 	});
+
+	/** The session at a stop, when the rows of those that it started can show under it. */
+	const familyAt = (stop: string) => {
+		const session = stop.slice(stop.indexOf("/") + 1);
+
+		return showsStarted() && !isUnder(stop) && stop !== SETTLED_HEADING && families().has(session)
+			? session
+			: undefined;
+	};
+
+	const finishedAt = (stop: string) => [...families().keys()].find((parent) => stop === finishedStop(parent));
+
+	const isUnder = (stop: string) => stop.startsWith(startedStop("")) || stop.startsWith(finishedStop(""));
+
+	const fold = (session: string, folded: boolean) => {
+		// The keyboard was on a row that goes.
+		fadeWithLessMotion();
+		familyTools.setListOpen(session, !folded);
+	};
 
 	const foldSettled = (folded: boolean) => {
 		if (folded !== properties.settledOpen) return;
@@ -261,24 +338,63 @@ export function SessionList(properties: SessionListProperties) {
 				// The key of its group, which stays while the sessions in the group change.
 				const { state } = untracked(group);
 				const row = rowOf(state, session().identifier);
-				const left = () => session().state !== state;
+				const { identifier } = untracked(session);
+				const standing = computed(() => standingOf(session(), families()));
+				const left = () => standing() !== state;
+				const family = () => startedBy(identifier);
+				const hasFamily = computed(() => families().has(identifier));
+
+				// While its rows show, the mark of the session says only how itself stands.
+				const shownStanding = computed(() => {
+					if (!hasFamily() || !isUnfolded(identifier)) return standing();
+
+					return session().state === "active" && liveOf(family()).length > 0 ? "resting" : session().state;
+				});
+
+				const isOpenRow = computed(
+					() =>
+						identifier === properties.selected ||
+						(openSession()?.started?.by === identifier && !order().includes(startedStop(properties.selected ?? ""))),
+				);
+				const isUnfoldedHere = computed(() => isUnfolded(identifier));
+				const summary = computed(() => (hasFamily() ? summarizeFamily(family()) : undefined));
 
 				// Its own value, so that a move of the keyboard draws again only the rows that it leaves and reaches.
 				const isStop = computed(() => stops.isCurrent(row));
 
 				return (
-					<SessionRow
-						ref={(element) => stops.keep(row, element)}
-						buttonRef={(element) => stops.keep(row, element, "button")}
-						session={session()}
-						left={left()}
-						selected={session().identifier === properties.selected && !left()}
-						hasDraft={properties.hasDraft(session().identifier)}
-						focusable={isStop()}
-						buttonFocusable={stops.isCurrent(row, "button")}
-						onPress={() => select(properties.onSelect, session().identifier)}
-						onSettling={(settling) => changeSettling(session(), state, settling)}
-					/>
+					<>
+						<SessionRow
+							ref={(element) => stops.keep(row, element)}
+							buttonRef={(element) => stops.keep(row, element, "button")}
+							session={session()}
+							left={left()}
+							selected={isOpenRow() && !left()}
+							summary={summary()}
+							standing={left() ? undefined : shownStanding()}
+							isOpen={isUnfoldedHere()}
+							onOpenChange={
+								hasFamily() && showsStarted() && !isSearching() ? (open) => fold(identifier, !open) : undefined
+							}
+							hasDraft={properties.hasDraft(identifier)}
+							focusable={isStop()}
+							buttonFocusable={stops.isCurrent(row, "button")}
+							onPress={() => select(properties.onSelect, identifier)}
+							onSettling={(settling) => changeSettling(session(), state, settling)}
+						/>
+						<If when={isUnfoldedHere() && !left()}>
+							<StartedRows
+								parent={identifier}
+								family={family()}
+								showsFinished={showsFinished(identifier)}
+								onShowFinished={(shows) => familyTools.setFinishedOpen(identifier, shows)}
+								selected={properties.selected}
+								stops={stops}
+								onSelect={(started) => select(properties.onSelect, started)}
+								onStop={familyTools.stop}
+							/>
+						</If>
+					</>
 				);
 			}}
 		</Each>

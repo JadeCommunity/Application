@@ -18,6 +18,9 @@ type MessageProperties = {
 	/** Whether the person wrote it, and not the agent. */
 	isOfPerson: boolean;
 
+	/** The title of the session that wrote it in the place of the person, as a brief for this one. */
+	briefOf?: string;
+
 	/** The agent that answers in the session. */
 	agent: AgentName;
 
@@ -34,7 +37,11 @@ type MessageProperties = {
 /** A message of a transcript: what the person wrote in a bubble at the right, and an answer of the agent across. */
 export function Message(properties: MessageProperties) {
 	const classes = () => messageClasses();
-	const author = () => (properties.isOfPerson ? t("message.person") : nameAgent(properties.agent));
+	const author = () => {
+		if (!properties.isOfPerson) return nameAgent(properties.agent);
+
+		return properties.briefOf ?? t("message.person");
+	};
 
 	return (
 		<View role="group" accessibilityLabel={author()} class={classes().base()} style={properties.style}>
@@ -43,8 +50,9 @@ export function Message(properties: MessageProperties) {
 				else={
 					<View class={classes().personPlace()}>
 						{properties.images}
+						<If when={properties.briefOf}>{(title) => <Text class={classes().briefOf()}>{title()}</Text>}</If>
 						<If when={properties.text !== ""}>
-							<View selectable class={classes().person()}>
+							<View selectable class={properties.briefOf === undefined ? classes().person() : classes().brief()}>
 								<Text class={classes().text()}>{properties.text}</Text>
 							</View>
 						</If>

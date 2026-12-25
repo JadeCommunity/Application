@@ -26,6 +26,9 @@ export const composerClasses = tv({
 		prompt: "placeholder:text-muted-foreground py-1 pl-1 text-sm/5",
 		buttons: "shrink-0 flex-row gap-1 self-end",
 		stop: "h-7 w-7",
+		// Beside the button that ends one turn, and under it where that would leave the text too little room.
+		stopAll: "@max-lg/composer:hidden",
+		stopAllBelow: "@lg/composer:hidden",
 		// The controls are outside of the edge of the field (D-0142), with their texts where that of the field starts.
 		foot: "mt-1 h-7 flex-row items-center justify-between gap-2 px-2",
 		choices: "ml-auto min-w-0 shrink flex-row items-center gap-2",

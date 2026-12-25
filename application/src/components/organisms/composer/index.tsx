@@ -14,6 +14,9 @@ import { t } from "nsh/i18n";
 
 import { IMAGE_EXTENSIONS } from "../../../sessions/images";
 import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
+import { FamilyToolsContext } from "../../family/context";
+import { FamilyCard, hasFamily } from "../../family/family-card";
+import { StopAllButton } from "../../family/stop-all-button";
 import { DraftImages } from "../../molecules/draft-images";
 import { EditNotice } from "../../molecules/edit-notice";
 import { ModePicker } from "../../molecules/mode-picker";
@@ -49,6 +52,13 @@ const SMALLEST_CARD = 160;
 const QUEUE_SHARE = 0.45;
 const QUEUE_HEIGHTS = { least: 76, most: 264 };
 
+/** The rows of the sessions that this one started, which are more often looked at than those of the queue. */
+const FAMILY_SHARE = 0.6;
+const FAMILY_HEIGHTS = { least: 76, most: 380 };
+
+/** The line of the card of the sessions that is always there, with its edge. */
+const HEAD = 39;
+
 type ComposerProperties = {
 	/**
 	 * The session that it writes to, or that its first message starts. A composer that takes the place of another one of
@@ -66,6 +76,9 @@ type ComposerProperties = {
 
 	/** What the agent asks. It is a card on the top edge of the field, and Return in the field never answers it (D-0140). */
 	requests?: SessionRequests;
+
+	/** Ends the turn, and those of the sessions that it started, when some of them work. */
+	stopAll?: { count: number; run: () => void };
 
 	/** What waits for the turn to end, in rows on the top edge of the field. The person changes one in the field itself. */
 	queue?: SessionQueue;
@@ -134,8 +147,15 @@ export function Composer(properties: ComposerProperties) {
 	let sendsComposed = false;
 	let sentAt = 0;
 
+	const familyTools = FamilyToolsContext();
 	const height = signal(0);
 	const queueHeight = signal(0);
+	const familyHeight = signal(0);
+
+	/** Whether the sessions that this one started show here, and not in the list or in the panel. */
+	const showsFamily = computed(
+		() => properties.started && familyTools.way() === "composer" && hasFamily(familyTools, properties.session),
+	);
 	const focus = () => input?.focus();
 
 	/** The prompt of the queue that the field has. What the person wrote before waits behind it. */
@@ -144,6 +164,7 @@ export function Composer(properties: ComposerProperties) {
 	const images = () => edit()?.images ?? properties.images;
 
 	let focusQueue: (() => void) | undefined;
+	let focusFamily: (() => void) | undefined;
 
 	const readQueued: ReadImage = (image) =>
 		properties.readImage?.(image) ?? Promise.resolve({ kind: "failed", failure: { reason: "imageNotFound" } });
@@ -218,7 +239,8 @@ export function Composer(properties: ComposerProperties) {
 	});
 
 	/** What the field and the row under it leave of the screen, in points. */
-	const freeRoom = () => (properties.room ?? 0) - height() - AROUND_CARD;
+	const freeRoom = () =>
+		(properties.room ?? 0) - height() - AROUND_CARD - (showsFamily() && isBehindCard() ? familyHeight() : 0);
 	const cardRoom = () => Math.max(SMALLEST_CARD, freeRoom() - queueHeight());
 
 	const isBehindCard = () => attachment.isOpen() && attachment.card() !== undefined;
@@ -227,6 +249,22 @@ export function Composer(properties: ComposerProperties) {
 		const share = Math.min(most, QUEUE_SHARE * freeRoom());
 
 		return Math.max(least, isBehindCard() ? Math.min(share, freeRoom() - SMALLEST_CARD - least) : share);
+	};
+
+	/** The rows of the sessions take a part of what the field and the other cards leave. */
+	const familyRoom = () => {
+		const { least, most } = FAMILY_HEIGHTS;
+		const free = (properties.room ?? 0) - height() - AROUND_CARD - queueHeight();
+
+		return Math.max(least, Math.min(most, isBehindCard() ? free - SMALLEST_CARD - HEAD : FAMILY_SHARE * free));
+	};
+
+	const upFromField = () => {
+		if (edit()) return undefined;
+
+		if (hasQueue()) return () => focusQueue?.();
+
+		return showsFamily() ? () => focusFamily?.() : undefined;
 	};
 
 	const send = () => {
@@ -327,6 +365,18 @@ export function Composer(properties: ComposerProperties) {
 					</If>
 				)}
 			</AttachmentRegion>
+			<If when={showsFamily()}>
+				<View onLayout={({ bounds }) => familyHeight.set(bounds.size.height)}>
+					<FamilyCard
+						parent={properties.session}
+						isUnder={isBehindCard()}
+						maxHeight={familyRoom()}
+						onMove={(growth, transition) => properties.onMove?.(growth, transition)}
+						onLeave={focus}
+						focusRef={(focusHead) => (focusFamily = focusHead)}
+					/>
+				</View>
+			</If>
 			<If when={properties.queue}>
 				{(queue) => (
 					<View onLayout={({ bounds }) => queueHeight.set(bounds.size.height)}>
@@ -337,6 +387,7 @@ export function Composer(properties: ComposerProperties) {
 							onCloseProblem={() => properties.onCloseQueueProblem?.()}
 							isRunning={isRunning()}
 							isBehind={isBehindCard()}
+							isUnder={showsFamily()}
 							maxHeight={queueRoom()}
 							disabled={properties.sendDisabled === true}
 							read={readQueued}
@@ -372,6 +423,18 @@ export function Composer(properties: ComposerProperties) {
 					end={
 						<View class={classes().buttons()}>
 							{/* It keeps its place, so that no other button comes under the pointer, and no text wraps, as a turn ends. */}
+							<If when={isRunning() ? properties.stopAll : undefined}>
+								{(all) => (
+									<StopAllButton
+										class={classes().stopAll()}
+										count={all().count}
+										onPress={() => {
+											focus();
+											all().run();
+										}}
+									/>
+								)}
+							</If>
 							<If when={properties.started}>
 								<View class={classes().stop()}>
 									<If when={isRunning()}>
@@ -410,7 +473,7 @@ export function Composer(properties: ComposerProperties) {
 					onPaste={paste}
 					onComposingChange={(isComposing) => (composing = isComposing)}
 					onEscape={edit() ? cancelEdit : properties.onEscape}
-					onUp={hasQueue() && !edit() ? () => focusQueue?.() : undefined}
+					onUp={upFromField()}
 					onSubmit={submit}
 				/>
 			</View>
@@ -422,6 +485,18 @@ export function Composer(properties: ComposerProperties) {
 			>
 				<If when={properties.choices.project}>
 					{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
+				</If>
+				<If when={isRunning() ? properties.stopAll : undefined}>
+					{(all) => (
+						<StopAllButton
+							class={classes().stopAllBelow()}
+							count={all().count}
+							onPress={() => {
+								focus();
+								all().run();
+							}}
+						/>
+					)}
 				</If>
 				<View class={classes().choices()}>
 					<If when={properties.choices.model}>

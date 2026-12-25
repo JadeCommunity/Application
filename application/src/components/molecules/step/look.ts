@@ -10,8 +10,10 @@ import {
 	fileTextIcon,
 	fileXIcon,
 	globeIcon,
+	layersIcon,
 	listChecksIcon,
 	searchIcon,
+	sendIcon,
 	terminalIcon,
 	wrenchIcon,
 } from "@jade/icons";
@@ -48,6 +50,11 @@ export function iconOf(step: Step): Glyph {
 	if (step.kind === "thinking") return brainIcon;
 
 	if (step.kind === "change") return ICONS.edit;
+
+	// The tools with which an agent starts another session and writes to it.
+	if (step.call.category === "other" && step.call.title.startsWith("Start ")) return layersIcon;
+
+	if (step.call.category === "other" && step.call.title.startsWith("Message to ")) return sendIcon;
 
 	return ICONS[categoryOf(step.call)];
 }

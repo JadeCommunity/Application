@@ -53,6 +53,9 @@ type PromptQueueProperties = {
 	/** The card of a request is over it, which is more urgent, so one line stands for the rows until the person opens it. */
 	isBehind: boolean;
 
+	/** Another card that stays is over it, so it has no corners of its own. */
+	isUnder?: boolean;
+
 	/** The most that the rows take of the screen, in points. */
 	maxHeight: number;
 
@@ -272,11 +275,12 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	};
 
 	/** Whether nothing is over that part, which has the corners of the card then. */
-	const isFirst = (part: string) => !properties.isBehind && (lines().at(0) ?? rows().at(0)?.identifier) === part;
+	const isFirst = (part: string) =>
+		!properties.isBehind && properties.isUnder !== true && (lines().at(0) ?? rows().at(0)?.identifier) === part;
 
 	const classes = () =>
 		promptQueueClasses({
-			isBehind: properties.isBehind,
+			isBehind: properties.isBehind || properties.isUnder === true,
 			isPushed: height.isPushed(),
 		});
 

@@ -8,11 +8,15 @@ import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { ScrollRegion } from "@jade/components/scroll-region";
+import { SingleLine } from "@jade/components/single-line";
 import { checkIcon, triangleAlertIcon, xIcon } from "@jade/icons";
 import { announce, computed, signal, Text, View } from "nsh";
+import { Button as BaseButton } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { explainReason } from "../../../sessions/failures";
+import { OpeningArrow } from "../../atoms/opening-arrow";
+import { FamilyToolsContext } from "../../family/context";
 import { createItemPlaces } from "./body-height";
 import { requestCardClasses } from "./classes";
 import { PermissionDetails } from "./permission";
@@ -58,7 +62,8 @@ const ANSWERS_SHARE = 0.5;
 export function RequestCard(properties: RequestCardProperties) {
 	const failure = signal<RequestFailure>();
 	const isTitleCut = signal(false);
-	const heights = { note: signal(0), title: signal(0), body: signal(0), foot: signal(0) };
+	const familyTools = FamilyToolsContext();
+	const heights = { note: signal(0), asker: signal(0), title: signal(0), body: signal(0), foot: signal(0) };
 	const places = createItemPlaces();
 	let isSending = false;
 	let body: ScrollRef | undefined;
@@ -66,6 +71,13 @@ export function RequestCard(properties: RequestCardProperties) {
 	const classes = () => requestCardClasses({ low: properties.maxHeight < LOW_CARD });
 	const request = () => properties.card.request;
 	const count = () => properties.requests.pending.length;
+
+	/** The session that asks, which the title of the card names when it is not the open one. */
+	const asker = () => {
+		const shown = request();
+
+		return shown && properties.requests.askerOf?.(shown);
+	};
 
 	const failureText = () => {
 		const reason = failure();
@@ -145,7 +157,9 @@ export function RequestCard(properties: RequestCardProperties) {
 
 	/** The body gets what the other parts leave of the card, each with the space after it. */
 	const bodyRoom = computed(() => {
-		const others = [heights.note(), heights.title(), heights.foot()].filter((height) => height > 0);
+		const others = [heights.note(), asker() ? heights.asker() : 0, heights.title(), heights.foot()].filter(
+			(height) => height > 0,
+		);
 
 		return properties.maxHeight - others.reduce((sum, height) => sum + height + SPACE, PADDING);
 	});
@@ -176,6 +190,20 @@ export function RequestCard(properties: RequestCardProperties) {
 						/>
 					</If>
 				</View>
+			</If>
+			<If when={asker()}>
+				{(session) => (
+					<BaseButton
+						testID="asker"
+						accessibilityLabel={t("family.asks", { title: session().title })}
+						class={classes().asker()}
+						onLayout={({ bounds }) => heights.asker.set(bounds.size.height)}
+						onPress={() => familyTools.open(session().identifier)}
+					>
+						<SingleLine text={session().title} class={classes().askerTitle()} onCutChange={() => {}} />
+						<OpeningArrow isOpen={false} />
+					</BaseButton>
+				)}
 			</If>
 			<If when={request()}>
 				<View class={classes().titleLine()} onLayout={({ bounds }) => heights.title.set(bounds.size.height)}>

@@ -17,6 +17,9 @@ import { explainReason } from "../../../sessions/failures";
 import { showMessageImage } from "../../../sessions/shown-images";
 import { choose, createTranscriptReader, rowOf } from "../../../sessions/transcript";
 import { NoSession } from "../../atoms/no-session";
+import { FamilyToolsContext } from "../../family/context";
+import { isBrief, reporterOf, ReportLine } from "../../family/report-line";
+import { RestLine } from "../../family/rest-line";
 import { ImageDropArea } from "../../molecules/image-drop-area";
 import { Message } from "../../molecules/message";
 import { MessageImages } from "../../molecules/message-images";
@@ -59,6 +62,9 @@ type ConversationProperties = {
 
 	/** Where the person left the transcript, and what they opened in it. It takes what they do from here on. */
 	reading: Reading;
+
+	/** Whether it stands beside the open conversation, which has the keys of the window. */
+	isBeside?: boolean;
 
 	/** What the person wrote in the composer and did not send. */
 	draft: string;
@@ -108,6 +114,9 @@ type ConversationProperties = {
 
 	/** Ends the turn of the session, while one runs. */
 	onStop?: () => void;
+
+	/** Ends it with those of the sessions that it started, when some of them work. */
+	stopAll?: { count: number; run: () => void };
 };
 
 /** The screen of an open session. The layout that shows it draws the title above it and the surface under it. */
@@ -117,6 +126,7 @@ export function Conversation(properties: ConversationProperties) {
 	let position: ScrollEvent | undefined;
 
 	const classes = () => conversationClasses();
+	const familyTools = FamilyToolsContext();
 	const { reading, startedFrom } = properties;
 	const isAtEnd = signal(reading.place === undefined);
 
@@ -187,7 +197,7 @@ export function Conversation(properties: ConversationProperties) {
 		transcript?.scrollTo({ y: Math.min(end, Math.max(0, top)), animated: false });
 	};
 
-	bindPageKeys(turnPage);
+	if (!properties.isBeside) bindPageKeys(turnPage);
 
 	const showEnd = () => transcript?.scrollToEnd({ animated: false });
 
@@ -236,6 +246,16 @@ export function Conversation(properties: ConversationProperties) {
 
 		return (
 			<>
+				<If when={reportOf(row())}>
+					{(report) => (
+						<ReportLine
+							session={report().session}
+							text={report().text}
+							style={arrival?.style}
+							onReach={(line) => void keepClear(line)}
+						/>
+					)}
+				</If>
 				<If when={messageOf(row())}>
 					{(message) => (
 						<Message
@@ -255,6 +275,7 @@ export function Conversation(properties: ConversationProperties) {
 							}
 							text={message().text}
 							isOfPerson={message().isOfPerson}
+							briefOf={isBrief(message().key) ? familyTools.find(properties.session.started?.by)?.title : undefined}
 							agent={properties.session.agent}
 							isGrowing={isRunning() && index() === lastRow()}
 							style={arrival?.style}
@@ -320,6 +341,9 @@ export function Conversation(properties: ConversationProperties) {
 												refresh={properties.refreshAgents}
 											/>
 										)}
+									</If>
+									<If when={properties.opened.turn}>
+										{(turn) => <RestLine session={properties.session} turn={turn()} />}
 									</If>
 									{/* The room of the composer, so that the last message ends above it. */}
 									<View style={{ height: room.height() }} />
@@ -389,6 +413,7 @@ export function Conversation(properties: ConversationProperties) {
 						onDraftChange={properties.onDraftChange}
 						onSend={send}
 						onStop={properties.onStop}
+						stopAll={properties.stopAll}
 					/>
 				</View>
 			</View>
@@ -397,7 +422,13 @@ export function Conversation(properties: ConversationProperties) {
 }
 
 function messageOf(row: TranscriptRow) {
-	return row.kind === "message" ? row : undefined;
+	return row.kind === "message" && reporterOf(row.key) === undefined ? row : undefined;
+}
+
+function reportOf(row: TranscriptRow) {
+	const session = row.kind === "message" ? reporterOf(row.key) : undefined;
+
+	return row.kind === "message" && session !== undefined ? { session, text: row.text } : undefined;
 }
 
 function stepsOf(row: TranscriptRow) {

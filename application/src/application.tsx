@@ -1,19 +1,23 @@
 import type { Background } from "./background";
+import type { FamilyTools } from "./components/family/context";
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { WindowPart } from "./components/templates/shell";
 import type { PreferencesState } from "./preferences/state";
 import type { SessionQueue } from "./sessions/queue";
+import type { Session } from "./sessions/session";
 import type { ImageView } from "./sessions/shown-images";
 import type { SessionSource } from "./sessions/source";
 import type { NewSessionSettings } from "./sessions/starting";
 import type { Reading } from "./sessions/transcript";
 import type { SessionView } from "./views/registry";
 import type { HostDraft } from "jade-client";
-import type { Accessor, InputRef } from "nsh";
+import type { Accessor, InputRef, Signal } from "nsh";
 
 import { Banner } from "@jade/components/banner";
 import {
 	arrowUpIcon,
+	circleStopIcon,
+	cornerUpLeftIcon,
 	panelLeftIcon,
 	panelRightIcon,
 	pencilIcon,
@@ -27,9 +31,11 @@ import { batch, computed, effect, inputModality, keymap, platform, signal, untra
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
-import { registerCommands } from "./commands/registry";
+import { commandKeys, registerCommands } from "./commands/registry";
 import { NoSession } from "./components/atoms/no-session";
 import { conversationWidth } from "./components/conversation-width";
+import { FamilyToolsContext, WayContext } from "./components/family/context";
+import { familyView } from "./components/family/family-panel";
 import { ContextRing } from "./components/molecules/context-ring";
 import { HostBanner } from "./components/molecules/host-banner";
 import { HostProblem } from "./components/molecules/host-problem";
@@ -56,11 +62,12 @@ import { newSessionChoices, sessionChoices } from "./sessions/choices";
 import { createDraftRows } from "./sessions/draft-rows";
 import { createDrafts } from "./sessions/drafts";
 import { explainFailure, isAboutQueue } from "./sessions/failures";
+import { costOf, familyOf, liveOf, readFamilies, sizeOf, withFamilies } from "./sessions/family";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
 import { createComposerImages } from "./sessions/images";
 import { createQueue } from "./sessions/queue";
-import { createRequests } from "./sessions/requests";
+import { createRequests, joinRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
 import { createSessions, sessionText } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
@@ -99,9 +106,19 @@ export function Application(properties: ApplicationProperties) {
 	const draftRows = createDraftRows(drafts, starting);
 	const requestsOf = createRequests(sessions, drafts);
 	const readings = new Map<string, Reading>();
+	const way = WayContext();
+
+	/** The panel is a place for the sessions of the open one in one way alone, and keeps its tab for them in the others. */
+	const usesPanel = () => way() === "panel";
+	const isFamilyView = (view: string) => view === familyView.identifier;
+	const shownViews = computed(() =>
+		viewRegistry.entries().filter(({ identifier }) => usesPanel() || !isFamilyView(identifier)),
+	);
+	const holdsMore = (tabs: readonly { view: string }[]) => usesPanel() || tabs.some(({ view }) => !isFamilyView(view));
+
 	const navigation = createNavigation({
-		views: viewRegistry.entries,
-		narrow: () => windowSize().width < BOTH_SIDES_WIDTH,
+		views: () => shownViews(),
+		narrow: () => hasViewPanel() && windowSize().width < BOTH_SIDES_WIDTH,
 		onOpen: (session, newSession) => prepareOpened(session, newSession),
 	});
 
@@ -115,7 +132,7 @@ export function Application(properties: ApplicationProperties) {
 	/** Whether the list has a row for what is open, with the search as it is. */
 	const isFound = (session: string | undefined, newSession: string | undefined) =>
 		newSession === undefined
-			? sessions.found().some(({ identifier }) => identifier === session)
+			? withFamilies(sessions.found(), sessions.all()).some(({ identifier }) => identifier === session)
 			: draftRows().some((row) => row.identifier === newSession && holdsWords(sessionText(row), sessions.search()));
 
 	/** Does what goes with an opening: the host follows the session, and the list can show its row. */
@@ -165,16 +182,28 @@ export function Application(properties: ApplicationProperties) {
 	const listed = computed(() => {
 		const becoming = actions.becoming();
 
-		return sessions.found().filter(({ identifier }) => !becoming.has(identifier));
+		return withFamilies(sessions.found(), sessions.all()).filter(({ identifier }) => !becoming.has(identifier));
 	});
 
 	const newSession = computed(() => drafts.findNewSession(navigation.newSession()));
 
-	const canShowViewPanel = computed(() => navigation.panel() !== undefined);
+	const canShowViewPanel = computed(() => {
+		const panel = navigation.panel();
+
+		return panel !== undefined && (shownViews().length > 0 || holdsMore(panel.tabs));
+	});
+
+	const showsPanel = computed(() => {
+		const { tabs } = navigation.panel() ?? { tabs: [] };
+
+		// Without a tab the panel lists what it can open.
+		return navigation.panelOpen() && (tabs.length === 0 ? shownViews().length > 0 : holdsMore(tabs));
+	});
 
 	// The views of every session stay drawn in it, also while none of those sessions is open.
 	const hasViewPanel = computed(
-		() => viewRegistry.entries().length > 0 || navigation.panels().some((panel) => panel.tabs.length > 0),
+		() =>
+			shownViews().length > 0 || navigation.panels().some((panel) => panel.tabs.length > 0 && holdsMore(panel.tabs)),
 	);
 
 	/** The input of the composer that shows. */
@@ -378,6 +407,41 @@ export function Application(properties: ApplicationProperties) {
 		if (!isOpen && focusComposer) composerInput?.focus();
 	};
 
+	const families = computed(() => readFamilies(sessions.all()));
+
+	/** The lists that the person folded, the cards that they opened, and where they opened the finished sessions. */
+	const foldedLists = signal<ReadonlySet<string>>(new Set());
+	const openCards = signal<ReadonlySet<string>>(new Set());
+	const openFinished = signal<ReadonlySet<string>>(new Set());
+	const besides = signal<ReadonlyMap<string, string>>(new Map());
+
+	const put = (into: Signal<ReadonlySet<string>>, session: string, isIn: boolean) =>
+		into.update((held) => new Set(isIn ? [...held, session] : [...held].filter((other) => other !== session)));
+
+	const parentOf = (one: Session | undefined) => sessions.find(one?.started?.by);
+
+	const stopAll = (parent: string) => {
+		for (const { identifier } of liveOf(familyOf(families(), parent))) actions.stopOf(identifier)?.();
+
+		actions.stopOf(parent)?.();
+	};
+
+	const stopAllOf = (parent: string) => {
+		const { length } = liveOf(familyOf(families(), parent));
+
+		return length === 0 ? undefined : { count: length, run: () => stopAll(parent) };
+	};
+
+	/** What the composer of a session shows: what it asks, and there also what those that it started ask. */
+	const shownRequestsOf = (session: string) => {
+		if (way() !== "composer") return requestsOf(session);
+
+		return joinRequests(
+			requestsOf(session),
+			familyOf(families(), session).waiting.map((asker) => ({ asker, requests: requestsOf(asker.identifier) })),
+		);
+	};
+
 	/** What waits in the open session, while no new one is in front of it. */
 	const waiting = computed(() =>
 		session() && !newSession() ? sessions.opened(session()?.identifier ?? "").queue : undefined,
@@ -440,6 +504,28 @@ export function Application(properties: ApplicationProperties) {
 
 				if (open && settling) void actions.changeSettling(open.identifier, settling);
 			},
+		},
+		{
+			identifier: "session.parent",
+			icon: cornerUpLeftIcon,
+			label: () => t("family.parentCommand"),
+			words: () => t("family.parentWords"),
+			shortcut: "mod+[",
+			binding: { when: "always" },
+			exists: () => parentOf(session()) !== undefined,
+			run: () => {
+				const parent = parentOf(session());
+
+				if (parent) openSession(parent.identifier);
+			},
+		},
+		{
+			identifier: "session.stopAll",
+			icon: circleStopIcon,
+			label: () => t("family.stopAllCommand"),
+			words: () => t("family.stopAllWords"),
+			exists: () => stopAllOf(session()?.identifier ?? "") !== undefined,
+			run: () => stopAllOf(session()?.identifier ?? "")?.run(),
 		},
 		{
 			identifier: "queue.continue",
@@ -526,8 +612,126 @@ export function Application(properties: ApplicationProperties) {
 		if (inputModality() === "keyboard") viewTabs?.focus();
 	};
 
+	const drawConversation = (shown: Accessor<Session>, isBeside = false) => {
+		const { identifier } = shown();
+		const choices = computed(() =>
+			sessionChoices(sessions, {
+				session: shown(),
+				agent: agentIdentifier(shown().agent),
+				onUse: starting.remember,
+				onChoose: (option, value) => void actions.chooseOption(identifier, option, value),
+			}),
+		);
+		const images = imagesOf(identifier, () => choices().model?.images);
+		const queue = createQueue(
+			{
+				source: sessions,
+				drafts,
+				images,
+				actions,
+				confirmDiscard: () => confirmDiscard("change"),
+			},
+			identifier,
+			() => choices().model?.images,
+		);
+
+		if (!isBeside) openQueue = queue;
+
+		return (
+			<Conversation
+				session={shown()}
+				opened={sessions.opened(shown().identifier)}
+				startedFrom={isBeside ? undefined : navigation.startedFrom()}
+				reading={readingOf(shown().identifier)}
+				draft={drafts.read(shown().identifier)}
+				autoFocus={isBeside || navigation.focusesComposer()}
+				isBeside={isBeside}
+				inputRef={(input) => {
+					if (!isBeside) composerInput = input;
+				}}
+				onDraftChange={(text) => drafts.write(shown().identifier, text)}
+				choices={choices()}
+				images={images()}
+				readImage={(image) => sessions.readImage(identifier, image)}
+				onOpenImages={(shownImages, index) => imageView.set({ session: identifier, images: shownImages, index })}
+				onCopyImage={(file) => void actions.copyImage(file)}
+				onSaveImage={(file, name) => void actions.saveImage(file, name)}
+				requests={shownRequestsOf(shown().identifier)}
+				queue={queue()}
+				queueProblem={queueProblem()}
+				onCloseQueueProblem={actions.closeFailure}
+				refreshAgents={{
+					...refreshAgents(),
+					run: () => {
+						void actions.refreshAgents();
+						returnCaret();
+					},
+				}}
+				isSending={actions.isSending(shown().identifier)}
+				sendDisabled={isAway()}
+				onSend={(text) => void actions.send(shown().identifier, text)}
+				onStop={actions.stopOf(shown().identifier)}
+				stopAll={stopAllOf(shown().identifier)}
+			/>
+		);
+	};
+
+	const parentPathOf = (one: Session) => {
+		const parent = parentOf(one);
+
+		return (
+			parent && { title: parent.title, keys: commandKeys("session.parent"), open: () => openSession(parent.identifier) }
+		);
+	};
+
+	const startedOf = (parent: string) => {
+		const family = familyOf(families(), parent);
+
+		return sizeOf(family) === 0 ? undefined : { count: sizeOf(family), cost: costOf(family) };
+	};
+
+	const familyTools: FamilyTools = {
+		way,
+		families,
+		find: sessions.find,
+		isListOpen: (parent) => !foldedLists().has(parent),
+		setListOpen: (parent, open) => put(foldedLists, parent, !open),
+		isCardOpen: (parent) => openCards().has(parent),
+		setCardOpen: (parent, open) => put(openCards, parent, open),
+		isFinishedOpen: (parent) => openFinished().has(parent),
+		setFinishedOpen: (parent, open) => put(openFinished, parent, open),
+		beside: (parent) => besides().get(parent),
+		showBeside: (parent, shown) =>
+			besides.update(
+				(held) =>
+					new Map(
+						[...held, ...(shown === undefined ? [] : [[parent, shown] as const])].filter(
+							([other]) => shown !== undefined || other !== parent,
+						),
+					),
+			),
+		open: openSession,
+		stop: (started) => actions.stopOf(started)?.(),
+		stopAll,
+		requestsOf,
+		costOf: (one) => sessions.opened(one).usage.cost?.amount ?? 0,
+		draw: (started) => drawConversation(() => sessions.find(started.identifier) ?? started, true),
+	};
+
+	const shownPanels = new Set<string>();
+
+	// The panel shows by itself the first time that a session has started others. The person can close it.
+	effect(() => {
+		const opened = navigation.session();
+
+		if (!usesPanel() || opened === undefined || !families().has(opened) || shownPanels.has(opened)) return;
+
+		shownPanels.add(opened);
+		queueMicrotask(() => navigation.openView(familyView));
+	});
+
 	return (
-		<>
+		<FamilyToolsContext.Provider value={familyTools}>
 			<Shell
 				sidebarOpen={navigation.sidebarOpen()}
 				onSidebarOpenChange={(open) => {
@@ -582,10 +786,12 @@ export function Application(properties: ApplicationProperties) {
 							<If when={session()}>
 								{(open) => (
 									<>
-										<SessionPath project={open().project} title={open().title} />
+										<SessionPath project={open().project} title={open().title} startedBy={parentPathOf(open())} />
 										{/* Each session has its own ring, so that it moves only as its own context changes. */}
 										<Each of={[open().identifier]} key={(identifier) => identifier}>
-											{(identifier) => <ContextRing usage={sessions.opened(identifier()).usage} />}
+											{(identifier) => (
+												<ContextRing usage={sessions.opened(identifier()).usage} started={startedOf(identifier())} />
+											)}
 										</Each>
 									</>
 								)}
@@ -674,67 +880,7 @@ export function Application(properties: ApplicationProperties) {
 									{(open) => (
 										// Each session has its own composer, so that neither the focus nor a key on its way reaches the next one.
 										<Each of={[open()]} key={(shown) => shown.identifier}>
-											{(shown) => {
-												const { identifier } = shown();
-												const choices = computed(() =>
-													sessionChoices(sessions, {
-														session: shown(),
-														agent: agentIdentifier(shown().agent),
-														onUse: starting.remember,
-														onChoose: (option, value) => void actions.chooseOption(identifier, option, value),
-													}),
-												);
-												const images = imagesOf(identifier, () => choices().model?.images);
-												const queue = createQueue(
-													{
-														source: sessions,
-														drafts,
-														images,
-														actions,
-														confirmDiscard: () => confirmDiscard("change"),
-													},
-													identifier,
-													() => choices().model?.images,
-												);
-
-												openQueue = queue;
-
-												return (
-													<Conversation
-														session={shown()}
-														opened={sessions.opened(shown().identifier)}
-														startedFrom={navigation.startedFrom()}
-														reading={readingOf(shown().identifier)}
-														draft={drafts.read(shown().identifier)}
-														autoFocus={navigation.focusesComposer()}
-														inputRef={(input) => (composerInput = input)}
-														onDraftChange={(text) => drafts.write(shown().identifier, text)}
-														choices={choices()}
-														images={images()}
-														readImage={(image) => sessions.readImage(identifier, image)}
-														onOpenImages={(shownImages, index) =>
-															imageView.set({ session: identifier, images: shownImages, index })
-														}
-														onCopyImage={(file) => void actions.copyImage(file)}
-														onSaveImage={(file, name) => void actions.saveImage(file, name)}
-														requests={requestsOf(shown().identifier)}
-														queue={queue()}
-														queueProblem={queueProblem()}
-														onCloseQueueProblem={actions.closeFailure}
-														refreshAgents={{
-															...refreshAgents(),
-															run: () => {
-																void actions.refreshAgents();
-																returnCaret();
-															},
-														}}
-														isSending={actions.isSending(shown().identifier)}
-														sendDisabled={isAway()}
-														onSend={(text) => void actions.send(shown().identifier, text)}
-														onStop={actions.stopOf(shown().identifier)}
-													/>
-												);
-											}}
+											{(shown) => drawConversation(shown)}
 										</Each>
 									)}
 								</If>
@@ -793,7 +939,7 @@ export function Application(properties: ApplicationProperties) {
 				}
 				hasViewPanel={hasViewPanel()}
 				canShowViewPanel={canShowViewPanel()}
-				viewPanelOpen={navigation.panelOpen()}
+				viewPanelOpen={showsPanel()}
 				onViewPanelOpenChange={(open) => {
 					navigation.setPanelOpen(open);
 
@@ -805,7 +951,7 @@ export function Application(properties: ApplicationProperties) {
 						ref={(tabs) => (viewTabs = tabs)}
 						tabs={navigation.panel()?.tabs ?? []}
 						selected={navigation.panel()?.selected}
-						views={viewRegistry.entries()}
+						views={shownViews()}
 						onOpen={openView}
 						onSelect={navigation.selectTab}
 						onClose={(tab) => {
@@ -825,7 +971,7 @@ export function Application(properties: ApplicationProperties) {
 										session={owner()}
 										panel={panel()}
 										shown={panel().session === navigation.session()}
-										views={viewRegistry.entries()}
+										views={shownViews()}
 										onOpen={openView}
 									/>
 								)}
@@ -859,6 +1005,6 @@ export function Application(properties: ApplicationProperties) {
 				onPage={navigation.onSettingsPage}
 				onClose={navigation.closeSettings}
 			/>
-		</>
+		</FamilyToolsContext.Provider>
 	);
 }
