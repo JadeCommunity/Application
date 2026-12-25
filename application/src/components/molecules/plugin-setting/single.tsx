@@ -7,7 +7,7 @@ import { Select } from "@jade/components/select";
 import { Switch } from "@jade/components/switch";
 import { TextField } from "@jade/components/text-field";
 import { redo2Icon, undo2Icon } from "@jade/icons";
-import { platform, signal, View } from "nsh";
+import { platform, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { createDraft } from "../../../plugins/draft";
@@ -77,7 +77,6 @@ export function TextControl(properties: ControlProperties<"text">) {
 	// Read once, because a control that is made again loses the keyboard.
 	const isChoice = control().choices.length > 0;
 	const nameOf = (value: string) => control().choices.find((choice) => choice.value === value)?.label ?? value;
-	const hasProblem = signal(false);
 
 	const draft = createDraft<string>({
 		saved: () => control().value,
@@ -86,10 +85,7 @@ export function TextControl(properties: ControlProperties<"text">) {
 		check: (value) =>
 			isProgram(properties.setting) && value.trim() === "" ? t("settings.plugins.problems.programEmpty") : undefined,
 		send: (value) => properties.onChange(value === undefined ? undefined : { type: "text", value }),
-		onProblem: (problem) => {
-			hasProblem.set(problem !== undefined);
-			properties.onProblem(problem);
-		},
+		onProblem: properties.onProblem,
 	});
 
 	const replacedName = () => {
@@ -124,7 +120,7 @@ export function TextControl(properties: ControlProperties<"text">) {
 					label={properties.label}
 					describedBy={properties.describedBy}
 					value={draft.value()}
-					invalid={hasProblem()}
+					invalid={draft.hasProblem()}
 					class={classes().field()}
 					onChange={draft.write}
 					onSubmit={draft.commit}
@@ -141,7 +137,6 @@ export function NumberControl(properties: ControlProperties<"number" | "integer"
 	const classes = () => pluginSettingClasses({ touch: !platform.desktop });
 	const control = () => properties.setting.control;
 	const { type } = control();
-	const hasProblem = signal(false);
 
 	const check = (value: number | null) => {
 		if (value === null) return t("settings.plugins.problems.notNumber");
@@ -163,10 +158,7 @@ export function NumberControl(properties: ControlProperties<"number" | "integer"
 		fallback: () => control().default,
 		check,
 		send: (value) => properties.onChange(value === undefined || value === null ? undefined : { type, value }),
-		onProblem: (problem) => {
-			hasProblem.set(problem !== undefined);
-			properties.onProblem(problem);
-		},
+		onProblem: properties.onProblem,
 	});
 
 	const replacedName = () => {
@@ -191,7 +183,7 @@ export function NumberControl(properties: ControlProperties<"number" | "integer"
 				minimum={control().minimum}
 				maximum={control().maximum}
 				step={step()}
-				invalid={hasProblem()}
+				invalid={draft.hasProblem()}
 				class={classes().number()}
 				onChange={draft.write}
 				onSubmit={draft.commit}
