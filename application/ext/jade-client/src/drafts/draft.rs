@@ -90,6 +90,12 @@ pub struct EditDraft {
 	/// The identifiers of the images that it keeps.
 	#[serde(default)]
 	pub images: Vec<String>,
+
+	/// What the prompt had when the person began.
+	pub original_text: String,
+
+	#[serde(default)]
+	pub original_images: Vec<String>,
 }
 
 /// What a person writes stays out of the logs.

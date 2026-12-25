@@ -444,6 +444,226 @@ describe("a paused queue", () => {
 	});
 });
 
+describe("a session that is slow or not there", () => {
+	/** The application as it starts again with a change that was kept, before the host brings the session. */
+	async function startWithChange(...written: string[]): Promise<App> {
+		const before = await openSession("Three messages");
+
+		await before.type(PROMPT, "a draft");
+		await before.press(`text:${FIRST}`);
+		await press(before, ...written);
+
+		const application = await open("./queues.tsx", { ...WINDOW, clock: {}, storage: before.storage() });
+
+		await application.host.send("keepBack", true);
+		await application.press("text:Three messages >> nth=0");
+		await application.wait(REST);
+		expect(application.value(EDIT)).toBe([FIRST, ...written].join(""));
+
+		return application;
+	}
+
+	test("saves a change that was kept once, after the host brought its message", async () => {
+		const application = await startWithChange("k");
+
+		await press(application, "enter");
+		await application.wait(REST);
+		expect([asked(application), application.enabled("id:send")]).toEqual([[], false]);
+		expect(application.value(EDIT)).toBe(`${FIRST}k`);
+
+		await application.host.send("keepBack", false);
+		await application.wait(REST);
+		await press(application, "enter", "enter");
+		await application.wait(REST);
+		expect(asked(application)).toEqual([`change first to ${FIRST}k with 0`]);
+		expect([application.value(PROMPT), application.count(ROW)]).toEqual(["a draft", 3]);
+	});
+
+	test("asks before a change goes only when the person wrote something, also before its message is there", async () => {
+		const untouched = await startWithChange();
+
+		untouched.onDialog(() => "Keep my text");
+		await press(untouched, "escape");
+		expect([untouched.dialogs().length, untouched.count(EDIT), untouched.value(PROMPT)]).toEqual([0, 0, "a draft"]);
+
+		const changed = await startWithChange("k");
+
+		changed.onDialog(() => "Keep my text");
+		await press(changed, "escape");
+		expect([changed.dialogs().length, changed.value(EDIT)]).toEqual([1, `${FIRST}k`]);
+	});
+
+	test("keeps a text that Return came too early for, and sends it with the next one", async () => {
+		const application = await openSession("Three messages");
+
+		await application.press(`text:${FIRST}`);
+		await press(application, "k");
+		application.clock?.pause();
+		await application.host.send("endTurn", "three");
+		await press(application, "enter", "l", "enter");
+		expect([asked(application), application.value(EDIT)]).toEqual([[], `${FIRST}kl`]);
+
+		application.clock?.resume();
+		await application.wait(REST);
+		await press(application, "enter");
+		await application.wait(REST);
+		expect(asked(application)).toEqual([`send ${FIRST}kl`]);
+	});
+
+	test("sends a late change once, also when another session was open while the host was slow", async () => {
+		const application = await openSession("Three messages");
+
+		await application.press(`text:${FIRST}`);
+		await press(application, "k");
+		await application.host.send("endTurn", "three");
+		await application.wait(REST);
+		await application.host.send("hold", true);
+		await press(application, "enter");
+		await application.press("text:One message >> nth=0");
+		await application.press("text:Three messages >> nth=0");
+		await application.wait(REST);
+		await press(application, "enter");
+		await application.host.send("hold", false);
+		await application.wait(REST);
+		expect(asked(application)).toEqual([`send ${FIRST}k`]);
+		expect([application.count(EDIT), application.value(PROMPT)]).toEqual([0, ""]);
+	});
+
+	test("keeps what the person takes out of a change while that is saved", async () => {
+		const application = await openSession("Three messages");
+
+		await application.press(SECOND);
+		await application.wait(REST);
+		await press(application, "k");
+		await application.host.send("hold", true);
+		await press(application, "enter");
+		await application.press("label:Remove Image 1 of 2");
+		await application.host.send("hold", false);
+		await application.wait(REST);
+		expect(application.count("id:draftImage")).toBe(1);
+
+		await press(application, "enter");
+		await application.wait(REST);
+		expect(asked(application).map((call) => call.slice(-6))).toEqual(["with 2", "with 1"]);
+	});
+
+	test("gives a removed message back while the host is away, with every image", async () => {
+		const application = await openSession("Three messages");
+
+		await application.hover("text:4 images");
+		await application.press("label:Remove");
+		await application.wait(REST);
+		await application.host.send("failing", { reason: "hostAway" });
+		await application.press("label:Put it back in the field");
+		await application.wait(REST);
+		expect([application.count("id:draftImage"), waiting(application)]).toEqual([4, ["Run", "Then"]]);
+	});
+
+	test("says which image of a removed message did not come back, and has its text", async () => {
+		const application = await open("./queues.tsx", { ...WINDOW, clock: {} });
+
+		await application.host.send("losing", true);
+		await application.press("text:Three messages >> nth=0");
+		await application.wait(REST);
+		await application.hover(SECOND);
+		await application.press("label:Remove");
+		await application.wait(REST);
+		await application.press("label:Put it back in the field");
+		await application.wait(REST);
+		expect([application.value(PROMPT)?.slice(0, 4), application.count("id:draftImage")]).toEqual(["Then", 0]);
+		expect(application.shows("text:/^The host does not have Image 1 of the message any more/")).toBe(true);
+	});
+
+	test("sends a message that was put back only with its images", async () => {
+		const application = await openSession("Three messages");
+
+		await application.hover(SECOND);
+		await application.press("label:Remove");
+		await application.wait(REST);
+		await application.host.send("hold", true);
+		await application.press("label:Put it back in the field");
+		await press(application, "enter");
+		expect(asked(application)).toEqual(["remove second"]);
+		expect(application.value(PROMPT)?.slice(0, 4)).toBe("Then");
+
+		await application.host.send("hold", false);
+		await application.wait(REST);
+		expect(application.count("id:draftImage")).toBe(2);
+	});
+
+	test("keeps the row of a removed message when the person keeps the change in the field", async () => {
+		const application = await openSession("Three messages");
+		application.onDialog(() => "Keep my text");
+
+		await application.press(`text:${FIRST}`);
+		await application.wait(REST);
+		await press(application, "k");
+		await application.hover(SECOND);
+		await application.press("label:Remove");
+		await application.wait(REST);
+		await application.press("label:Put it back in the field");
+		await application.wait(REST);
+		expect([application.value(EDIT), waiting(application)]).toEqual([`${FIRST}k`, ["Run", "Then", "images"]]);
+		expect(application.shows("label:Put it back in the field")).toBe(true);
+	});
+
+	test("lets go of a row that the pointer holds as the session goes, and is as before when it is back", async () => {
+		const application = await openSession("Three messages");
+
+		await application.dragAndHold(`text:${FIRST}`, { x: 0, y: 70 });
+		await application.host.send("keepBack", true);
+		await application.drop();
+		await application.wait(REST);
+		await application.host.send("keepBack", false);
+		await application.wait(REST);
+		expect([asked(application), waiting(application)]).toEqual([[], ["Run", "Then", "images"]]);
+
+		// The rows take a press and another move.
+		await application.press(`text:${FIRST}`);
+		expect(application.value(EDIT)).toBe(FIRST);
+		await press(application, "escape");
+		await application.drag("text:4 images", { x: 0, y: -300 });
+		await application.wait(REST);
+		expect(asked(application)).toEqual(["move third before first"]);
+	});
+
+	test("takes a press on a row after a turn ended while the pointer held another one", async () => {
+		const application = await openSession("Three messages");
+
+		await application.dragAndHold("text:4 images", { x: 0, y: -40 });
+		await application.host.send("endTurn", "three");
+		await application.drop();
+		await application.wait(REST);
+		await application.press(SECOND);
+		expect(application.value(EDIT)?.slice(0, 4)).toBe("Then");
+	});
+
+	test("leaves the keyboard where the person took it while the host was slow", async () => {
+		const application = await openSession("Three messages");
+
+		await application.host.send("hold", true);
+		await press(application, "up", "mod+enter", "down", "a");
+		expect(application.value(PROMPT)).toBe("a");
+		await application.host.send("hold", false);
+		await application.wait(REST);
+		await press(application, "b");
+		expect(application.value(PROMPT)).toBe("ab");
+	});
+
+	test("says where a message is only after it moved", async () => {
+		const said: string[] = [];
+		const application = await openSession("Three messages", {
+			modules: { nsh: { announce: (text: string) => void said.push(text) } },
+		});
+
+		await press(application, "up");
+		await application.host.send("failing", { reason: "hostAway" });
+		await press(application, "alt+up");
+		await application.wait(REST);
+		expect(said.filter((text) => text.startsWith("Moved"))).toEqual([]);
+	});
+});
+
 test("says once that a message waits, that the queue pauses and that it goes on", async () => {
 	const said: string[] = [];
 	const application = await openSession("One message", {

@@ -347,9 +347,15 @@ export function Application(properties: ApplicationProperties) {
 
 	const hasWaiting = () => (waiting()?.prompts.length ?? 0) > 0;
 
-	/** Runs a command of the queue. The composer has the caret after it, as after a press on the queue itself. */
-	const useQueue = (act: (queue: SessionQueue) => Promise<void>) => {
-		if (openQueue) void act(openQueue()).then(() => composerInput?.focus());
+	/**
+	 * Runs a command of the queue. The composer has the caret at once, as after a press on the queue itself, because a host
+	 * can answer long after the person went on somewhere else.
+	 */
+	const useQueue = (act: (queue: SessionQueue) => void) => {
+		if (!openQueue) return;
+
+		act(openQueue());
+		composerInput?.focus();
 	};
 
 	let viewTabs: ViewTabsRef | undefined;
@@ -404,7 +410,7 @@ export function Application(properties: ApplicationProperties) {
 			words: () => t("queue.commands.words"),
 			exists: () => waiting()?.paused !== undefined,
 			available: () => !isAway(),
-			run: () => useQueue((queue) => queue.goOn()),
+			run: () => useQueue((queue) => void queue.goOn()),
 		},
 		{
 			identifier: "queue.sendNext",
@@ -413,7 +419,7 @@ export function Application(properties: ApplicationProperties) {
 			words: () => t("queue.commands.words"),
 			exists: hasWaiting,
 			available: () => !isAway(),
-			run: () => useQueue((queue) => queue.sendNow(queue.prompts[0].identifier)),
+			run: () => useQueue((queue) => void queue.sendNow(queue.prompts[0].identifier)),
 		},
 		{
 			identifier: "queue.changeLast",
@@ -421,7 +427,13 @@ export function Application(properties: ApplicationProperties) {
 			label: () => t("queue.commands.changeLast"),
 			words: () => t("queue.commands.words"),
 			exists: hasWaiting,
-			run: () => useQueue((queue) => queue.change(queue.prompts[queue.prompts.length - 1].identifier)),
+			// It can ask first, and then the caret is for the message.
+			run: () =>
+				useQueue((queue) => {
+					const last = queue.prompts[queue.prompts.length - 1];
+
+					void queue.change(last.identifier).then(() => composerInput?.focus());
+				}),
 		},
 		{
 			identifier: "sidebar.toggle",
@@ -639,6 +651,7 @@ export function Application(properties: ApplicationProperties) {
 													{
 														source: sessions,
 														drafts,
+														images,
 														actions,
 														confirmDiscard: () => confirmDiscard("change"),
 													},
