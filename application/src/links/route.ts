@@ -1,3 +1,5 @@
+import { HIDDEN_CHARACTER } from "../hidden-characters";
+
 /** The most characters that the prompt of a link may have. */
 export const PROMPT_LIMIT = 4000;
 
@@ -27,7 +29,7 @@ const PLUGIN = /^jade:\/\/plugin\//i;
 
 // What a person who reads the prompt would miss: control characters, characters that are not drawn or that turn the order
 // of the others around, and a gap that looks like the end.
-const HIDDEN = /[^\P{Cc}\n\t]|\p{Default_Ignorable_Code_Point}|[\uFFF9-\uFFFB]|\s{41,}/u;
+const HIDDEN = new RegExp(String.raw`${HIDDEN_CHARACTER}|\s{41,}`, "u");
 
 // The joiners and the variation selector that emoji and some scripts need, one at a time after a visible character.
 const JOINERS =
