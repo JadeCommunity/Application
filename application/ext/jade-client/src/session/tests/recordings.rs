@@ -245,7 +245,7 @@ impl Conversion {
 		}))?);
 
 		self.turn = TurnState::Running;
-		self.times = Some(TurnTimes { prompt, started_at: self.next_moment(), ended_at: None });
+		self.times = Some(TurnTimes { prompt, started_at: self.next_moment(), ended_at: None, stop_reason: None });
 		self.publish_turn(None);
 		self.details(true, |update| update.state = Some(SessionState::Working));
 

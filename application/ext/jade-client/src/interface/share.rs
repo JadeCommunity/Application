@@ -156,6 +156,7 @@ mod tests {
 			agent: AgentIdentifier::new("pi"),
 			agent_session: None,
 			project: Some(ProjectIdentifier::new("host")),
+			parent: None,
 			title: None,
 			state: SessionState::Active,
 			waiting_for_person: false,

@@ -73,6 +73,7 @@ pub fn apply(state: &mut SessionSnapshot, marks: &mut TranscriptMarks, closed: &
 		| Update::ProjectRemoved(_)
 		| Update::ProjectsSnapshot(_)
 		| Update::SettingsPlugin(_)
+		| Update::SettingsHost(_)
 		| Update::SettingsSnapshot(_)
 		| Update::SessionQueuedPrompt(_)
 		| Update::SessionQueue(_)
@@ -156,7 +157,8 @@ fn find_tool_call<'a>(
 }
 
 fn upsert_message(transcript: &mut Vec<TranscriptEntry>, marks: &mut TranscriptMarks, update: MessageUpdate) -> bool {
-	let MessageUpdate { message, role, content, .. } = update;
+	// Every member has its name here, so that the compiler asks for one that Host adds.
+	let MessageUpdate { session: _, message, role, content, senders } = update;
 
 	let Some((position, held)) = find_message(transcript, &message) else {
 		marks.add();
@@ -164,6 +166,7 @@ fn upsert_message(transcript: &mut Vec<TranscriptEntry>, marks: &mut TranscriptM
 			identifier: message,
 			role,
 			content: content.unwrap_or_default(),
+			senders,
 		}));
 
 		return true;
@@ -212,6 +215,7 @@ fn append_chunk(transcript: &mut Vec<TranscriptEntry>, marks: &mut TranscriptMar
 			identifier: message,
 			role,
 			content: vec![content],
+			senders: Vec::new(),
 		}));
 
 		return true;

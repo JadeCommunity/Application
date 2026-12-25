@@ -1,4 +1,5 @@
 use super::Failure;
+use jade_host::agent::SECRET_VARIABLE;
 use jade_host::configuration::Configuration;
 use jade_host::configuration::ConfigurationError;
 use jade_host::environment::HostEnvironment;
@@ -8,7 +9,9 @@ use jade_host::session_store::StoredSettings;
 use serde_json::Value;
 use serde_json::json;
 use std::fs;
+use std::fs::Permissions;
 use std::io;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -95,6 +98,9 @@ const MISSING: &str = "missing";
 /// The file that an agent writes in the folder where it runs, which tells a test where that is.
 const PROCESS_FILE: &str = "process";
 
+/// The file with the secret of the agent that started last in a folder, by which the samples ask the host in its name.
+pub const SECRET_FILE: &str = "secret";
+
 /// The time between two parts of an answer.
 const PAUSE_MILLISECONDS: u32 = 50;
 
@@ -127,7 +133,7 @@ pub fn load(
 	configuration: &Configuration,
 	stored: &StoredSettings,
 ) -> Result<PluginHost, Failure> {
-	let agent = built("debug/jade-scripted-agent")?;
+	let agent = write_agent(state_directory)?;
 	let plugins = state_directory.join(FOLDER).join("plugins");
 
 	write_plugin(&plugins.join(PLUGIN), &manifest(&agent, state_directory))?;
@@ -152,6 +158,23 @@ pub fn load(
 	host.configure(configuration, stored);
 
 	return Ok(host);
+}
+
+/// Writes the program of the agents, which keeps the secret of its session in the folder where it runs. The host hides that
+/// in all that an agent says, so a file is the one way to it.
+fn write_agent(state_directory: &Path) -> Result<PathBuf, Failure> {
+	let path = state_directory.join(FOLDER).join("agent");
+
+	let script = format!(
+		"#!/bin/sh\nprintf '%s' \"${SECRET_VARIABLE}\" > {SECRET_FILE}\nexec '{}' \"$@\"\n",
+		built("debug/jade-scripted-agent")?.display(),
+	);
+
+	fs::create_dir_all(state_directory.join(FOLDER))?;
+	fs::write(&path, script)?;
+	fs::set_permissions(&path, Permissions::from_mode(0o700))?;
+
+	return Ok(path);
 }
 
 /// Writes the scripted plugin to `folder`, with another manifest.
@@ -196,6 +219,7 @@ name = "{name}"
 program = "{program}"
 arguments = ["--script", "{script}"]
 install_hint = "Build it first."
+session_tools = true
 "#,
 				program = if *identifier == MISSING { "no-such-agent".into() } else { agent.display().to_string() },
 				script = script(state_directory, identifier).display(),
