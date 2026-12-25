@@ -20,6 +20,8 @@ export const sessionRowClasses = tv({
 		project: "text-muted-foreground flex-1 text-xs",
 		// Gray, because the mint is what is alive and the amber is what waits for the person.
 		draft: "text-tertiary shrink-0 self-center",
+		paused: "shrink-0 self-center",
+		pausedIcon: "text-attention",
 		marks: "shrink-0 flex-row items-center gap-1.5 self-center",
 		settling: "text-tertiary shrink-0",
 		waiting: "bg-attention h-2 w-2 rounded-full",

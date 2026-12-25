@@ -4,7 +4,7 @@ import type { ViewRef } from "nsh";
 import { Icon } from "@jade/components/icon";
 import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
-import { checkIcon, pencilIcon } from "@jade/icons";
+import { checkIcon, pauseIcon, pencilIcon } from "@jade/icons";
 import { computed, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -78,6 +78,7 @@ export function SessionRow(properties: SessionRowProperties) {
 	// again.
 	const underButton = () => sessionRowClasses({ left: properties.left, showsButton: shownSettling() !== undefined });
 
+	const isPaused = () => properties.session.queuePaused === true;
 	const showsDraft = computed(() => properties.hasDraft && !properties.selected);
 
 	const settlesAfterTurn = () => properties.session.settlesAfterTurn === true;
@@ -92,6 +93,8 @@ export function SessionRow(properties: SessionRowProperties) {
 		const names = [aged() ? t("sessionRow.since", { state, age: describeAge(session.ageMinutes) }) : state];
 
 		if (settlesAfterTurn()) names.push(t("sessionRow.settlesAfterTurn"));
+
+		if (isPaused()) names.push(t("sessionRow.queuePaused"));
 
 		if (showsDraft()) names.push(t("sessionRow.draft"));
 
@@ -124,6 +127,8 @@ export function SessionRow(properties: SessionRowProperties) {
 		if (cutProject() || cutTitle() || cutHost()) hints.push(title, `${project()} · ${host}`);
 
 		if (settlesAfterTurn()) hints.push(t("sessionRow.settlesAfterTurn"));
+
+		if (isPaused()) hints.push(t("sessionRow.queuePaused"));
 
 		if (showsDraft()) hints.push(t("sessionRow.draft"));
 
@@ -171,6 +176,11 @@ export function SessionRow(properties: SessionRowProperties) {
 					<SingleLine text={project()} class={classes().project()} onCutChange={(isCut) => cutProject.set(isCut)} />
 					<If when={showsDraft()}>
 						<Icon glyph={pencilIcon} size={12} class={classes().draft()} />
+					</If>
+					<If when={isPaused()}>
+						<View testID="pausedMark" class={classes().paused()}>
+							<Icon glyph={pauseIcon} size={12} class={classes().pausedIcon()} />
+						</View>
 					</If>
 					<If when={age()}>{(text) => <Text class={underButton().age()}>{text()}</Text>}</If>
 					<If when={hasTurn()}>
