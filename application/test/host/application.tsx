@@ -230,7 +230,7 @@ const source = createHostSessions(connection);
 
 mount(() => (
 	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}>
-		<Application profile="Default" sessions={source} preferences={preferences} listenToLinks={listenToLinks} />
+		<Application sessions={source} preferences={preferences} listenToLinks={listenToLinks} />
 		<Overlay style={{ pointerEvents: "none" }}>
 			<Text testID="calls">{`asked: ${calls().join(", ")}`}</Text>
 		</Overlay>

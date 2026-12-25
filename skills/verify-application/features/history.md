@@ -54,7 +54,7 @@ Preconditions: none.
   ```sh
   skills/verify-application/scripts/verify.ts motion "$evidence/history-motion" --region 0,0,520,120 <<'STEPS'
   await application.press("text:Update the threat model");
-  await application.hover(label("composer.label"));
+  await application.hover(label("composer.prompt.label"));
   await record("close", 250, () => application.press(label("sidebar.hide")));
   await record("open", 350, () => application.press(label("sidebar.show")));
   STEPS

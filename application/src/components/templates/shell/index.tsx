@@ -38,8 +38,8 @@ type ShellProperties = {
 	/** The person opens or closes the sidebar with its buttons or its edge. Only the buttons have a motion. */
 	onSidebarOpenChange: (open: boolean) => void;
 
-	/** The text of the sidebar's title bar. */
-	sidebarTitle: string;
+	/** The text of the sidebar's title bar, if it has one. */
+	sidebarTitle?: string;
 
 	/** Takes the person back and forward through what the window showed. */
 	history: HistorySteps;
@@ -132,10 +132,10 @@ function SideRegion(properties: SideRegionProperties) {
 }
 
 type SidebarTitleProperties = {
-	text: string;
+	text?: string;
 };
 
-/** The text of the sidebar's title bar, after the buttons that go back and forward. A tooltip shows it whole when it is cut. */
+/** The room of the buttons that go back and forward, and the text after them. A tooltip shows it whole when it is cut. */
 function SidebarTitle(properties: SidebarTitleProperties) {
 	const classes = () => shellClasses();
 	const window = currentWindow();
@@ -145,9 +145,13 @@ function SidebarTitle(properties: SidebarTitleProperties) {
 		<View
 			class={classes().sidebarTitle()}
 			style={{ marginLeft: historyButtonsRoom(window.titleBar().left) }}
-			tooltip={<Tooltip label={properties.text} align="start" disabled={!isCut()} />}
+			tooltip={<Tooltip label={properties.text ?? ""} align="start" disabled={!isCut()} />}
 		>
-			<SingleLine text={properties.text} class={classes().sidebarTitleText()} onCutChange={(cut) => isCut.set(cut)} />
+			<If when={properties.text}>
+				{(text) => (
+					<SingleLine text={text()} class={classes().sidebarTitleText()} onCutChange={(cut) => isCut.set(cut)} />
+				)}
+			</If>
 		</View>
 	);
 }

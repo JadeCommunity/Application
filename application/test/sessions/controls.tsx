@@ -78,7 +78,7 @@ mount(() => (
 		defaultSize={{ width: 1200, height: 780 }}
 		minSize={{ width: 720, height: 480 }}
 	>
-		<Application profile="Default" sessions={source} preferences={preferences} listenToLinks={listenToLinks} />
+		<Application sessions={source} preferences={preferences} listenToLinks={listenToLinks} />
 		<Overlay style={{ pointerEvents: "none" }}>
 			<Text>{`answers: ${answers().join("; ")}`}</Text>
 		</Overlay>

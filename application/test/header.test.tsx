@@ -51,14 +51,7 @@ for (const [width, height] of [
 		const expectOnLine = (...selectors: string[]) =>
 			expect(middles(application, ...selectors)).toEqual(onLine(PANEL_HEADER_MIDDLE, ...selectors));
 
-		expectOnLine(
-			"text:Default",
-			"label:Back",
-			"label:Forward",
-			"label:Hide the sidebar",
-			"text:/",
-			"label:Show the panel",
-		);
+		expectOnLine("label:Back", "label:Forward", "label:Hide the sidebar", "text:/", "label:Show the panel");
 
 		const buttons = historyButtons(application);
 
@@ -78,22 +71,21 @@ for (const [width, height] of [
 
 		// The smallest window has no room for both sides, so the panel closes as the sidebar opens.
 		await application.press("Show the sidebar");
-		expectOnLine("text:Default", "label:Hide the sidebar", "text:/");
+		expectOnLine("label:Hide the sidebar", "text:/");
 		if (width > 720) expectOnLine("role:tab[Files]", "label:Hide the panel");
 	});
 
-test("cuts the name of the profile beside the buttons in the narrowest sidebar, and nothing else", async () => {
+test("keeps the buttons at the top of the narrowest sidebar clear of each other", async () => {
 	const application = await open("./views/window.tsx", { ...WINDOW, width: 720, height: 480 });
 
 	await application.drag("label:Resize the sidebar", { x: -80 });
 
-	const name = application.layout("text:Default");
 	const [, forward] = historyButtons(application);
 	const hide = application.layout("label:Hide the sidebar");
 
-	expect(name?.x).toBeGreaterThan((forward?.x ?? 0) + (forward?.width ?? 0));
-	expect((name?.x ?? 0) + (name?.width ?? 0)).toBeLessThanOrEqual(hide?.x ?? 0);
+	expect(forward).toMatchObject({ width: 28, clipped: false });
 	expect(hide).toMatchObject({ width: 28, clipped: false });
+	expect((forward?.x ?? 0) + 28).toBeLessThan(hide?.x ?? 0);
 });
 
 test("draws the settings with the header of the conversation, and their search under the line of the window's buttons", async () => {

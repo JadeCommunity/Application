@@ -15,7 +15,7 @@ A Mac can have both open at the same time, and neither knows of the other.
 | Preferences     | `~/Library/Application Support/community.jade.application` | `~/Library/Application Support/community.jade.application.development`     |
 | `jade://` links | Opens them                                                 | Does not get them from the system                                          |
 
-The title of the sidebar tells them apart: the copy in development says Development there, where Jade has the name of the profile. The Dock and the menu bar have the name of each.
+The top of the sidebar tells them apart: the copy in development says Development there, and Jade says nothing. The Dock and the menu bar have the name of each.
 
 ## Install and update Jade
 

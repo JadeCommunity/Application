@@ -21,7 +21,7 @@ import { wasStartedByLogin } from "./tray/login";
 const PROFILE = "Default";
 
 type WindowOptions = {
-	/** The copy in development, which says so in the place of the profile, so that nobody takes it for the stable one (D-0146). */
+	/** The copy in development, which says so at the top of the sidebar, so that nobody takes it for the stable one (D-0146). */
 	isDevelopment?: boolean;
 
 	/** What shows the notifications. A test gives its own. */
@@ -74,7 +74,7 @@ export async function openWindow(
 				open={isWindowOpen()}
 			>
 				<Application
-					profile={isDevelopment ? t("window.development") : PROFILE}
+					copyName={isDevelopment ? t("window.development") : undefined}
 					sessions={source}
 					drafts={drafts}
 					preferences={preferences}

@@ -14,11 +14,6 @@ const preferences = await openPreferences("Default", async () => "dark");
 
 mount(() => (
 	<Window id="main" title="Dark system" defaultSize={{ width: 1200, height: 780 }}>
-		<Application
-			profile="Default"
-			sessions={createSamples(sessions)}
-			preferences={preferences}
-			listenToLinks={() => {}}
-		/>
+		<Application sessions={createSamples(sessions)} preferences={preferences} listenToLinks={() => {}} />
 	</Window>
 ));
