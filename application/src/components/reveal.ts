@@ -3,7 +3,7 @@ import type { Accessor } from "nsh";
 import { cleanup, computed, effect, linkedSignal, reduceMotion, untracked } from "nsh";
 
 // better-motion: 0.3 s is its time for something small, and an exit runs shorter than its enter.
-const OPENING_SECONDS = 0.3;
+export const OPENING_SECONDS = 0.3;
 const CLOSING_SECONDS = 0.25;
 
 export type Reveal = {
@@ -15,14 +15,16 @@ export type Reveal = {
 };
 
 /**
- * Opens and closes the room of something that is `fullHeight` points high. At once for a person who asks for less motion.
+ * Opens and closes the room of something that is `fullHeight` points high. With 1, `height` is the part of the room that is
+ * open, for something whose height changes meanwhile. At once for a person who asks for less motion.
  *
  * Each frame is a layout of its own, and not a layout animation of NSH. While the agent works, a step can come at any moment
  * of the motion. A layout animation would draw it at its last place, over what still closes, and a transcript that follows
  * its end would jump there.
  */
 export function createReveal(isOpen: Accessor<boolean>, fullHeight: number): Reveal {
-	const target = () => (isOpen() ? fullHeight : 0);
+	// A value of its own, because what `isOpen` reads can change with each piece of a thought, and the motion would begin again.
+	const target = computed(() => (isOpen() ? fullHeight : 0));
 
 	/** Where the motion is. A change begins there. */
 	let last = untracked(target);

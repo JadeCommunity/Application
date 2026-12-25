@@ -71,8 +71,7 @@ function commandCall(identifier: string, title: string, command: ToolCallCommand
 }
 
 const SCRIPT = `cd src &&\n  ${COMMAND} |\n\ttail -5\n`;
-const WORDS =
-	"Run the tests of every component with their coverage, write the report beside the others and open it at the end";
+const WORDS = "Run the tests of every component with their coverage, and write the report beside the others";
 
 /** A command that writes a file, as long as the host lets it be. */
 const LONGEST_COMMAND =

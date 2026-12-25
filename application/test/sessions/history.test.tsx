@@ -2,6 +2,8 @@ import type { App, OpenOptions } from "nsh/test";
 
 import { describe, expect, open, test } from "nsh/test";
 
+import { pressRun } from "./runs";
+
 const WINDOW = { platform: "macos", width: 1200, height: 780, clock: {} } as const;
 
 const SHELL = "Draw the shell on NSH";
@@ -117,6 +119,8 @@ test("comes back to the place in the transcript where the person was", async () 
 	const offset = () => application.layout("text:/^The room of the composer/")?.y;
 
 	await application.press("text:Long run >> nth=0");
+	await pressRun(application, 1);
+	await application.press("label:Go to the last message");
 	const end = offset();
 	await application.scroll("id:transcript", -100);
 	const left = offset();

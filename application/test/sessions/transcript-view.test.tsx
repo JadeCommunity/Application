@@ -1,7 +1,8 @@
-import type { ToolCall } from "jade-client";
-import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
+import type { App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
+
+import { pressRun, readLines } from "./runs";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
@@ -11,19 +12,6 @@ async function openSession(title: string, options?: OpenOptions): Promise<App> {
 	await application.press(`text:${title} >> nth=0`);
 
 	return application;
-}
-
-function readable(node: AccessibilityNode | null): AccessibilityNode[] {
-	return node === null ? [] : [node, ...node.children.flatMap(readable)];
-}
-
-/** The steps of the transcript, as screen readers read them. An open one ends with "*". */
-function steps(application: App): string[] {
-	return readable(application.accessibility()).flatMap(({ role, name, expanded }) =>
-		role === "button" && expanded !== undefined && !name.startsWith("Settled") && !name.includes(": ")
-			? [expanded ? `${name} *` : name]
-			: [],
-	);
 }
 
 function bottomOf(application: App, selector: string): number {
@@ -46,106 +34,103 @@ const TO_END = "label:Go to the last message";
 test("has an arrow on each line that opens, and none on a line that has nothing to open", async () => {
 	const application = await open("./wide.tsx", WINDOW);
 	await application.press("text:Long commands >> nth=0");
+	await pressRun(application);
 
 	expect(application.count("role:button[Read src/list.ts]")).toBe(0);
 	expect(application.count("label:Read src/list.ts")).toBe(1);
-	expect(application.count("id:openingArrow")).toBe(2);
+	expect(application.count("id:openingArrow")).toBe(3);
 });
 
-test("has an arrow on each step of a run, and on the line of the earlier ones", async () => {
-	const application = await open("./transcripts.tsx", WINDOW);
+const LONG_RUN = "Ran 2 commands, read 4 files, changed 1 file, searched once, 1 failed: bun test list";
 
-	await application.press("text:Long run >> nth=0");
-	expect(application.count("id:openingArrow")).toBe(5);
-});
-
-test("shows the last steps of a long run, and all of them with a press", async () => {
+test("sums a run up on one line, which opens to a line for each step", async () => {
 	const application = await openSession("Long run");
+	expect(readLines(application)).toEqual(["Thought", LONG_RUN]);
 
-	expect(steps(application)).toEqual([
+	await pressRun(application, 1);
+	expect(readLines(application)).toEqual([
 		"Thought",
-		"6 earlier steps, 1 failed",
-		"Thought",
-		"Edit src/room.ts",
-		"bun test list",
-	]);
-
-	await application.press("text:6 earlier steps, 1 failed");
-	expect(steps(application).slice(1, 8)).toEqual([
-		"6 earlier steps, 1 failed *",
+		`${LONG_RUN} *`,
 		"Read src/list.ts",
 		"Read src/room.ts",
 		"Read src/stops.ts",
 		"Read src/motion.ts",
 		"Search for scrollToEnd",
 		"bun test list, failed",
+		"Thought",
+		"Edit src/room.ts",
+		"bun test list",
 	]);
 
-	await application.press("text:6 earlier steps, 1 failed");
-	expect(steps(application)).toHaveLength(5);
+	await pressRun(application, 1);
+	expect(readLines(application)).toEqual(["Thought", LONG_RUN]);
 });
 
-test("keeps a step that the person opened in sight as the run grows, until they close it", async () => {
+test("shows the last steps of a long run first, and those before them with a press", async () => {
+	const application = await openSession("Growing");
+	const steps = (first: number) => Array.from({ length: 51 - first }, (_, index) => `Step ${first + index}`);
+
+	await application.host.send("call", 50);
+	await pressRun(application);
+	expect(readLines(application).slice(1)).toEqual(["42 earlier steps", ...steps(43)]);
+
+	await application.press("id:earlierSteps");
+	expect(readLines(application).slice(1)).toEqual(["12 earlier steps", ...steps(13)]);
+
+	await application.press("id:earlierSteps");
+	expect(readLines(application).slice(1)).toEqual(steps(1));
+});
+
+test("keeps what the person opened as the run grows, and when the run opens again", async () => {
 	const application = await openSession("Growing");
 	const output = "text:The output of Step 1";
 
 	await application.host.send("call", 5);
+	await pressRun(application);
 	await application.press("role:button[Step 1]");
-	await application.host.send("call", 5);
-	expect(application.shows(output)).toBe(true);
-	expect(steps(application)).toHaveLength(10);
+	await application.host.send("call", 40);
+	expect([application.shows(output), readLines(application).length]).toEqual([true, 46]);
 
-	await application.press("role:button[Step 1]");
-	expect(steps(application)[0]).toBe("7 earlier steps");
+	await pressRun(application);
+	expect(readLines(application)).toHaveLength(1);
 
-	// Enough steps before one that is open are still behind the line.
-	await application.press("role:button[Step 9]");
-	await application.host.send("call", 5);
-	expect(steps(application).slice(0, 2)).toEqual(["8 earlier steps", "Step 9 *"]);
-});
-
-test("puts the first steps away with a press, also when one of them is open", async () => {
-	const application = await openSession("Long run");
-
-	await application.press("text:6 earlier steps, 1 failed");
-	await application.press("role:button[Read src/list.ts]");
-	expect(steps(application)).toContain("Read src/list.ts *");
-	expect(steps(application)).toContain("6 earlier steps, 1 failed *");
-
-	await application.press("text:6 earlier steps, 1 failed");
-	expect(steps(application)).toHaveLength(5);
+	await pressRun(application);
+	await application.press("id:earlierSteps");
+	expect(readLines(application)[1]).toBe("Step 1 *");
 });
 
 test("opens a step with the keyboard, and keeps it open while another session is", async () => {
 	const application = await openSession("Long run");
+	const output = "text:1 test failed: keeps the end in sight";
 
-	await application.press("text:6 earlier steps, 1 failed");
+	await pressRun(application, 1);
 
 	// Tab goes from the last step to the composer, and back over the three steps after the one that failed.
 	await application.press("label:Prompt");
 	for (let stop = 0; stop < 4; stop += 1) await application.keyboard.press("shift+tab");
 	await application.keyboard.press("space");
-	expect(application.shows("text:1 test failed: keeps the end in sight")).toBe(true);
+	expect(application.shows(output)).toBe(true);
 
 	await application.keyboard.press("space");
-	expect(application.shows("text:1 test failed: keeps the end in sight")).toBe(false);
+	expect(application.shows(output)).toBe(false);
 	await application.keyboard.press("enter");
 
 	await application.press("text:Stopped >> nth=0");
 	await application.press("text:Long run >> nth=0");
-	expect(application.shows("text:1 test failed: keeps the end in sight")).toBe(true);
-	expect(steps(application)).toContain("6 earlier steps, 1 failed *");
+	expect([application.shows(output), readLines(application)[1]]).toEqual([true, `${LONG_RUN} *`]);
 });
 
 test("shows what a step changed, and only names a file that the step does not", async () => {
 	const application = await openSession("Long run");
 	expect([application.shows("text:+2"), application.shows("text:−1")]).toEqual([true, true]);
 
+	await pressRun(application, 1);
 	await application.press("role:button[Edit src/room.ts]");
 	expect(application.count("id:change")).toBe(1);
 	expect(application.shows("text:src/room.ts")).toBe(false);
 
 	await application.press("text:Large output >> nth=0");
+	await pressRun(application);
 	await application.press("role:button[Change two files]");
 	expect(application.count("id:change")).toBe(2);
 	for (const path of ["src/one.ts", "src/new.ts"]) expect(application.shows(`text:${path}`)).toBe(true);
@@ -153,42 +138,14 @@ test("shows what a step changed, and only names a file that the step does not", 
 
 test("says that the agent used a tool when it gives the name of that and nothing else", async () => {
 	const application = await openSession("Other tools");
+	await pressRun(application);
 
-	expect(steps(application)).toEqual([
+	expect(readLines(application).slice(1)).toEqual([
 		"Use the tool web_search",
 		"Use the tool create_issue of github",
 		"Ask which color to use",
 		"ls",
 	]);
-});
-
-test("leaves a script blank for a second, and then shows it until it runs a tool", async () => {
-	const application = await openSession("Growing");
-	const say = (changes: Partial<ToolCall>) => application.host.send("change", { identifier: "script", ...changes });
-
-	await say({ title: "codemode", category: "runTools", status: "pending" });
-	const answer = () => application.layout("text:/is working/")?.y;
-	const place = answer();
-	expect(application.shows("text:Use the tool codemode")).toBe(false);
-
-	await application.wait(1100);
-	expect([application.shows("text:Use the tool codemode"), answer()]).toEqual([true, place]);
-
-	// The first tool takes the place of the script, and nothing moves.
-	await say({ title: "Run a script", status: "running" });
-	await say({ identifier: "read", title: "Read list.ts", parent: "script", status: "running" });
-	expect([application.shows("text:Run a script"), application.shows("text:Read list.ts")]).toEqual([false, true]);
-	expect(answer()).toBe(place);
-
-	await say({ status: "failed" });
-	expect(application.shows("text:Run a script")).toBe(true);
-});
-
-test("shows at once a script that ended without a tool", async () => {
-	const application = await openSession("Growing");
-
-	await application.host.send("change", { identifier: "script", title: "Run a script", category: "runTools" });
-	expect(application.shows("text:Run a script")).toBe(true);
 });
 
 test("keeps a thought and the command of a script open together, while the agent thinks again", async () => {
@@ -197,18 +154,20 @@ test("keeps a thought and the command of a script open together, while the agent
 	const line = "It ran the tests of the list, and the first one of them fails for the place that it keeps.\n\n";
 
 	await application.host.send("think", "The tests say it.");
-	await application.host.send("change", { identifier: "script", title: "Run a script", category: "runTools" });
+	await application.host.send("change", { identifier: "script", category: "runTools" });
 	await application.host.send("change", {
 		identifier: "script/1",
-		title: command,
+		title: "Run cd src &&",
 		category: "execute",
 		parent: "script",
+		command: { text: command },
 		content: [{ type: "text", text: "1 test failed" }],
 	});
 
+	await pressRun(application);
 	await application.press("role:button[cd src && bun test list]");
 	await application.press("role:button[Thought]");
-	expect(steps(application)).toEqual(["Thought *", "cd src && bun test list *"]);
+	expect(readLines(application).slice(1)).toEqual(["Thought *", "cd src && bun test list *"]);
 	expect(application.texts()).toContain(command);
 
 	for (const text of ["The tests say it.", "1 test failed"])
@@ -218,16 +177,16 @@ test("keeps a thought and the command of a script open together, while the agent
 	for (let piece = 0; piece < 8; piece += 1) await application.host.send("think", line);
 
 	await application.waitFor("id:thoughtExcerpt");
-	expect(steps(application)).toEqual(["Thought *", "cd src && bun test list *", "Thinking *"]);
+	expect(readLines(application).slice(1)).toEqual(["Thought *", "cd src && bun test list *", "Thinking"]);
 
 	await application.press("role:button[cd src && bun test list]");
-	expect(steps(application)).toEqual(["Thought *", "cd src && bun test list", "Thinking *"]);
-	expect(application.count("id:wholeTitle")).toBe(0);
+	expect(readLines(application).slice(1)).toEqual(["Thought *", "cd src && bun test list", "Thinking"]);
 });
 
 test("draws only what is in sight of an output of 50,000 lines and of a change of 5,000", async () => {
 	const application = await openSession("Large output");
 
+	await pressRun(application);
 	await application.press("role:button[cat host.log]");
 	expect(application.layout("id:output")?.height).toBe(320);
 	expect(application.count("text:/the host started a session/")).toBeLessThan(20);
@@ -268,6 +227,13 @@ test("says that the agent works, until its turn ends", async () => {
 	const application = await openSession("Growing");
 	expect(application.shows("text:Claude Code is working")).toBe(true);
 
+	// The line of a run says it by itself, and the transcript has one mark for it.
+	await application.host.send("call", 1);
+	expect([application.count("id:turnStatus"), application.count("id:transcript >> id:workingMark")]).toEqual([0, 1]);
+
+	await application.host.send("say", "Done.");
+	expect(application.shows("text:Claude Code is working")).toBe(true);
+
 	await application.host.send("endTurn");
 	expect(application.count("id:turnStatus")).toBe(0);
 });
@@ -283,8 +249,7 @@ test("keeps the end of an answer in sight while it comes", async () => {
 	expect(application.count(TO_END)).toBe(0);
 
 	await application.host.send("call", 8);
-	expect(isInSight(application, "/^Claude Code is working/")).toBe(true);
-	expect(steps(application)[0]).toBe("5 earlier steps");
+	expect(bottomOf(application, "id:runLine")).toBeLessThan(application.layout("id:composer")?.y ?? 0);
 });
 
 test("leaves a person who scrolled up where they are, and brings them back to the end with a press", async () => {
@@ -313,14 +278,14 @@ test("leaves a person who scrolled up where they are, and brings them back to th
 
 test("keeps a step where it is when it opens at the end, and follows the end again once the person is there", async () => {
 	const application = await openSession("Growing", { height: 480 });
-	const step = "role:button[Step 6]";
+	const step = "id:runLine";
 	const top = () => application.layout(step)?.y;
 
 	for (let piece = 0; piece < 5; piece += 1) await application.host.send("say", `${piece}: ${LINE}\n\n`);
 	await application.host.send("call", 5);
 	const place = top();
 
-	await application.press(step);
+	await pressRun(application);
 	expect([top(), application.count(TO_END)]).toEqual([place, 1]);
 
 	await application.host.send("say", "The end. ");
@@ -334,7 +299,7 @@ test("keeps a step where it is when it opens at the end, and follows the end aga
 test("keeps the line that the keyboard reaches clear of the composer", async () => {
 	const application = await openSession("Long run", { width: 720, height: 480 });
 
-	await application.press("text:6 earlier steps, 1 failed");
+	await pressRun(application, 1);
 	await application.press("label:Prompt");
 	await application.keyboard.press("shift+tab");
 	await application.keyboard.press("shift+tab");

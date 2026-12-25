@@ -2,6 +2,7 @@ import { expect, open, test } from "nsh/test";
 
 // The middle of the window's buttons, which back and forward, the button of the sidebar and the breadcrumb share (D-0109).
 import { PANEL_HEADER_MIDDLE as LINE } from "../src/components/molecules/panel-header/measures";
+import { pressRun } from "./sessions/runs";
 
 const LANGUAGES = [
 	{
@@ -69,10 +70,11 @@ test("repeats the words about a command over it only where the line cuts them", 
 
 	await application.setViewport(720, 780);
 	await application.press("text:Whole commands");
+	await pressRun(application);
 
-	await application.press("role:button[Run the tests]");
+	await application.press("role:button[Run the tests: bun, tail]");
 	expect(application.count("id:commandWords")).toBe(0);
-	await application.press("role:button[Run the tests]");
+	await application.press("role:button[Run the tests: bun, tail]");
 
 	await application.press(line);
 	expect(application.count("id:commandWords")).toBe(1);

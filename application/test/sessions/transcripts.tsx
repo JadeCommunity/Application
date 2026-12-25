@@ -217,6 +217,17 @@ host.on<Partial<ToolCall> & { identifier: string }>("change", (changes) =>
 	}),
 );
 
+/** The turn waits until the person allows something. */
+host.on("ask", () =>
+	samples.ask("empty", {
+		kind: "permission",
+		status: "pending",
+		identifier: "permission",
+		title: "Run git push",
+		options: [{ identifier: "allow", name: "Allow", kind: "allowOnce" }],
+	}),
+);
+
 host.on<number>("fill", (count) => samples.changeTranscript("empty", () => fill(count)));
 host.on("endTurn", () => samples.endTurn("empty"));
 

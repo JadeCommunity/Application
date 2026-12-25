@@ -2,6 +2,8 @@ import type { App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
+import { pressRun } from "./runs";
+
 const WINDOW = { platform: "macos", width: 720, height: 780 } as const;
 
 const COMMAND =
@@ -10,6 +12,14 @@ const COMMAND =
 async function openSession(title: string): Promise<App> {
 	const application = await open("./wide.tsx", WINDOW);
 	await application.press(`text:${title} >> nth=0`);
+
+	return application;
+}
+
+/** Opens a session whose agent only ran tools, with a line for each of them. */
+async function openSteps(title: string): Promise<App> {
+	const application = await openSession(title);
+	await pressRun(application);
 
 	return application;
 }
@@ -57,7 +67,7 @@ test("scrolls a wide table with the keyboard, up to its last column and back", a
 });
 
 test("opens a command to all of it, with its lines, also when it has no output", async () => {
-	const application = await openSession("Long commands");
+	const application = await openSteps("Long commands");
 	const whole = `rm -rf .reports &&\n  ${COMMAND}`;
 
 	await application.press(`role:button[${COMMAND}]`);
@@ -76,10 +86,10 @@ test("opens a command to all of it, with its lines, also when it has no output",
 });
 
 test("opens a command with all its lines, and does not repeat the words about it", async () => {
-	const application = await openSession("Whole commands");
+	const application = await openSteps("Whole commands");
 	const command = `cd src &&\n  ${COMMAND} |\n\ttail -5`;
 
-	for (const line of ["Run the tests", "Run cd src &&"]) {
+	for (const line of ["Run the tests: bun, tail", "/^cd src && bun test/"]) {
 		await application.press(`role:button[${line}]`);
 		expect([line, application.texts().includes(command)]).toEqual([line, true]);
 		expect([line, application.count("id:commandWords"), application.count("id:wholeTitle")]).toEqual([line, 0, 0]);
@@ -88,7 +98,7 @@ test("opens a command with all its lines, and does not repeat the words about it
 });
 
 test("copies all of a command that scrolls, and says how much of it the host left out", async () => {
-	const application = await openSession("Whole commands");
+	const application = await openSteps("Whole commands");
 
 	await application.press("role:button[Write the numbers]");
 	expect(application.layout("id:command")?.height).toBe(320);
@@ -101,7 +111,7 @@ test("copies all of a command that scrolls, and says how much of it the host lef
 });
 
 test("scrolls a high command with the keyboard, up to its end and back", async () => {
-	const application = await openSession("Whole commands");
+	const application = await openSteps("Whole commands");
 	const text = "text:/^cat > numbers.txt/";
 
 	await application.press("role:button[Write the numbers]");
@@ -119,7 +129,7 @@ test("scrolls a high command with the keyboard, up to its end and back", async (
 });
 
 test("wraps a long line of a change, and says when more lines are under the edge", async () => {
-	const application = await openSession("Long changed lines");
+	const application = await openSteps("Long changed lines");
 
 	await application.press("role:button[Edit src/list.ts]");
 	const change = sides(application, "id:change");
@@ -135,7 +145,7 @@ test("wraps a long line of a change, and says when more lines are under the edge
 });
 
 test("scrolls a line that is too long to wrap with the keyboard, up to its end and back", async () => {
-	const application = await openSession("Long changed lines");
+	const application = await openSteps("Long changed lines");
 	const last = "text:/read.3,4.$/";
 
 	await application.press("role:button[Edit src/bundle.min.js]");

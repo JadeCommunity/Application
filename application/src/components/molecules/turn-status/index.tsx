@@ -24,6 +24,9 @@ type TurnStatusProperties = {
 	/** Whether a card over the composer shows what the agent asks, which says that it waits. */
 	asks: boolean;
 
+	/** Whether the last thing in the transcript says already that the agent works, as the line of a run does. */
+	isTold: boolean;
+
 	/** Stands under a failure, because what the person has to do on the host often ends with it. */
 	refresh: AgentRefresh;
 };
@@ -57,9 +60,11 @@ export function TurnStatus(properties: TurnStatusProperties) {
 
 		if (read?.kind === "waiting" && properties.asks) return undefined;
 
-		return read?.kind === "working" && properties.settlesAfterTurn
-			? { ...read, text: t("turn.workingThenSettles", { agent: agent() }) }
-			: read;
+		if (read?.kind !== "working") return read;
+
+		if (properties.settlesAfterTurn) return { ...read, text: t("turn.workingThenSettles", { agent: agent() }) };
+
+		return properties.isTold ? undefined : read;
 	});
 	const failure = () => {
 		const shown = status();
@@ -79,7 +84,11 @@ export function TurnStatus(properties: TurnStatusProperties) {
 		// What the agent asks is announced with its card.
 		if (state === "waitingForAnswer") return;
 
-		untracked(() => announce(status()?.text.replaceAll("`", "") ?? t("turn.ended", { agent: agent() })));
+		untracked(() => {
+			const read = status() ?? readStatus(properties.turn, agent());
+
+			announce(read?.text.replaceAll("`", "") ?? t("turn.ended", { agent: agent() }));
+		});
 	});
 
 	return (

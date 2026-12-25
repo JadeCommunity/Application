@@ -4,7 +4,7 @@ import { brainIcon, wrenchIcon } from "@jade/icons";
 import { setLocale } from "nsh/i18n";
 import { expect, test } from "nsh/test";
 
-import { iconOf, stateOf, titleOf } from "../../src/components/molecules/step/look";
+import { describeStep, iconOf, stateOf } from "../../src/components/molecules/step/look";
 import { nameNeed } from "../../src/sessions/agents";
 import { textOf } from "../../src/sessions/transcript";
 
@@ -30,9 +30,9 @@ test("shows a tool call of a newer host as any other, without a word for its sta
 	setLocale("en");
 
 	expect(iconOf(call({}))).toBe(wrenchIcon);
-	expect(titleOf(call({}), undefined, false)).toBe(titleOf(call({ category: "other" }), undefined, false));
-	expect(stateOf(call({}))).toBeUndefined();
-	expect(stateOf(call({ status: "failed" }))).toBe("failed");
+	expect(describeStep(call({}), undefined, false)).toEqual(describeStep(call({ category: "other" }), undefined, false));
+	expect(stateOf(call({}), true)).toBeUndefined();
+	expect(stateOf(call({ status: "failed" }), true)).toBe("failed");
 	expect(iconOf({ kind: "thinking", key: "thought", text: "Hm" })).toBe(brainIcon);
 });
 

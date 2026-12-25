@@ -10,12 +10,12 @@ import type { Accessor, InputRef, ListRef, MotionSpec, ScrollEvent, ViewRef } fr
 
 import { IconButton } from "@jade/components/icon-button";
 import { arrowDownIcon } from "@jade/icons";
-import { batch, computed, createMotion, inputModality, List, signal, untracked, View, windowSize } from "nsh";
+import { batch, cleanup, computed, createMotion, inputModality, List, signal, untracked, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 
 import { explainReason } from "../../../sessions/failures";
 import { showMessageImage } from "../../../sessions/shown-images";
-import { choose, createTranscriptReader, isOpened, rowOf } from "../../../sessions/transcript";
+import { choose, createTranscriptReader, isOpened, openRun, rowOf } from "../../../sessions/transcript";
 import { NoSession } from "../../atoms/no-session";
 import { ImageDropArea } from "../../molecules/image-drop-area";
 import { Message } from "../../molecules/message";
@@ -26,6 +26,7 @@ import { SessionMessage } from "../../molecules/session-message";
 import { StepRun } from "../../molecules/step-run";
 import { TurnStatus } from "../../molecules/turn-status";
 import { bindPageKeys, PAGE } from "../../page-keys";
+import { OPENING_SECONDS } from "../../reveal";
 import { Composer } from "../composer";
 import { createComposerArrival } from "../composer/arrival";
 import { createArrivals } from "./arrivals";
@@ -34,6 +35,9 @@ import { createTranscriptRoom } from "./room";
 
 /** How close to the end of the transcript, in points, still counts as its end. */
 const END_REACH = 24;
+
+/** How long after its motion the last height of something that opens can still come, in milliseconds. */
+const FRAME_MILLISECONDS = 50;
 
 /** The space between a line that the keyboard reaches and the composer, in points. */
 const LINE_SPACE = 8;
@@ -124,6 +128,7 @@ export function Conversation(properties: ConversationProperties) {
 	let input: InputRef | undefined;
 	let transcript: ListRef | undefined;
 	let position: ScrollEvent | undefined;
+	let contentHeight = 0;
 
 	const classes = () => conversationClasses();
 	const { reading, startedFrom } = properties;
@@ -131,6 +136,11 @@ export function Conversation(properties: ConversationProperties) {
 
 	// What the person opened stays under the pointer, so the list does not follow its end until they are there again.
 	const holdsPlace = signal(false);
+
+	/** Runs while a run opens or closes. Its first points still end in sight, which is no way back to the end. */
+	let opening: ReturnType<typeof setTimeout> | undefined;
+	cleanup(() => clearTimeout(opening));
+
 	const entrance = startedFrom === undefined ? undefined : createMotion({ enter: ENTRANCE });
 	const arrival = startedFrom === undefined ? undefined : createComposerArrival();
 
@@ -143,6 +153,7 @@ export function Conversation(properties: ConversationProperties) {
 	/** The transcript shows once the host has brought it, and stays while the host is away. */
 	const isThere = computed(() => properties.opened.turn !== undefined);
 	const isRunning = computed(() => properties.opened.turn?.state === "running");
+	const waitsForPerson = computed(() => properties.opened.turn?.state === "waitingForAnswer");
 
 	// The composer floats over the transcript, and its height changes with the draft and with what the agent asks.
 	// Until the first layout it is about that of the window, so that a card has its place from the first frame.
@@ -161,18 +172,25 @@ export function Conversation(properties: ConversationProperties) {
 			);
 	};
 
-	/** Finds whether the end of a transcript of `contentHeight` points is in sight. */
-	const findEnd = (contentHeight: number, { size, offset }: ScrollEvent) => {
-		batch(() => {
-			isAtEnd.set(contentHeight - size.height - offset.y <= END_REACH);
+	/**
+	 * How far the transcript goes past its lower edge, in points. It is as high as the conversation. The last scroll can be
+	 * from before the window changed, and one that fits never scrolled.
+	 */
+	const measureRest = () => contentHeight - untracked(height) - (position?.offset.y ?? 0);
 
-			if (isAtEnd()) holdsPlace.set(false);
+	/** Finds whether the end of the transcript is in sight. */
+	const findEnd = () => {
+		batch(() => {
+			isAtEnd.set(measureRest() <= END_REACH);
+
+			if (isAtEnd() && opening === undefined) holdsPlace.set(false);
 		});
 	};
 
 	const follow = async (event: ScrollEvent) => {
 		position = event;
-		findEnd(event.contentSize.height, event);
+		contentHeight = event.contentSize.height;
+		findEnd();
 
 		if (isAtEnd()) {
 			reading.place = undefined;
@@ -189,13 +207,11 @@ export function Conversation(properties: ConversationProperties) {
 	};
 
 	const turnPage = (direction: 1 | -1) => {
-		if (!position) return;
+		const top = position?.offset.y ?? 0;
+		const page = PAGE * (height() - room.height());
+		const end = Math.max(0, top + measureRest());
 
-		const end = Math.max(0, position.contentSize.height - position.size.height);
-		const page = PAGE * (position.size.height - room.height());
-		const top = position.offset.y + direction * page;
-
-		transcript?.scrollTo({ y: Math.min(end, Math.max(0, top)), animated: false });
+		transcript?.scrollTo({ y: Math.min(end, Math.max(0, top + direction * page)), animated: false });
 	};
 
 	bindPageKeys(turnPage);
@@ -237,6 +253,23 @@ export function Conversation(properties: ConversationProperties) {
 			if (form !== undefined) holdsPlace.set(true);
 
 			choose(reading, key, form);
+		});
+	};
+
+	const openSteps = (run: string, first: string | undefined) => {
+		clearTimeout(opening);
+
+		opening = setTimeout(
+			() => {
+				opening = undefined;
+				findEnd();
+			},
+			1000 * OPENING_SECONDS + FRAME_MILLISECONDS,
+		);
+
+		batch(() => {
+			holdsPlace.set(true);
+			openRun(reading, run, first);
 		});
 	};
 
@@ -292,12 +325,14 @@ export function Conversation(properties: ConversationProperties) {
 				<If when={stepsOf(row())}>
 					{(run) => (
 						<StepRun
-							identifier={run().key}
 							steps={run().steps}
 							folder={properties.session.folder}
 							isGrowing={isRunning() && index() === lastRow()}
+							waitsForPerson={waitsForPerson() && index() === lastRow()}
 							chosen={reading.chosen()}
 							onChoose={chooseForm}
+							first={reading.openRuns().get(run().key)}
+							onOpen={(first) => openSteps(untracked(run).key, first)}
 							onReach={(line) => void keepClear(line)}
 						/>
 					)}
@@ -339,8 +374,9 @@ export function Conversation(properties: ConversationProperties) {
 							contentClass={classes().transcriptContent()}
 							onContentSizeChange={({ size }) => {
 								room.setContentHeight(size.height);
+								contentHeight = size.height;
 
-								if (holdsPlace() && position) findEnd(size.height, position);
+								if (holdsPlace()) findEnd();
 							}}
 							footer={() => (
 								<View>
@@ -351,6 +387,7 @@ export function Conversation(properties: ConversationProperties) {
 												agent={properties.session.agent}
 												settlesAfterTurn={properties.session.settlesAfterTurn === true}
 												asks={properties.requests.pending.length > 0}
+												isTold={rows().at(-1)?.kind === "steps"}
 												refresh={properties.refreshAgents}
 											/>
 										)}

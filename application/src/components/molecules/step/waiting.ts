@@ -4,7 +4,7 @@ import type { Accessor } from "nsh";
 import { cleanup, computed, signal, untracked } from "nsh";
 
 /** How long a call that runs other tools waits for the first of them before it shows. */
-const WAITING_MILLISECONDS = 1000;
+export const WAITING_MILLISECONDS = 1000;
 
 /**
  * Says whether the line of a step stays blank for now. A call that only runs other tools loses its line to the first of

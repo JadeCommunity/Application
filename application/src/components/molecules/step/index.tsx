@@ -1,23 +1,18 @@
 import type { Step as StepContent, StepForm } from "../../../sessions/transcript";
 import type { ViewRef } from "nsh";
 
-import { Icon } from "@jade/components/icon";
-import { SingleLine } from "@jade/components/single-line";
-import { Tooltip } from "@jade/components/tooltip";
 import { computed, signal, Text, View } from "nsh";
-import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { formatCount } from "../../../sessions/format";
-import { OpeningArrow } from "../../atoms/opening-arrow";
+import { isOngoing } from "../../../sessions/step-rows";
+import { OpeningLine } from "../opening-line";
 import { StepDetails } from "../step-details";
-import { countLines } from "../step-details/lines";
 import { hasDetails } from "../step-details/output";
-import { ThoughtExcerpt } from "../thought-excerpt";
-import { createShowing } from "../thought-excerpt/showing";
 import { stepClasses } from "./classes";
-import { iconOf, stateOf, titleOf, wholeTitleOf } from "./look";
+import { countSteps, describeStep, hiddenTextOf, nameStep, stateOf, wholeTitleOf } from "./look";
+import { StepOutcome } from "./outcome";
 import { createWaiting } from "./waiting";
+import { StepWords } from "./words";
 
 type StepProperties = {
 	step: StepContent;
@@ -28,101 +23,75 @@ type StepProperties = {
 	/** Whether it is a thought that the agent writes now. */
 	isWritten: boolean;
 
+	/** Whether the turn stands still until the person answers. */
+	waitsForPerson: boolean;
+
+	/** How many steps ran in it. */
+	count: number;
+
+	/**
+	 * Stands for the line of the step when that is the only one of its run, and says whether it cuts what it says. The step then
+	 * only shows what it holds.
+	 */
+	lineOfRun?: { isCut: boolean };
+
 	/** The form that the person chose for it, if they did. */
 	chosen?: StepForm;
+	onChoose: (form: StepForm) => void;
 
-	/** The person chose a form, or left the step to take its own. */
-	onChoose: (form: StepForm | undefined) => void;
+	/** Takes its line, such as to focus it. */
+	ref?: (line: ViewRef) => void;
 
-	/** The focus came to the line. */
+	/** The focus came to the line, or to a part of what it holds. */
 	onReach: (line: ViewRef) => void;
 };
 
-/**
- * Something that the agent did, on one line that opens: what it thought, or a tool call with what came of it. A thought
- * shows its last lines by itself while the agent writes it, until the person opens or closes it.
- */
+/** Something that the agent did, on one line that opens: what it thought, or a tool call with what came of it. */
 export function Step(properties: StepProperties) {
-	let line: ViewRef | undefined;
-
 	const isCut = signal(false);
 	const isWaiting = createWaiting(() => properties.step);
-	const title = () => titleOf(properties.step, properties.folder, properties.isWritten);
-	const thought = () => (properties.step.kind === "thinking" ? properties.step.text : "");
-	const showsExcerpt = createShowing(thought, () => properties.isWritten);
-	const form = (): StepForm => properties.chosen ?? (showsExcerpt() ? "excerpt" : "closed");
-	const wholeTitle = () => wholeTitleOf(properties.step, properties.folder, isCut());
+
+	// A script loses its line only to its first tool.
+	const isBlank = () => isWaiting() && properties.count === 0;
+	const isOpen = () => properties.lineOfRun !== undefined || properties.chosen === "whole";
+	const isNow = () => properties.isWritten || (isOngoing(properties.step) && !properties.waitsForPerson);
+	const description = computed(() => describeStep(properties.step, properties.folder, properties.isWritten));
+	const wholeTitle = computed(() =>
+		wholeTitleOf(properties.step, description(), properties.lineOfRun?.isCut ?? isCut()),
+	);
 	const opens = computed(() => hasDetails(properties.step) || wholeTitle() !== undefined);
-	const state = () => stateOf(properties.step);
-	const status = () => (properties.step.kind === "toolCall" ? properties.step.call.status : undefined);
-
-	const lines = computed(() => (properties.step.kind === "thinking" ? undefined : countLines(properties.step.changes)));
-
-	const classes = () =>
-		stepClasses({
-			isRunning: status() === "running" || properties.isWritten,
-			hasFailed: status() === "failed",
-			opens: opens(),
-			isWaiting: isWaiting(),
-		});
 
 	const label = () => {
-		const shown = state();
+		const title = nameStep(description());
+		const state = stateOf(properties.step, properties.waitsForPerson);
 
-		return shown ? t("step.label", { title: title(), state: shown }) : title();
+		return state ? t("step.label", { title, state }) : title;
 	};
 
-	// An open step has the whole title under its line, which the tooltip would cover.
-	const whole = () => (
-		<Tooltip label={title()} align="start" disabled={!isCut() || form() === "whole"} class={classes().whole()} />
-	);
-
-	const content = () => (
-		<>
-			<Icon glyph={iconOf(properties.step)} size={14} class={classes().icon()} />
-			<SingleLine text={title()} class={classes().title()} onCutChange={(cut) => isCut.set(cut)} />
-			<If when={lines()?.added}>{(count) => <Text class={classes().added()}>{`+${formatCount(count())}`}</Text>}</If>
-			<If when={lines()?.removed}>
-				{(count) => <Text class={classes().removed()}>{`−${formatCount(count())}`}</Text>}
-			</If>
-			<If when={state()}>{(text) => <Text class={classes().state()}>{text()}</Text>}</If>
-		</>
-	);
+	const classes = () => stepClasses({ isBlank: isBlank() });
 
 	return (
 		<View class={classes().base()}>
-			<If
-				when={opens()}
-				else={
-					<View accessible accessibilityLabel={label()} tooltip={whole()} class={classes().line()}>
-						{content()}
-					</View>
-				}
-			>
-				<Button
-					ref={(element) => (line = element)}
-					expanded={form() !== "closed"}
-					accessibilityLabel={label()}
-					tooltip={whole()}
-					class={classes().line()}
-					onFocusIn={() => {
-						if (line) properties.onReach(line);
-					}}
-					onPress={() => properties.onChoose(form() === "closed" ? "whole" : "closed")}
+			<If when={!properties.lineOfRun}>
+				<OpeningLine
+					testID="step"
+					label={label()}
+					hint={isOpen() ? undefined : hiddenTextOf(description(), isCut())}
+					opens={opens()}
+					isOpen={isOpen()}
+					ref={properties.ref}
+					onPress={() => properties.onChoose(isOpen() ? "closed" : "whole")}
+					onReach={properties.onReach}
 				>
-					{content()}
-					<OpeningArrow isOpen={form() !== "closed"} />
-				</Button>
+					<StepWords description={description()} isOngoing={isNow()} onCutChange={(cut) => isCut.set(cut)} />
+					<StepOutcome step={properties.step} waitsForPerson={properties.waitsForPerson} />
+					<View class={classes().room()} />
+					<If when={properties.count > 0}>
+						<Text class={classes().count()}>{countSteps(properties.count)}</Text>
+					</If>
+				</OpeningLine>
 			</If>
-			<If when={properties.step.kind === "thinking"}>
-				<ThoughtExcerpt
-					text={thought()}
-					open={form() === "excerpt"}
-					isWritten={properties.isWritten}
-					onHoldChange={(isHeld) => properties.onChoose(isHeld ? "excerpt" : undefined)}
-				/>
-			</If>
-			<If when={form() === "whole"}>
+			<If when={isOpen()}>
 				<View class={classes().details()}>
 					<StepDetails
 						step={properties.step}
