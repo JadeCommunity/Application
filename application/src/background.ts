@@ -3,13 +3,16 @@ import type { PreferencesState } from "./preferences/state";
 import type { SessionSource } from "./sessions/source";
 import type { Accessor } from "nsh";
 
-import { platform, signal } from "nsh";
+import { lifecycle, platform, signal } from "nsh";
 import { Application, focusedWindow, Window } from "nsh/desktop";
 
 import { createMailbox } from "./mailbox";
 import { createNotifier } from "./notifications/notifier";
 import { createAccess } from "./notifications/system";
 import { showTray } from "./tray/tray";
+
+/** The windows are covered, or the screen is locked or asleep, so a window with the keyboard has nobody in front of it. */
+const isOutOfSight = () => lifecycle() === "background";
 
 /** What goes on without the window, as the window sees it. */
 export type Background = {
@@ -59,7 +62,7 @@ export function createBackground({ sessions, preferences, system, startsInTray }
 		system,
 		access,
 		// Phones wait for notifications of their own (D-0063), so nothing notifies there.
-		isFocused: () => !platform.desktop || focusedWindow() !== null,
+		isFocused: () => !platform.desktop || (focusedWindow() !== null && !isOutOfSight()),
 		onPress: open,
 	});
 
