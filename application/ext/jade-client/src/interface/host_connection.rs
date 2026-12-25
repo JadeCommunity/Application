@@ -97,41 +97,41 @@ impl HostConnection {
 	/// Follows the state of the connection. The function gets the state now, and again each time that it changes.
 	#[must_use]
 	pub fn on_state(&self, listener: Callback<HostState>) -> Stop {
-		return self.connection.state().follow(listener);
+		return self.connection.feeds.state.follow(listener);
 	}
 
 	/// Follows the agents of the host with their models. The first call brings all of them, and the next ones only what
 	/// changed.
 	#[must_use]
 	pub fn on_agents(&self, listener: Callback<Plain<ListChanges<Agent>>>) -> Stop {
-		return self.connection.agents().follow(listener);
+		return self.connection.feeds.agents.follow(listener);
 	}
 
 	/// Follows the plugins that the host loaded, with their settings. The first call brings all of them, and the next ones
 	/// only what changed.
 	#[must_use]
 	pub fn on_plugins(&self, listener: Callback<Plain<ListChanges<PluginSettings>>>) -> Stop {
-		return self.connection.plugins().follow(listener);
+		return self.connection.feeds.plugins.follow(listener);
 	}
 
 	/// Follows the projects of the host. The first call brings all of them, and the next ones only what changed.
 	#[must_use]
 	pub fn on_projects(&self, listener: Callback<Plain<ListChanges<Project>>>) -> Stop {
-		return self.connection.projects().follow(listener);
+		return self.connection.feeds.projects.follow(listener);
 	}
 
 	/// Follows the sessions of the host, without their transcripts. The first call brings all of them, and the next ones
 	/// only what changed.
 	#[must_use]
 	pub fn on_sessions(&self, listener: Callback<Plain<ListChanges<Session>>>) -> Stop {
-		return self.connection.sessions().follow(listener);
+		return self.connection.feeds.sessions.follow(listener);
 	}
 
 	/// Follows one session with its transcript. The first calls bring all of it, and the next ones only what changed. There
 	/// is one open session: opening another ends this one, and so does the function that this returns.
 	#[must_use]
 	pub fn open_session(&self, session: String, listener: Callback<Plain<OpenSessionChanges>>) -> Stop {
-		return self.connection.open_session().open(SessionIdentifier::new(session), listener);
+		return self.connection.open_session.open(SessionIdentifier::new(session), listener);
 	}
 
 	/// Starts a session. Its agent runs when this resolves, and says what it offers a moment later.
@@ -155,7 +155,7 @@ impl HostConnection {
 
 		let parameters = SessionPromptParameters { session: SessionIdentifier::new(session), prompt };
 
-		return send::<SessionPrompt>(&client(&this), &parameters).await.map(drop).into();
+		return request::<SessionPrompt>(this, parameters).await;
 	}
 
 	/// Adds the images of files of this computer, which `files` name as `file:` URLs or as absolute paths. An image that no
@@ -218,12 +218,12 @@ impl HostConnection {
 	/// Keeps a draft on the disk, in the place of the last one of its session. It is there about 250 milliseconds later, as a
 	/// whole or not at all.
 	pub fn keep_draft(&self, draft: HostDraft) {
-		self.connection.drafts().keep(draft.into());
+		self.connection.drafts.keep(draft.into());
 	}
 
 	/// Takes the draft of a session from the disk, with its images.
 	pub fn remove_draft(&self, session: String) {
-		self.connection.drafts().remove(session);
+		self.connection.drafts.remove(session);
 	}
 
 	/// Resolves once the disk has every change of the drafts, or did not take it.
@@ -234,7 +234,7 @@ impl HostConnection {
 	/// Follows whether the disk took the drafts. What it did not take is written again every few seconds.
 	#[must_use]
 	pub fn on_drafts_saved(&self, listener: Callback<bool>) -> Stop {
-		return self.connection.drafts_saved().follow(listener);
+		return self.connection.drafts_saved.follow(listener);
 	}
 
 	/// Asks the agent to stop the turn that runs, which ends when the agent says so. What waits for the person is cancelled
@@ -300,7 +300,7 @@ impl HostConnection {
 	/// Has the host detect its agents again, such as after the person installed one or signed in to one. What it finds comes
 	/// to `onAgents`, and the models of each agent a moment later. It takes about as long as the agents take to start.
 	pub async fn refresh_agents(this: Instance<Self>) -> RequestOutcome {
-		return send::<AgentRefresh>(&client(&this), &Empty {}).await.map(drop).into();
+		return request::<AgentRefresh>(this, Empty {}).await;
 	}
 
 	/// Gives a setting of a plugin another value, which the host keeps for the profile. Without a value the setting goes back
@@ -317,7 +317,7 @@ impl HostConnection {
 			value: value.map(|value| return value.0),
 		};
 
-		return send::<SettingSet>(&client(&this), &parameters).await.map(drop).into();
+		return request::<SettingSet>(this, parameters).await;
 	}
 
 	/// The plugins that the host did not load. It loads them once, when it starts, so they stay the same until the next host.
@@ -337,7 +337,7 @@ impl HostConnection {
 	pub async fn rename_project(this: Instance<Self>, project: String, name: String) -> RequestOutcome {
 		let parameters = ProjectRenameParameters { project: ProjectIdentifier::new(project), name };
 
-		return send::<ProjectRename>(&client(&this), &parameters).await.map(drop).into();
+		return request::<ProjectRename>(this, parameters).await;
 	}
 
 	/// Removes a project, with its sessions and their transcripts, and ends their agents (D-0045). The folder and what the
@@ -359,7 +359,7 @@ impl HostConnection {
 	///
 	/// Rejects when there is no log, and when nothing opens it.
 	pub async fn open_log(this: Instance<Self>) -> Result<(), String> {
-		let path = this.with(|held| return log_path(held.connection.state_directory()));
+		let path = this.with(|held| return log_path(&held.connection.state_directory));
 
 		return open_path(path).await;
 	}
@@ -376,11 +376,11 @@ fn client(connection: &Instance<HostConnection>) -> Client {
 }
 
 fn image_files(connection: &Instance<HostConnection>) -> Rc<ImageFiles> {
-	return connection.with(|held| return Rc::clone(held.connection.images()));
+	return connection.with(|held| return Rc::clone(&held.connection.images));
 }
 
 fn drafts(connection: &Instance<HostConnection>) -> Rc<DraftKeeper> {
-	return connection.with(|held| return Rc::clone(held.connection.drafts()));
+	return connection.with(|held| return Rc::clone(&held.connection.drafts));
 }
 
 /// The blocks of a prompt. The images come first, where a person sees them over the text.
@@ -441,13 +441,13 @@ async fn read_message_image(
 		.map_err(|refusal| return LocalFailure::Other { message: refusal.to_string() }.into());
 }
 
-/// Sends a request whose result is only that the host did it.
+/// Sends a request whose result nobody reads, because what changed comes to the functions that follow the host.
 // As above.
 #[allow(clippy::future_not_send)]
 async fn request<M>(connection: Instance<HostConnection>, parameters: M::Parameters) -> RequestOutcome
 where
-	M: Method<Parameters: Sync, Result = ()>,
+	M: Method<Parameters: Sync>,
 	RequestFailure: From<M::Error>,
 {
-	return send::<M>(&client(&connection), &parameters).await.into();
+	return send::<M>(&client(&connection), &parameters).await.map(drop).into();
 }
