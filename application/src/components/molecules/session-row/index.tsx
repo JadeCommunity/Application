@@ -1,24 +1,18 @@
 import type { Session, Settling } from "../../../sessions/session";
-import type { ViewRef } from "nsh";
+import type { RowStop } from "../listed-session";
 
 import { Icon } from "@jade/components/icon";
-import { SingleLine } from "@jade/components/single-line";
-import { Tooltip } from "@jade/components/tooltip";
 import { checkIcon, pauseIcon, pencilIcon } from "@jade/icons";
-import { computed, signal, Text, View } from "nsh";
-import { Button } from "nsh/base";
+import { computed, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
-import { nameAgent } from "../../../sessions/agents";
 import { describeAge, formatAge, formatCount } from "../../../sessions/format";
 import { settlingName, settlingOf } from "../../../sessions/session";
-import { nameProject } from "../../../sessions/state";
-import { AgentMark } from "../../atoms/agent-mark";
-import { ProjectMark } from "../../atoms/project-mark";
 import { SETTLING_ICONS } from "../../settling-icons";
+import { ListedSession } from "../listed-session";
 import { sessionRowClasses } from "./classes";
 
-type SessionRowProperties = {
+type SessionRowProperties = RowStop & {
 	session: Session;
 
 	selected: boolean;
@@ -27,53 +21,27 @@ type SessionRowProperties = {
 	hasDraft: boolean;
 
 	/** Whether the session went to another group. The row says to which, and its button takes the session back. */
-	left?: boolean;
-
-	/** Whether Tab stops at the row, and at the button in it. */
-	focusable: boolean;
-	buttonFocusable?: boolean;
-
-	/** Takes the element of the row, such as to bring it in sight, and that of its button. */
-	ref?: (element: ViewRef) => void;
-	buttonRef?: (element: ViewRef) => void;
+	left: boolean;
 
 	onPress: () => void;
 
-	/** The person settles the session or brings it back. Without a function the row has no button. */
-	onSettling?: (settling: Settling) => void;
+	/** The person settles the session or brings it back. */
+	onSettling: (settling: Settling) => void;
 };
 
-/**
- * A session in the list. A tooltip shows its names in full when one is cut, and says what the mark of a draft is. The
- * button that settles the session, or brings it back, shows under the pointer and while the row has the keyboard, in the
- * place of the age. Screen readers have it as an action of the row.
- */
+/** A session in the list, with what it does, and the button that settles it or brings it back. */
 export function SessionRow(properties: SessionRowProperties) {
-	const cutProject = signal(false);
-	const cutTitle = signal(false);
-	const cutHost = signal(false);
+	const classes = () => sessionRowClasses({ selected: properties.selected });
 
-	const hasPointer = signal(false);
-	const hasKeyboard = signal(false);
+	const action = () => {
+		const settling = settlingOf(properties.session);
 
-	const settling = () => (properties.onSettling ? settlingOf(properties.session) : undefined);
-	const settlingLabel = () => (settling() ? t(`session.${settlingName(properties.session)}`) : undefined);
-	const shownSettling = () => (properties.left || hasPointer() || hasKeyboard() ? settling() : undefined);
-	const settle = () => {
-		const name = settling();
+		if (!settling) return undefined;
 
-		if (name) properties.onSettling?.(name);
+		const name = settlingName(properties.session);
+
+		return { label: t(`session.${name}`), icon: SETTLING_ICONS[name], run: () => properties.onSettling(settling) };
 	};
-
-	const project = () => nameProject(properties.session.project);
-
-	const classes = () =>
-		sessionRowClasses({
-			selected: properties.selected,
-			withoutProject: properties.session.project === undefined,
-			left: properties.left,
-			showsButton: shownSettling() !== undefined,
-		});
 
 	const isPaused = () => properties.session.queuePaused === true;
 	const showsDraft = computed(() => properties.hasDraft && !properties.selected);
@@ -84,10 +52,15 @@ export function SessionRow(properties: SessionRowProperties) {
 	// A turn that runs changes the session all the time, so its age says nothing.
 	const aged = () => (properties.session.state === "working" ? undefined : properties.session);
 
-	const states = () => {
-		const { session } = properties;
-		const state = t(`sessionRow.${session.state}`);
-		const names = [aged() ? t("sessionRow.since", { state, age: describeAge(session.ageMinutes) }) : state];
+	const state = () => {
+		const name = t(`sessionRow.${properties.session.state}`);
+		const session = aged();
+
+		return session ? t("sessionRow.since", { state: name, age: describeAge(session.ageMinutes) }) : name;
+	};
+
+	const notes = () => {
+		const names: string[] = [];
 
 		if (settlesAfterTurn()) names.push(t("sessionRow.settlesAfterTurn"));
 
@@ -98,38 +71,14 @@ export function SessionRow(properties: SessionRowProperties) {
 		return names;
 	};
 
-	const label = () => {
-		const { title, agent, host } = properties.session;
-		let name = title;
-
-		for (const state of states()) name = t("sessionRow.withState", { name, state });
-
-		return t("sessionRow.label", { name, project: project(), agent: nameAgent(agent), host });
-	};
-
 	const lines = () => ({ added: properties.session.linesAdded, removed: properties.session.linesRemoved });
 
-	const changes = () => {
+	const changesLabel = () => {
 		const { added, removed } = lines();
 
 		if (added + removed === 0) return undefined;
 
 		return t("sessionRow.changes", { added: formatCount(added), removed: formatCount(removed) });
-	};
-
-	const hint = () => {
-		const { title, host } = properties.session;
-		const hints: string[] = [];
-
-		if (cutProject() || cutTitle() || cutHost()) hints.push(title, `${project()} · ${host}`);
-
-		if (settlesAfterTurn()) hints.push(t("sessionRow.settlesAfterTurn"));
-
-		if (isPaused()) hints.push(t("sessionRow.queuePaused"));
-
-		if (showsDraft()) hints.push(t("sessionRow.draft"));
-
-		return hints.join("\n");
 	};
 
 	const age = () => {
@@ -140,50 +89,28 @@ export function SessionRow(properties: SessionRowProperties) {
 		return properties.left ? t(`sessionRow.${session.state}`) : formatAge(session.ageMinutes);
 	};
 
-	const tooltip = (
-		<Tooltip
-			// Under the row it would cover the next one.
-			placement="right"
-			label={hint()}
-			disabled={hint() === ""}
-			class={classes().whole()}
-		/>
-	);
-
 	return (
-		<View
-			class={classes().base()}
-			onFocusIn={() => hasKeyboard.set(true)}
-			onFocusOut={() => hasKeyboard.set(false)}
-			onMouseEnter={() => hasPointer.set(true)}
-			onMouseLeave={() => hasPointer.set(false)}
-		>
-			<Button
-				ref={properties.ref}
-				selected={properties.selected}
-				focusable={properties.focusable}
-				accessibilityLabel={label()}
-				accessibilityDescription={changes()}
-				accessibilityActions={settling() && [{ name: "settling", label: settlingLabel() }]}
-				tooltip={tooltip}
-				class={classes().session()}
-				onPress={properties.onPress}
-				onAccessibilityAction={settle}
-			>
-				<View class={classes().heading()}>
-					<ProjectMark project={properties.session.project} />
-					<SingleLine text={project()} class={classes().project()} onCutChange={(isCut) => cutProject.set(isCut)} />
+		<ListedSession
+			session={properties.session}
+			selected={properties.selected}
+			left={properties.left}
+			stop={properties.stop}
+			stops={properties.stops}
+			state={state()}
+			notes={notes()}
+			marks={(look) => (
+				<>
 					<If when={showsDraft()}>
-						<Icon glyph={pencilIcon} size={12} class={classes().draft()} />
+						<Icon glyph={pencilIcon} size={12} class={look().draft()} />
 					</If>
 					<If when={isPaused()}>
 						<View testID="pausedMark" class={classes().paused()}>
 							<Icon glyph={pauseIcon} size={12} class={classes().pausedIcon()} />
 						</View>
 					</If>
-					<If when={age()}>{(text) => <Text class={classes().age()}>{text()}</Text>}</If>
+					<If when={age()}>{(text) => <Text class={look().age()}>{text()}</Text>}</If>
 					<If when={hasTurn()}>
-						<View class={classes().marks()}>
+						<View class={look().marks()}>
 							<If when={settlesAfterTurn()}>
 								<View testID="settlingMark">
 									<Icon glyph={checkIcon} size={12} class={classes().settling()} />
@@ -199,45 +126,21 @@ export function SessionRow(properties: SessionRowProperties) {
 							</If>
 						</View>
 					</If>
-				</View>
-				<SingleLine
-					text={properties.session.title}
-					class={classes().title()}
-					onCutChange={(isCut) => cutTitle.set(isCut)}
-				/>
-				<View class={classes().details()}>
-					<SingleLine
-						text={properties.session.host}
-						class={classes().host()}
-						onCutChange={(isCut) => cutHost.set(isCut)}
-					/>
+				</>
+			)}
+			changes={
+				<>
 					<If when={lines().added > 0}>
 						<Text class={classes().added()}>{`+${formatCount(lines().added)}`}</Text>
 					</If>
 					<If when={lines().removed > 0}>
 						<Text class={classes().removed()}>{`−${formatCount(lines().removed)}`}</Text>
 					</If>
-					<AgentMark agent={properties.session.agent} />
-				</View>
-			</Button>
-			<If when={shownSettling()}>
-				{() => {
-					const buttonTooltip = <Tooltip placement="right" label={settlingLabel() ?? ""} />;
-
-					return (
-						<Button
-							ref={properties.buttonRef}
-							focusable={properties.buttonFocusable}
-							accessibilityLabel={settlingLabel()}
-							tooltip={buttonTooltip}
-							class={classes().button()}
-							onPress={settle}
-						>
-							<Icon glyph={SETTLING_ICONS[settlingName(properties.session)]} size={14} />
-						</Button>
-					);
-				}}
-			</If>
-		</View>
+				</>
+			}
+			changesLabel={changesLabel()}
+			action={action()}
+			onPress={properties.onPress}
+		/>
 	);
 }
