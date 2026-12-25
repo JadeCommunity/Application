@@ -10,7 +10,6 @@
 //! of Host as `jade-protocol`.
 
 use jade_host::agent::ListingOptions;
-use jade_host::agent::ProjectFolders;
 use jade_host::agent::SessionOptions;
 use jade_host::agent::Sessions;
 use jade_host::agent::add_session_methods;
@@ -122,7 +121,6 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 		plugins,
 		environment,
 		statuses.clone(),
-		Arc::clone(&projects) as Arc<dyn ProjectFolders>,
 		state.session_folders(DEFAULT_PROFILE)?,
 		SessionOptions::default(),
 		store,

@@ -312,6 +312,8 @@ fn apply_permission_request(
 		identifier: update.request,
 		tool_call: update.tool_call,
 		title: update.title,
+		detail: update.detail,
+		content: update.content,
 		options: update.options,
 		status: update.status,
 		selected_option: update.selected_option,
