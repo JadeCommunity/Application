@@ -13,7 +13,7 @@ The tasks of `devenv.nix` run from the root of the repository:
 - `application:format`: `oxfmt --check .`
 - `application:lint`: `oxlint --deny-warnings`, after `application:check`, which writes the types that oxlint reads.
 - `application:check`: `nsh check`, after the build. `nsh check` succeeds with warnings, so the task and the hook fail on one, such as a text that one language of `locales/` lacks.
-- `application:test`: one `nsh test` on every test in `application/test/`, after the build. It leaves out `window.test.tsx`, which needs a window, and the tests in `host/` that need a host. A new test file runs with it, except in `host/`, where `devenv.nix` names each one. `nsh test --changed` finds none of them, because it looks for tests only beside `nsh.json`.
+- `application:test`: one `nsh test` on every test in `application/test/`, after the build. It fails too when NSH warns that an effect wrote a signal, and so does `application:host-test`. It leaves out `window.test.tsx`, which needs a window, and the tests in `host/` that need a host. A new test file runs with it, except in `host/`, where `devenv.nix` names each one. `nsh test --changed` finds none of them, because it looks for tests only beside `nsh.json`.
 - `application:packages-check`: `bun run check`, which type checks each package, after the build.
 - `application:packages-test`: `bun run test`, which runs the tests of each package and those of `application/scripts/`, after the build.
 - `application:rust-format`: `cargo fmt --check`.
