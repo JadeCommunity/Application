@@ -9,7 +9,7 @@ A person picks the appearance, a theme for each appearance and the language, and
 - `settings-beside` leaves the main window usable while the settings are open. A shortcut acts in the window that has the keyboard, and closing the main window closes both.
 - `settings-search` leaves in the list the pages that hold the words of the field above it, in their titles, sentences and options.
 - `settings-appearance` shows the window dark, light or as the system is, picked from a small picture of the window in each. The pictures have the colors of the picked themes.
-- `settings-theme` picks the theme of each appearance. While only one theme of a kind is installed, its row shows the name and no list (D-0136). A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
+- `settings-theme` picks the theme of each appearance, from a list with the default one first and the others that come with the application (D-0157). A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
 - `settings-language` shows every text in the language of the system, in English or in Brazilian Portuguese.
 - `settings-plugins` lists each plugin with its version, how its agent is and what to do about it, and the ones that did not load. A plugin opens a page of its own, with a way back.
 - `settings-plugin-values` changes the settings of a plugin, each with a control of its kind, and takes each back to its default. What the configuration file sets is read only. The value of a variable stays hidden until the person asks to see it.

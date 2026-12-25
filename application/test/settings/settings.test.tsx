@@ -5,6 +5,7 @@ import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
+import { bundledThemes } from "../../src/themes/bundled";
 import { defaultThemes } from "../../src/themes/theme";
 import { contrast, over } from "../colors";
 
@@ -239,6 +240,8 @@ test("names every control", async () => {
 		"radio System on",
 		"radio Light",
 		"radio Dark",
+		"combobox Light theme Jade Light",
+		"combobox Dark theme Jade Dark",
 	]);
 
 	await application.keyboard.press("down");
@@ -417,23 +420,18 @@ test("offers the themes of plugins, draws the one that is picked and falls back 
 	expect(look(again)).toBe(`${dark.colors.tertiary}ff`);
 });
 
-test("names the only theme of a kind in its row, and offers a list while there is another", async () => {
-	const application = await open("./window.tsx", DESKTOP);
+test("draws a theme that comes with the application, and keeps it for the next start", async () => {
+	const mocha = bundledThemes.dark.find(({ theme }) => theme.name === "Catppuccin Mocha")!;
+	const application = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark" });
+
 	await application.press("label:Settings");
-	const lists = () => controls(application).filter((control) => control.startsWith("combobox"));
-	const names = () => ["Jade Light", "Jade Dark"].map((name) => application.count(`text:${name}`));
-
-	// A theme that cannot be drawn is no choice.
-	await application.host.send("theme", broken);
-	expect([lists(), names()]).toEqual([[], [1, 1]]);
-
-	await application.host.send("theme", night);
-	expect([lists(), names()]).toEqual([["combobox Dark theme Jade Dark"], [1, 1]]);
-
 	await application.press("label:Dark theme");
-	await application.press("text:Night");
-	await application.host.send("remove");
-	expect([lists(), names()]).toEqual([[], [1, 1]]);
+	await application.press("text:Catppuccin Mocha");
+	expect(look(application)).toBe(`${mocha.theme.colors.tertiary}ff`);
+	expect(saved(application)).toMatchObject({ themes: { dark: "jade-themes/themes/catppuccin-mocha.json" } });
+
+	const again = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark", storage: application.storage() });
+	expect(look(again)).toBe(`${mocha.theme.colors.tertiary}ff`);
 });
 
 test("shows a registered page after its own, and the first one when it goes", async () => {
@@ -484,19 +482,17 @@ for (const [width, height, beside] of [
 ] as const)
 	test(`lines the settings up with the heading at ${width} points, with each control ${beside ? "beside" : "under"} its texts`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
-		await application.host.send("theme", night);
 		await application.press("label:Settings");
 
 		const heading = place(application, "text:Colors");
 
-		// The only light theme is a text, and the two dark ones are a list.
-		for (const [kind, selector] of [
-			["light", "text:Jade Light"],
-			["dark", "label:Dark theme"],
+		for (const [kind, name] of [
+			["light", "Light theme"],
+			["dark", "Dark theme"],
 		]) {
-			const title = place(application, `text:${kind === "light" ? "Light" : "Dark"} theme`);
+			const title = place(application, `text:${name}`);
 			const description = place(application, `text:Used in ${kind} mode.`);
-			const control = place(application, selector);
+			const control = place(application, `label:${name}`);
 			expect([title.x, description.x]).toEqual([heading.x, heading.x]);
 
 			if (!beside) {
@@ -639,6 +635,8 @@ test("is one stop of the keyboard, where the arrows change the mode", async () =
 		expect(saved(application).mode).toBe(mode);
 	}
 
+	// The light theme comes between the modes and the dark one.
+	await application.keyboard.press("tab");
 	await application.keyboard.press("tab");
 	await application.keyboard.press("space");
 	expect(application.shows("text:Night")).toBe(true);
@@ -799,6 +797,10 @@ for (const platform of ["ios", "android"] as const) {
 			"radio System on",
 			"radio Light",
 			"radio Dark",
+			"radiogroup Light theme",
+			...bundledThemes.light.map(({ theme }, index) => `radio ${theme.name}${index === 0 ? " on" : ""}`),
+			"radiogroup Dark theme",
+			...bundledThemes.dark.map(({ theme }, index) => `radio ${theme.name}${index === 0 ? " on" : ""}`),
 		]);
 
 		await application.press("text:Dark");
