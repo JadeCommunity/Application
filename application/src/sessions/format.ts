@@ -17,6 +17,9 @@ const CURRENCY_CODE = /^[A-Z]{3}$/i;
 const SMALLEST_PERCENTAGE = 0.01;
 const SMALLEST_SHARE = 0.001;
 
+/** More than what a product of two numbers is off by: 0.29 times 100 is a hair under 29. One token is far more than this. */
+const ROUNDING_ERROR = 1e-9;
+
 /** A count with the separators of the language that shows. */
 export function formatCount(count: number): string {
 	return count.toLocaleString(shownLocale());
@@ -49,7 +52,7 @@ export function formatPercentage(part: number): string {
 
 	return part > 0 && part < SMALLEST_PERCENTAGE
 		? `<${format(SMALLEST_PERCENTAGE)}`
-		: format(Math.floor(part * 100) / 100);
+		: format(Math.floor(part * 100 + ROUNDING_ERROR) / 100);
 }
 
 /** How long something took, in the words of a person: `6 s`, `2 min 5 s`, or that it was less than a second. */
