@@ -46,7 +46,7 @@ const samples = createSamples(sessions, {
 });
 
 host.on<string>("remove", samples.removeSession);
-host.on<number>("delay", samples.setDelay);
+host.on<boolean>("hold", samples.setHeld);
 host.on<boolean>("saved", (saved) => isSaved.set(saved));
 
 const [preferences, drafts] = await Promise.all([openPreferences("Default"), store.read()]);

@@ -248,7 +248,7 @@ test("makes a session of the draft that is sent, and leaves the others and their
 
 test("sends two drafts at once, each into its own session, and deletes neither meanwhile", async () => {
 	const application = await openApplication();
-	await application.host.send("delay", 200);
+	await application.host.send("hold", true);
 	await draft(application, "First");
 	await application.keyboard.press("enter");
 	await draft(application, "Second");
@@ -257,6 +257,7 @@ test("sends two drafts at once, each into its own session, and deletes neither m
 	await application.hover(`${ROW} >> nth=1`);
 	expect(application.count("label:Delete the draft")).toBe(0);
 
+	await application.host.send("hold", false);
 	await application.waitUntil(() => application.count(ROW) === 0);
 	expect(application.count("label:First, Working. Application, Claude Code on MacBook Pro")).toBe(1);
 	expect(application.count("label:Second, Working. Application, Claude Code on MacBook Pro")).toBe(1);

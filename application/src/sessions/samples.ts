@@ -95,8 +95,11 @@ export type SampleSessions = SessionSource & {
 	/** Every request fails with this from now on, as with a host that is away, until there is no failure. */
 	setFailure: (failure: RequestFailure | undefined) => void;
 
-	/** Every request takes this long from now on, in milliseconds. */
-	setDelay: (delay: number) => void;
+	/**
+	 * Holds the answers to every request from now on, or gives them all. A test sees so what shows before an answer, however
+	 * slow the machine is.
+	 */
+	setHeld: (isHeld: boolean) => void;
 };
 
 /** What a session has besides what the list shows of it. */
@@ -159,7 +162,8 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	const goneListeners: ((isGone: (session: string) => boolean) => void)[] = [];
 
 	let failure: RequestFailure | undefined;
-	let delay = 0;
+	let isHeld = false;
+	let heldAnswers: (() => void)[] = [];
 
 	const change = (identifier: string, update: (session: Session) => Session) => {
 		all.update((sessions) =>
@@ -191,7 +195,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		});
 
 	/** Takes time as a host does: the answer never comes in the same turn of the engine. */
-	const pass = () => (delay > 0 ? new Promise<void>((resolve) => setTimeout(resolve, delay)) : Promise.resolve());
+	const pass = () => (isHeld ? new Promise<void>((resolve) => heldAnswers.push(resolve)) : Promise.resolve());
 
 	const request = async (run: () => void): Promise<RequestOutcome> => {
 		await pass();
@@ -420,8 +424,14 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		setFailure: (next) => {
 			failure = next;
 		},
-		setDelay: (next) => {
-			delay = next;
+		setHeld: (next) => {
+			isHeld = next;
+
+			if (isHeld) return;
+
+			for (const answer of heldAnswers) answer();
+
+			heldAnswers = [];
 		},
 	};
 }
