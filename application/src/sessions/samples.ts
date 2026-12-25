@@ -98,7 +98,7 @@ export type SampleSessions = SessionSource & {
 	/** Another client changed the queue of a session, or the host paused it. */
 	setQueue: (identifier: string, change: (queue: PromptQueue) => PromptQueue) => void;
 
-	/** The agent of a session asks for one thing more. */
+	/** The agent of a session asks for one thing more, or changes what it asks under an identifier. */
 	ask: (session: string, request: Ask) => void;
 
 	/** The host does not have a session any more, as when another client removed its project. */
@@ -584,7 +584,12 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		setUsage: (identifier, usage) => changeDetails(identifier, () => ({ usage })),
 		ask: (session, asked) =>
 			batch(() => {
-				changeDetails(session, ({ waiting }) => ({ waiting: [...waiting, asked] }));
+				changeDetails(session, ({ waiting }) => ({
+					waiting: waiting.some(({ identifier }) => identifier === asked.identifier)
+						? waiting.map((held) => (held.identifier === asked.identifier ? asked : held))
+						: [...waiting, asked],
+				}));
+
 				setState(session, "waiting");
 			}),
 		setQueue: (identifier, update) => setQueue(identifier, update(queueOf(identifier))),

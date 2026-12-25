@@ -74,6 +74,11 @@ function keyOf(card: AttachedCard | undefined): string | undefined {
 	return card && (card.request?.identifier ?? `answered/${card.answeredElsewhere?.identifier}`);
 }
 
+/** What the person answers with a press on the card. */
+function contentOf(card: AttachedCard | undefined): string | undefined {
+	return card && JSON.stringify([keyOf(card), card.request]);
+}
+
 /** Brings each request of a session out from behind the top edge of its composer, and takes it back. */
 export function createAttachment({ requests, onMove, onLeave }: AttachmentOptions): Attachment {
 	/** The card after `shown`, which keeps what another client did in sight until the person had a chance to read it. */
@@ -99,7 +104,7 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 	const isNext = signal(false);
 	const outgoing = signal<AttachedCard>();
 
-	/** The last card that was in its place for long enough. */
+	/** The last card that was in its place for long enough, with what it asked. */
 	const ready = signal<string>();
 	let isArriving = false;
 	let arrivesUntil = 0;
@@ -117,7 +122,7 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 	/** Lets the card take answers a while after it is in its place, which it is in that many seconds. */
 	const waitForPlace = (seconds: number) => {
 		// Another card can come before the time of this one is over.
-		const waits = keyOf(card());
+		const waits = contentOf(card());
 
 		readyAt = Math.max(readyAt, Date.now() + seconds * 1000 + DOUBLE_PRESS_MILLISECONDS);
 		clearTimeout(waiting);
@@ -214,8 +219,15 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 		const shown = isOpen() ? card() : undefined;
 
 		if (keyOf(next) === keyOf(shown)) {
-			// The request itself can change, such as when its agent adds to it.
-			if (next) card.set(next);
+			if (!next) return;
+
+			const isChanged = contentOf(next) !== contentOf(shown);
+
+			card.set(next);
+
+			// The request itself can change, such as when its agent adds to it. Whoever read the one before has not read this
+			// one, so a press that was meant for that answers nothing.
+			if (isChanged) waitForPlace(0);
 
 			return;
 		}
@@ -242,7 +254,7 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 		height,
 		isNext,
 		outgoing,
-		takesAnswers: (asked) => keyOf(asked) === ready() && keyOf(asked) === keyOf(card()),
+		takesAnswers: (asked) => contentOf(asked) === ready() && keyOf(asked) === keyOf(card()),
 		waitAgain: () => waitForPlace(0),
 		expectAnswer: (expected) => {
 			isAnswered = expected;
