@@ -104,7 +104,7 @@ const samples = createSamples([], {
 });
 
 host.on<RequestFailure | undefined>("fail", (failure) => samples.setFailure(failure));
-host.on<number>("delay", (milliseconds) => samples.setDelay(milliseconds));
+host.on<boolean>("hold", (isHeld) => samples.setHeld(isHeld));
 
 // Plugins with settings of every kind, in every state, for the page of the plugins.
 await openWindow(samples);

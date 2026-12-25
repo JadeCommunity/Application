@@ -322,9 +322,11 @@ test("says why an agent cannot start, and has the host look again after the pers
 	expect(application.shows("text:/^Jade could not look for the agents\\. The host is away/")).toBe(true);
 
 	await application.host.send("failing", false);
-	await application.host.send("delay", 200);
+	await application.host.send("hold", true);
 	await application.press(look);
-	await application.waitFor("role:radio[GPT-5.5 Codex]");
+	expect(application.count("role:button[Looking…]")).toBe(1);
+
+	await application.host.send("hold", false);
 	await application.waitUntil(() => application.enabled("role:radio[GPT-5.5 Codex]"));
 
 	// Every agent can start, so there is nothing to look for.

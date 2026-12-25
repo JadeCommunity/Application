@@ -280,7 +280,7 @@ describe("seeing", () => {
 	test("reserves the room of each image before its bytes are there", async () => {
 		const application = await open(ENTRY, WINDOW);
 
-		await application.host.send("delay", 60_000);
+		await application.host.send("hold", true);
 		await application.press("text:Compare the pictures");
 
 		// The last one is alone in its message, and is upright.

@@ -61,7 +61,7 @@ const SESSION = "threat-model";
 
 // The test plays the host and the agent, and another client.
 host.on<RequestFailure | false>("failing", (failure) => samples.setFailure(failure || undefined));
-host.on<number>("delay", samples.setDelay);
+host.on<boolean>("hold", samples.setHeld);
 host.on<HostAsk>("ask", (request) => samples.ask(SESSION, request));
 host.on<string>("answerElsewhere", (client) => samples.answerElsewhere(SESSION, client || undefined));
 

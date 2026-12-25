@@ -109,7 +109,7 @@ const source: SessionSource = {
 };
 
 host.on<RequestFailure | false>("failing", (failure) => samples.setFailure(failure || undefined));
-host.on<number>("delay", samples.setDelay);
+host.on<boolean>("hold", samples.setHeld);
 host.on<boolean>("fits", (next) => {
 	fits = next;
 });

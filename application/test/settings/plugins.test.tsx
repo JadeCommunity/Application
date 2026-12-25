@@ -372,13 +372,16 @@ test("fills two variables by keyboard alone, and keeps the first one as the keyb
 
 test("keeps what the person writes while the last change is on its way", async () => {
 	const application = await openPlugins("Claude Code");
-	await application.host.send("delay", 200);
+	await application.host.send("hold", true);
 
 	await replace(application, "label:Program", "one");
 	await application.keyboard.press("enter");
 	await application.keyboard.press("2");
-	await application.wait(400);
-	expect([application.value("label:Program"), resets(application, "Program")]).toEqual(["one2", 1]);
+	expect([application.value("label:Program"), resets(application, "Program")]).toEqual(["one2", 0]);
+
+	await application.host.send("hold", false);
+	await application.waitUntil(() => resets(application, "Program") === 1);
+	expect(application.value("label:Program")).toBe("one2");
 });
 
 test("sends no variable without a name, with a name that cannot be one, or with one that is there already", async () => {
@@ -421,19 +424,22 @@ test("keeps what the host refused after the person left the page, and says so on
 	await application.host.send("fail", { kind: "settingValueInvalid", problem: "no such program" });
 
 	// The answer comes after the page went away.
-	await application.host.send("delay", 200);
+	await application.host.send("hold", true);
 	await replace(application, "label:Program", "claude-next");
 	await application.press(BACK);
 	expect(application.count(unsent)).toBe(0);
+	await application.host.send("hold", false);
 	await application.waitFor(unsent);
 
 	await application.press("text:Claude Code");
 	expect([application.value("label:Program"), application.shows(refused)]).toEqual(["claude-next", true]);
 
 	// The answer comes while the page is there again.
+	await application.host.send("hold", true);
 	await replace(application, "label:Program", "claude-other");
 	await openAgain(application, "Claude Code");
 	expect([application.value("label:Program"), application.count(refused)]).toEqual(["claude-other", 0]);
+	await application.host.send("hold", false);
 	await application.waitFor(refused);
 
 	await application.host.send("fail", undefined);
