@@ -14,12 +14,23 @@ const testOnMac = test.if(process.platform === "darwin");
 let folder: string;
 let keychain: string;
 
-// A keychain of the test alone, which never joins those that macOS searches.
+/**
+ * The home folder of the test. macOS keeps the list of the keychains that it searches there, so the one of the person stays
+ * as it is.
+ */
+const home = () => ({ ...process.env, HOME: folder });
+
 beforeEach(() => {
 	folder = files.mkdtempSync("/tmp/ja");
 	keychain = join(folder, "test.keychain-db");
+	files.mkdirSync(join(folder, "Library", "Preferences"), { recursive: true });
 
-	if (process.platform === "darwin") security("create-keychain", "-p", "test", keychain);
+	if (process.platform !== "darwin") return;
+
+	security("create-keychain", "-p", "test", keychain);
+
+	// On macOS 15, codesign finds a key only in the keychains that macOS searches, whatever --keychain names.
+	security("list-keychains", "-d", "user", "-s", keychain);
 });
 
 afterEach(() => {
@@ -29,7 +40,7 @@ afterEach(() => {
 });
 
 function security(...parameters: string[]): string {
-	return execFileSync("/usr/bin/security", parameters, { encoding: "utf8" });
+	return execFileSync("/usr/bin/security", parameters, { encoding: "utf8", env: home() });
 }
 
 /** Signs a copy of a program, and gives what macOS knows the application by. */
@@ -40,7 +51,7 @@ function sign(program: string, identity: string): string {
 	execFileSync(
 		"/usr/bin/codesign",
 		["--force", "--timestamp=none", "--sign", identity, "--keychain", keychain, "--identifier", "test", copy],
-		{ stdio: "ignore" },
+		{ env: home() },
 	);
 
 	execFileSync("/usr/bin/codesign", ["--verify", "--strict", copy]);
