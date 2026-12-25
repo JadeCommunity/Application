@@ -434,6 +434,8 @@ fn permission_update(session: &SessionIdentifier, request: &PermissionRequest) -
 		request: request.identifier.clone(),
 		tool_call: request.tool_call.clone(),
 		title: request.title.clone(),
+		detail: request.detail.clone(),
+		content: request.content.clone(),
 		options: request.options.clone(),
 		status: request.status.clone(),
 		selected_option: request.selected_option.clone(),
