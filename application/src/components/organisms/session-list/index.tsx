@@ -107,7 +107,7 @@ export function SessionList(properties: SessionListProperties) {
 			: [...properties.drafts],
 	);
 
-	const openSession = () => properties.sessions.find((session) => session.identifier === properties.selected);
+	const openSession = computed(() => properties.sessions.find((session) => session.identifier === properties.selected));
 
 	const order = computed(() => [
 		...drafts().map(({ identifier }) => rowOf(DRAFTS, identifier)),

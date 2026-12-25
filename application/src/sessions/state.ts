@@ -3,10 +3,10 @@ import type { SessionSource } from "./source";
 import type { ModelMemory, Starting, UsedModel } from "./starting";
 import type { Accessor, Signal } from "nsh";
 
-import { signal } from "nsh";
+import { computed, signal } from "nsh";
 import { t } from "nsh/i18n";
 
-import { holdsWords, searchable } from "../search";
+import { createSearch, searchable } from "../search";
 import { createStarting } from "./starting";
 
 /** The sessions of the profile, and the search over them. */
@@ -44,7 +44,19 @@ export function createSessions(source: SessionSource, memory = createModelMemory
 	const search = signal("");
 
 	const find = (identifier: string | undefined) => all().find((candidate) => candidate.identifier === identifier);
-	const found = () => all().filter((candidate) => holdsWords(sessionText(candidate), search()));
+
+	// The texts stay from one key of the search to the next, and nothing writes them before the person searches.
+	const texts = computed(() => all().map((session) => ({ session, text: sessionText(session) })));
+
+	const found = computed(() => {
+		const query = search();
+
+		if (query.trim() === "") return all();
+
+		const isFound = createSearch(query);
+
+		return texts().flatMap(({ session, text }) => (isFound(text) ? [session] : []));
+	});
 
 	return { ...source, found, search, find, starting: createStarting(source, memory) };
 }

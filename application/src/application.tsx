@@ -118,7 +118,7 @@ export function Application(properties: ApplicationProperties) {
 
 	sessions.onGone(drafts.forgetGone);
 
-	const session = () => sessions.find(navigation.session());
+	const session = computed(() => sessions.find(navigation.session()));
 
 	// The host tells what waits together with the rest of the session, so an answer to anything else has nowhere to go.
 	effect(() => {
