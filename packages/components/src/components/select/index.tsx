@@ -1,4 +1,4 @@
-import type { ViewRef } from "nsh";
+import type { JSX, ViewRef } from "nsh";
 
 import { checkIcon, chevronsUpDownIcon } from "@jade/icons";
 import { platform, Text, View } from "nsh";
@@ -16,6 +16,9 @@ type SelectOption = {
 type SelectProperties = {
 	options: SelectOption[];
 	value: string;
+
+	/** Draws what stands before the title of an option, such as its colors. Without it, the button has less width. */
+	mark?: (value: string) => JSX.Element;
 
 	/** What the choice is about, for screen readers. */
 	label: string;
@@ -41,7 +44,7 @@ export function Select(properties: SelectProperties) {
 }
 
 function SelectButton(properties: SelectProperties) {
-	const classes = () => selectClasses();
+	const classes = () => selectClasses({ hasMark: properties.mark !== undefined });
 	const title = () => properties.options.find((option) => option.value === properties.value)?.title;
 
 	return (
@@ -60,12 +63,14 @@ function SelectButton(properties: SelectProperties) {
 			itemClass={classes().item()}
 			renderItem={(item) => (
 				<View class={classes().itemContent()}>
+					{properties.mark?.(item.value)}
 					<Text class={classes().title()}>{item.title}</Text>
 					<Icon glyph={checkIcon} size={14} class={classes().itemIcon()} />
 				</View>
 			)}
 			trigger={
 				<View class={classes().trigger()}>
+					{properties.mark?.(properties.value)}
 					<Text class={classes().title()}>{title()}</Text>
 					<Icon glyph={chevronsUpDownIcon} size={14} class={classes().triggerIcon()} />
 				</View>
@@ -80,6 +85,7 @@ function SelectList(properties: SelectProperties) {
 			<Each of={properties.options} key={(option) => option.value}>
 				{(option) => (
 					<SegmentedListItem
+						leading={properties.mark?.(option().value)}
 						title={option().title}
 						checked={option().value === properties.value}
 						onChange={() => properties.onChange(option().value)}

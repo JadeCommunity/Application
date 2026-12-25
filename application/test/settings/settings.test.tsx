@@ -434,6 +434,29 @@ test("draws a theme that comes with the application, and keeps it for the next s
 	expect(look(again)).toBe(`${mocha.theme.colors.tertiary}ff`);
 });
 
+test("shows the colors of each theme in the list before one is picked, and those of the picked one in the button", async () => {
+	const application = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark" });
+	await application.press("label:Settings");
+
+	const swatches = () =>
+		Array.from(
+			{ length: application.count("id:themeSwatch") },
+			(_, index) => application.viewStyle(`id:themeSwatch >> nth=${index}`)?.backgroundColor,
+		);
+
+	const [day, dusk] = [light, dark].map(({ colors }) => `${colors.background}ff`);
+	expect(swatches()).toEqual([day, dusk]);
+
+	await application.press("label:Dark theme");
+	expect(swatches()).toEqual([day, dusk, ...bundledThemes.dark.map(({ theme }) => `${theme.colors.background}ff`)]);
+
+	// The first letter goes to a theme.
+	await application.keyboard.press("n");
+	await application.keyboard.press("enter");
+	const nord = bundledThemes.dark.find(({ theme }) => theme.name === "Nord")!;
+	expect(swatches()).toEqual([day, `${nord.theme.colors.background}ff`]);
+});
+
 test("shows a registered page after its own, and the first one when it goes", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.press("label:Settings");
