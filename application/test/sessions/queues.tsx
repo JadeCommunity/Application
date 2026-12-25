@@ -2,7 +2,7 @@ import "@jade/icons/lucide.woff2";
 
 import type { SampleSession } from "../../src/sessions/samples";
 import type { SessionSource } from "../../src/sessions/source";
-import type { ImageContent, PromptQueue, QueuedPrompt, RequestFailure } from "jade-client";
+import type { Ask, ImageContent, PromptQueue, QueuedPrompt, RequestFailure } from "jade-client";
 
 import { host, mount, Overlay, signal, Text } from "nsh";
 import { Window } from "nsh/desktop";
@@ -207,6 +207,10 @@ const events = {
 };
 
 for (const [name, happen] of Object.entries(events)) host.on<string>(name, happen);
+
+host.on<{ session: string; request: Ask }>("request", ({ session: identifier, request }) =>
+	samples.ask(identifier, request),
+);
 
 host.on<{ session: string; message: string }>("leave", ({ session: identifier, message }) =>
 	samples.setQueue(identifier, ({ prompts, paused }) => ({

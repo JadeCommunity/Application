@@ -852,10 +852,10 @@ test("leaves the ring of each answer its room in the region that cuts it", async
 
 	const application = await openAsking([{ ...PERMISSION, options } as Ask]);
 
-	const region = application.layout("id:requestAnswers");
-	if (!region) throw new Error("The region of the answers does not show");
-
 	for (const name of names) {
+		const region = application.layout(name === "Reject" ? "id:requestRejection" : "id:requestAnswers");
+		if (!region) throw new Error(`The region of ${name} does not show`);
+
 		const answer = application.layout(`role:button[${name}]`);
 		if (!answer) throw new Error(`${name} does not show`);
 

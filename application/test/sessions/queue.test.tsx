@@ -748,9 +748,13 @@ for (const { width, height } of [
 
 			expect([application.count(ROW), application.shows("3 queued messages")]).toEqual([0, true]);
 
-			await application.press("label:Show the queued messages");
+			// The command of this request is long, and needs all of the smallest window.
+			const hasRoom = height > 480;
+			expect(application.enabled("label:Show the queued messages")).toBe(hasRoom);
+
+			if (hasRoom) await application.press("label:Show the queued messages");
 			await application.wait(REST);
-			expect(application.count(ROW)).toBe(3);
+			expect(application.count(ROW)).toBe(hasRoom ? 3 : 0);
 			expect(application.layout("role:button[Allow]")?.clipped).toBe(false);
 			expect(edges("id:request").bottom).toBeLessThanOrEqual(edges("id:queue").top + 1);
 			expect(edges("id:request").top).toBeGreaterThanOrEqual(edges("id:transcript").top);

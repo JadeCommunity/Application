@@ -36,6 +36,11 @@ type QuestionOptionsProperties = QuestionProperties & {
 	places: ItemPlaces;
 };
 
+type QuestionFootProperties = QuestionProperties & {
+	/** The card is low, so a long answer scrolls sooner. */
+	isLow: boolean;
+};
+
 /** The ways to answer that have a control here. A question with another can only be dismissed. */
 const KNOWN_INPUTS = ["choice", "confirmation", "text"] as const;
 
@@ -154,7 +159,7 @@ export function QuestionOptions(properties: QuestionOptionsProperties) {
 }
 
 /** What stays in sight under the options: the button that sends several of them, or the field of a question for a text. */
-export function QuestionFoot(properties: QuestionProperties) {
+export function QuestionFoot(properties: QuestionFootProperties) {
 	const several = () => {
 		const choice = choiceOf(properties.question);
 
@@ -167,7 +172,8 @@ export function QuestionFoot(properties: QuestionProperties) {
 		return asked.type === "text" ? asked : undefined;
 	};
 
-	const classes = () => requestCardClasses({ multiline: input()?.multiline });
+	const lines = () => (input()?.multiline ? (properties.isLow ? "two" : "five") : undefined);
+	const classes = () => requestCardClasses({ lines: lines() });
 	const hasText = () => isWritten(properties.draft.text);
 
 	/** The picked options in the order of the question, with what the person wrote beside them. */
