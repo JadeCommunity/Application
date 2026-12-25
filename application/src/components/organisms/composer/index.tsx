@@ -251,12 +251,15 @@ export function Composer(properties: ComposerProperties) {
 		return Math.max(least, isBehindCard() ? Math.min(share, freeRoom() - SMALLEST_CARD - least) : share);
 	};
 
+	/** A request keeps the height that it has, because the person decides by what it shows. */
+	const requestHeight = () => Math.max(SMALLEST_CARD, attachment.height() ?? 0);
+
 	/** The rows of the sessions take a part of what the field and the other cards leave. */
 	const familyRoom = () => {
 		const { least, most } = FAMILY_HEIGHTS;
 		const free = (properties.room ?? 0) - height() - AROUND_CARD - queueHeight();
 
-		return Math.max(least, Math.min(most, isBehindCard() ? free - SMALLEST_CARD - HEAD : FAMILY_SHARE * free));
+		return Math.max(least, Math.min(most, isBehindCard() ? free - requestHeight() - HEAD : FAMILY_SHARE * free));
 	};
 
 	const upFromField = () => {
@@ -366,12 +369,13 @@ export function Composer(properties: ComposerProperties) {
 				)}
 			</AttachmentRegion>
 			<If when={showsFamily()}>
-				<View onLayout={({ bounds }) => familyHeight.set(bounds.size.height)}>
+				<View>
 					<FamilyCard
 						parent={properties.session}
 						isUnder={isBehindCard()}
 						maxHeight={familyRoom()}
 						onMove={(growth, transition) => properties.onMove?.(growth, transition)}
+						onHeight={(points) => familyHeight.set(points)}
 						onLeave={focus}
 						focusRef={(focusHead) => (focusFamily = focusHead)}
 					/>

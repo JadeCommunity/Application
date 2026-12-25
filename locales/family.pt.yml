@@ -16,10 +16,18 @@ family:
   label: "Sessões que “%{title}” iniciou"
   open: Mostrar as sessões dela
   fold: Ocultar as sessões dela
-  finished: Concluídas
-  waiting: Aguardando você
-  working: Em andamento
-  stopped: Parada
+  # The headings over several of them.
+  groups:
+    waiting: Aguardando você
+    working: Em andamento
+    stopped: Paradas
+    finished: Concluídas
+  # How one of them stands.
+  state:
+    waiting: Aguardando você
+    working: Em andamento
+    stopped: Parada
+    finished: Concluída
   # What a screen reader says of a row. The second part is what the session does now.
   row: "%{title}, %{state}, %{doing}"
   parent: "Voltar para “%{title}”"

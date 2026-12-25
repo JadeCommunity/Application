@@ -47,6 +47,9 @@ type FamilyCardProperties = {
 	/** The card gets higher by `growth` points, or lower, with that motion or at once. */
 	onMove: (growth: number, transition?: LayoutAnimationAnimation) => void;
 
+	/** The card takes that many points from now on. It comes with the change, so that nothing else moves after it. */
+	onHeight: (points: number) => void;
+
 	/** The caret is for the composer again. */
 	onLeave: () => void;
 
@@ -87,6 +90,8 @@ export function FamilyCard(properties: FamilyCardProperties) {
 	const height = computed(() => EDGE + LINE + (rowsHeight() === 0 ? 0 : GAP + rowsHeight()));
 	let shown = untracked(height);
 
+	properties.onHeight(shown);
+
 	effect(() => {
 		const growth = height() - shown;
 
@@ -95,6 +100,8 @@ export function FamilyCard(properties: FamilyCardProperties) {
 		shown = height();
 
 		untracked(() => {
+			properties.onHeight(shown);
+
 			if (reduceMotion()) return properties.onMove(growth);
 
 			card?.animateLayout(MOVE);
@@ -169,7 +176,7 @@ export function FamilyCard(properties: FamilyCardProperties) {
 									onPress={() => familyTools.setFinishedOpen(parent, !showsFinished())}
 								>
 									<StateMark standing="finished" />
-									<Text class={classes().headText()}>{t("family.finished")}</Text>
+									<Text class={classes().headText()}>{t("family.groups.finished")}</Text>
 									<Text class={classes().cost()}>{formatCount(family().finished.length)}</Text>
 									<OpeningArrow isOpen={showsFinished()} />
 								</Button>
@@ -209,6 +216,7 @@ function CardRow(properties: CardRowProperties) {
 	const standing = () => standingOfStarted(properties.session);
 	const isLive = () => standing() === "waiting" || standing() === "working";
 	const showsStop = computed(() => isLive() && (hasPointer() || hasKeyboard()));
+	const doing = () => (isLive() ? (properties.session.started?.doing ?? "") : "");
 	const classes = () => familyCardClasses({ isUnder: true, rests: !isLive() });
 
 	return (
@@ -234,11 +242,9 @@ function CardRow(properties: CardRowProperties) {
 			>
 				<StateMark standing={standing()} />
 				<SingleLine text={properties.session.title} class={classes().title()} onCutChange={(cut) => isCut.set(cut)} />
-				<SingleLine
-					text={isLive() ? (properties.session.started?.doing ?? "") : ""}
-					class={classes().doing()}
-					onCutChange={() => {}}
-				/>
+				<If when={doing() !== ""} else={<View class={classes().doing()} />}>
+					<SingleLine text={doing()} class={classes().doing()} onCutChange={() => {}} />
+				</If>
 				<Text class={classes().cost()}>{dollars(properties.session.started?.cost ?? 0)}</Text>
 			</Button>
 			<If when={showsStop()}>

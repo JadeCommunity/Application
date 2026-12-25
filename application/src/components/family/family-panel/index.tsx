@@ -178,7 +178,7 @@ function FamilyList(properties: FamilyListProperties) {
 					{(name) => (
 						<View class={classes().group()}>
 							<Text role="header" accessibilityLevel={2} class={classes().heading()}>
-								{t(`family.${name()}`)}
+								{t(`family.groups.${name()}`)}
 							</Text>
 							<View class={classes().items()}>
 								<Each of={properties.family[name()]} key={({ identifier }) => identifier}>
@@ -200,7 +200,7 @@ function FamilyList(properties: FamilyListProperties) {
 							onFocusOut={() => void stops.leave()}
 							onPress={() => familyTools.setFinishedOpen(parent, !showsFinished())}
 						>
-							<Text class={classes().finishedLabel()}>{t("family.finished")}</Text>
+							<Text class={classes().finishedLabel()}>{t("family.groups.finished")}</Text>
 							<Text class={classes().finishedCount()}>{formatCount(properties.family.finished.length)}</Text>
 							<OpeningArrow isOpen={showsFinished()} />
 						</BaseButton>

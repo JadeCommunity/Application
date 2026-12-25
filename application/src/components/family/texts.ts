@@ -40,7 +40,7 @@ export function standingOfStarted({ state, started }: Session): Standing {
 export function describeStarted(session: Session): string {
 	return t("family.row", {
 		title: session.title,
-		state: t(`family.${standingOfStarted(session)}`),
+		state: t(`family.state.${standingOfStarted(session)}`),
 		doing: session.started?.doing ?? "",
 	});
 }

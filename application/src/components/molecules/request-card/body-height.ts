@@ -40,7 +40,7 @@ export function createItemPlaces(): ItemPlaces {
 			);
 			const fitting = [listTop() - LAST_LINE, ...middles].filter((place) => place > 0 && place <= room);
 
-			return Math.max(SMALLEST, fitting.length > 0 ? Math.max(...fitting) : room);
+			return Math.min(content, Math.max(SMALLEST, fitting.length > 0 ? Math.max(...fitting) : room));
 		},
 	};
 }

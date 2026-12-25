@@ -79,7 +79,7 @@ export function StartedRows(properties: StartedRowsProperties) {
 					class={classes().heading()}
 					onPress={() => properties.onShowFinished(!properties.showsFinished)}
 				>
-					<Text class={classes().headingLabel()}>{t("family.finished")}</Text>
+					<Text class={classes().headingLabel()}>{t("family.groups.finished")}</Text>
 					<Text class={classes().count()}>{formatCount(properties.family.finished.length)}</Text>
 					<OpeningArrow isOpen={properties.showsFinished} />
 				</Button>

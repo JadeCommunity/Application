@@ -16,10 +16,18 @@ family:
   label: "Sessions that “%{title}” started"
   open: Show its sessions
   fold: Hide its sessions
-  finished: Finished
-  waiting: Waiting for you
-  working: Working
-  stopped: Stopped
+  # The headings over several of them.
+  groups:
+    waiting: Waiting for you
+    working: Working
+    stopped: Stopped
+    finished: Finished
+  # How one of them stands.
+  state:
+    waiting: Waiting for you
+    working: Working
+    stopped: Stopped
+    finished: Finished
   # What a screen reader says of a row. The second part is what the session does now.
   row: "%{title}, %{state}, %{doing}"
   parent: "Go back to “%{title}”"
