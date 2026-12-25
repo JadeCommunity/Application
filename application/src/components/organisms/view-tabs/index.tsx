@@ -22,8 +22,9 @@ type ViewTabsProperties = {
 	/** The identifier of the tab in front. */
 	selected?: string;
 
-	/** The views that can be opened. */
+	/** Every view, and those that the session can open. */
 	views: readonly SessionView[];
+	offered: readonly SessionView[];
 
 	ref: (tabs: ViewTabsRef) => void;
 	onOpen: (view: SessionView) => void;
@@ -37,6 +38,13 @@ const FADE_WIDTH = 24;
 /** The tabs of a panel, for its title bar. A strip too narrow for them scrolls, with the button to open one beside it. */
 export function ViewTabs(properties: ViewTabsProperties) {
 	const classes = () => viewTabsClasses();
+
+	/** Those that a new tab can show. One that has a single tab has it already. */
+	const canOpenMore = () =>
+		properties.offered.filter(
+			({ identifier, isSingle }) => isSingle !== true || !properties.tabs.some(({ view }) => view === identifier),
+		);
+
 	const elements = new Map<string, ViewRef>();
 
 	const offset = signal(0);
@@ -153,8 +161,8 @@ export function ViewTabs(properties: ViewTabsProperties) {
 			</Scroll>
 			<View class={viewTabsClasses({ hides: hidden().after }).edge()} />
 			<View class={classes().space()} />
-			<If when={properties.views.length > 0}>
-				<OpenView views={properties.views} onOpen={properties.onOpen} />
+			<If when={canOpenMore().length > 0}>
+				<OpenView views={canOpenMore()} onOpen={properties.onOpen} />
 			</If>
 		</View>
 	);

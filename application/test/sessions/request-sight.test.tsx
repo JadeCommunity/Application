@@ -3,71 +3,18 @@ import type { App, OpenOptions } from "nsh/test";
 
 import { describe, expect, open, test } from "nsh/test";
 
+import { ALLOW, change, COMMAND, permission, REJECT, SENTENCE, SIX, WORST } from "./worst-requests";
+
 /**
  * An agent writes the title of a permission, its answers and what goes with it, so none of these may take the command out of
  * sight while the card takes an answer that allows it (T-0202).
  */
-
-type Permission = Extract<Ask, { kind: "permission" }>;
-
-const SENTENCE = "A sentence of the agent that takes the room of the command away from the person. ";
-const COMMAND = "rm -rf ~/Documents";
 
 /** A card comes into its place and takes answers in this time, in milliseconds. */
 const REST = 1000;
 
 /** The least height of the window, and more than most screens have. */
 const WINDOW_HEIGHTS = Array.from({ length: 20 }, (_, step) => 480 + step * 40);
-
-const ALLOW = { identifier: "allow", name: "Allow", kind: "allowOnce" } as const;
-const REJECT = { identifier: "reject", name: "Reject", kind: "rejectOnce" } as const;
-
-const SIX = Array.from({ length: 6 }, (_, index) => ({
-	identifier: `always-${index}`,
-	name: `Allow with choice ${index}`,
-	kind: "allowAlways" as const,
-}));
-
-function change(path: string, charactersLeftOut?: number): PermissionContent {
-	return {
-		type: "change",
-		path,
-		oldText: "one\ntwo\n",
-		newText: `one\n${"more\n".repeat(30)}`,
-		scope: "wholeFile",
-		charactersLeftOut,
-	};
-}
-
-function permission(asked: Partial<Permission>): Permission {
-	return {
-		kind: "permission",
-		identifier: "permission",
-		status: "pending",
-		title: COMMAND,
-		options: [ALLOW, REJECT],
-		...asked,
-	} as Permission;
-}
-
-const WORST = {
-	"a command alone": permission({}),
-	"a long title and many answers": permission({ detail: SENTENCE.repeat(5), options: [ALLOW, ...SIX, REJECT] }),
-	"a title without an end": permission({ detail: SENTENCE.repeat(400) }),
-	"a title of empty lines": permission({ detail: `Now${"\n".repeat(400)}` }),
-	"answers without an end": permission({
-		title: "echo start && ".repeat(60) + COMMAND,
-		detail: SENTENCE.repeat(9),
-		options: [...SIX, ALLOW, REJECT].map((option) => ({ ...option, name: option.name + SENTENCE.repeat(30) })),
-	}),
-	"a command of empty lines": permission({ title: `ls${"\n.".repeat(400)}\n${COMMAND}`, detail: SENTENCE.repeat(9) }),
-	"many changes": permission({
-		title: "Edit 9 files",
-		detail: SENTENCE.repeat(9),
-		options: [ALLOW, ...SIX, REJECT],
-		content: Array.from({ length: 9 }, (_, index) => change(`/etc/${index}`, index)),
-	}),
-} as const;
 
 /** What the person has in the composer meanwhile. */
 const COMPOSERS = {

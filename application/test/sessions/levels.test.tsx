@@ -199,7 +199,7 @@ describe("a session that waits for those that it started", () => {
 		await application.press("id:stopAll >> nth=0");
 		await application.wait(REST);
 		expect(application.shows("id:restLine")).toBe(false);
-		expect(application.shows("text:7 finished")).toBe(true);
+		expect(application.shows("text:8 finished")).toBe(true);
 	});
 
 	test("speaks Portuguese", async () => {

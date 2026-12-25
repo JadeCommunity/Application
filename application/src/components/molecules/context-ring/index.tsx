@@ -1,3 +1,4 @@
+import type { StartedCosts } from "../../started-costs";
 import type { Usage } from "jade-client";
 import type { ViewRef } from "nsh";
 
@@ -15,6 +16,9 @@ import { contextRingClasses } from "./classes";
 type ContextRingProperties = {
 	/** What the agent says about the context and the cost of the session. Without any of it there is no ring. */
 	usage?: Usage;
+
+	/** How many sessions come from it, and what they cost together. */
+	started?: StartedCosts;
 };
 
 /**
@@ -59,7 +63,7 @@ export function ContextRing(properties: ContextRingProperties) {
 					</IconButton>
 				}
 			>
-				<ContextCard usage={usage()} />
+				<ContextCard usage={usage()} started={properties.started} />
 			</Popover>
 		</If>
 	);

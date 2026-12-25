@@ -17,8 +17,9 @@ type ViewPanelProperties = {
 	/** Whether the session is the open one. The views of the others stay as they are, out of sight. */
 	shown: boolean;
 
-	/** The views that can be opened. */
+	/** Every view, and those that the session can open. */
 	views: readonly SessionView[];
+	offered: readonly SessionView[];
 
 	onOpen: (view: SessionView) => void;
 };
@@ -62,7 +63,7 @@ export function ViewPanel(properties: ViewPanelProperties) {
 				<View class={classes().message()}>
 					<Text class={classes().messageText()}>{t("viewPanel.choose")}</Text>
 					<View class={classes().choices()}>
-						<Each of={properties.views}>
+						<Each of={properties.offered}>
 							{(view) => (
 								<Button class={classes().choice()} onPress={() => properties.onOpen(view())}>
 									<Icon glyph={view().icon} />

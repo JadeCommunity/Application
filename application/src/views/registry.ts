@@ -27,12 +27,18 @@ export type SessionView = {
 	 * stays until the tab closes or the view goes away, also while another tab, another session or a new one is in front.
 	 */
 	readonly content: (properties: SessionViewProperties) => JSX.Element;
+
+	/** Whether a session offers it. Without this every session does. */
+	readonly isFor?: (session: Session) => boolean;
+
+	/** There is one tab of it at most, because two would show the same. Opening it again brings that to the front. */
+	readonly isSingle?: boolean;
 };
 
 const views = createRegistry<SessionView>();
 
 /**
- * Every view that the panel can open. Jade has none of its own: the plugins will register theirs here (M-0002). The tabs
+ * Every view that the panel can open: the sessions that one started, and later those of plugins (M-0002). The tabs
  * of a view that goes away stay, and say so. A view whose identifier another one has is refused with an error.
  */
 export const viewRegistry: Registry<SessionView> = {

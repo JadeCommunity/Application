@@ -3,6 +3,7 @@ import type { PluginSource } from "../plugins/source";
 import type { DraftStore } from "./draft-store";
 import type { OpenHostSession } from "./host-open-session";
 import type { Session } from "./session";
+import type { StartedSessions } from "./started";
 import type {
 	Agent,
 	HostConnection,
@@ -94,6 +95,9 @@ export type SessionSource = SessionRequests & {
 
 	/** What a session holds, as far as it is there. Of one that is not open there is nothing. */
 	opened: (session: string) => OpenHostSession;
+
+	/** What the sessions do that a session started itself. Of one that is not open there is nothing. */
+	started: (session: string) => StartedSessions;
 
 	/** Starts a session, which has no message yet. */
 	createSession: (start: SessionCreateParameters) => Promise<StartOutcome>;

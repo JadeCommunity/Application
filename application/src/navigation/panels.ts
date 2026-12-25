@@ -74,9 +74,13 @@ export function createPanels(): Panels {
 	};
 
 	const openView: Panels["openView"] = (session, view) => {
+		const { tabs } = find(session);
+		const held = view.isSingle === true && tabs.find((tab) => tab.view === view.identifier);
+
+		if (held) return replace({ session, open: true, tabs, selected: held.identifier });
+
 		openedTabs += 1;
 
-		const { tabs } = find(session);
 		const tab = {
 			identifier: String(openedTabs),
 			view: view.identifier,
