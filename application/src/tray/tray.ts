@@ -1,6 +1,6 @@
 import type { SessionSource } from "../sessions/source";
 
-import { appInfo, computed, effect } from "nsh";
+import { appInfo, cleanup, computed, effect, signal } from "nsh";
 import { Tray } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -13,6 +13,9 @@ const LISTED_SESSIONS = 8;
 
 /** A line of more than 60 characters, with its first 59. The menu is as wide as its longest line. */
 const LONG_LINE = /^(.{59}).{2}/su;
+
+/** How long the icon waits for the first frame of the window, which macOS would draw 8 ms later after it. */
+const START_MILLISECONDS = 300;
 
 type WaitingSession = { identifier: string; line: string };
 
@@ -27,7 +30,13 @@ export function showTray({ all }: Pick<SessionSource, "all">, open: (session?: s
 		{ equals: isSame },
 	);
 
+	const isDue = signal(false);
+	const timer = setTimeout(() => isDue.set(true), START_MILLISECONDS);
+	cleanup(() => clearTimeout(timer));
+
 	effect(() => {
+		if (!isDue()) return;
+
 		const name = appInfo().name ?? t("window.title");
 		const count = waiting().length;
 		const listed = waiting().slice(0, LISTED_SESSIONS);
