@@ -16,6 +16,21 @@ let
     exit 1
   '';
 
+  # nsh test passes when an effect writes a signal, and NSH only warns of it. The graph then runs again from inside a run,
+  # so the warning fails the check here.
+  testApplication = pkgs.writeShellScript "test-application" ''
+    log="$(mktemp)"
+    trap 'rm -f "$log"' EXIT
+    # nsh writes to standard error, which devenv shows while a task runs.
+    nsh test "$@" 2>&1 | tee "$log" >&2
+    status="''${PIPESTATUS[0]}"
+    if grep --quiet "a signal was written in an effect" "$log"; then
+      echo "An effect writes a signal. Use computed or linkedSignal, or write it where the event happens." >&2
+      exit 1
+    fi
+    exit "$status"
+  '';
+
   # application/ imports the packages from their dist/, and the build writes application/theme.json, so it runs before a
   # check, and before the hook of nsh check, which runs outside the shell. nsh check builds the Rust of application/ext/.
   buildAndCheckApplication = pkgs.writeShellScript "build-and-check-application" ''
@@ -83,7 +98,7 @@ in
   # the processor fails its test.
   tasks."application:test".exec = ''
     shopt -s extglob
-    nsh test --jobs 4 application/test/!(window).test.tsx application/test/!(host)/*.test.ts?(x) application/test/host/{application,texts}.test.ts?(x)
+    ${testApplication} --jobs 4 application/test/!(window).test.tsx application/test/!(host)/*.test.ts?(x) application/test/host/{application,texts}.test.ts?(x)
   '';
   tasks."application:test".cwd = toString ./.;
   tasks."application:test".after = [ "application:build" ];
@@ -247,15 +262,15 @@ in
     printf '#!/bin/sh\necho "the host is broken" >&2\nsleep 1\nexit 1\n' > "$folder/broken-host"
     chmod +x "$folder/broken-host"
 
-    JADE_STATE_DIRECTORY="$folder/scripted" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/connection.test.tsx
-    JADE_STATE_DIRECTORY="$folder/requests" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/requests.test.tsx
-    JADE_STATE_DIRECTORY="$folder/lists" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/lists.test.tsx
-    JADE_STATE_DIRECTORY="$folder/open-session" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/open-session.test.tsx
-    JADE_STATE_DIRECTORY="$folder/application" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/main.test.tsx
-    JADE_STATE_DIRECTORY="$folder/conversation" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/conversation.test.tsx
-    JADE_STATE_DIRECTORY="$folder/drafts" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/drafts.test.tsx
-    JADE_STATE_DIRECTORY="$folder/broken" JADE_HOST_PROGRAM="$folder/broken-host" nsh test application/test/host/no-host.test.tsx
-    JADE_STATE_DIRECTORY="$folder/none" JADE_HOST_PROGRAM="$folder/no-program" nsh test application/test/host/no-program.test.tsx
+    JADE_STATE_DIRECTORY="$folder/scripted" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/connection.test.tsx
+    JADE_STATE_DIRECTORY="$folder/requests" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/requests.test.tsx
+    JADE_STATE_DIRECTORY="$folder/lists" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/lists.test.tsx
+    JADE_STATE_DIRECTORY="$folder/open-session" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/open-session.test.tsx
+    JADE_STATE_DIRECTORY="$folder/application" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/main.test.tsx
+    JADE_STATE_DIRECTORY="$folder/conversation" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/conversation.test.tsx
+    JADE_STATE_DIRECTORY="$folder/drafts" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" ${testApplication} application/test/host/drafts.test.tsx
+    JADE_STATE_DIRECTORY="$folder/broken" JADE_HOST_PROGRAM="$folder/broken-host" ${testApplication} application/test/host/no-host.test.tsx
+    JADE_STATE_DIRECTORY="$folder/none" JADE_HOST_PROGRAM="$folder/no-program" ${testApplication} application/test/host/no-program.test.tsx
   '';
   tasks."application:host-test".cwd = toString ./.;
   tasks."application:host-test".after = [ "application:scripted-host" "application:build" ];
