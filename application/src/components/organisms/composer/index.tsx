@@ -145,9 +145,6 @@ export function Composer(properties: ComposerProperties) {
 
 	let focusQueue: (() => void) | undefined;
 
-	const readQueued: ReadImage = (image) =>
-		properties.readImage?.(image) ?? Promise.resolve({ kind: "failed", failure: { reason: "imageNotFound" } });
-
 	const attachment = createAttachment({
 		requests: () => properties.requests,
 		onMove: (growth, transition) => properties.onMove?.(growth, transition),
@@ -339,8 +336,7 @@ export function Composer(properties: ComposerProperties) {
 							isBehind={isBehindCard()}
 							maxHeight={queueRoom()}
 							disabled={properties.sendDisabled === true}
-							read={readQueued}
-							isAway={() => properties.sendDisabled === true}
+							read={properties.readImage}
 							onMove={(growth, transition) => properties.onMove?.(growth, transition)}
 							onLeave={focus}
 							focusRef={(focusRow) => (focusQueue = focusRow)}
@@ -360,7 +356,7 @@ export function Composer(properties: ComposerProperties) {
 								<DraftImages
 									images={images()}
 									model={properties.choices.model?.model?.name}
-									read={readQueued}
+									read={properties.readImage}
 									isAway={() => properties.sendDisabled === true}
 									onOpen={properties.onOpenImages}
 									onLeave={focus}

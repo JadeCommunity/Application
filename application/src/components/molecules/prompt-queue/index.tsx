@@ -1,6 +1,6 @@
 import type { SessionQueue, WaitingPrompt } from "../../../sessions/queue";
 import type { ReadImage } from "../../../sessions/shown-images";
-import type { Accessor, LayoutAnimationAnimation, ViewRef } from "nsh";
+import type { LayoutAnimationAnimation, ViewRef } from "nsh";
 
 import { Button } from "@jade/components/button";
 import { IconButton } from "@jade/components/icon-button";
@@ -56,11 +56,10 @@ type PromptQueueProperties = {
 	/** The most that the rows take of the screen, in points. */
 	maxHeight: number;
 
-	/** The host takes nothing now. */
+	/** The host is away, so it takes nothing and gives no image. */
 	disabled: boolean;
 
-	read: ReadImage;
-	isAway: Accessor<boolean>;
+	read?: ReadImage;
 
 	/** The card gets higher by `growth` points, or lower, with that motion or at once. */
 	onMove: (growth: number, transition?: LayoutAnimationAnimation) => void;
@@ -389,7 +388,6 @@ export function PromptQueue(properties: PromptQueueProperties) {
 												stops={stops}
 												reorder={reorder}
 												read={properties.read}
-												isAway={properties.isAway}
 												onPlace={(bounds) => {
 													reorder.place(identifier, bounds);
 													height.measure(identifier, bounds.size.height);
