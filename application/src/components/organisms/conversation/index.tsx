@@ -119,6 +119,9 @@ export function Conversation(properties: ConversationProperties) {
 	const read = createTranscriptReader();
 	const rows = computed(() => read(properties.opened.transcript));
 
+	// A value of its own, because every row reads it, and a piece of an answer changes only the last one.
+	const lastRow = computed(() => rows().length - 1);
+
 	/** The transcript shows once the host has brought it, and stays while the host is away. */
 	const isThere = computed(() => properties.opened.turn !== undefined);
 	const isRunning = computed(() => properties.opened.turn?.state === "running");
@@ -235,7 +238,7 @@ export function Conversation(properties: ConversationProperties) {
 						text={message().text}
 						isOfPerson={message().isOfPerson}
 						agent={properties.session.agent}
-						isGrowing={isRunning() && index() === rows().length - 1}
+						isGrowing={isRunning() && index() === lastRow()}
 						onReach={(block) => void keepClear(block)}
 					/>
 				)}
@@ -246,7 +249,7 @@ export function Conversation(properties: ConversationProperties) {
 						identifier={run().key}
 						steps={run().steps}
 						folder={properties.session.folder}
-						isGrowing={isRunning() && index() === rows().length - 1}
+						isGrowing={isRunning() && index() === lastRow()}
 						chosen={reading.chosen()}
 						onChoose={chooseForm}
 						onReach={(line) => void keepClear(line)}
