@@ -6,17 +6,20 @@ import type {
 	HostAsk,
 	HostClosedAsk,
 	HostEntry,
+	HostImage,
+	HostMessageImage,
 	HostNewSession,
 	HostOption,
 	HostProject,
 	HostStopReason,
 	HostTurn,
 	HostUsage,
+	ImageOutcome,
 	RequestFailure,
 	RequestOutcome,
 } from "jade-client";
 
-import { batch, signal } from "nsh";
+import { batch, Image, signal } from "nsh";
 import { t } from "nsh/i18n";
 
 import { createSamplePlugins } from "../plugins/samples";
@@ -24,6 +27,7 @@ import { agentIdentifier, findAgent } from "./agents";
 import { agents as defaultAgents, plugins as defaultPlugins } from "./fixtures";
 import { UNOPENED_SESSION } from "./host-open-session";
 import { personMessage } from "./messages";
+import { copyPicture, pictures } from "./pictures";
 
 const HOST = "MacBook Pro";
 
@@ -54,6 +58,9 @@ export type SampleData = {
 
 	/** What the agents wait for, by the identifier of the session. */
 	requests: Readonly<Record<string, HostAsk[]>>;
+
+	/** The names of the pictures that the dialog for images brings each time, in the place of files that a person picks. */
+	pickedImages: string[];
 
 	/** What sessions started with. One that is not here has the first model of its agent. */
 	starts: Readonly<Record<string, HostNewSession>>;
@@ -121,6 +128,24 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 			]),
 		),
 	);
+
+	/** The images that the person added, by what `Image` shows them from. */
+	const images = new Map<string, HostImage>();
+
+	const keepImage = (image: HostImage, name?: string): ImageOutcome => {
+		// A picture can be added twice, and each one is an image of its own.
+		const kept = { ...image, file: images.has(image.file) ? copyPicture(image.file, images.size) : image.file };
+		images.set(kept.file, kept);
+
+		return { kind: "added", image: kept, name };
+	};
+
+	/** An image of a draft as the transcript names it. The samples name each by what shows it. */
+	const describeImage = (file: string): HostMessageImage => ({
+		identifier: file,
+		width: images.get(file)?.width ?? 0,
+		height: images.get(file)?.height ?? 0,
+	});
 
 	let failure: RequestFailure | undefined;
 	let delay = 0;
@@ -273,12 +298,12 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 			return outcome.kind === "done" ? { kind: "done", session: { identifier } } : outcome;
 		},
-		sendPrompt: (identifier, text) =>
+		sendPrompt: (identifier, text, images) =>
 			request(() => {
 				const count = details().get(identifier)?.transcript.length ?? 0;
 
 				changeDetails(identifier, ({ transcript }) => ({
-					transcript: [...transcript, personMessage(String(count + 1), text)],
+					transcript: [...transcript, personMessage(String(count + 1), text, images.map(describeImage))],
 				}));
 
 				change(identifier, (session) => {
@@ -299,6 +324,36 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 			request(() => changeDetails(session, ({ start }) => ({ start: choose(start, option, value) }))),
 		answerPermission: (session, identifier) => request(() => close(session, identifier)),
 		answerQuestion: (session, identifier) => request(() => close(session, identifier)),
+		addImage: async (bytes) => {
+			await pass();
+
+			const file = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+			const { width, height } = await Image.getSize(file);
+
+			return keepImage({ file, mediaType: "image/png", width, height });
+		},
+		addImageFiles: async (files) => {
+			await pass();
+
+			return files.map((file): ImageOutcome => {
+				const name = decodeURIComponent(file.slice(file.lastIndexOf("/") + 1));
+				const picture = Object.values(pictures).find((candidate) => candidate.name === name);
+
+				return picture ? keepImage(picture, name) : { kind: "refused", reason: "notImage", name };
+			});
+		},
+		pickImages: async () => ({ kind: "picked", files: data.pickedImages ?? [] }),
+		fitImages: async (files) => ({ images: files.flatMap((file) => images.get(file) ?? []), fit: true }),
+		forgetImages: () => Promise.resolve(),
+		readImage: async (_, image) => {
+			await pass();
+
+			if (failure) return { kind: "failed", failure };
+
+			return { kind: "done", file: image };
+		},
+		copyImage: () => request(() => {}),
+		saveImage: () => request(() => {}),
 		settleSession: (identifier) =>
 			request(() => {
 				if (stateOf(identifier) === "active") return setState(identifier, "settled");

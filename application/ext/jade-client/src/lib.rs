@@ -71,6 +71,7 @@ mod command;
 mod configuration;
 mod connection;
 mod error;
+mod images;
 pub mod interface;
 mod lists;
 pub mod local_host;

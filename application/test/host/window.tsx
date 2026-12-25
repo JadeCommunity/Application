@@ -6,6 +6,7 @@ import type {
 	HostAgent,
 	HostAnswer,
 	HostAsk,
+	HostBlock,
 	HostClosedAsk,
 	HostConnection,
 	HostEntry,
@@ -135,9 +136,13 @@ function describeChanges(project: string, { transcript }: OpenSessionChanges): s
 	return ["carried", project, transcript?.entries.length ?? 0, ...pieces].join(" | ");
 }
 
+function describeBlock({ kind, text, image }: HostBlock): string {
+	return kind === "image" && image ? `image ${image.identifier} ${image.width}x${image.height}` : text;
+}
+
 function describeEntry(entry: HostEntry): string {
 	return entry.kind === "message"
-		? ["entry", entry.role, ...entry.blocks.map((block) => block.text)].join(" | ")
+		? ["entry", entry.role, ...entry.blocks.map(describeBlock)].join(" | ")
 		: `entry | ${entry.kind}`;
 }
 
@@ -180,8 +185,29 @@ async function ask(request: (host: HostConnection) => Promise<Outcome>) {
 
 host.on<HostNewSession>("create", (session) => ask((host) => host.createSession(session)));
 
-host.on<{ project: string; text: string }>("prompt", ({ project, text }) =>
-	ask((host) => host.sendPrompt(sessionOf(project), text)),
+host.on<{ project: string; text: string; images?: string[] }>("prompt", ({ project, text, images = [] }) =>
+	ask((host) => host.sendPrompt(sessionOf(project), text, images)),
+);
+
+/** What came of adding an image, of making some fit, or of reading one. */
+const imageOutcome = signal("");
+
+async function askForImage(request: (host: HostConnection) => Promise<unknown>) {
+	imageOutcome.set("");
+
+	if (connection) imageOutcome.set(JSON.stringify(await request(connection)));
+}
+
+host.on<{ files: string[] }>("addImageFiles", ({ files }) => askForImage((host) => host.addImageFiles(files)));
+
+host.on<{ bytes: number[] }>("addImage", ({ bytes }) => askForImage((host) => host.addImage(new Uint8Array(bytes))));
+
+host.on<{ images: string[]; mediaTypes: string[] }>("fitImages", ({ images, mediaTypes }) =>
+	askForImage((host) => host.fitImages(images, mediaTypes)),
+);
+
+host.on<{ project: string; image: string }>("readImage", ({ project, image }) =>
+	askForImage((host) => host.readImage(sessionOf(project), image)),
 );
 
 host.on<{ project: string }>("settle", ({ project }) => ask((host) => host.settleSession(sessionOf(project))));
@@ -231,6 +257,7 @@ mount(() => (
 			<Text testID="status">{status()}</Text>
 			<Text testID="deliveries">{deliveries().join(" ")}</Text>
 			<Text testID="outcome">{outcome() ? JSON.stringify(outcome()) : ""}</Text>
+			<Text testID="imageOutcome">{imageOutcome()}</Text>
 			<Text testID="opened">{describeOpened()}</Text>
 			<Each of={[...opened().transcript]}>{(entry) => <Text>{describeEntry(entry())}</Text>}</Each>
 			<Each of={[...opened().options]} key={(option) => option.identifier}>

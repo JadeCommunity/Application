@@ -1,4 +1,4 @@
-import type { HostAnswer, HostModelChoice, RequestOutcome, SessionOutcome } from "jade-client";
+import type { HostAnswer, HostModelChoice, ImageOutcome, RequestOutcome, SessionOutcome } from "jade-client";
 import type { App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -35,6 +35,7 @@ type Values = {
 	option?: string;
 	value?: string;
 	answer?: HostAnswer;
+	images?: string[];
 };
 
 function outcome(application: App): string | undefined {
@@ -198,6 +199,72 @@ test("brings a settled session back, and one that would settle after its turn", 
 	await ask(application, "cancel", { project: "host" });
 	await application.waitFor("text:Host, pi: active");
 	expect(await ask(application, "bringBack", { project: "nothing" })).toEqual(failed("sessionNotFound"));
+});
+
+/** A PNG of one pixel. */
+const PIXEL = Uint8Array.from(
+	atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),
+	(character) => character.charCodeAt(0),
+);
+
+/** What the requests of the window about images take. */
+type ImageValues = { bytes?: number[]; images?: string[]; mediaTypes?: string[]; project?: string; image?: string };
+
+/** Sends the request `name` about an image, and gives what came of it. */
+async function askForImage<Outcome>(application: App, name: string, data: ImageValues): Promise<Outcome> {
+	const outcome = () => application.texts("id:imageOutcome").join("");
+
+	await application.host.send(name, data);
+	await application.waitUntil(() => outcome() !== "", STARTED);
+
+	return JSON.parse(outcome()) as Outcome;
+}
+
+test("sends an image to a model that takes it, and reads it back from the host", async () => {
+	const application = await openWindow();
+	const added = await askForImage<Extract<ImageOutcome, { kind: "added" }>>(application, "addImage", {
+		bytes: [...PIXEL],
+	});
+
+	expect(added).toMatchObject({ kind: "added", image: { mediaType: "image/png", width: 1, height: 1 } });
+	expect(await askForImage(application, "addImage", { bytes: [1, 2, 3] })).toEqual({
+		kind: "refused",
+		reason: "notImage",
+	});
+
+	// The session that another test started on the model `small`.
+	const { file } = added.image;
+	const prompt = { project: "plugins", text: "", images: [file] };
+
+	expect(await askForImage(application, "fitImages", { images: [file], mediaTypes: ["image/png"] })).toEqual({
+		images: [added.image],
+		fit: true,
+	});
+
+	expect(await ask(application, "prompt", prompt)).toEqual(failed("imagesNotTaken"));
+	expect(await ask(application, "prompt", { ...prompt, images: ["/etc/hosts"] })).toEqual(
+		failed("imageInvalid", { position: 0 }),
+	);
+
+	expect(await ask(application, "choose", { project: "plugins", option: "model", value: "large" })).toEqual(DONE);
+	expect(await ask(application, "prompt", prompt)).toEqual(DONE);
+
+	await application.host.send("open", { project: "plugins" });
+	await application.waitFor("text:/^entry . person . image \\S+ 1x1$/", STARTED);
+
+	const entry = application.texts().find((text) => text.startsWith("entry | person | image")) ?? "";
+	const [, , , identifier] = entry.replaceAll("| ", "").split(" ");
+	const read = await askForImage(application, "readImage", { project: "plugins", image: identifier });
+
+	expect(read).toMatchObject({ kind: "done" });
+	expect(await askForImage(application, "readImage", { project: "plugins", image: identifier })).toEqual(read);
+	expect(await askForImage(application, "readImage", { project: "plugins", image: "nothing" })).toEqual(
+		failed("imageNotFound"),
+	);
+
+	await application.waitFor("text:Plugins, pi: waits");
+	expect(await ask(application, "cancel", { project: "plugins" })).toEqual(DONE);
+	await application.waitFor("text:Plugins, pi: active");
 });
 
 test("changes the model of a session", async () => {

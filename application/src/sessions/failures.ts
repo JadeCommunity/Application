@@ -6,7 +6,19 @@ import { formatCount } from "./format";
 
 /** Something that the person asked for and that did not happen, and why. */
 export type Failure = {
-	action: "start" | "send" | "stop" | "option" | "project" | "settle" | "bringBack" | "refresh" | "setting";
+	action:
+		| "start"
+		| "send"
+		| "stop"
+		| "option"
+		| "project"
+		| "settle"
+		| "bringBack"
+		| "refresh"
+		| "setting"
+		| "pickImages"
+		| "copyImage"
+		| "saveImage";
 	reason: RequestFailure;
 };
 

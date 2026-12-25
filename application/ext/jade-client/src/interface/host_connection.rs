@@ -1,5 +1,12 @@
 use super::agent::AgentChanges;
 use super::connection::Connection;
+use super::image::FittedImages;
+use super::image::HostImage;
+use super::image::ImageOutcome;
+use super::image::MessageImageOutcome;
+use super::image::add_files;
+use super::image::copy;
+use super::image::save;
 use super::open_session::OpenSessionChanges;
 use super::plugin::FailedPluginsOutcome;
 use super::plugin::HostSettingValue;
@@ -17,9 +24,14 @@ use super::values::HostState;
 use super::values::ProjectChanges;
 use super::values::SessionChanges;
 use crate::Client;
+use crate::images::ImageFiles;
+use crate::images::MessageImage;
 use crate::local_host::log_path;
 use jade_protocol::ConfigurationOptionIdentifier;
 use jade_protocol::ConfigurationOptionValue;
+use jade_protocol::ImageIdentifier;
+use jade_protocol::ImageMediaType;
+use jade_protocol::MAXIMUM_PROMPT_LENGTH;
 use jade_protocol::PermissionAnswerParameters;
 use jade_protocol::PermissionOptionIdentifier;
 use jade_protocol::PermissionRequestIdentifier;
@@ -34,6 +46,7 @@ use jade_protocol::QuestionIdentifier;
 use jade_protocol::SelectValue;
 use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionPromptParameters;
+use jade_protocol::SessionReadImageParameters;
 use jade_protocol::SessionSetConfigurationOptionParameters;
 use jade_protocol::SettingSetParameters;
 use jade_protocol::TextContent;
@@ -51,14 +64,18 @@ use jade_protocol::method::SessionCancel;
 use jade_protocol::method::SessionCreate;
 use jade_protocol::method::SessionParameters;
 use jade_protocol::method::SessionPrompt;
+use jade_protocol::method::SessionReadImage;
 use jade_protocol::method::SessionSetConfigurationOption;
 use jade_protocol::method::SessionSettle;
 use jade_protocol::method::SettingSet;
+use jade_protocol::prompt_length;
 use nsh_core::prelude::Callback;
 use nsh_core::prelude::Instance;
 use nsh_core::prelude::Stop;
 use nsh_core::prelude::class;
 use nsh_core::prelude::open_path;
+use std::path::Path;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 /// The connection to the host of this computer. Only the engine that claimed the host has one.
@@ -121,14 +138,65 @@ impl HostConnection {
 	}
 
 	/// Sends a prompt, which starts a turn. A settled session is active again. The agent starts first when none runs the
-	/// session.
-	pub async fn send_prompt(this: Instance<Self>, session: String, text: String) -> RequestOutcome {
-		let parameters = SessionPromptParameters {
-			session: SessionIdentifier::new(session),
-			prompt: vec![PromptContent::Text(TextContent::new(text))],
+	/// session. `images` are the files of images that were added, which come before the text. With one, the text can be
+	/// blank.
+	pub async fn send_prompt(
+		this: Instance<Self>,
+		session: String,
+		text: String,
+		images: Vec<String>,
+	) -> RequestOutcome {
+		let prompt = match read_prompt(&image_files(&this), text, images).await {
+			Ok(prompt) => prompt,
+			Err(failure) => return RequestOutcome::Failed { failure },
 		};
 
+		let parameters = SessionPromptParameters { session: SessionIdentifier::new(session), prompt };
+
 		return send::<SessionPrompt>(&client(&this), &parameters).await.map(drop).into();
+	}
+
+	/// Adds the images of files of this computer, which `files` name as `file:` URLs or as absolute paths. An image that no
+	/// host takes becomes one that they take, when the system can do that. The files stay as they are.
+	pub async fn add_image_files(this: Instance<Self>, files: Vec<String>) -> Vec<ImageOutcome> {
+		return add_files(&image_files(&this), files).await;
+	}
+
+	/// Adds an image that is in no file, such as one of the clipboard, as `addImageFiles` does.
+	pub async fn add_image(this: Instance<Self>, bytes: Vec<u8>) -> ImageOutcome {
+		return ImageOutcome::new(image_files(&this).add(bytes).await, None);
+	}
+
+	/// Makes images that were added fit in one prompt for a model that takes `mediaTypes`: one of another type is converted,
+	/// and the largest get smaller until all of them fit.
+	pub async fn fit_images(this: Instance<Self>, images: Vec<String>, media_types: Vec<String>) -> FittedImages {
+		let paths: Vec<PathBuf> = images.into_iter().map(PathBuf::from).collect();
+		let taken: Vec<ImageMediaType> = media_types.into_iter().map(ImageMediaType::from).collect();
+		let (images, fit) = image_files(&this).fit(&paths, &taken).await;
+
+		return FittedImages { images: images.iter().map(HostImage::from).collect(), fit };
+	}
+
+	/// Removes images that were added, once no prompt needs them.
+	pub async fn forget_images(this: Instance<Self>, images: Vec<String>) {
+		image_files(&this).forget(images.into_iter().map(PathBuf::from).collect()).await;
+	}
+
+	/// Gets an image of a conversation from the host, unless its file is here already.
+	pub async fn read_image(this: Instance<Self>, session: String, image: String) -> MessageImageOutcome {
+		return read_message_image(&client(&this), &image_files(&this), session, image)
+			.await
+			.into();
+	}
+
+	/// Puts an image on the clipboard. `image` is the file of one that shows.
+	pub async fn copy_image(this: Instance<Self>, image: String) -> RequestOutcome {
+		return copy(&image_files(&this), image).await;
+	}
+
+	/// Saves an image in the file `destination`, an absolute path that the person chose. `image` is the file of one that shows.
+	pub async fn save_image(this: Instance<Self>, image: String, destination: String) -> RequestOutcome {
+		return save(&image_files(&this), image, destination).await;
 	}
 
 	/// Asks the agent to stop the turn that runs, which ends when the agent says so. What waits for the person is cancelled
@@ -265,6 +333,64 @@ impl HostConnection {
 
 fn client(connection: &Instance<HostConnection>) -> Client {
 	return connection.with(|held| return held.connection.client());
+}
+
+fn image_files(connection: &Instance<HostConnection>) -> Rc<ImageFiles> {
+	return connection.with(|held| return Rc::clone(held.connection.images()));
+}
+
+/// The blocks of a prompt. The images come first, where a person sees them over the text.
+async fn read_prompt(
+	files: &ImageFiles,
+	text: String,
+	images: Vec<String>,
+) -> Result<Vec<PromptContent>, RequestFailure> {
+	let mut prompt = Vec::with_capacity(images.len() + 1);
+
+	for (position, image) in (0..).zip(images) {
+		let image = files
+			.read(Path::new(&image))
+			.await
+			.map_err(|_| return RequestFailure::ImageInvalid { position })?;
+
+		prompt.push(PromptContent::Image(image));
+	}
+
+	if prompt.is_empty() || !text.trim().is_empty() {
+		prompt.push(PromptContent::Text(TextContent::new(text)));
+	}
+
+	// The host would refuse it after all of it went there.
+	if prompt_length(&prompt) > MAXIMUM_PROMPT_LENGTH {
+		return Err(RequestFailure::PromptTooLarge);
+	}
+
+	return Ok(prompt);
+}
+
+async fn read_message_image(
+	client: &Client,
+	files: &ImageFiles,
+	session: String,
+	image: String,
+) -> Result<PathBuf, RequestFailure> {
+	let parameters = SessionReadImageParameters {
+		session: SessionIdentifier::new(session.clone()),
+		image: ImageIdentifier::new(image.clone()),
+	};
+
+	let image = MessageImage { session, image };
+
+	if let Some(path) = files.held(&image) {
+		return Ok(path);
+	}
+
+	let sent = send::<SessionReadImage>(client, &parameters).await?;
+
+	return files
+		.hold(image, sent)
+		.await
+		.map_err(|refusal| return RequestFailure::Other { reason: refusal.to_string() });
 }
 
 /// Sends a request whose result is only that the host did it.

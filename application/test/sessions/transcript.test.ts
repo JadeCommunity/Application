@@ -26,7 +26,10 @@ const calls = (count: number) => Array.from({ length: count }, (_, index) => cal
 
 /** A row in a few words: a message, or the steps of a run. */
 function describeRow(row: TranscriptRow): string {
-	if (row.kind === "message") return `${row.isOfPerson ? "person" : "agent"}: ${row.text}`;
+	if (row.kind === "message")
+		return [`${row.isOfPerson ? "person" : "agent"}: ${row.text}`, ...row.images.map((image) => image.identifier)].join(
+			" + ",
+		);
 
 	return row.steps.map(describeStep).join(", ");
 }
@@ -37,9 +40,34 @@ function describeStep(step: Step): string {
 	return [step.kind === "toolCall" ? step.call.identifier : step.kind, ...paths].join(" ");
 }
 
+const image = (identifier: string) => ({ identifier, width: 640, height: 480 });
+
 const read = (transcript: HostEntry[]) => createTranscriptReader()(transcript).map(describeRow);
 
 describe("the rows", () => {
+	test("have the images of a message with its text, and in a row of their own without one", () => {
+		const parts: HostEntry = {
+			kind: "message",
+			identifier: "m-3",
+			role: "person",
+			blocks: [
+				{ kind: "text", text: "Before" },
+				{ kind: "image", text: "", image: image("c") },
+			],
+		};
+
+		expect(
+			read([
+				call("a"),
+				personMessage("m-1", "Look", [image("a"), image("b")]),
+				call("b"),
+				personMessage("m-2", "", [image("a")]),
+				call("c"),
+				parts,
+			]),
+		).toEqual(["a", "person: Look + a + b", "b", "person:  + a", "c", "person: Before", "person:  + c"]);
+	});
+
 	test("keep what the person wrote, what the agent did and its answer apart", () => {
 		const thinking: HostEntry = {
 			kind: "message",

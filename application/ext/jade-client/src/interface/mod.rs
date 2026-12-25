@@ -15,6 +15,11 @@ pub use self::agent::HostAgentState;
 pub use self::agent::HostChoice;
 pub use self::agent::HostModel;
 pub use self::host_connection::HostConnection;
+pub use self::image::FittedImages;
+pub use self::image::HostImage;
+pub use self::image::HostImageRefusal;
+pub use self::image::ImageOutcome;
+pub use self::image::MessageImageOutcome;
 pub use self::open_session::HostAsk;
 pub use self::open_session::HostBlock;
 pub use self::open_session::HostBlockKind;
@@ -70,8 +75,10 @@ pub use self::values::SessionChanges;
 use self::claim::Claim;
 use self::connection::Connection;
 use crate::local_host::host_state_directory;
+use nsh_core::cache_dir;
 use nsh_core::prelude::global;
 use nsh_core::prelude::module;
+use std::env::temp_dir;
 use std::rc::Rc;
 
 mod agent;
@@ -79,11 +86,15 @@ mod claim;
 mod connection;
 mod feed;
 mod host_connection;
+mod image;
 mod open_session;
 mod plugin;
 mod request;
 mod share;
 mod values;
+
+/// The folder of the images in the cache directory of the application, for all of its processes.
+const IMAGE_DIRECTORY: &str = "session-images";
 
 /// The host of this computer.
 #[module]
@@ -109,7 +120,10 @@ impl Host {
 		let claim = Claim::take().ok_or("another engine of this process holds the host")?;
 		let state_directory = host_state_directory().ok_or("no state directory: set HOME")?;
 
-		let connection = Connection::start(claim, state_directory);
+		// `nsh.json` lets `Image` read the folder with this name. Without a cache directory, as in a test, no image shows.
+		let image_directory = cache_dir().unwrap_or_else(temp_dir).join(IMAGE_DIRECTORY);
+
+		let connection = Connection::start(claim, state_directory, image_directory);
 
 		held.set(Some(Rc::clone(&connection)));
 

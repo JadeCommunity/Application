@@ -1,6 +1,7 @@
 import type { Navigation } from "../navigation/state";
 import type { Drafts } from "./drafts";
 import type { Failure } from "./failures";
+import type { DraftImage } from "./images";
 import type { Settling } from "./session";
 import type { Sessions } from "./state";
 import type { HostNewSession, HostProject, RequestFailure } from "jade-client";
@@ -37,6 +38,15 @@ export type SessionActions = {
 
 	chooseOption: (session: string, option: string, value: string) => Promise<void>;
 	changeSettling: (session: string, settling: Settling) => Promise<void>;
+
+	/** Lets the person pick the files of images, and gives those. */
+	pickImages: () => Promise<readonly string[]>;
+
+	/** Puts an image that shows on the clipboard, by its file. */
+	copyImage: (image: string) => Promise<void>;
+
+	/** Lets the person save an image that shows. `name` is what the dialog suggests. */
+	saveImage: (image: string, name: string) => Promise<void>;
 
 	/** Has the host look for the agents again, after the person installed one or signed in to one. */
 	refreshAgents: () => Promise<void>;
@@ -86,6 +96,7 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		}
 
 		const { identifier } = created.session;
+		const images = drafts.readImages(draft.identifier);
 
 		sessions.starting.remember(settings);
 		becomes.set(identifier);
@@ -93,13 +104,17 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		// Its transcript is then there when the composer goes down to it.
 		if (isInFront()) sessions.open(identifier);
 
-		const sent = await sessions.sendPrompt(identifier, text);
+		const sent = await sessions.sendPrompt(identifier, text, filesOf(images));
 
 		batch(() => {
 			const prompt = isKept() ? (drafts.newSession()?.prompt ?? "") : draft.prompt;
 
 			tell("send", sent, identifier);
 			drafts.write(identifier, sent.kind === "done" ? restOf(prompt, draft.prompt) : prompt);
+			drafts.writeImages(identifier, drafts.readImages(draft.identifier));
+			drafts.writeImages(draft.identifier, []);
+
+			if (sent.kind === "done") forget(identifier, images);
 
 			if (isInFront()) navigation.startSession(identifier, draft.identifier);
 
@@ -110,19 +125,37 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		});
 	};
 
+	/** Takes images out of a draft that the host has now. The person may have added others meanwhile. */
+	const forget = (session: string, images: readonly DraftImage[]) => {
+		if (images.length === 0) return;
+
+		const files = filesOf(images);
+
+		drafts.writeImages(
+			session,
+			drafts.readImages(session).filter(({ file }) => !files.includes(file)),
+		);
+
+		void sessions.forgetImages(files);
+	};
+
 	const send = async (session: string, text: string) => {
 		const draft = drafts.read(session);
+		const images = drafts.readImages(session);
 
 		failure.set(undefined);
 		sendingTo.update((current) => new Set(current).add(session));
 
-		const outcome = await sessions.sendPrompt(session, text);
+		const outcome = await sessions.sendPrompt(session, text, filesOf(images));
 
 		batch(() => {
 			sendingTo.update((current) => new Set([...current].filter((other) => other !== session)));
 			tell("send", outcome, session);
 
-			if (outcome.kind === "done") drafts.write(session, restOf(drafts.read(session), draft));
+			if (outcome.kind === "failed") return;
+
+			drafts.write(session, restOf(drafts.read(session), draft));
+			forget(session, images);
 		});
 	};
 
@@ -166,6 +199,25 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 				await (settling === "settle" ? sessions.settleSession(session) : sessions.bringBackSession(session)),
 			);
 		},
+		pickImages: async () => {
+			failure.set(undefined);
+
+			const picked = await sessions.pickImages();
+
+			if (picked.kind === "picked") return picked.files;
+
+			tell("pickImages", picked);
+
+			return [];
+		},
+		copyImage: async (image) => {
+			failure.set(undefined);
+			tell("copyImage", await sessions.copyImage(image));
+		},
+		saveImage: async (image, name) => {
+			failure.set(undefined);
+			tell("saveImage", await sessions.saveImage(image, name));
+		},
 		refreshAgents: async () => {
 			if (isRefreshingAgents()) return;
 
@@ -190,6 +242,10 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 			return outcome?.kind === "done" ? outcome.project : undefined;
 		},
 	};
+}
+
+function filesOf(images: readonly DraftImage[]): string[] {
+	return images.map(({ file }) => file);
 }
 
 /** What the person wrote after a draft that is on its way. When they changed the draft itself, all of it stays. */

@@ -13,6 +13,8 @@
 		"windows": { "kinds": ["normal"] },
 		"picker": true,
 		"openUrl": { "schemes": ["http", "https"] },
+		"clipboard": true,
+		"fs": { "read": ["${cacheDir}/session-images"] },
 		"process": { "execute": ["/usr/bin/defaults"], "env": ["JADE_STATE_DIRECTORY"] }
 	},
 	"application": {

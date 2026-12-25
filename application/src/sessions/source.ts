@@ -10,6 +10,7 @@ import type {
 	HostSession,
 	ProjectOutcome,
 	RequestFailure,
+	RequestOutcome,
 } from "jade-client";
 import type { Accessor } from "nsh";
 
@@ -32,7 +33,16 @@ type SessionRequests = Pick<
 	| "settleSession"
 	| "bringBackSession"
 	| "refreshAgents"
+	| "addImage"
+	| "addImageFiles"
+	| "fitImages"
+	| "forgetImages"
+	| "readImage"
+	| "copyImage"
 >;
+
+/** The files that the person picked in a dialog, or why that did not open. */
+export type PickedFiles = { kind: "picked"; files: readonly string[] } | { kind: "failed"; failure: RequestFailure };
 
 /**
  * Where the sessions come from: the host of this computer in `host-source.ts`, or data that a test or
@@ -70,6 +80,12 @@ export type SessionSource = SessionRequests & {
 
 	/** Lets the person pick a folder and adds it as a project. It gives nothing when they pick none. */
 	newProject: () => Promise<ProjectOutcome | undefined>;
+
+	/** Lets the person pick images. A person who closes the dialog picks none. */
+	pickImages: () => Promise<PickedFiles>;
+
+	/** Lets the person choose where to save an image that shows, which its file names. The dialog suggests `name`. */
+	saveImage: (image: string, name: string) => Promise<RequestOutcome>;
 
 	/** The connection that the sessions come through, when they come from a host. */
 	host?: HostLink;

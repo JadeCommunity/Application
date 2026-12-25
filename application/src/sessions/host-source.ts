@@ -1,6 +1,6 @@
 import type { OpenHostSession } from "./host-open-session";
 import type { SessionSource } from "./source";
-import type { HostAgent, HostConnection, HostProject, HostSession } from "jade-client";
+import type { HostAgent, HostConnection, HostProject, HostSession, RequestFailure } from "jade-client";
 
 import { cleanup, computed, effect, signal } from "nsh";
 import { FileDialog } from "nsh/desktop";
@@ -11,9 +11,15 @@ import { createHostLink } from "../host/link";
 import { createHostPlugins } from "../plugins/host-source";
 import { applySessionChanges, UNOPENED_SESSION } from "./host-open-session";
 import { toSession } from "./host-session";
+import { IMAGE_EXTENSIONS } from "./images";
 
 /** How often the ages of the sessions go on without a change of the host. */
 const AGE_INTERVAL_MILLISECONDS = 30_000;
+
+/** A dialog of the system did not open. */
+function failWith(cause: unknown): { kind: "failed"; failure: RequestFailure } {
+	return { kind: "failed", failure: { kind: "other", reason: cause instanceof Error ? cause.message : String(cause) } };
+}
 
 /** The sessions of the host of this computer, as they change. */
 export function createHostSessions(connection: HostConnection): SessionSource {
@@ -106,7 +112,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 			return current?.identifier === identifier ? current.session : UNOPENED_SESSION;
 		},
 		createSession: (start) => connection.createSession(start),
-		sendPrompt: (session, text) => connection.sendPrompt(session, text),
+		sendPrompt: (session, text, images) => connection.sendPrompt(session, text, images),
 		cancelTurn: (session) => connection.cancelTurn(session),
 		chooseOption: (session, option, value) => connection.chooseOption(session, option, value),
 		answerPermission: (session, request, option) => connection.answerPermission(session, request, option),
@@ -114,16 +120,40 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		settleSession: (session) => connection.settleSession(session),
 		bringBackSession: (session) => connection.bringBackSession(session),
 		refreshAgents: () => connection.refreshAgents(),
+		addImage: (bytes) => connection.addImage(bytes),
+		addImageFiles: (urls) => connection.addImageFiles(urls),
+		pickImages: async () => {
+			try {
+				const files = await FileDialog.openFiles({
+					buttonLabel: t("images.pick"),
+					filters: [{ name: t("images.files"), extensions: IMAGE_EXTENSIONS }],
+				});
+
+				return { kind: "picked", files };
+			} catch (error) {
+				return failWith(error);
+			}
+		},
+		fitImages: (images, mediaTypes) => connection.fitImages(images, mediaTypes),
+		forgetImages: (images) => connection.forgetImages(images),
+		readImage: (session, image) => connection.readImage(session, image),
+		copyImage: (image) => connection.copyImage(image),
+		saveImage: async (image, name) => {
+			try {
+				const destination = await FileDialog.saveFile({ fileName: name + image.slice(image.lastIndexOf(".")) });
+
+				return destination === null ? { kind: "done" } : await connection.saveImage(image, destination);
+			} catch (error) {
+				return failWith(error);
+			}
+		},
 		newProject: async () => {
 			try {
 				const folder = await FileDialog.openFolder({ buttonLabel: t("projectPicker.add") });
 
 				return folder === null ? undefined : await connection.addProject(folder);
 			} catch (error) {
-				return {
-					kind: "failed",
-					failure: { kind: "other", reason: error instanceof Error ? error.message : String(error) },
-				};
+				return failWith(error);
 			}
 		},
 		host,

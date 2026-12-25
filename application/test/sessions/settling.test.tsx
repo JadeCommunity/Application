@@ -70,11 +70,11 @@ test("moves a session between the states only as the person and its turns do", a
 	expect(sessions.find("shell")).toMatchObject({ state: "waiting", settlesAfterTurn: true });
 	await sessions.bringBackSession("shell");
 	expect(sessions.find("shell")).toMatchObject({ state: "waiting", settlesAfterTurn: false });
-	await sessions.sendPrompt("shell", "Yes");
+	await sessions.sendPrompt("shell", "Yes", []);
 	expect(stateOf("shell")).toBe("waiting");
 
 	// A prompt clears the mark of a settled one (D-0041).
-	await sessions.sendPrompt("recordings", "Once more");
+	await sessions.sendPrompt("recordings", "Once more", []);
 	expect(sessions.find("recordings")).toMatchObject({ state: "working", ageMinutes: 0 });
 });
 

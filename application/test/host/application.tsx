@@ -4,6 +4,7 @@ import type {
 	HostAgent,
 	HostConnection,
 	HostFailedPlugin,
+	HostImage,
 	HostPlugin,
 	HostProject,
 	HostSession,
@@ -65,6 +66,13 @@ const ask = async (name: string) => {
 	return new Promise<RequestOutcome>((resolve) => unanswered.push(resolve));
 };
 
+const typeOf = (file: string) => `image/${file.slice(file.lastIndexOf(".") + 1)}`;
+
+const imageOf = (file: string): HostImage => ({ file, mediaType: typeOf(file), width: 640, height: 480 });
+
+/** The host is away, and gives no image. */
+let isAway = false;
+
 /** What the test does not play. */
 const refuse = async (name: string) => {
 	await call(name);
@@ -117,7 +125,8 @@ const connection: HostConnection = {
 
 		return { kind: "done", session: created };
 	},
-	sendPrompt: (session, text) => ask(`send ${text} to ${session}`),
+	sendPrompt: (session, text, images) =>
+		ask([`send ${text} to ${session}`, ...(images.length > 0 ? [`with ${images.join(" ")}`] : [])].join(" ")),
 	cancelTurn: (session) => ask(`cancel ${session}`),
 	chooseOption: (session, option, value) => ask(`choose ${option} ${value} for ${session}`),
 	answerPermission: (session) => refuse(`allow for ${session}`),
@@ -135,6 +144,35 @@ const connection: HostConnection = {
 	refreshAgents: () => ask("look for the agents"),
 	changeSetting: (plugin, key, value) => ask(`change ${key} of ${plugin} to ${JSON.stringify(value)}`),
 	failedPlugins: () => Promise.resolve({ kind: "done", plugins: failedPlugins }),
+	addImage: async (bytes) => {
+		await call(`add ${bytes.length} bytes`);
+
+		return { kind: "added", image: imageOf("/images/pasted.png") };
+	},
+	addImageFiles: async (files) => {
+		await call(`add ${files.join(" ")}`);
+
+		return files.map((file) => ({ kind: "added", image: imageOf(`/images/${file.slice(file.lastIndexOf("/") + 1)}`) }));
+	},
+	fitImages: async (files, mediaTypes) => {
+		await call(`fit ${files.join(" ")} for ${mediaTypes.join(" ")}`);
+
+		// A computer that converts gives another file.
+		return {
+			images: files.map((file) =>
+				mediaTypes.includes(typeOf(file)) ? imageOf(file) : imageOf(file.replace(/\.\w+$/, ".png")),
+			),
+			fit: true,
+		};
+	},
+	forgetImages: (files) => call(`forget ${files.join(" ")}`),
+	readImage: async (session, image) => {
+		await call(`read ${image} of ${session}`);
+
+		return isAway ? { kind: "failed", failure: { kind: "hostAway" } } : { kind: "done", file: `/images/${image}.png` };
+	},
+	copyImage: (file) => refuse(`copy ${file}`),
+	saveImage: (file, name) => refuse(`save ${file} as ${name}`),
 	addProject: (folder) => refuse(`add ${folder}`),
 	renameProject: (project) => refuse(`rename ${project}`),
 	removeProject: (project) => refuse(`remove ${project}`),
@@ -146,7 +184,11 @@ const connection: HostConnection = {
 	openLog: () => call("open the log"),
 };
 
-host.on<HostState>("state", (state) => listeners.state(state));
+host.on<HostState>("state", (state) => {
+	isAway = state.kind !== "connected";
+	listeners.state(state);
+});
+
 host.on<Lists>("lists", ({ agents = [], projects, sessions, removed = [], status = "ready" }) => {
 	listeners.agents({ changed: agents, removed: [], status });
 	listeners.projects({ changed: projects, removed: [], status });
