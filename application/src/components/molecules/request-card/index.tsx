@@ -1,18 +1,21 @@
 import type { AnswerDraft } from "../../../sessions/drafts";
-import type { PermissionRequest, Question, SessionRequests } from "../../../sessions/requests";
+import type { Question, SessionRequests } from "../../../sessions/requests";
 import type { AttachedCard } from "./card";
 import type { HostAnswer, RequestFailure } from "jade-client";
+import type { ScrollRef } from "nsh";
 
 import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
+import { ScrollRegion } from "@jade/components/scroll-region";
 import { checkIcon, triangleAlertIcon, xIcon } from "@jade/icons";
-import { announce, Scroll, signal, Text, View } from "nsh";
+import { announce, computed, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { explainReason } from "../../../sessions/failures";
+import { createItemPlaces } from "./body-height";
 import { requestCardClasses } from "./classes";
-import { QuestionInput } from "./question";
+import { hasFoot, hasOptions, QuestionFoot, QuestionOptions } from "./question";
 
 type RequestCardProperties = {
 	card: AttachedCard;
@@ -31,15 +34,29 @@ type RequestCardProperties = {
 	onClose: () => void;
 };
 
+/** What the classes of the card take of its height, in points: its padding, and the space between two parts. */
+const PADDING = 30;
+const SPACE = 12;
+
+/** A card with less than this shows only the start of a long title. */
+const LOW_CARD = 260;
+
+/** The most of a card that the answers to a permission take, which can be long. The rest is for what they allow. */
+const ANSWERS_SHARE = 0.5;
+
 /**
- * What the agent asks, with its answers. The title and the answers stay in sight, and what is long between them scrolls.
+ * What the agent asks, with its answers. The title and the button that sends stay in sight, and what is between them scrolls.
  * It also says when another client gave the last answer.
  */
 export function RequestCard(properties: RequestCardProperties) {
 	const failure = signal<RequestFailure>();
+	const isTitleCut = signal(false);
+	const heights = { note: signal(0), title: signal(0), body: signal(0), foot: signal(0) };
+	const places = createItemPlaces();
 	let isSending = false;
+	let body: ScrollRef | undefined;
 
-	const classes = () => requestCardClasses();
+	const classes = () => requestCardClasses({ low: properties.maxHeight < LOW_CARD });
 	const request = () => properties.card.request;
 	const count = () => properties.requests.pending.length;
 
@@ -66,6 +83,7 @@ export function RequestCard(properties: RequestCardProperties) {
 		if (!reason || reason.kind === "askNotPending" || request()?.identifier !== answered) return;
 
 		failure.set(reason);
+		body?.scrollTo({ y: 0, animated: false });
 		announce(failureText() ?? "");
 		properties.onFailure();
 	};
@@ -91,6 +109,30 @@ export function RequestCard(properties: RequestCardProperties) {
 	const answerQuestion = (asked: Question, answer: HostAnswer) =>
 		void send(() => properties.requests.answerQuestion(asked, answer));
 
+	const hasBody = computed(() => {
+		const asked = question();
+
+		if (asked === undefined) return request() !== undefined;
+
+		return Boolean(asked.detail) || hasOptions(asked) || isTitleCut() || failure() !== undefined;
+	});
+
+	const showsFoot = computed(() => {
+		const asked = question();
+
+		return asked === undefined ? permission() !== undefined : hasFoot(asked);
+	});
+
+	/** The body gets what the other parts leave of the card, each with the space after it. */
+	const bodyHeight = computed(() => {
+		if (heights.body() === 0) return undefined;
+
+		const others = [heights.note(), heights.title(), heights.foot()].filter((height) => height > 0);
+		const taken = others.reduce((sum, height) => sum + height + SPACE, PADDING);
+
+		return places.fit(heights.body(), properties.maxHeight - taken);
+	});
+
 	return (
 		<View
 			testID="request"
@@ -100,7 +142,7 @@ export function RequestCard(properties: RequestCardProperties) {
 			style={{ maxHeight: properties.maxHeight }}
 		>
 			<If when={properties.card.answeredElsewhere}>
-				<View class={classes().note()}>
+				<View class={classes().note()} onLayout={({ bounds }) => heights.note.set(bounds.size.height)}>
 					<Icon glyph={checkIcon} class={classes().noteIcon()} />
 					<Text class={classes().noteText()}>{answeredText(properties.card)}</Text>
 					<If when={!request()}>
@@ -114,55 +156,118 @@ export function RequestCard(properties: RequestCardProperties) {
 				</View>
 			</If>
 			<If when={request()}>
-				<View class={classes().heading()}>
-					<View class={classes().titleLine()}>
-						<View class={classes().dot()} />
-						<Text class={classes().title()}>{title()}</Text>
-						<If when={count() > 1}>
-							<Text class={classes().position()}>{t("request.position", { position: 1, count: count() })}</Text>
-						</If>
-						<If when={question()}>
-							{(asked) => (
-								<IconButton
-									icon={xIcon}
-									label={t("request.dismiss")}
-									class={classes().dismiss()}
-									onPress={() => answerQuestion(asked(), { kind: "dismissed" })}
-								/>
-							)}
-						</If>
-					</View>
-					<If when={question()?.detail}>{(detail) => <Text class={classes().detail()}>{detail()}</Text>}</If>
+				<View class={classes().titleLine()} onLayout={({ bounds }) => heights.title.set(bounds.size.height)}>
+					<View class={classes().dot()} />
+					<Text
+						class={classes().title()}
+						// NSH gives the part of the text that it draws.
+						onTextLayout={({ lines }) =>
+							isTitleCut.set(withoutBlanks(lines.map((line) => line.text).join("")) !== withoutBlanks(title()))
+						}
+					>
+						{title()}
+					</Text>
+					<If when={count() > 1}>
+						<Text class={classes().position()}>{t("request.position", { position: 1, count: count() })}</Text>
+					</If>
+					<If when={question()}>
+						{(asked) => (
+							<IconButton
+								icon={xIcon}
+								label={t("request.dismiss")}
+								class={classes().dismiss()}
+								onPress={() => answerQuestion(asked(), { kind: "dismissed" })}
+							/>
+						)}
+					</If>
 				</View>
 			</If>
-			<If when={permission()}>
-				{(asked) => (
-					<Permission
-						request={asked()}
-						onAnswer={(option) => void send(() => properties.requests.answerPermission(asked(), option))}
-					/>
-				)}
+			<If when={hasBody()}>
+				<ScrollRegion
+					ref={(scroll) => (body = scroll)}
+					label={title()}
+					testID="requestBody"
+					class={classes().body()}
+					contentClass={classes().bodyContent()}
+					style={{ height: bodyHeight() }}
+					onContentHeight={(height) => heights.body.set(height)}
+				>
+					<If when={failureText()}>
+						{(text) => (
+							<View class={classes().note()}>
+								<Icon glyph={triangleAlertIcon} class={classes().failureIcon()} />
+								<Text class={classes().failureText()}>{text()}</Text>
+							</View>
+						)}
+					</If>
+					<If when={isTitleCut()}>
+						<Text class={classes().wholeTitle()}>{title()}</Text>
+					</If>
+					<If when={question()?.detail}>{(detail) => <Text class={classes().detail()}>{detail()}</Text>}</If>
+					<If when={permission()}>
+						{(asked) => (
+							<View class={classes().command()}>
+								<Text accessibilityLabel={asked().title} class={classes().commandText()}>
+									{keepFlagsWhole(asked().title)}
+								</Text>
+							</View>
+						)}
+					</If>
+					<If when={question()}>
+						{(asked) => (
+							<QuestionOptions
+								question={asked()}
+								draft={properties.requests.draftOf(asked())}
+								places={places}
+								onDraftChange={(draft: AnswerDraft) => properties.requests.setDraft(asked(), draft)}
+								onAnswer={(answer) => answerQuestion(asked(), answer)}
+							/>
+						)}
+					</If>
+				</ScrollRegion>
 			</If>
-			<If when={question()}>
-				{(asked) => (
-					<QuestionInput
-						question={asked()}
-						draft={properties.requests.draftOf(asked())}
-						onDraftChange={(draft: AnswerDraft) => properties.requests.setDraft(asked(), draft)}
-						onAnswer={(answer) => answerQuestion(asked(), answer)}
-					/>
-				)}
-			</If>
-			<If when={failureText()}>
-				{(text) => (
-					<View class={classes().note()}>
-						<Icon glyph={triangleAlertIcon} class={classes().failureIcon()} />
-						<Text class={classes().failureText()}>{text()}</Text>
-					</View>
-				)}
+			<If when={showsFoot()}>
+				<View class={classes().foot()} onLayout={({ bounds }) => heights.foot.set(bounds.size.height)}>
+					<If when={permission()}>
+						{(asked) => (
+							<ScrollRegion
+								label={title()}
+								contentClass={classes().answers()}
+								style={{ maxHeight: ANSWERS_SHARE * properties.maxHeight }}
+							>
+								<Each of={asked().options} key={(option) => option.identifier}>
+									{(option) => (
+										<Button
+											label={option().name}
+											variant={option().kind === "allowOnce" ? "primary" : "secondary"}
+											onPress={() =>
+												void send(() => properties.requests.answerPermission(asked(), option().identifier))
+											}
+										/>
+									)}
+								</Each>
+							</ScrollRegion>
+						)}
+					</If>
+					<If when={question()}>
+						{(asked) => (
+							<QuestionFoot
+								question={asked()}
+								draft={properties.requests.draftOf(asked())}
+								onDraftChange={(draft: AnswerDraft) => properties.requests.setDraft(asked(), draft)}
+								onAnswer={(answer) => answerQuestion(asked(), answer)}
+							/>
+						)}
+					</If>
+				</View>
 			</If>
 		</View>
 	);
+}
+
+/** A text as it is read, however its lines are cut. */
+function withoutBlanks(text: string): string {
+	return text.replaceAll(/\s/g, "");
 }
 
 /** Who gave the last answer, by the name that the client gave the host. */
@@ -170,37 +275,6 @@ function answeredText({ answeredElsewhere }: AttachedCard): string {
 	const client = answeredElsewhere?.answeredBy;
 
 	return client ? t("request.answeredIn", { client }) : t("request.answeredElsewhere");
-}
-
-type PermissionProperties = {
-	request: PermissionRequest;
-	onAnswer: (option: string) => void;
-};
-
-/** What the agent wants to do, in full, with the answers that it offers in its order. */
-function Permission(properties: PermissionProperties) {
-	const classes = () => requestCardClasses();
-
-	return (
-		<>
-			<Scroll fadingEdgeLength={12} class={classes().command()} contentClass={classes().commandContent()}>
-				<Text accessibilityLabel={properties.request.title} class={classes().commandText()}>
-					{keepFlagsWhole(properties.request.title)}
-				</Text>
-			</Scroll>
-			<View class={classes().answers()}>
-				<Each of={properties.request.options} key={(option) => option.identifier}>
-					{(option) => (
-						<Button
-							label={option().name}
-							variant={option().kind === "allowOnce" ? "primary" : "secondary"}
-							onPress={() => properties.onAnswer(option().identifier)}
-						/>
-					)}
-				</Each>
-			</View>
-		</>
-	);
 }
 
 /**

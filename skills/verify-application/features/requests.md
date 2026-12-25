@@ -4,6 +4,7 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 
 ## Sub-features
 
+- `request-long` keeps the title, and the answers to a permission or the button that sends, in sight, and scrolls what is between them: a failure, the detail and the options. When not all of the options fit, the last one in sight is cut in its middle. A title of more than five lines is whole in what scrolls.
 - `request-permission` shows what the agent wants to do in full, with the answers that it offers. A long command scrolls, and the answers stay in sight.
 - `request-one` and `request-confirm` answer with one press of an option.
 - `request-several` lets the person pick options and sends them with a button, which is off while none is picked.
@@ -22,6 +23,7 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 
 - Open a session under Waiting for you. The first one of the samples asks five things, one of each kind.
 - Press an answer. On the keyboard, press Shift+Tab in the composer to go back to the card, and Space or Return on an answer.
+- To read a long detail with the keyboard, go back to the X of the card and press Tab once. The arrows, Home and End then scroll it.
 
 ## Driving it with verify.ts
 
@@ -94,6 +96,26 @@ Preconditions: the first session of the samples is open, with its five requests.
   await shot("several-written");
   await application.press(send);
   await application.waitFor(`role:button[${t("request.yes")}]`);
+  STEPS
+  ```
+
+- `request-long`. Look for the title and the button that sends in each picture, and for an option that is cut. Run it again with `--size 720x480`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests-long" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
+  const options = ["Red", "Green", "Blue", "White"].map((name) => ({ identifier: name, label: name, description: "A sentence about the color, which goes on in a second line." }));
+  const detail = Array.from({ length: 24 }, (_, line) => `${line + 1}. A step of a long plan.`).join("\n");
+  await application.press("text:Update the threat model");
+  await application.host.send("ask", { kind: "question", identifier: "long", title: "Which colors?", detail, input: { kind: "choice", multiple: true, takesText: true, options } });
+  await application.waitFor("text:Which colors?");
+  await application.wait(700);
+  await shot("start");
+  await application.press("text:White");
+  await shot("end");
+  await application.host.send("failing", { kind: "hostAway" });
+  await application.press(`role:button[${t("request.sendAnswer")}]`);
+  await application.wait(500);
+  await shot("failed");
   STEPS
   ```
 
