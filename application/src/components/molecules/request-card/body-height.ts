@@ -2,7 +2,7 @@ import type { Bounds } from "nsh";
 
 import { signal } from "nsh";
 
-/** The least of the body that shows, in points, which is about one item. */
+/** The least of a longer body that shows, in points, which is about one item. */
 const SMALLEST = 40;
 
 /** How much of an item shows at least, in points, so that its title can be read through the fade. */
@@ -40,7 +40,7 @@ export function createItemPlaces(): ItemPlaces {
 			);
 			const fitting = [listTop() - LAST_LINE, ...middles].filter((place) => place > 0 && place <= room);
 
-			return Math.max(SMALLEST, fitting.length > 0 ? Math.max(...fitting) : room);
+			return Math.min(content, Math.max(SMALLEST, fitting.length > 0 ? Math.max(...fitting) : room));
 		},
 	};
 }
