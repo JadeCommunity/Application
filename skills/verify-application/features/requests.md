@@ -21,6 +21,7 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 - `request-failed` says that an answer did not reach the agent. The card stays, and the same answer can be given again.
 - `request-elsewhere` says which client answered, when it was another one. It stays until the person closes it, or stands over the next request until that is answered. What was asked stays in sight behind it until the card has its new height.
 - `request-motion` brings the card out from behind the composer and takes it back, with the end of the transcript on its edge all the way. The transcript of a person who reads further up stays.
+- `request-focus` puts a ring in the accent around the answer that has the keyboard, with a gap, also around one that has to scroll into sight. It is whole on every side.
 - `request-less-motion` fades the card in and out in its place.
 
 ## How to get to it (user POV)
@@ -185,6 +186,24 @@ Preconditions: the first session of the samples is open, with its five requests.
   await shot("dismiss");
   await press("space");
   await application.waitFor("label:What should the commit message say?");
+  STEPS
+  ```
+
+- `request-focus`, on an answer in the accent that has to scroll into sight. Look for a gap between the button and its ring.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/requests-focus" --everywhere --size 720x480 --entry application/test/sessions/controls.tsx <<'STEPS'
+  const folder = "Yes, and accept the edits in this folder and in every folder under it";
+  const names = { [folder]: "allowAlways", [`${folder}, for a day`]: "allowAlways", "Yes, and approve each edit": "allowOnce", "No, go on planning": "rejectOnce" };
+  const options = Object.entries(names).map(([name, kind]) => ({ identifier: name, name, kind }));
+  await application.press("text:Update the threat model");
+  await application.host.send("ask", { kind: "permission", identifier: "plan", title: "Leave the plan mode", content: [], options });
+  await application.wait(1000);
+  for (const name of ["last", "scrolled", "above", "first"]) {
+    await application.keyboard.press("shift+tab");
+    await application.wait(300);
+    await shot(name);
+  }
   STEPS
   ```
 
