@@ -20,6 +20,7 @@ How a person reaches each feature of the application, and what proves that it wo
 - [Requests](requests.md): what the agent asks over the composer, and the answers.
 - [Settings](settings.md): the appearance, the themes, the language, and what is kept.
 - [Host](host.md): the sessions of a real host, and what the person is told while it is away or does not start.
+- [Tray and notifications](notifications.md): what goes on with the window closed, and what the person is told.
 - [Links](links.md): what a `jade://` link opens, the text that it brings and the messages.
 - [Fields and focus](fields.md): hover, focus, a press anywhere in a field and the ring of the keyboard.
 - [Window](window.md): its buttons, tooltips, languages, appearances, size and place.
