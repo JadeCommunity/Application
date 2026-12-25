@@ -21,6 +21,10 @@ pub struct Draft {
 	/// The answers to questions of the agent.
 	#[serde(default)]
 	pub answers: Vec<AnswerDraft>,
+
+	/// The change of a prompt that waits in the queue of the session. The text and the images above wait meanwhile.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub edit: Option<EditDraft>,
 }
 
 /// What a session that has not started takes so far.
@@ -75,6 +79,19 @@ pub struct AnswerDraft {
 	pub text: String,
 }
 
+/// A change of a prompt of the queue that the person began.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EditDraft {
+	/// The identifier of the prompt.
+	pub message: String,
+
+	pub text: String,
+
+	/// The identifiers of the images that it keeps.
+	#[serde(default)]
+	pub images: Vec<String>,
+}
+
 /// What a person writes stays out of the logs.
 impl fmt::Debug for Draft {
 	fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -89,20 +106,31 @@ impl fmt::Debug for Draft {
 impl Draft {
 	/// Puts `later` after this one, which two copies of the application wrote for the same session.
 	pub fn join(mut self, later: Self) -> Self {
-		if !self.text.trim().is_empty() && !later.text.trim().is_empty() && self.text != later.text {
-			self.text.push_str("\n\n");
-			self.text.push_str(&later.text);
-		}
-
-		if self.text.trim().is_empty() {
-			self.text = later.text;
-		}
+		add(&mut self.text, &later.text);
 
 		self.images.extend(later.images);
 		self.answers
 			.retain(|answer| return later.answers.iter().all(|other| return other.question != answer.question));
 		self.answers.extend(later.answers);
 
+		// There is room for one change, so the text of the earlier one stays as a part of the draft.
+		if let Some(edit) = later.edit
+			&& let Some(earlier) = self.edit.replace(edit)
+		{
+			add(&mut self.text, &earlier.text);
+		}
+
 		return self;
 	}
+}
+
+/// Puts `later` after `text`, unless one of both says nothing or they are the same.
+fn add(text: &mut String, later: &str) {
+	if later.trim().is_empty() || text == later {
+		return;
+	}
+
+	let space = if text.trim().is_empty() { "" } else { "\n\n" };
+
+	*text = [text.as_str(), space, later].concat();
 }

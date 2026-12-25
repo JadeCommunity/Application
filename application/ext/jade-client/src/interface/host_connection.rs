@@ -30,6 +30,7 @@ use jade_protocol::ConfigurationOptionValue;
 use jade_protocol::ImageIdentifier;
 use jade_protocol::ImageMediaType;
 use jade_protocol::MAXIMUM_PROMPT_LENGTH;
+use jade_protocol::MessageIdentifier;
 use jade_protocol::PermissionAnswerParameters;
 use jade_protocol::PermissionOptionIdentifier;
 use jade_protocol::PermissionRequestIdentifier;
@@ -43,6 +44,11 @@ use jade_protocol::ProjectRenameParameters;
 use jade_protocol::PromptContent;
 use jade_protocol::QuestionAnswerParameters;
 use jade_protocol::QuestionIdentifier;
+use jade_protocol::QueueEditParameters;
+use jade_protocol::QueueMoveParameters;
+use jade_protocol::QueuedContent;
+use jade_protocol::QueuedImage;
+use jade_protocol::QueuedPromptParameters;
 use jade_protocol::SelectValue;
 use jade_protocol::Session;
 use jade_protocol::SessionCreateParameters;
@@ -63,6 +69,11 @@ use jade_protocol::method::ProjectAdd;
 use jade_protocol::method::ProjectRemove;
 use jade_protocol::method::ProjectRename;
 use jade_protocol::method::QuestionAnswer;
+use jade_protocol::method::QueueContinue;
+use jade_protocol::method::QueueEdit;
+use jade_protocol::method::QueueMove;
+use jade_protocol::method::QueueRemove;
+use jade_protocol::method::QueueSendNow;
 use jade_protocol::method::SessionBringBack;
 use jade_protocol::method::SessionCancel;
 use jade_protocol::method::SessionCreate;
@@ -139,9 +150,9 @@ impl HostConnection {
 		return send::<SessionCreate>(&client(&this), &session.0).await.into();
 	}
 
-	/// Sends a prompt, which starts a turn. A settled session is active again. The agent starts first when none runs the
-	/// session. `images` are the files of images that were added, which come before the text. With one, the text can be
-	/// blank.
+	/// Sends a prompt, which starts a turn, or waits in the queue of the session while one runs. A settled session is active
+	/// again. The agent starts first when none runs the session. `images` are the files of images that were added, which come
+	/// before the text. With one, the text can be blank.
 	pub async fn send_prompt(
 		this: Instance<Self>,
 		session: String,
@@ -156,6 +167,55 @@ impl HostConnection {
 		let parameters = SessionPromptParameters { session: SessionIdentifier::new(session), prompt };
 
 		return request::<SessionPrompt>(this, parameters).await;
+	}
+
+	/// Gives a prompt that waits another text, and the ones of its images that `images` names. An edit adds none. `message`
+	/// names the prompt here and below.
+	pub async fn edit_queued_prompt(
+		this: Instance<Self>,
+		session: String,
+		message: String,
+		text: String,
+		images: Vec<String>,
+	) -> RequestOutcome {
+		let parameters = QueueEditParameters {
+			session: SessionIdentifier::new(session),
+			message: MessageIdentifier::new(message),
+			content: queued_content(text, images),
+		};
+
+		return request::<QueueEdit>(this, parameters).await;
+	}
+
+	/// Takes a prompt that waits out of the queue, with its images. The agent never gets it.
+	pub async fn remove_queued_prompt(this: Instance<Self>, session: String, message: String) -> RequestOutcome {
+		return request::<QueueRemove>(this, queued_prompt(session, message)).await;
+	}
+
+	/// Moves a prompt that waits before the prompt `before`, or to the end of the queue without one.
+	pub async fn move_queued_prompt(
+		this: Instance<Self>,
+		session: String,
+		message: String,
+		before: Option<String>,
+	) -> RequestOutcome {
+		let parameters = QueueMoveParameters {
+			session: SessionIdentifier::new(session),
+			message: MessageIdentifier::new(message),
+			before: before.map(MessageIdentifier::new),
+		};
+
+		return request::<QueueMove>(this, parameters).await;
+	}
+
+	/// Sends a prompt that waits before the others. A turn that runs is cancelled first, which does not pause the queue.
+	pub async fn send_queued_prompt(this: Instance<Self>, session: String, message: String) -> RequestOutcome {
+		return request::<QueueSendNow>(this, queued_prompt(session, message)).await;
+	}
+
+	/// Lets a paused queue go on. The first prompt goes at once, or when the turn that runs finished.
+	pub async fn continue_queue(this: Instance<Self>, session: String) -> RequestOutcome {
+		return request::<QueueContinue>(this, SessionParameters { session: SessionIdentifier::new(session) }).await;
 	}
 
 	/// Adds the images of files of this computer, which `files` name as `file:` URLs or as absolute paths. An image that no
@@ -381,6 +441,27 @@ fn image_files(connection: &Instance<HostConnection>) -> Rc<ImageFiles> {
 
 fn drafts(connection: &Instance<HostConnection>) -> Rc<DraftKeeper> {
 	return connection.with(|held| return Rc::clone(&held.connection.drafts));
+}
+
+fn queued_prompt(session: String, message: String) -> QueuedPromptParameters {
+	return QueuedPromptParameters {
+		session: SessionIdentifier::new(session),
+		message: MessageIdentifier::new(message),
+	};
+}
+
+/// The blocks of a prompt after an edit, in the order that `read_prompt` gives them.
+fn queued_content(text: String, images: Vec<String>) -> Vec<QueuedContent> {
+	let mut content: Vec<QueuedContent> = images
+		.into_iter()
+		.map(|image| return QueuedContent::Image(QueuedImage { image: ImageIdentifier::new(image) }))
+		.collect();
+
+	if content.is_empty() || !text.trim().is_empty() {
+		content.push(QueuedContent::Text(TextContent::new(text)));
+	}
+
+	return content;
 }
 
 /// The blocks of a prompt. The images come first, where a person sees them over the text.

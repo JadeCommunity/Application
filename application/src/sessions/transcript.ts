@@ -114,6 +114,11 @@ export function createTranscriptReader(): TranscriptReader {
 	};
 }
 
+/** The key of the row that shows the text at `place` of a message, or the images after its last text. */
+export function messageKey(message: string, place: number | "images"): string {
+	return `message/${message}/${place}`;
+}
+
 function firstDifference(previous: readonly TranscriptEntry[], next: readonly TranscriptEntry[]): number {
 	const length = Math.min(previous.length, next.length);
 	let index = 0;
@@ -201,7 +206,7 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 		let images: ImageContent[] = [];
 
 		for (const [position, block] of entry.content.entries()) {
-			const key = `message/${entry.identifier}/${position}`;
+			const key = messageKey(entry.identifier, position);
 			const text = textOf(block);
 
 			if (block.type === "image") images.push(block);
@@ -221,7 +226,7 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 
 		// The images before a text are in its row, and the last ones have a row of their own.
 		if (images.length > 0) {
-			const key = `message/${entry.identifier}/images`;
+			const key = messageKey(entry.identifier, "images");
 
 			endRun();
 			rows.push({ kind: "message", key, entry: index, isOfPerson, text: "", images });

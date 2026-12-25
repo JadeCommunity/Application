@@ -48,6 +48,8 @@ const REASONS: Record<RequestFailure["reason"], RequestFailure> = {
 	promptTooLarge: { reason: "promptTooLarge", length: 12, maximum: 10 },
 	imageNotFound: { reason: "imageNotFound" },
 	messageTooLong: { reason: "messageTooLong" },
+	queueFull: { reason: "queueFull", session: "s-1", maximum: 20 },
+	queuedPromptNotFound: { reason: "queuedPromptNotFound", session: "s-1", message: "m-1" },
 	other: { reason: "other", message: "the disk is full" },
 };
 
@@ -61,6 +63,11 @@ const ACTIONS: Failure["action"][] = [
 	"bringBack",
 	"refresh",
 	"setting",
+	"changeQueued",
+	"removeQueued",
+	"moveQueued",
+	"sendQueued",
+	"continueQueue",
 ];
 
 for (const locale of ["en", "pt"] as const)

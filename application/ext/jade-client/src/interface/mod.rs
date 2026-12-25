@@ -12,6 +12,7 @@
 pub use self::draft::HostAnswerDraft;
 pub use self::draft::HostDraft;
 pub use self::draft::HostDraftImage;
+pub use self::draft::HostEditDraft;
 pub use self::draft::HostNewSessionDraft;
 pub use self::host_connection::HostConnection;
 pub use self::image::FittedImages;

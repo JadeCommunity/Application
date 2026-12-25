@@ -28,6 +28,11 @@ type SessionRequests = Pick<
 	HostConnection,
 	| "sendPrompt"
 	| "cancelTurn"
+	| "editQueuedPrompt"
+	| "removeQueuedPrompt"
+	| "moveQueuedPrompt"
+	| "sendQueuedPrompt"
+	| "continueQueue"
 	| "chooseOption"
 	| "answerPermission"
 	| "answerQuestion"

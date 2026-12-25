@@ -30,7 +30,12 @@ fn a_session_crosses_as_the_host_sent_it() {
 	let mut snapshot: Value = serde_json::from_str(SNAPSHOT).expect("the snapshot is JSON");
 
 	// What an older host leaves out has its default.
-	for (name, value) in [("settlesAfterTurn", json!(false)), ("linesAdded", json!(0)), ("linesRemoved", json!(0))] {
+	for (name, value) in [
+		("settlesAfterTurn", json!(false)),
+		("queuePaused", json!(false)),
+		("linesAdded", json!(0)),
+		("linesRemoved", json!(0)),
+	] {
 		snapshot["details"][name] = value;
 	}
 

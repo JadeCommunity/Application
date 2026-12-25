@@ -24,6 +24,14 @@ const OPEN = applySessionChanges(UNOPENED_SESSION, {
 	closed: [],
 });
 
+test("the queue stays as it is until it changes", () => {
+	const queue = { prompts: [{ message: "m-4", content: [] }], paused: "hostStopped" as const };
+	const waiting = applySessionChanges(OPEN, { ...NOTHING, queue });
+
+	expect([OPEN.queue, waiting.queue]).toEqual([{ prompts: [] }, queue]);
+	expect(applySessionChanges(waiting, NOTHING).queue).toBe(queue);
+});
+
 describe("the transcript", () => {
 	test("is there after the first changes", () => {
 		expect(UNOPENED_SESSION.transcript).toEqual([]);

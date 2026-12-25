@@ -33,6 +33,27 @@ export type SessionActions = {
 	/** Whether a message of a session is on its way to the host. */
 	isSending: (session: string) => boolean;
 
+	/** Sends a text that is not the draft of a session, and says whether the host took it. */
+	sendAnother: (session: string, text: string) => Promise<boolean>;
+
+	/** Gives a prompt of the queue that text and those of its images. It says whether the host did it. */
+	changeQueued: (session: string, prompt: string, text: string, images: readonly string[]) => Promise<boolean>;
+
+	/** Takes a prompt out of the queue, and says whether the host did it. */
+	removeQueued: (session: string, prompt: string) => Promise<boolean>;
+
+	/** Moves a prompt of the queue before another one, or to its end. */
+	moveQueued: (session: string, prompt: string, before: string | undefined) => Promise<void>;
+
+	/** Sends a prompt of the queue now. The turn that runs ends for it. */
+	sendQueued: (session: string, prompt: string) => Promise<void>;
+
+	/** The prompt that the person sent so, until its turn starts. */
+	sendingQueued: (session: string) => string | undefined;
+
+	/** Lets a queue go on that is paused. */
+	continueQueue: (session: string) => Promise<void>;
+
 	/** Ends the turn of a session, which runs also while it waits for the person. Without one there is nothing to end. */
 	stopOf: (session: string) => (() => void) | undefined;
 
@@ -64,6 +85,9 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 	/** One about a session shows only while that is open. */
 	const failure = signal<Failure & { session?: string }>();
 	const sendingTo = signal<ReadonlySet<string>>(new Set());
+
+	/** By the session, what of its queue the person sent now. */
+	const sentNow = signal<ReadonlyMap<string, string>>(new Map());
 
 	/** The new sessions that start now, each with the session that it becomes, once the host has that. */
 	const startings = signal<ReadonlyMap<string, string | undefined>>(new Map());
@@ -173,9 +197,29 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		return state === "working" || state === "waiting";
 	};
 
+	const forgetSentNow = (session: string) =>
+		sentNow.update((current) => new Map([...current].filter(([other]) => other !== session)));
+
 	const stop = async (session: string) => {
 		failure.set(undefined);
+
+		// It also takes back what was to go after the turn.
+		forgetSentNow(session);
 		tell("stop", await sessions.cancelTurn(session), session);
+	};
+
+	/** Whether the transcript of a session has the message of a prompt, so that the agent has it too. */
+	const isSent = (session: string, prompt: string) =>
+		sessions.opened(session).transcript.some((entry) => entry.type === "message" && entry.identifier === prompt);
+
+	/**
+	 * Tells what the host did not do with a prompt of the queue. One that left the queue meanwhile is gone from the screen too,
+	 * and there is nothing to tell but that it was too late to take it from the agent.
+	 */
+	const tellQueued = (action: Failure["action"], outcome: Outcome, session: string, prompt: string) => {
+		const isGone = outcome.kind === "failed" && outcome.failure.reason === "queuedPromptNotFound";
+
+		if (!isGone || (action === "removeQueued" && isSent(session, prompt))) tell(action, outcome, session);
 	};
 
 	return {
@@ -190,6 +234,56 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		becoming,
 		send,
 		isSending: (session) => sendingTo().has(session),
+		sendAnother: async (session, text) => {
+			failure.set(undefined);
+
+			const outcome = await sessions.sendPrompt(session, text, []);
+
+			tell("send", outcome, session);
+
+			return outcome.kind === "done";
+		},
+		changeQueued: async (session, prompt, text, images) => {
+			failure.set(undefined);
+
+			const outcome = await sessions.editQueuedPrompt(session, prompt, text, [...images]);
+
+			tellQueued("changeQueued", outcome, session, prompt);
+
+			return outcome.kind === "done";
+		},
+		removeQueued: async (session, prompt) => {
+			failure.set(undefined);
+
+			const outcome = await sessions.removeQueuedPrompt(session, prompt);
+
+			tellQueued("removeQueued", outcome, session, prompt);
+
+			return outcome.kind === "done";
+		},
+		moveQueued: async (session, prompt, before) => {
+			failure.set(undefined);
+			tellQueued("moveQueued", await sessions.moveQueuedPrompt(session, prompt, before), session, prompt);
+		},
+		sendQueued: async (session, prompt) => {
+			failure.set(undefined);
+			sentNow.update((current) => new Map(current).set(session, prompt));
+
+			const outcome = await sessions.sendQueuedPrompt(session, prompt);
+
+			if (outcome.kind === "failed") forgetSentNow(session);
+
+			tellQueued("sendQueued", outcome, session, prompt);
+		},
+		sendingQueued: (session) => {
+			const prompt = sentNow().get(session);
+
+			return sessions.opened(session).queue.prompts.some(({ message }) => message === prompt) ? prompt : undefined;
+		},
+		continueQueue: async (session) => {
+			failure.set(undefined);
+			tell("continueQueue", await sessions.continueQueue(session), session);
+		},
 		stopOf: (session) => (hasTurn(session) ? () => void stop(session) : undefined),
 		chooseOption: async (session, option, value) => {
 			const chosen = sessions.opened(session).options.find(({ identifier }) => identifier === option);

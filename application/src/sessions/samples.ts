@@ -12,6 +12,8 @@ import type {
 	ImageContent,
 	ImageOutcome,
 	Project,
+	PromptQueue,
+	QueuedPrompt,
 	RequestFailure,
 	RequestOutcome,
 	SessionCreateParameters,
@@ -28,12 +30,15 @@ import { agentIdentifier, findAgent } from "./agents";
 import { createMemoryStore } from "./draft-store";
 import { agents as defaultAgents, plugins as defaultPlugins } from "./fixtures";
 import { UNOPENED_SESSION } from "./host-open-session";
-import { personMessage } from "./messages";
+import { personContent } from "./messages";
 import { copyPicture, pictures } from "./pictures";
 
 const HOST = "MacBook Pro";
 
 const DONE: RequestOutcome = { kind: "done" };
+
+/** The most prompts that wait, as in `jade-protocol`. */
+const MAXIMUM_QUEUED_PROMPTS = 20;
 
 /** A session of the samples with its transcript, which a host gives apart from its list. */
 export type SampleSession = Session & {
@@ -64,6 +69,9 @@ export type SampleData = {
 	/** The names of the pictures that the dialog for images brings each time, in the place of files that a person picks. */
 	pickedImages: string[];
 
+	/** What waits for the turn to end, by the identifier of the session. */
+	queues: Readonly<Record<string, PromptQueue>>;
+
 	/** Where the drafts are, in the place of the disk, and the images in them. */
 	drafts: DraftStore;
 	images: HostImage[];
@@ -74,7 +82,10 @@ export type SampleData = {
 
 /** Sessions that live in the application alone. They stand in for a host in the tests and in `verify-application`. */
 export type SampleSessions = SessionSource & {
-	/** The turn of a session ended. It is active until the person settles it. */
+	/**
+	 * The turn of a session ended. After one that finished, the next prompt of the queue goes, and otherwise the queue pauses.
+	 * Without one the session is active until the person settles it.
+	 */
 	endTurn: (identifier: string, end?: Omit<CurrentTurn, "state">) => void;
 
 	/** Changes the transcript of a session, as its agent does. */
@@ -82,6 +93,9 @@ export type SampleSessions = SessionSource & {
 
 	/** The agent of a session says how much it used. */
 	setUsage: (identifier: string, usage: Usage) => void;
+
+	/** Another client changed the queue of a session, or the host paused it. */
+	setQueue: (identifier: string, change: (queue: PromptQueue) => PromptQueue) => void;
 
 	/** The agent of a session asks for one thing more. */
 	ask: (session: string, request: Ask) => void;
@@ -104,6 +118,7 @@ export type SampleSessions = SessionSource & {
 
 /** What a session has besides what the list shows of it. */
 type Details = Pick<SampleSession, "transcript" | "turn" | "usage"> & {
+	queue: PromptQueue;
 	start: SessionCreateParameters;
 	waiting: Ask[];
 	closed: Ask[];
@@ -111,7 +126,7 @@ type Details = Pick<SampleSession, "transcript" | "turn" | "usage"> & {
 
 /** The sessions with what they offer. Without `data`, the projects are those of the sessions, and no agent asks. */
 export function createSamples(initial: SampleSession[], data: Partial<SampleData> = {}): SampleSessions {
-	const { requests = {}, starts = {} } = data;
+	const { requests = {}, starts = {}, queues = {} } = data;
 	const agents = signal(data.agents ?? defaultAgents);
 	const projects = signal(data.projects ?? projectsOf(initial));
 	const folderOf = (name: string | undefined) => projects().find((project) => project.name === name)?.folder;
@@ -120,6 +135,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		initial.map(({ transcript: _transcript, turn: _turn, usage: _usage, ...session }) => ({
 			...session,
 			folder: folderOf(session.project),
+			queuePaused: queues[session.identifier]?.paused !== undefined,
 		})),
 	);
 
@@ -133,6 +149,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 					transcript,
 					turn,
 					usage,
+					queue: queues[identifier] ?? { prompts: [] },
 					start: starts[identifier] ?? { agent: agentIdentifier(agent) ?? "" },
 					waiting: requests[identifier] ?? [],
 					closed: [],
@@ -163,6 +180,9 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 	const goneListeners: ((isGone: (session: string) => boolean) => void)[] = [];
 
+	/** How many prompts joined a queue, which names them. */
+	let queuedCount = 0;
+
 	let failure: RequestFailure | undefined;
 	let isHeld = false;
 	let heldAnswers: (() => void)[] = [];
@@ -186,15 +206,75 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 	const stateOf = (identifier: string) => all().find((session) => session.identifier === identifier)?.state;
 
+	const queueOf = (identifier: string) => details().get(identifier)?.queue ?? { prompts: [] };
+
+	/** An empty queue is never paused, as in a host. */
+	const setQueue = (identifier: string, { prompts, paused }: PromptQueue) =>
+		batch(() => {
+			const isPaused = prompts.length > 0 && paused !== undefined;
+
+			changeDetails(identifier, () => ({ queue: { prompts, paused: isPaused ? paused : undefined } }));
+			change(identifier, (session) => ({ ...session, queuePaused: isPaused }));
+		});
+
+	/** Takes a prompt out of the queue, adds its message to the transcript and starts its turn, all at the same time. */
+	const startPrompt = (identifier: string, { message, content }: QueuedPrompt) =>
+		batch(() => {
+			const { prompts, paused } = queueOf(identifier);
+
+			setQueue(identifier, { prompts: prompts.filter((prompt) => prompt.message !== message), paused });
+			changeDetails(identifier, ({ transcript }) => ({
+				transcript: [...transcript, { type: "message", identifier: message, role: "user", content }],
+			}));
+			change(identifier, (session) => ({ ...session, state: "working", ageMinutes: 0 }));
+		});
+
 	const endTurn = (identifier: string, turn: Details["turn"] = { stopReason: "turnEnded" }) =>
 		batch(() => {
+			const { prompts, paused } = queueOf(identifier);
+			const [next] = prompts;
+
 			changeDetails(identifier, () => ({ turn }));
+
+			if (next && paused === undefined && turn?.stopReason === "turnEnded") return startPrompt(identifier, next);
+
+			setQueue(identifier, { prompts, paused: paused ?? "turnNotFinished" });
 			change(identifier, (session) => ({
 				...session,
 				state: session.settlesAfterTurn ? "settled" : "active",
 				settlesAfterTurn: false,
 			}));
 		});
+
+	/** Why a prompt cannot go to the model that is picked now, as a host says it. */
+	const refuse = (identifier: string, { content }: QueuedPrompt): RequestFailure | undefined => {
+		const { start } = details().get(identifier) ?? {};
+		const models = agents().find((agent) => agent.identifier === start?.agent)?.models ?? [];
+		const model = models.find(({ value }) => value === start?.model?.model) ?? models.at(0);
+		const hasImages = content.some((block) => block.type === "image");
+
+		return hasImages && !model?.images ? { reason: "imagesNotTaken", agent: start?.agent ?? "" } : undefined;
+	};
+
+	/** Does something with a prompt of a queue, unless it left. */
+	const requestQueued = async (
+		session: string,
+		message: string,
+		run: (prompt: QueuedPrompt, queue: PromptQueue) => void,
+	): Promise<RequestOutcome> => {
+		await pass();
+
+		if (failure) return { kind: "failed", failure };
+
+		const queue = queueOf(session);
+		const prompt = queue.prompts.find((candidate) => candidate.message === message);
+
+		if (!prompt) return { kind: "failed", failure: { reason: "queuedPromptNotFound", session, message } };
+
+		batch(() => run(prompt, queue));
+
+		return DONE;
+	};
 
 	/** Takes time as a host does: the answer never comes in the same turn of the engine. */
 	const pass = () => (isHeld ? new Promise<void>((resolve) => heldAnswers.push(resolve)) : Promise.resolve());
@@ -284,7 +364,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 			if (!session) return UNOPENED_SESSION;
 
-			const { transcript, turn, waiting, closed, usage = {} } = session;
+			const { transcript, turn, waiting, closed, queue, usage = {} } = session;
 
 			return {
 				status: "ready",
@@ -294,6 +374,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 				waiting,
 				closed,
 				usage,
+				queue,
 			};
 		},
 		createSession: async (start) => {
@@ -316,29 +397,93 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 				all.update((sessions) => [session, ...sessions]);
 				details.update((current) =>
-					new Map(current).set(identifier, { transcript: [], start, waiting: [], closed: [] }),
+					new Map(current).set(identifier, {
+						transcript: [],
+						start,
+						waiting: [],
+						closed: [],
+						queue: { prompts: [] },
+					}),
 				);
 			});
 
 			return outcome.kind === "done" ? { kind: "done", session: { identifier } } : outcome;
 		},
-		sendPrompt: (identifier, text, images) =>
-			request(() => {
+		sendPrompt: async (identifier, text, images) => {
+			await pass();
+
+			if (failure) return { kind: "failed", failure };
+
+			const { prompts, paused } = queueOf(identifier);
+			const hasTurn = stateOf(identifier) === "working" || stateOf(identifier) === "waiting";
+
+			if (hasTurn && prompts.length >= MAXIMUM_QUEUED_PROMPTS)
+				return {
+					kind: "failed",
+					failure: { reason: "queueFull", session: identifier, maximum: MAXIMUM_QUEUED_PROMPTS },
+				};
+
+			batch(() => {
 				const count = details().get(identifier)?.transcript.length ?? 0;
+				const prompt = {
+					message: hasTurn ? `queued-${(queuedCount += 1)}` : String(count + 1),
+					content: personContent(text, images.map(describeImage)),
+				};
 
-				changeDetails(identifier, ({ transcript }) => ({
-					transcript: [...transcript, personMessage(String(count + 1), text, images.map(describeImage))],
-				}));
+				if (hasTurn) return setQueue(identifier, { prompts: [...prompts, prompt], paused });
 
-				change(identifier, (session) => {
-					// The turn of one that waits goes on, and so does its wait.
-					if (session.state === "waiting") return session;
+				startPrompt(identifier, prompt);
 
-					const title = count === 0 ? text.split("\n", 1)[0] : session.title;
+				if (count === 0) change(identifier, (session) => ({ ...session, title: text.split("\n", 1)[0] }));
+			});
 
-					return { ...session, title, state: "working", ageMinutes: 0 };
+			return DONE;
+		},
+		editQueuedPrompt: (session, message, text, images) =>
+			requestQueued(session, message, (prompt, { prompts, paused }) => {
+				const kept = prompt.content.filter((block) => block.type === "image" && images.includes(block.image));
+				const content = [...kept, ...personContent(text).filter(() => text !== "" || kept.length === 0)];
+
+				setQueue(session, {
+					prompts: prompts.map((candidate) => (candidate === prompt ? { message, content } : candidate)),
+					paused,
 				});
 			}),
+		removeQueuedPrompt: (session, message) =>
+			requestQueued(session, message, (prompt, { prompts, paused }) =>
+				setQueue(session, { prompts: prompts.filter((candidate) => candidate !== prompt), paused }),
+			),
+		moveQueuedPrompt: (session, message, before) =>
+			requestQueued(session, message, (prompt, { prompts, paused }) => {
+				const others = prompts.filter((candidate) => candidate !== prompt);
+				const index = others.findIndex((candidate) => candidate.message === before);
+
+				setQueue(session, { prompts: others.toSpliced(index === -1 ? others.length : index, 0, prompt), paused });
+			}),
+		sendQueuedPrompt: async (session, message) => {
+			const prompt = queueOf(session).prompts.find((candidate) => candidate.message === message);
+			const refusal = prompt && refuse(session, prompt);
+
+			if (refusal) return { kind: "failed", failure: refusal };
+
+			return requestQueued(session, message, (next) => {
+				changeDetails(session, () => ({ waiting: [], turn: { stopReason: "cancelled" } }));
+				startPrompt(session, next);
+			});
+		},
+		continueQueue: async (session) => {
+			const { prompts } = queueOf(session);
+			const hasTurn = stateOf(session) === "working" || stateOf(session) === "waiting";
+			const refusal = hasTurn || prompts.length === 0 ? undefined : refuse(session, prompts[0]);
+
+			if (refusal) return { kind: "failed", failure: refusal };
+
+			return request(() => {
+				setQueue(session, { prompts });
+
+				if (!hasTurn && prompts.length > 0) startPrompt(session, prompts[0]);
+			});
+		},
 		cancelTurn: (session) =>
 			request(() => {
 				changeDetails(session, () => ({ waiting: [] }));
@@ -361,7 +506,11 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 			return files.map((file): ImageOutcome => {
 				const name = decodeURIComponent(file.slice(file.lastIndexOf("/") + 1));
-				const picture = Object.values(pictures).find((candidate) => candidate.name === name);
+
+				// An image that shows comes by what shows it, as a host has a file for it.
+				const picture = Object.values(pictures).find(
+					(candidate) => candidate.name === name || file.startsWith(candidate.file),
+				);
 
 				return picture ? keepImage(picture, name) : { kind: "refused", reason: "notImage", name };
 			});
@@ -413,6 +562,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 				changeDetails(session, ({ waiting }) => ({ waiting: [...waiting, asked] }));
 				setState(session, "waiting");
 			}),
+		setQueue: (identifier, update) => setQueue(identifier, update(queueOf(identifier))),
 		removeSession: (removed) => {
 			all.update((sessions) => sessions.filter(({ identifier }) => identifier !== removed));
 

@@ -19,12 +19,25 @@ export type Failure = {
 		| "setting"
 		| "pickImages"
 		| "copyImage"
-		| "saveImage";
+		| "saveImage"
+		| "changeQueued"
+		| "removeQueued"
+		| "moveQueued"
+		| "sendQueued"
+		| "continueQueue";
 	reason: RequestFailure;
 
 	/** What the person wanted to change, when the action is `option`. */
 	option?: ConfigurationOptionCategory;
 };
+
+/** Whether a failure is about what waits over the composer, which then says it, and no banner. */
+export function isAboutQueue({ action, reason }: Failure): boolean {
+	return (
+		reason.reason === "queueFull" ||
+		["changeQueued", "removeQueued", "moveQueued", "sendQueued", "continueQueue"].includes(action)
+	);
+}
 
 /** The options with a text of their own. */
 const NAMED_OPTIONS = ["model", "thinkingLevel", "mode"] as const;
@@ -57,6 +70,8 @@ export function explainReason(reason: RequestFailure): string {
 		case "agentNotReady":
 			// The hint is of the plugin of the agent, in its words, with its commands between backquotes.
 			return reason.hint?.replaceAll("`", "") ?? t("failures.reasons.agentNotReady");
+		case "queueFull":
+			return t("failures.reasons.queueFull", { count: formatCount(reason.maximum) });
 		case "settingValueInvalid":
 			// The host says it in its own words, which are in English.
 			return t("failures.reasons.settingValueInvalid", { problem: reason.problem });

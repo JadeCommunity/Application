@@ -5,6 +5,7 @@ use super::Draft;
 use super::DraftFolder;
 use super::DraftImage;
 use super::DraftKeeper;
+use super::EditDraft;
 use super::NewSessionDraft;
 use std::env;
 use std::error::Error;
@@ -33,6 +34,10 @@ fn draft(identifier: &str, text: &str) -> Draft {
 
 fn image(file: PathBuf) -> DraftImage {
 	return DraftImage { file, media_type: "image/png".to_owned(), width: 4, height: 3, name: None };
+}
+
+fn edit(text: &str) -> EditDraft {
+	return EditDraft { message: "message".to_owned(), text: text.to_owned(), images: vec!["image".to_owned()] };
 }
 
 fn sorted(mut drafts: Vec<Draft>) -> Vec<Draft> {
@@ -69,6 +74,7 @@ fn a_draft_comes_back_whole_and_goes_with_its_images() -> TestResult {
 	kept.images = vec![image(source.clone())];
 	kept.answers =
 		vec![AnswerDraft { question: "1".to_owned(), options: vec!["yes".to_owned()], text: "Later".to_owned() }];
+	kept.edit = Some(edit("Another text"));
 
 	let mut folder = DraftFolder::claim(&parent)?;
 	folder.write(&kept)?;
@@ -190,13 +196,14 @@ fn two_copies_keep_their_drafts_apart_and_the_next_one_has_all_of_them() -> Test
 	let parent = directory.path().join("drafts");
 	let mut first = DraftFolder::claim(&parent)?;
 	first.write(&draft("first", "Of the first"))?;
-	first.write(&draft("shared", "Begun in the first"))?;
+	first.write(&Draft { edit: Some(edit("Changed in the first")), ..draft("shared", "Begun in the first") })?;
 
 	let mut second = DraftFolder::claim(&parent)?;
 	assert_eq!(second.read()?, [], "the drafts of the first one stay with it");
 
 	let mut shared = draft("shared", "Gone on in the second");
 	shared.images = vec![image(source)];
+	shared.edit = Some(edit("Changed in the second"));
 	sleep(Duration::from_millis(20));
 	second.write(&shared)?;
 	second.write(&draft("second", "Of the second"))?;
@@ -211,9 +218,10 @@ fn two_copies_keep_their_drafts_apart_and_the_next_one_has_all_of_them() -> Test
 			[
 				("first".to_owned(), "Of the first".to_owned()),
 				("second".to_owned(), "Of the second".to_owned()),
-				("shared".to_owned(), "Begun in the first\n\nGone on in the second".to_owned()),
+				("shared".to_owned(), "Begun in the first\n\nGone on in the second\n\nChanged in the first".to_owned()),
 			]
 		);
+		assert!(drafts[2].edit == Some(edit("Changed in the second")));
 		assert_eq!(fs::read_to_string(&drafts[2].images[0].file)?, "pixels");
 	}
 

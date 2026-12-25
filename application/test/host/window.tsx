@@ -196,6 +196,23 @@ host.on<{ project: string; text: string; images?: string[] }>("prompt", ({ proje
 	ask((host) => host.sendPrompt(sessionOf(project), text, images)),
 );
 
+/** The first prompt that waits in the open session, unless the test names another. */
+type Queued = { project: string; prompt?: string };
+
+const promptOf = ({ prompt }: Queued) => prompt ?? opened().queue.prompts.at(0)?.message ?? "";
+
+host.on<Queued & { text: string; images?: string[] }>("changeQueued", ({ text, images = [], ...queued }) =>
+	ask((host) => host.editQueuedPrompt(sessionOf(queued.project), promptOf(queued), text, images)),
+);
+
+host.on<Queued>("removeQueued", (queued) =>
+	ask((host) => host.removeQueuedPrompt(sessionOf(queued.project), promptOf(queued))),
+);
+
+host.on<Queued>("moveQueued", (queued) =>
+	ask((host) => host.moveQueuedPrompt(sessionOf(queued.project), promptOf(queued))),
+);
+
 /** What came of adding an image, of making some fit, or of reading one. */
 const imageOutcome = signal("");
 
@@ -278,6 +295,9 @@ mount(() => (
 			</Each>
 			<Each of={[...opened().waiting]} key={(ask) => ask.identifier}>
 				{(ask) => <Text>{describeAsk(ask())}</Text>}
+			</Each>
+			<Each of={opened().queue.prompts} key={(prompt) => prompt.message}>
+				{(prompt) => <Text testID="queued">{prompt().content.map(describeBlock).join(" | ")}</Text>}
 			</Each>
 			<Each of={[...opened().closed]}>{(ask) => <Text>{describeClosed(ask())}</Text>}</Each>
 			<Each of={carried()}>{(text) => <Text>{text()}</Text>}</Each>

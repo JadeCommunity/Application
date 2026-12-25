@@ -54,6 +54,8 @@ sessionRow:
   staysAfterTurn: Stays active when the agent is done
   # The pencil in the row of a session with a text or images that the person did not send.
   draft: Message not sent
+  # Its queued messages wait until the person continues them.
+  queuePaused: Queue paused
   # What a screen reader says of a row. The age is such as "now", "2 hours ago" or "November 12".
   since: "%{state}, %{age}"
   withState: "%{name}, %{state}"
@@ -232,6 +234,17 @@ links:
     title: Discard the text of the new session?
     text: You changed the text of the link. Your changes will be lost.
     confirm: Discard
+# Asked before something is lost that the person wrote.
+discard:
+  # The answer that leaves the text as it is.
+  keep: Keep my text
+  confirm: Discard
+  link:
+    title: Discard the text of the new session?
+    text: You changed the text of the link. Your changes will be lost.
+  change:
+    title: Discard your change?
+    text: What you wrote will be lost. A message that is still in the queue stays as it was.
 settings:
   title: Settings
   open: Open the settings
@@ -379,8 +392,58 @@ composer:
     # While the agent works on the last message.
     next: Write the next message
   send: Send
+  # While the agent works, which the message waits for.
+  queue: Send when the agent is done
   sending: Sending…
   stop: Stop
+# The messages that wait until the agent is done, over the composer. The first one goes next.
+queue:
+  label: Queued messages
+  # What a screen reader says of a row. The text is that of the message.
+  row: "%{text}. Queued, %{position} of %{count}"
+  # In the place of the rows, while the agent asks for something.
+  one: 1 queued message
+  count: "%{count} queued messages"
+  open: Show the queued messages
+  fold: Hide the queued messages
+  sendNow: Send now
+  # While the agent works.
+  stopAndSend: Stop the agent and send now
+  change: Change
+  remove: Remove
+  # In the place of the row, until the person leaves the list. The text goes back to where the person writes.
+  removed: Removed
+  removedRow: "%{text}. Removed"
+  restore: Put it back in the field
+  moveUp: Move up
+  moveDown: Move down
+  continue: Continue
+  # Why the messages wait for the person. A button beside it goes on with them.
+  paused:
+    turnNotFinished: "Queue paused: the agent did not finish."
+    hostStopped: "Queue paused: the host stopped."
+    imagesNotTaken: "Queue paused: this model does not take the next images. Choose another, or remove them."
+    notReadable: "Queue paused: the host cannot read the next message. Continue to try again, or remove it."
+    # A newer host has a reason that this version does not know.
+    other: The queue is paused.
+  # Only a screen reader says these three.
+  joined: "Message queued. In the queue: %{count}"
+  goesOn: The queue goes on
+  moved: "Moved to %{position} of %{count}"
+  # A queued message is in the composer, in the place of what the person wrote there.
+  edit:
+    title: Changing a queued message
+    sent: The agent already has this message. Send your text as another one.
+    removed: This message is no longer in the queue. Send your text as another one.
+    save: Save the change
+    cancel: Cancel the change
+    discard: Discard the text
+  commands:
+    continue: Continue the queue
+    sendNext: Send the next queued message now
+    changeLast: Change the last queued message
+    # The command center also finds the three by these. Nobody reads them.
+    words: queue queued waiting pending resume paused edit steer
 # The images of a message: those that wait in the composer, those in the conversation, and one of them as large as the
 # window lets it be.
 images:
@@ -422,6 +485,7 @@ images:
     notConverted: "This computer cannot convert %{name}. Save it as a PNG or a JPEG, and add that."
     tooLarge: "%{name} is too large. Add a smaller one."
     link: That is a link to an image. Save the image, and add its file.
+    queued: A queued message takes no new images. Send them with another message.
     more: "%{count} more were not added."
   # Why the message cannot go with its images. The model is its name, such as Haiku 5.5.
   problems:
@@ -521,6 +585,11 @@ failures:
   pickImages: Jade could not open the dialog for images.
   copyImage: Jade could not copy the image.
   saveImage: Jade could not save the image.
+  changeQueued: Jade could not change the queued message.
+  removeQueued: Jade could not remove the message from the queue.
+  moveQueued: Jade could not move the queued message.
+  sendQueued: Jade could not send the queued message now.
+  continueQueue: Jade could not continue the queue.
   reasons:
     hostAway: The host is away. Try again once Jade is connected to it.
     unanswered: The host restarted before it answered, so it may have been done all the same. Look at the session before you try again.
@@ -553,5 +622,7 @@ failures:
     promptTooLarge: The text and the images are too large together. Remove an image, or make the text shorter.
     imageNotFound: The host does not have this image any more.
     messageTooLong: It is too long to send. Make it shorter.
+    queueFull: "The queue is full with %{count} messages. Remove one, or wait until the next one goes."
+    queuedPromptNotFound: The agent already has it. Stop the agent if it should not go on.
     # The words of the host, which are in English.
     other: "The host says: %{reason}"

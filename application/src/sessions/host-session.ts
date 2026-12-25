@@ -42,6 +42,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 		// The host takes no request while it is away.
 		keepsState: !context.isConnected,
 		settlesAfterTurn: session.settlesAfterTurn,
+		queuePaused: session.queuePaused,
 
 		// Whole, because the list puts the last change first, and two sessions that work would trade places all the time.
 		ageMinutes: Math.floor(Math.max(0, context.now - session.updatedAt) / MILLISECONDS_PER_MINUTE),

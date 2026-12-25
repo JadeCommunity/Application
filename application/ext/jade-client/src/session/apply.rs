@@ -37,7 +37,10 @@ use jade_protocol::Update;
 /// version does not know, or one that is not about a session, changes
 /// nothing.
 pub fn apply(state: &mut SessionSnapshot, marks: &mut TranscriptMarks, closed: &mut Vec<Ask>, update: Update) -> bool {
-	return match update {
+	// The message of a prompt takes it out of the queue, in the same change that adds it to the transcript.
+	let queue_changed = state.queue.apply(&update);
+
+	let changed = match update {
 		Update::SessionDetails(details) => apply_details(&mut state.details, details),
 		Update::SessionMessage(message) => upsert_message(&mut state.transcript, marks, message),
 		Update::SessionMessageChunk(chunk) => append_chunk(&mut state.transcript, marks, chunk),
@@ -71,8 +74,12 @@ pub fn apply(state: &mut SessionSnapshot, marks: &mut TranscriptMarks, closed: &
 		| Update::ProjectsSnapshot(_)
 		| Update::SettingsPlugin(_)
 		| Update::SettingsSnapshot(_)
+		| Update::SessionQueuedPrompt(_)
+		| Update::SessionQueue(_)
 		| Update::Unknown(_) => false,
 	};
+
+	return changed || queue_changed;
 }
 
 /// Sets `slot` to `value`, and tells whether that changed it.
@@ -111,6 +118,7 @@ fn apply_details(details: &mut Session, update: SessionDetailsUpdate) -> bool {
 	changed |= replace_given(&mut details.state, update.state);
 	changed |= replace_given(&mut details.waiting_for_person, update.waiting_for_person);
 	changed |= replace_given(&mut details.settles_after_turn, update.settles_after_turn);
+	changed |= replace_given(&mut details.queue_paused, update.queue_paused);
 
 	// `null` clears the error, which is a value of its own.
 	changed |= replace_given(&mut details.error, update.error);
