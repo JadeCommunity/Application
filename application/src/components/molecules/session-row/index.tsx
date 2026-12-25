@@ -1,4 +1,4 @@
-import type { Session, Settling, UnstartedSession } from "../../../sessions/session";
+import type { Session, Settling } from "../../../sessions/session";
 import type { ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
@@ -19,8 +19,7 @@ import { SETTLING_ICONS } from "../../settling-icons";
 import { sessionRowClasses } from "./classes";
 
 type SessionRowProperties = {
-	/** One that has not started has no state, no age and no lines yet. */
-	session: Session | UnstartedSession;
+	session: Session;
 
 	selected: boolean;
 
@@ -81,27 +80,16 @@ export function SessionRow(properties: SessionRowProperties) {
 
 	const showsDraft = computed(() => properties.hasDraft && !properties.selected);
 
-	const started = () => {
-		const { session } = properties;
-
-		return session.state === undefined ? undefined : session;
-	};
-
-	const settlesAfterTurn = () => started()?.settlesAfterTurn === true;
-	const hasTurn = () => started()?.state === "working" || started()?.state === "waiting";
+	const settlesAfterTurn = () => properties.session.settlesAfterTurn === true;
+	const hasTurn = () => properties.session.state === "working" || properties.session.state === "waiting";
 
 	// A turn that runs changes the session all the time, so its age says nothing.
-	const aged = () => (started()?.state === "working" ? undefined : started());
+	const aged = () => (properties.session.state === "working" ? undefined : properties.session);
 
 	const states = () => {
-		const session = started();
-		const names: string[] = [];
-
-		if (session) {
-			const state = t(`sessionRow.${session.state}`);
-
-			names.push(aged() ? t("sessionRow.since", { state, age: describeAge(session.ageMinutes) }) : state);
-		}
+		const { session } = properties;
+		const state = t(`sessionRow.${session.state}`);
+		const names = [aged() ? t("sessionRow.since", { state, age: describeAge(session.ageMinutes) }) : state];
 
 		if (settlesAfterTurn()) names.push(t("sessionRow.settlesAfterTurn"));
 
@@ -119,7 +107,7 @@ export function SessionRow(properties: SessionRowProperties) {
 		return t("sessionRow.label", { name, project: project(), agent: nameAgent(agent), host });
 	};
 
-	const lines = () => ({ added: started()?.linesAdded ?? 0, removed: started()?.linesRemoved ?? 0 });
+	const lines = () => ({ added: properties.session.linesAdded, removed: properties.session.linesRemoved });
 
 	const changes = () => {
 		const { added, removed } = lines();

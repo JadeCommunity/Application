@@ -23,9 +23,12 @@ mount(() => (
 			loaded
 			selected={selected()}
 			hasDraft={() => false}
-			newSessionHasDraft={false}
-			newSessionOpen={false}
-			onSelectNewSession={() => {}}
+			drafts={[]}
+			isStarting={() => false}
+			onSelectDraft={() => {}}
+			onDeleteDraft={() => {}}
+			onRestoreDraft={() => {}}
+			onForgetDeleted={() => {}}
 			search={sessions.search()}
 			onSearch={(text) => sessions.search.set(text)}
 			onSelect={(identifier) => selected.set(identifier)}

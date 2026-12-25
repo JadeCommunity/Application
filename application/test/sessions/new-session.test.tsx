@@ -55,7 +55,7 @@ function newSessionIn(application: App, project: string): boolean {
 		application.layout(`text:${project} >> nth=${index}`),
 	);
 
-	return application.count("text:New session") === 2 && names.some((name) => slash !== null && name?.y === slash.y);
+	return application.count("text:New session") > 0 && names.some((name) => slash !== null && name?.y === slash.y);
 }
 
 function readable(node: AccessibilityNode | null): AccessibilityNode[] {
@@ -100,11 +100,12 @@ for (const [way, start] of WAYS)
 		await type(application, "go");
 		expect(application.value("Prompt")).toBe("go");
 
-		// Once more, from another place in the window.
+		// Another one, from another place in the window. The first stays in the list.
 		await application.press("label:Search sessions");
 		await start(application);
-		await type(application, "od");
+		await type(application, "good");
 		expect(application.value("Prompt")).toBe("good");
+		expect(rows(application)[1]).toBe("go, Message not sent. Host, Claude Code on MacBook Pro");
 
 		await application.keyboard.press("enter");
 		expect(application.count("text:good")).toBe(3);
@@ -127,7 +128,10 @@ test("keeps the text of a new session while another is open, and moves an empty 
 	await type(application, "half");
 	await application.press("Run plugins in JavaScript");
 	await application.press("label:New session");
-	expect([newSessionIn(application, "Documentation"), application.value("Prompt")]).toEqual([true, "half"]);
+	expect([newSessionIn(application, "Host"), application.value("Prompt")]).toEqual([true, ""]);
+
+	await application.press("text:half");
+	expect(application.value("Prompt")).toBe("half");
 });
 
 test("gives a new session the first row until its first message, when the session takes its place", async () => {
@@ -144,12 +148,12 @@ test("gives a new session the first row until its first message, when the sessio
 	expect(rows(application)[0]).toBe("> New session. Host, Claude Code on MacBook Pro");
 
 	await type(application, "half");
-	expect(rows(application)[0]).toBe("> New session. Host, Claude Code on MacBook Pro");
+	expect(rows(application)[0]).toBe("> half, Message not sent. Host, Claude Code on MacBook Pro");
 
 	await application.press("Update the threat model");
-	expect(rows(application)[0]).toBe("New session, Message not sent. Host, Claude Code on MacBook Pro");
+	expect(rows(application)[0]).toBe("half, Message not sent. Host, Claude Code on MacBook Pro");
 
-	await application.press("text:New session");
+	await application.press("text:half");
 	expect(application.value("Prompt")).toBe("half");
 
 	await application.keyboard.press("enter");
@@ -193,7 +197,7 @@ test("goes back to the text of a link, which still says where it came from", asy
 	});
 
 	await application.press("Update the threat model");
-	await application.press("label:New session");
+	await application.press("text:Fix it");
 	expect(application.shows("This text came from a link")).toBe(true);
 
 	// Return starts a line in a text that someone else may have written.
@@ -222,7 +226,7 @@ test("goes back to the session behind it with Escape, and keeps the text and the
 	await type(application, "k");
 	expect(application.value("label:Prompt")).toBe("k");
 
-	await application.keyboard.press("mod+n");
+	await application.press("text:half");
 	expect(application.value("label:Prompt")).toBe("half");
 });
 
@@ -230,7 +234,7 @@ test("sends the first message without any project, and says everywhere that the 
 	const application = await open("../without-sessions.tsx", WINDOW);
 
 	await type(application, "go");
-	expect(rows(application)).toEqual(["> New session. No project, Claude Code on MacBook Pro"]);
+	expect(rows(application)).toEqual(["> go, Message not sent. No project, Claude Code on MacBook Pro"]);
 
 	await application.keyboard.press("enter");
 	expect(rows(application)).toEqual(["> go, Working. No project, Claude Code on MacBook Pro"]);
@@ -330,24 +334,24 @@ for (const [way, leave] of LEAVING)
 
 			await application.press("label:New session");
 			await application.paste("Prompt", { text });
-			expect(rows(application)[0]).toMatch("> New session");
+			expect(rows(application)[0]).toMatch(stays ? `> ${text}` : "> New session");
 
 			await leave(application);
-			expect(application.count("text:New session")).toBe(stays ? 1 : 0);
-			expect(application.shows("label:Message not sent")).toBe(false);
+			expect(application.count("id:draftRow")).toBe(stays ? 1 : 0);
 
-			// It comes back with its text, or as another one that is empty.
-			await application.press("label:New session");
-			expect(application.value("Prompt")).toBe(stays ? text : "");
+			if (!stays) return;
+
+			await application.press("id:draftRow");
+			expect(application.value("Prompt")).toBe(text);
 		});
 
 test("keeps the row of the text of a link, and forgets it once the person took the text away", async () => {
 	const application = await open("../../src/samples.tsx", { ...WINDOW, urlScheme: linkTo("Fix it") });
 
 	await application.press("Update the threat model");
-	expect(rows(application)[0]).toBe("New session, Message not sent. Host, Claude Code on MacBook Pro");
+	expect(rows(application)[0]).toBe("Fix it, Message not sent. Host, Claude Code on MacBook Pro");
 
-	await application.press("text:New session");
+	await application.press("text:Fix it");
 	await application.clear("Prompt");
 	expect(rows(application)[0]).toBe("> New session. Host, Claude Code on MacBook Pro");
 
@@ -415,7 +419,7 @@ test("tells where the composer of a session that a first message starts comes fr
 	const openings: [string, (navigation: ReturnType<typeof createNavigation>) => void][] = [
 		["another session", (navigation) => navigation.openSession("other", true)],
 		["the same session", (navigation) => navigation.openSession("started")],
-		["a new one", (navigation) => navigation.openNewSession(true)],
+		["a new one", (navigation) => navigation.openNewSession("next", true)],
 		["Escape", (navigation) => navigation.closeNewSession(true)],
 	];
 
@@ -423,7 +427,7 @@ test("tells where the composer of a session that a first message starts comes fr
 		const navigation = createNavigation();
 		expect(navigation.startedFrom()).toBeUndefined();
 
-		navigation.openNewSession(true);
+		navigation.openNewSession("draft", true);
 		navigation.startSession("started", "draft");
 		expect([navigation.session(), navigation.startedFrom(), navigation.focusesComposer()]).toEqual([
 			"started",

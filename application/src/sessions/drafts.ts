@@ -1,20 +1,33 @@
 import type { DraftImage } from "./images";
+import type { SessionSource } from "./source";
 import type { NewSessionSettings } from "./starting";
-import type { Signal } from "nsh";
+import type { HostDraft } from "jade-client";
+import type { Accessor } from "nsh";
 
 import { computed, signal } from "nsh";
 
 /** A session that waits for the person to send its first prompt. */
 export type NewSession = {
-	/** Its identifier once it starts. */
+	/** Its identifier once it starts, which names its text and its images here. */
 	identifier: string;
 
 	settings: NewSessionSettings;
-	prompt: string;
 
-	/** The prompt that a link brought, which someone else may have written. The person can have changed `prompt` since. */
+	/** The name of its project as it was, to show while the host is away. */
+	projectName?: string;
+
+	/** The prompt that a link brought, which someone else may have written. The person can have changed the text since. */
 	linkPrompt?: string;
+
+	/** When the person began it, in milliseconds since 1970. */
+	begunAt: number;
+
+	/** The person deleted it, and can still take that back. */
+	isDeleted: boolean;
 };
+
+/** What a new session begins with. */
+type Beginning = Pick<NewSession, "settings" | "projectName" | "linkPrompt"> & { text?: string };
 
 /**
  * An answer to a question of the agent that the person has not sent: the options that they picked, and their text. A
@@ -25,14 +38,14 @@ export type AnswerDraft = {
 	text: string;
 };
 
-/** What the person wrote and did not send. */
+/** What the person wrote and did not send. Each change goes to the store, from which the next start brings it (D-0154). */
 export type Drafts = {
-	/** The draft of a session, which the session keeps while another is open. */
+	/** The text of a session, which the session keeps while another is open. */
 	read: (session: string) => string;
 
 	write: (session: string, text: string) => void;
 
-	/** The images that wait beside the draft of a session, or of a new one by the identifier of its draft. */
+	/** The images that wait beside that text. */
 	readImages: (session: string) => readonly DraftImage[];
 
 	writeImages: (session: string, images: readonly DraftImage[]) => void;
@@ -40,63 +53,228 @@ export type Drafts = {
 	/** Whether a session has a draft: a text that says something, or an image. It does not tell of each key. */
 	has: (session: string) => boolean;
 
-	/** The draft of an answer, by a name for its question that no other question has. */
-	readAnswer: (question: string) => AnswerDraft | undefined;
+	readAnswer: (session: string, question: string) => AnswerDraft | undefined;
+	writeAnswer: (session: string, question: string, answer: AnswerDraft | undefined) => void;
 
-	writeAnswer: (question: string, answer: AnswerDraft | undefined) => void;
+	/** Forgets the answers of a session, except those to `questions`, which wait for the person still. */
+	keepAnswers: (session: string, questions: readonly string[]) => void;
 
-	newSession: Signal<NewSession | undefined>;
+	/** The new sessions, the one that the person began last first. Those that the person deleted are among them. */
+	newSessions: Accessor<readonly NewSession[]>;
 
-	/** Forgets the new session when it has no text and no image. */
-	forgetEmpty: () => void;
+	/** The new session with that identifier, unless the person deleted it. */
+	findNewSession: (identifier: string | undefined) => NewSession | undefined;
+
+	/** Begins a new session, and gives its identifier. */
+	begin: (beginning: Beginning) => string;
+
+	changeSettings: (identifier: string, settings: NewSessionSettings, projectName: string | undefined) => void;
+
+	/** Forgets the draft of a session, or a new session, with its images. */
+	remove: (identifier: string) => void;
+
+	/** Takes a new session away. `restore` brings it back until `forgetDeleted`. */
+	delete: (identifier: string) => void;
+	restore: (identifier: string) => void;
+	forgetDeleted: () => void;
+
+	/** Forgets the new sessions without a text and without an image, except the open one. */
+	forgetEmpty: (open: string | undefined) => void;
+
+	/** Forgets the drafts of the sessions that are gone. */
+	forgetGone: (isGone: (session: string) => boolean) => void;
 };
+
+/** What the person wrote for one session. */
+type Entry = {
+	text: string;
+	images: readonly DraftImage[];
+	answers: ReadonlyMap<string, AnswerDraft>;
+
+	/** It is there until the session starts. */
+	newSession?: NewSession;
+};
+
+const EMPTY: Entry = { text: "", images: [], answers: new Map() };
 
 /** Whether a draft says something. Blanks alone do not, and cannot be sent. */
 export function isWritten(draft: string): boolean {
 	return draft.trim() !== "";
 }
 
-const NO_IMAGES: readonly DraftImage[] = [];
+function hasMessage({ text, images }: Entry): boolean {
+	return images.length > 0 || isWritten(text);
+}
 
-export function createDrafts(): Drafts {
-	const drafts = signal<ReadonlyMap<string, string>>(new Map());
+/** The drafts of the source, which start with those that its store `kept`. */
+export function createDrafts(
+	{ drafts: store, forgetImages }: Pick<SessionSource, "drafts" | "forgetImages">,
+	kept: readonly HostDraft[] = [],
+): Drafts {
+	const entries = signal<ReadonlyMap<string, Entry>>(
+		new Map(kept.map((draft) => [draft.identifier, fromStore(draft)] as const)),
+	);
 
-	const images = signal<ReadonlyMap<string, readonly DraftImage[]>>(new Map());
+	const stored = new Set(kept.map(({ identifier }) => identifier));
+
+	/** The new sessions that are gone. An image can still be on its way to one that was empty, and brings that back. */
+	const ended = new Map<string, NewSession | undefined>();
 
 	const written = computed(
-		() =>
-			new Set([
-				...[...drafts()].flatMap(([session, text]) => (isWritten(text) ? [session] : [])),
-				...[...images()].flatMap(([session, waiting]) => (waiting.length > 0 ? [session] : [])),
-			]),
+		() => new Set([...entries()].flatMap(([session, entry]) => (hasMessage(entry) ? [session] : []))),
 		{ equals: (previous, next) => previous.size === next.size && [...next].every((session) => previous.has(session)) },
 	);
 
-	const answers = signal<ReadonlyMap<string, AnswerDraft>>(new Map());
-	const newSession = signal<NewSession>();
+	const newSessions = computed(
+		() =>
+			[...entries().values()]
+				.flatMap(({ newSession }) => (newSession ? [newSession] : []))
+				.toSorted((first, second) => second.begunAt - first.begunAt),
+		{ equals: (previous, next) => previous.length === next.length && next.every((each, at) => each === previous[at]) },
+	);
+
+	const find = (identifier: string) => entries().get(identifier) ?? EMPTY;
+
+	/** Gives the store what a session has now. */
+	const save = (identifier: string) => {
+		const entry = find(identifier);
+		const isKept = entry.newSession ? hasMessage(entry) && !entry.newSession.isDeleted : hasMessage(entry);
+
+		if (isKept || [...entry.answers.values()].some(({ options, text }) => options.length > 0 || isWritten(text))) {
+			stored.add(identifier);
+
+			return store.keep(toStore(identifier, entry));
+		}
+
+		if (stored.delete(identifier)) store.remove(identifier);
+	};
+
+	const change = (identifier: string, changes: Partial<Entry>) => {
+		entries.update((current) => new Map(current).set(identifier, { ...find(identifier), ...changes }));
+		save(identifier);
+	};
+
+	const changeNewSession = (identifier: string, changes: Partial<NewSession>) => {
+		const { newSession } = find(identifier);
+
+		if (newSession) change(identifier, { newSession: { ...newSession, ...changes } });
+	};
+
+	const removeAll = (identifiers: readonly string[]) => {
+		if (identifiers.length === 0) return;
+
+		const files = identifiers.flatMap((identifier) => find(identifier).images.map(({ file }) => file));
+
+		for (const identifier of identifiers) {
+			const entry = find(identifier);
+
+			if (entry.newSession) ended.set(identifier, hasMessage(entry) ? undefined : entry.newSession);
+		}
+
+		entries.update((current) => new Map([...current].filter(([identifier]) => !identifiers.includes(identifier))));
+
+		for (const identifier of identifiers) save(identifier);
+
+		if (files.length > 0) void forgetImages(files);
+	};
 
 	return {
-		read: (session) => drafts().get(session) ?? "",
-		write: (session, text) => drafts.update((current) => new Map(current).set(session, text)),
-		readImages: (session) => images().get(session) ?? NO_IMAGES,
-		writeImages: (session, waiting) => images.update((current) => new Map(current).set(session, waiting)),
+		read: (session) => find(session).text,
+		write: (session, text) => change(session, { text }),
+		readImages: (session) => find(session).images,
+		writeImages: (session, images) => {
+			if (!ended.has(session)) return change(session, { images });
+
+			const newSession = ended.get(session);
+
+			if (!newSession) return void forgetImages(images.map(({ file }) => file));
+
+			ended.delete(session);
+			change(session, { images, newSession });
+		},
 		has: (session) => written().has(session),
-		readAnswer: (question) => answers().get(question),
-		writeAnswer: (question, answer) =>
-			answers.update((current) => {
-				const next = new Map(current);
+		readAnswer: (session, question) => find(session).answers.get(question),
+		writeAnswer: (session, question, answer) => {
+			const answers = new Map(find(session).answers);
 
-				if (answer) next.set(question, answer);
+			if (answer) answers.set(question, answer);
 
-				if (!answer) next.delete(question);
+			if (!answer) answers.delete(question);
 
-				return next;
-			}),
-		newSession,
-		forgetEmpty: () => {
-			const draft = newSession();
+			change(session, { answers });
+		},
+		keepAnswers: (session, questions) => {
+			const { answers } = find(session);
+			const waiting = [...answers].filter(([question]) => questions.includes(question));
 
-			if (draft && !isWritten(draft.prompt) && !written().has(draft.identifier)) newSession.set(undefined);
+			if (waiting.length < answers.size) change(session, { answers: new Map(waiting) });
+		},
+		newSessions,
+		findNewSession: (identifier) => newSessions().find((each) => each.identifier === identifier && !each.isDeleted),
+		begin: ({ text = "", ...beginning }) => {
+			const identifier = crypto.randomUUID();
+			const last = newSessions().at(0)?.begunAt ?? 0;
+
+			// Two can begin in the same millisecond, and a clock can go back.
+			const begunAt = Math.max(Date.now(), last + 1);
+
+			change(identifier, { text, newSession: { ...beginning, identifier, begunAt, isDeleted: false } });
+
+			return identifier;
+		},
+		changeSettings: (identifier, settings, projectName) => changeNewSession(identifier, { settings, projectName }),
+		remove: (identifier) => removeAll([identifier]),
+		delete: (identifier) => changeNewSession(identifier, { isDeleted: true }),
+		restore: (identifier) => changeNewSession(identifier, { isDeleted: false }),
+		forgetDeleted: () =>
+			removeAll(newSessions().flatMap(({ identifier, isDeleted }) => (isDeleted ? [identifier] : []))),
+		forgetEmpty: (open) =>
+			removeAll(
+				newSessions().flatMap(({ identifier }) =>
+					identifier === open || written().has(identifier) ? [] : [identifier],
+				),
+			),
+		forgetGone: (isGone) =>
+			removeAll(
+				[...entries()].flatMap(([session, { newSession }]) => (newSession || !isGone(session) ? [] : [session])),
+			),
+	};
+}
+
+function fromStore({ identifier, text, images, answers, newSession }: HostDraft): Entry {
+	return {
+		text,
+		images,
+		answers: new Map(answers.map(({ question, ...answer }) => [question, answer])),
+		newSession: newSession
+			? {
+					identifier,
+					settings: {
+						project: newSession.project,
+						agent: newSession.agent ?? undefined,
+						model: newSession.model,
+						mode: newSession.mode,
+					},
+					projectName: newSession.projectName ?? undefined,
+					linkPrompt: newSession.linkPrompt ?? undefined,
+					begunAt: newSession.begunAt,
+					isDeleted: false,
+				}
+			: undefined,
+	};
+}
+
+function toStore(identifier: string, { text, images, answers, newSession }: Entry): HostDraft {
+	return {
+		identifier,
+		text,
+		images: images.map(({ file, mediaType, width, height, name }) => ({ file, mediaType, width, height, name })),
+		answers: [...answers].map(([question, answer]) => ({ question, ...answer })),
+		newSession: newSession && {
+			begunAt: newSession.begunAt,
+			projectName: newSession.projectName,
+			linkPrompt: newSession.linkPrompt,
+			...newSession.settings,
 		},
 	};
 }

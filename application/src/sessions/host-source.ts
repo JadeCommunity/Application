@@ -2,13 +2,14 @@ import type { OpenHostSession } from "./host-open-session";
 import type { SessionSource } from "./source";
 import type { HostAgent, HostConnection, HostProject, HostSession, RequestFailure } from "jade-client";
 
-import { cleanup, computed, effect, signal } from "nsh";
+import { cleanup, computed, effect, signal, untracked } from "nsh";
 import { FileDialog } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { applyChanges } from "../host/changes";
 import { createHostLink } from "../host/link";
 import { createHostPlugins } from "../plugins/host-source";
+import { createHostDrafts } from "./host-drafts";
 import { applySessionChanges, UNOPENED_SESSION } from "./host-open-session";
 import { toSession } from "./host-session";
 import { IMAGE_EXTENSIONS } from "./images";
@@ -61,11 +62,33 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		if (changes.status === "ready") markLoaded("projects");
 	});
 
+	const goneListeners: ((isGone: (session: string) => boolean) => void)[] = [];
+
+	/** What left the list since the host said last that it is whole. The first time, that is all that the list does not have. */
+	let removed: Set<string> | undefined;
+
+	const tellGone = () => {
+		const [left, there] = [removed, untracked(sessions)];
+
+		removed = new Set();
+
+		// The host forgot nothing since then.
+		if (left?.size === 0) return;
+
+		for (const listener of goneListeners)
+			listener((session) => !there.has(session) && (left === undefined || left.has(session)));
+	};
+
 	connection.onSessions((changes) => {
 		sessions.update((current) => applyChanges(current, changes));
 		now.set(Date.now());
 
-		if (changes.status === "ready") markLoaded("sessions");
+		for (const session of changes.removed) removed?.add(session);
+
+		if (changes.status !== "ready") return;
+
+		markLoaded("sessions");
+		tellGone();
 	});
 
 	const timer = setInterval(() => now.set(Date.now()), AGE_INTERVAL_MILLISECONDS);
@@ -106,6 +129,13 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 
 			listeners.push(listener);
 		},
+		onGone: (listener) => {
+			goneListeners.push(listener);
+
+			// The host can bring its list before the window is there.
+			if (removed) listener((session) => !untracked(sessions).has(session));
+		},
+		drafts: createHostDrafts(connection),
 		hostName: () => t("host.local"),
 		agents: () => [...agents().values()],
 		areAgentsLoaded,

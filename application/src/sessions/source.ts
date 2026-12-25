@@ -1,5 +1,6 @@
 import type { HostLink } from "../host/link";
 import type { PluginSource } from "../plugins/source";
+import type { DraftStore } from "./draft-store";
 import type { OpenHostSession } from "./host-open-session";
 import type { Session } from "./session";
 import type {
@@ -57,6 +58,15 @@ export type SessionSource = SessionRequests & {
 
 	/** Calls `listener` once the sessions are there, at once when they are. */
 	whenLoaded: (listener: () => void) => void;
+
+	/**
+	 * Calls `listener` each time that the host said that sessions are gone, the first time once the list is there. A host
+	 * that is away says nothing.
+	 */
+	onGone: (listener: (isGone: (session: string) => boolean) => void) => void;
+
+	/** Where what the person did not send stays, on this device. */
+	drafts: DraftStore;
 
 	/** The name of the host that a new session runs on. */
 	hostName: Accessor<string>;

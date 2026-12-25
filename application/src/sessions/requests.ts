@@ -57,14 +57,14 @@ export function createRequests(source: SessionSource, drafts: Drafts): (session:
 
 				return call?.kind === "toolCall" ? call.title : undefined;
 			},
-			draftOf: (question) => drafts.readAnswer(keyOf(question)) ?? emptyDraft(question),
-			setDraft: (question, draft) => drafts.writeAnswer(keyOf(question), draft),
+			draftOf: (question) => drafts.readAnswer(session, question.identifier) ?? emptyDraft(question),
+			setDraft: (question, draft) => drafts.writeAnswer(session, question.identifier, draft),
 			answerPermission: (request, option) =>
 				answer(request, () => source.answerPermission(session, request.identifier, option)),
 			answerQuestion: async (question, given) => {
 				const failure = await answer(question, () => source.answerQuestion(session, question.identifier, given));
 
-				if (!failure) drafts.writeAnswer(keyOf(question), undefined);
+				if (!failure) drafts.writeAnswer(session, question.identifier, undefined);
 
 				return failure;
 			},

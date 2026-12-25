@@ -29,11 +29,11 @@ export type Navigation = {
 	/** Whether the composer of what is open takes the focus as it shows. */
 	focusesComposer: Accessor<boolean>;
 
-	/** Whether the session that the person has not started yet is open, in front of the other. */
-	newSession: Accessor<boolean>;
+	/** The identifier of the new session that is open in front of the other, if one is. */
+	newSession: Accessor<string | undefined>;
 
-	/** With `focusComposer`, the next key is for its composer, as in `openSession`. */
-	openNewSession: (focusComposer?: boolean) => void;
+	/** Opens a session that has not started. With `focusComposer`, the next key is for its composer, as in `openSession`. */
+	openNewSession: (identifier: string, focusComposer?: boolean) => void;
 
 	/** Whether a session was open before the new one in front, to go back to. */
 	hasSessionBehind: Accessor<boolean>;
@@ -103,7 +103,7 @@ type NavigationOptions = {
 export function createNavigation({ views = () => [], narrow = () => false }: NavigationOptions = {}): Navigation {
 	// Both change with each opening, also of what is open already, so that the list brings its row in sight again.
 	const chosenSession = signal<string | undefined>(undefined, { equals: false });
-	const newSession = signal(false, { equals: false });
+	const newSession = signal<string | undefined>(undefined, { equals: false });
 	const focusesComposer = signal(false);
 	const startedFrom = signal<string>();
 	const sidebarOpen = signal(true);
@@ -114,7 +114,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 	const settingsPage = signal<string>();
 	const panels = createPanels();
 
-	const session = () => (newSession() ? undefined : chosenSession());
+	const session = () => (newSession() === undefined ? chosenSession() : undefined);
 	const panel = () => {
 		const identifier = session();
 
@@ -149,7 +149,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 			focusesComposer.set(focusComposer);
 			startedFrom.set(from);
 			chosenSession.set(identifier);
-			newSession.set(false);
+			newSession.set(undefined);
 		});
 	};
 
@@ -160,11 +160,11 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 		startedFrom,
 		focusesComposer,
 		newSession,
-		openNewSession: (focusComposer = false) => {
+		openNewSession: (identifier, focusComposer = false) => {
 			batch(() => {
 				focusesComposer.set(focusComposer);
 				startedFrom.set(undefined);
-				newSession.set(true);
+				newSession.set(identifier);
 			});
 		},
 		hasSessionBehind: () => chosenSession() !== undefined,
@@ -172,7 +172,7 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 			batch(() => {
 				focusesComposer.set(focusComposer);
 				startedFrom.set(undefined);
-				newSession.set(false);
+				newSession.set(undefined);
 			});
 		},
 		settingsOpen,

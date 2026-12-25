@@ -4,7 +4,7 @@ import "@jade/icons/lucide.woff2";
 import type { SessionSource } from "./sessions/source";
 
 import { appInfo, mount } from "nsh";
-import { Window } from "nsh/desktop";
+import { Application as DesktopApplication, Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { Application } from "./application";
@@ -24,7 +24,13 @@ type WindowOptions = {
 /** Opens the main window with the sessions of `source`. */
 export async function openWindow(source: SessionSource, { isDevelopment = false }: WindowOptions = {}) {
 	// The window has to open in the look and the language that the person chose, so it waits for them.
-	const preferences = await openPreferences(PROFILE, readSystemAppearance);
+	const [preferences, drafts] = await Promise.all([
+		openPreferences(PROFILE, readSystemAppearance),
+		source.drafts.read(),
+	]);
+
+	// NSH waits for it, at most 200 milliseconds.
+	DesktopApplication.on("quit", () => source.drafts.flush());
 
 	mount(() => (
 		<Window
@@ -40,6 +46,7 @@ export async function openWindow(source: SessionSource, { isDevelopment = false 
 			<Application
 				profile={isDevelopment ? t("window.development") : PROFILE}
 				sessions={source}
+				drafts={drafts}
 				preferences={preferences}
 				listenToLinks={listenToLinks}
 			/>

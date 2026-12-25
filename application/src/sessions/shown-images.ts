@@ -43,6 +43,11 @@ export function nameImage(images: readonly ShownImage[], index: number): string 
 	return images.length < 2 ? t("images.one") : t("images.name", { number: formatCount(index + 1) });
 }
 
+/** Images in the place of a text, such as the title of a session whose first message has no other. */
+export function nameImages(count: number): string {
+	return count === 1 ? t("images.one") : t("images.several", { count: formatCount(count) });
+}
+
 /** The name with the place, for one of several. */
 export function describeImage(images: readonly ShownImage[], index: number): string {
 	if (images.length < 2) return nameImage(images, index);

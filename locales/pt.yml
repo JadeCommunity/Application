@@ -47,6 +47,8 @@ sessionList:
     clear: Limpar a busca
     empty: Nenhuma sessão corresponde a “%{search}”.
   groups:
+    # The new sessions with a text or images that the person did not send.
+    drafts: Rascunhos
     waiting: Aguardando você
     active: Ativas
     working: Em andamento
@@ -76,6 +78,15 @@ sessionRow:
   withState: "%{name}, %{state}"
   label: "%{name}. %{project}, %{agent} em %{host}"
   changes: "Linhas adicionadas: %{added}, removidas: %{removed}"
+draftRow:
+  delete: Excluir o rascunho
+  # In the place of the row, until the person leaves the list.
+  restore: Recuperar o rascunho
+  deleted: Excluído
+  restored: O rascunho voltou
+drafts:
+  # The disk is full, or the folder of the drafts cannot be written.
+  notSaved: O Jade não consegue salvar o que você não enviou. Isso fica só até o Jade fechar. Veja se o disco está cheio.
 commandCenter:
   label: Central de comandos
   search: Buscar sessões e comandos
@@ -196,7 +207,7 @@ newSession:
     text: Outra pessoa pode ter escrito. Leia tudo e depois envie pelo botão.
 links:
   close: Fechar
-  # The answer to both questions that leaves the text of the new session as it is.
+  # The answer to the question below that leaves the text of the new session as it is.
   keep: Manter meu texto
   messages:
     invalid: O Jade não consegue abrir este link. Ele está danificado ou precisa de outra versão do Jade.
@@ -207,10 +218,6 @@ links:
     pluginInstallation: Esta versão do Jade não instala plugins a partir de um link. Nada foi baixado.
     pairing: Esta versão do Jade não pareia com um host. Nada do link foi guardado.
     plugin: Esta versão do Jade não abre links de plugins.
-  replace:
-    title: Substituir o texto da nova sessão?
-    text: Você abriu um link que traz outro texto. O que está aí agora será perdido, inclusive as imagens.
-    confirm: Substituir
   discard:
     title: Descartar o texto da nova sessão?
     text: Você mudou o texto do link. Suas mudanças serão perdidas.

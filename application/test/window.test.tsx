@@ -384,7 +384,7 @@ test("keeps the caret in sight in the long text of a link, and shows the notice 
 	const start = top();
 	expect(start).toBeGreaterThan(0);
 
-	await application.keyboard.press("mod+n");
+	await application.press("id:draftRow");
 	expect(top()).toBe(start);
 
 	await application.keyboard.press("up");
