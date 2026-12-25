@@ -82,7 +82,7 @@ const run: HostEntry[] = [
 const failing: Omit<HostTurn, "state"> = {
 	stopReason: "refused",
 	error: {
-		message: "Claude Code is not signed in. Sign in on the host with `claude auth login`, then refresh the agents.",
+		message: "Claude Code is not signed in. Sign in on the host with `claude auth login`, then look for agents again.",
 		standardError: ["error: no credentials", "run claude auth login"],
 	},
 };

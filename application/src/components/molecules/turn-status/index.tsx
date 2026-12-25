@@ -1,3 +1,4 @@
+import type { AgentRefresh } from "../../../sessions/choices";
 import type { AgentName } from "../../../sessions/session";
 import type { HostStopReason, HostTurn } from "jade-client";
 
@@ -8,6 +9,7 @@ import { TextView } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { nameAgent } from "../../../sessions/agents";
+import { RefreshAgents } from "../refresh-agents";
 import { turnStatusClasses } from "./classes";
 
 /** The ends of a turn that the person has to know of. The others need no word: the answer is there. */
@@ -22,6 +24,9 @@ type TurnStatusProperties = {
 
 	/** Whether a card over the composer shows what the agent asks, which says that it waits. */
 	asks: boolean;
+
+	/** Stands under a failure, because what the person has to do on the host often ends with it. */
+	refresh: AgentRefresh;
 };
 
 type Status =
@@ -120,6 +125,9 @@ export function TurnStatus(properties: TurnStatusProperties) {
 							)}
 						</If>
 					</View>
+					<If when={failure()}>
+						<RefreshAgents refresh={properties.refresh} class={classes().refresh()} />
+					</If>
 					<If when={failure()?.log}>
 						{(log) => (
 							<View selectable class={classes().log()}>

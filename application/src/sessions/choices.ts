@@ -25,6 +25,9 @@ export type ProjectChoice = {
 /** The media types of the images that a model takes in a prompt. Without any, it takes no images. */
 export type ImagesTaken = readonly string[];
 
+/** Has the host look for its agents again, after the person installed one or signed in to one. */
+export type AgentRefresh = { isRunning: boolean; run: () => void };
+
 /** The model that answers and its effort, in one choice (D-0140). */
 export type ModelChoice = {
 	/** The agents to pick a model of. One that cannot start says what it needs, and its models cannot be picked. */
@@ -41,8 +44,8 @@ export type ModelChoice = {
 	pickModel: (agent: HostAgent, model: HostModel) => void;
 	pickEffort: (effort: string) => void;
 
-	/** Has the host look for the agents again, where an agent can be picked. */
-	refresh?: { isRunning: boolean; run: () => void };
+	/** There is none where no other agent can be picked. */
+	refresh?: AgentRefresh;
 };
 
 export type ModeChoice = {
@@ -66,14 +69,13 @@ type NewSessionChoicesOptions = {
 	settings: NewSessionSettings;
 	onChange: (settings: NewSessionSettings) => void;
 	onNewProject: () => void;
-	isRefreshingAgents: boolean;
-	onRefreshAgents: () => void;
+	refresh: AgentRefresh;
 };
 
 /** What a new session can start with. */
 export function newSessionChoices(
 	{ agents: allAgents, projects, starting }: Pick<SessionSource, "agents" | "projects"> & { starting: Starting },
-	{ settings, onChange, onNewProject, isRefreshingAgents, onRefreshAgents }: NewSessionChoicesOptions,
+	{ settings, onChange, onNewProject, refresh }: NewSessionChoicesOptions,
 ): ComposerChoices {
 	const agents = allAgents();
 	const agent = agents.find((candidate) => candidate.identifier === settings.agent);
@@ -95,7 +97,7 @@ export function newSessionChoices(
 			effort: model?.efforts.find((candidate) => candidate.value === settings.model?.effort),
 			images: imagesTaken(model),
 			pickModel: (picked, pickedModel) => onChange(withModel(settings, picked, pickedModel)),
-			refresh: { isRunning: isRefreshingAgents, run: onRefreshAgents },
+			refresh,
 			pickEffort: (effort) => onChange({ ...settings, model: model && { model: model.value, effort } }),
 		},
 		mode:

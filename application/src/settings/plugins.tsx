@@ -4,7 +4,6 @@ import type { Setting, SettingControlProperties, SettingsLink, SettingsPage, Set
 import type { HostAgent, HostPlugin, HostSetting } from "jade-client";
 import type { Accessor } from "nsh";
 
-import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
 import { puzzleIcon } from "@jade/icons";
 import { computed, signal } from "nsh";
@@ -13,6 +12,7 @@ import { t } from "nsh/i18n";
 import { AgentMark } from "../components/atoms/agent-mark";
 import { AgentStatus } from "../components/molecules/agent-status";
 import { isWideControl, PluginSetting } from "../components/molecules/plugin-setting";
+import { RefreshAgents } from "../components/molecules/refresh-agents";
 import { agentsOf, describeSetting, namePlugin, nameSetting } from "../plugins/names";
 import { findAgent } from "../sessions/agents";
 import { explainFailure } from "../sessions/failures";
@@ -131,15 +131,15 @@ function agentSetting(agent: HostAgent, options: PluginPagesOptions): Setting {
 
 			return <AgentStatus agent={current()} />;
 		},
-		control: (properties) => <RefreshAgents refresh={options.refreshAgents} onProblem={properties.onProblem} />,
+		control: (properties) => <AgentControl refresh={options.refreshAgents} onProblem={properties.onProblem} />,
 	};
 }
 
-type RefreshAgentsProperties = Pick<SettingControlProperties, "onProblem"> & {
+type AgentControlProperties = Pick<SettingControlProperties, "onProblem"> & {
 	refresh: SessionSource["refreshAgents"];
 };
 
-function RefreshAgents(properties: RefreshAgentsProperties) {
+function AgentControl(properties: AgentControlProperties) {
 	const isRunning = signal(false);
 
 	const refresh = async () => {
@@ -155,13 +155,7 @@ function RefreshAgents(properties: RefreshAgentsProperties) {
 		if (outcome.kind === "failed") properties.onProblem(explainFailure({ action: "refresh", reason: outcome.failure }));
 	};
 
-	return (
-		<Button
-			// It is not disabled while the host looks, because that would take the focus of the keyboard away.
-			label={t(isRunning() ? "modelPicker.refreshing" : "modelPicker.refresh")}
-			onPress={() => void refresh()}
-		/>
-	);
+	return <RefreshAgents refresh={{ isRunning: isRunning(), run: () => void refresh() }} />;
 }
 
 function pluginSetting(plugin: string, setting: HostSetting, source: PluginSource): Setting {

@@ -1,7 +1,6 @@
 import type { ModelChoice } from "../../../sessions/choices";
 import type { ViewRef } from "nsh";
 
-import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
 import { checkIcon, terminalIcon } from "@jade/icons";
 import { Scroll, signal, Text, View } from "nsh";
@@ -14,6 +13,7 @@ import { AgentMark } from "../../atoms/agent-mark";
 import { createPickerRoom, PICKER_MARGIN } from "../../picker-room";
 import { AgentNeed } from "../agent-need";
 import { PickerButton } from "../picker-button";
+import { RefreshAgents } from "../refresh-agents";
 import { modelPickerClasses } from "./classes";
 
 type ModelPickerProperties = {
@@ -74,14 +74,7 @@ export function ModelPicker(properties: ModelPickerProperties) {
 			<Scroll fadingEdgeLength={12} class={classes().list()}>
 				<Models choice={properties.choice} onPicked={(element) => (picked = element)} />
 				<If when={properties.choice.agents.every(isReady) ? undefined : properties.choice.refresh}>
-					{(refresh) => (
-						<Button
-							// It is not disabled while the host looks, because that would take the focus of the keyboard away.
-							label={t(refresh().isRunning ? "modelPicker.refreshing" : "modelPicker.refresh")}
-							class={classes().refresh()}
-							onPress={refresh().run}
-						/>
-					)}
+					{(refresh) => <RefreshAgents refresh={refresh()} class={classes().refresh()} />}
 				</If>
 			</Scroll>
 			<Efforts choice={properties.choice} />
