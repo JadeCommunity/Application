@@ -210,14 +210,14 @@ test("starts a session on the host, and keeps its text in the middle until the h
 	expect(asked(application).slice(2)).toEqual(["open s-9", "send Draw the shell to s-9"]);
 	expect(application.layout("id:composer")?.y).toBe(middle);
 	expect(application.value("label:Prompt")).toBe("Draw the shell");
-	expect([application.count("text:Its own title"), application.count("text:New session")]).toEqual([0, 2]);
+	expect([application.count("text:Its own title"), application.count("id:draftRow")]).toEqual([0, 1]);
 
 	await application.host.send("session", whole([personMessage("1", "Draw the shell")], { turn: RUNNING }));
 	await application.host.send("answer", {});
 	await application.wait(1000);
 
 	expect(application.layout("id:composer")?.y).toBeGreaterThan(middle);
-	expect([application.value("label:Prompt"), application.count("text:New session")]).toEqual(["", 0]);
+	expect([application.value("label:Prompt"), application.count("id:draftRow")]).toEqual(["", 0]);
 	expect([application.count("text:Its own title"), application.count("text:Draw the shell")]).toEqual([2, 1]);
 	expect(application.count("label:Stop")).toBe(1);
 
@@ -235,7 +235,7 @@ test("keeps the text of a session that the host did not start, and says why", as
 	await application.press("text:Quiet");
 	expect(application.shows(failure)).toBe(false);
 
-	await application.press("text:New session");
+	await application.press("id:draftRow");
 	await application.keyboard.press("enter");
 	expect(asked(application).filter((name) => name.startsWith("create"))).toHaveLength(2);
 });
@@ -262,7 +262,7 @@ test("leaves a person where they went while the session starts", async () => {
 	await application.host.send("answer", {});
 
 	expect(application.value("label:Prompt")).toBe("Something else");
-	expect([application.count("text:Quiet"), application.count("text:New session")]).toEqual([2, 0]);
+	expect([application.count("text:Quiet"), application.count("id:draftRow")]).toEqual([2, 0]);
 	expect(asked(application)).not.toContain("open s-9");
 
 	await application.press("text:Its own title");

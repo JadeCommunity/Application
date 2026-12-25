@@ -21,6 +21,10 @@ import { newSessionClasses } from "./classes";
 
 type NewSessionProperties = {
 	draft: NewSessionDraft;
+
+	/** The text that waits to be sent. */
+	prompt: string;
+
 	choices: ComposerChoices;
 
 	/** The images that wait for the first message. */
@@ -72,11 +76,8 @@ export function NewSession(properties: NewSessionProperties) {
 	const linkPrompt = computed(() => properties.draft.linkPrompt);
 	const notice = signal<ViewRef>();
 
-	// Another link can bring its text while the person is at the end of the last one.
 	effect(() => {
 		if (linkPrompt() === undefined) return;
-
-		scroll?.scrollTo({ y: 0, animated: false });
 
 		// A live region would say nothing, because it shows together with its text.
 		untracked(() => announce(`${t("newSession.fromLink.title")}. ${t("newSession.fromLink.text")}`));
@@ -142,7 +143,7 @@ export function NewSession(properties: NewSessionProperties) {
 						choices={properties.choices}
 						images={properties.images}
 						onOpenImages={properties.onOpenImages}
-						draft={properties.draft.prompt}
+						draft={properties.prompt}
 						onDraftChange={properties.onPromptChange}
 						autoFocus={properties.autoFocus}
 						inputRef={(element) => {

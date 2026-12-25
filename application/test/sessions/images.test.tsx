@@ -209,7 +209,7 @@ describe("waiting", () => {
 		await application.press("label:New session");
 		await application.paste(PROMPT, { uris: [CHART_FILE] });
 		await application.press("text:Many pictures");
-		await application.press("label:/New session.*Message not sent/");
+		await application.press("label:/^Image, Message not sent/");
 
 		expect(application.count(DRAFT)).toBe(1);
 	});

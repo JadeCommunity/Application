@@ -1,5 +1,6 @@
+import type { DraftRow as Draft } from "../../../sessions/draft-rows";
 import type { SessionGroup } from "../../../sessions/groups";
-import type { Session, SessionState, Settling, UnstartedSession } from "../../../sessions/session";
+import type { Session, SessionState, Settling } from "../../../sessions/session";
 import type { Accessor, ScrollRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
@@ -12,17 +13,18 @@ import { commandKeys } from "../../../commands/registry";
 import { holdsWords } from "../../../search";
 import { groupSessions } from "../../../sessions/groups";
 import { sessionText } from "../../../sessions/state";
+import { DraftRow } from "../../molecules/draft-row";
 import { FoldingGroup } from "../../molecules/folding-group";
 import { SessionRow } from "../../molecules/session-row";
 import { fadeWithLessMotion } from "../../motion";
 import { sessionListClasses } from "./classes";
 import { createStops } from "./stops";
 
-const NEW_SESSION = "new";
+const DRAFTS = "drafts";
 const SETTLED_HEADING = "settled";
 
 /** The name of a row for the keyboard. A session that left a group can have a row there and in its new one. */
-function rowOf(group: SessionState, session: string): string {
+function rowOf(group: SessionState | typeof DRAFTS, session: string): string {
 	return `${group}/${session}`;
 }
 
@@ -45,19 +47,21 @@ type SessionListProperties = {
 	/** Whether the person wrote a text for a session and did not send it. */
 	hasDraft: (identifier: string) => boolean;
 
-	/**
-	 * The session that waits for its first message, if there is one. It has a row above the others. It stays the same while
-	 * the person writes the text.
-	 */
-	newSession?: UnstartedSession;
+	/** The sessions that wait for their first message, in a group above the others. */
+	drafts: readonly Draft[];
 
-	/** Whether the person wrote a text for that one. */
-	newSessionHasDraft: boolean;
+	/** The identifier of the one that is open in front of the others, if one is. */
+	openDraft?: string;
 
-	/** Whether that one is open, in front of the others. */
-	newSessionOpen: boolean;
+	/** Whether that one starts now. */
+	isStarting: (draft: string) => boolean;
 
-	onSelectNewSession: () => void;
+	onSelectDraft: (identifier: string) => void;
+
+	/** The row of a draft that the person deleted stays until `onForgetDeleted`, and takes that back meanwhile. */
+	onDeleteDraft: (identifier: string) => void;
+	onRestoreDraft: (identifier: string) => void;
+	onForgetDeleted: () => void;
 
 	search: string;
 	onSearch: (text: string) => void;
@@ -96,18 +100,21 @@ export function SessionList(properties: SessionListProperties) {
 	const groups = computed(() => groupSessions(properties.sessions, movedFrom()));
 	const isSearching = computed(() => properties.search.trim() !== "");
 
-	const newSession = computed(() => properties.newSession);
-	const unstarted = () => {
-		const session = newSession();
-
-		return session && holdsWords(sessionText(session), properties.search) ? session : undefined;
-	};
+	const drafts = computed(() =>
+		// A key in one of many drafts comes here too, and a search reads all of them.
+		isSearching()
+			? properties.drafts.filter((draft) => holdsWords(sessionText(draft), properties.search))
+			: [...properties.drafts],
+	);
 
 	const openSession = () => properties.sessions.find((session) => session.identifier === properties.selected);
-	const findsOpen = () => (properties.newSessionOpen ? unstarted() : openSession()) !== undefined;
+	const findsOpen = () =>
+		properties.openDraft === undefined
+			? openSession() !== undefined
+			: drafts().some(({ identifier }) => identifier === properties.openDraft);
 
 	const order = computed(() => [
-		...(unstarted() ? [NEW_SESSION] : []),
+		...drafts().map(({ identifier }) => rowOf(DRAFTS, identifier)),
 		...groups().flatMap(({ state, sessions }) => {
 			const rows = sessions.map((session) => rowOf(state, session.identifier));
 
@@ -119,7 +126,7 @@ export function SessionList(properties: SessionListProperties) {
 
 	/** The row of what is open, or the heading of the group that hides it. */
 	const openStop = () => {
-		if (properties.newSessionOpen) return NEW_SESSION;
+		if (properties.openDraft !== undefined) return rowOf(DRAFTS, properties.openDraft);
 
 		const session = openSession();
 
@@ -177,10 +184,29 @@ export function SessionList(properties: SessionListProperties) {
 	};
 
 	const hasPointer = signal(false);
-	const isInUse = computed(() => hasPointer() || stops.hasKeyboard());
+
+	/**
+	 * The person deleted a draft from its menu, which took the pointer and the keyboard. The row stays until one of them was
+	 * in the list again.
+	 */
+	const comesFromMenu = signal(false);
+
+	const isInUse = computed(() => hasPointer() || stops.hasKeyboard() || comesFromMenu());
 
 	const forgetMoves = () => {
 		if (untracked(movedFrom).size > 0) movedFrom.set(new Map());
+
+		untracked(properties.onForgetDeleted);
+	};
+
+	const deleteDraft = (identifier: string) => {
+		batch(() => {
+			if (!untracked(isInUse)) comesFromMenu.set(true);
+
+			properties.onDeleteDraft(identifier);
+		});
+
+		announce(t("draftRow.deleted"));
 	};
 
 	effect(() => {
@@ -199,9 +225,7 @@ export function SessionList(properties: SessionListProperties) {
 	// Only an opening brings a row in sight. A key in the search or a session that changes its group leaves the list as the
 	// person has it.
 	effect(() => {
-		const isOpen = properties.newSessionOpen ? newSession() !== undefined : properties.selected !== undefined;
-
-		if (!isOpen) return;
+		if (properties.openDraft === undefined && properties.selected === undefined) return;
 
 		if (!untracked(findsOpen)) properties.onSearch("");
 
@@ -216,8 +240,8 @@ export function SessionList(properties: SessionListProperties) {
 		queueMicrotask(() => {
 			const stop = openStop();
 
-			// The row of a new session is the first one, and has a space above it.
-			if (stop === NEW_SESSION) return showTop();
+			// The first row has its heading above it.
+			if (stop === order()[0]) return showTop();
 
 			if (stop !== undefined) show(stop);
 		});
@@ -286,24 +310,48 @@ export function SessionList(properties: SessionListProperties) {
 				fadingEdgeLength={12}
 				class={classes().sessions()}
 				contentClass={classes().sessionsContent()}
-				onFocusIn={stops.enter}
+				onFocusIn={() => {
+					stops.enter();
+					comesFromMenu.set(false);
+				}}
 				onFocusOut={stops.leave}
-				onMouseEnter={() => hasPointer.set(true)}
+				onMouseEnter={() => {
+					hasPointer.set(true);
+					comesFromMenu.set(false);
+				}}
 				onMouseLeave={() => hasPointer.set(false)}
 			>
-				<If when={unstarted()}>
-					{(session) => (
-						<View class={classes().newSession()}>
-							<SessionRow
-								session={session()}
-								ref={(element) => stops.keep(NEW_SESSION, element)}
-								selected={properties.newSessionOpen}
-								focusable={stops.isCurrent(NEW_SESSION)}
-								hasDraft={properties.newSessionHasDraft}
-								onPress={properties.onSelectNewSession}
-							/>
-						</View>
-					)}
+				<If when={drafts().length > 0}>
+					<View class={classes().group()}>
+						<Text role="header" accessibilityLevel={2} class={classes().groupLabel()}>
+							{t("sessionList.groups.drafts")}
+						</Text>
+						<Each of={drafts()} key={(draft) => draft.identifier}>
+							{(draft) => {
+								const { identifier } = draft();
+								const row = rowOf(DRAFTS, identifier);
+								const isStop = computed(() => stops.isCurrent(row));
+
+								return (
+									<DraftRow
+										ref={(element) => stops.keep(row, element)}
+										buttonRef={(element) => stops.keep(row, element, "button")}
+										draft={draft()}
+										selected={identifier === properties.openDraft}
+										isStarting={properties.isStarting(identifier)}
+										focusable={isStop()}
+										buttonFocusable={stops.isCurrent(row, "button")}
+										onPress={() => properties.onSelectDraft(identifier)}
+										onDelete={() => deleteDraft(identifier)}
+										onRestore={() => {
+											properties.onRestoreDraft(identifier);
+											announce(t("draftRow.restored"));
+										}}
+									/>
+								);
+							}}
+						</Each>
+					</View>
 				</If>
 				<Each of={groups()} key={(group) => group.state}>
 					{(group) => (
@@ -335,7 +383,7 @@ export function SessionList(properties: SessionListProperties) {
 				</Each>
 				{/* A screen reader announces what changes in a region that was there before. */}
 				<View accessibilityLiveRegion="polite">
-					<If when={properties.loaded && groups().length === 0 && !unstarted()}>
+					<If when={properties.loaded && groups().length === 0 && drafts().length === 0}>
 						<Text class={classes().empty()}>{emptyText()}</Text>
 					</If>
 				</View>

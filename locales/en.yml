@@ -22,6 +22,8 @@ sessionList:
     clear: Clear the search
     empty: No session matches “%{search}”.
   groups:
+    # The new sessions with a text or images that the person did not send.
+    drafts: Drafts
     waiting: Waiting for you
     active: Active
     working: Working
@@ -51,6 +53,15 @@ sessionRow:
   withState: "%{name}, %{state}"
   label: "%{name}. %{project}, %{agent} on %{host}"
   changes: "Lines added: %{added}, removed: %{removed}"
+draftRow:
+  delete: Delete the draft
+  # In the place of the row, until the person leaves the list.
+  restore: Bring the draft back
+  deleted: Deleted
+  restored: The draft is back
+drafts:
+  # The disk is full, or the folder of the drafts cannot be written.
+  notSaved: Jade cannot save what you have not sent. It stays only until Jade closes. See if the disk is full.
 commandCenter:
   label: Command center
   search: Search sessions and commands
@@ -172,7 +183,7 @@ newSession:
     text: Someone else may have written it. Read all of it, then send it with the button.
 links:
   close: Close
-  # The answer to both questions that leaves the text of the new session as it is.
+  # The answer to the question below that leaves the text of the new session as it is.
   keep: Keep my text
   messages:
     invalid: Jade cannot open this link. It is damaged, or it needs another version of Jade.
@@ -183,10 +194,6 @@ links:
     pluginInstallation: This version of Jade cannot install a plugin from a link. Nothing was downloaded.
     pairing: This version of Jade cannot pair with a host. Nothing of the link was kept.
     plugin: This version of Jade cannot open a link of a plugin.
-  replace:
-    title: Replace the text of the new session?
-    text: You opened a link that brings another text. What you have now will be lost, also the images.
-    confirm: Replace
   discard:
     title: Discard the text of the new session?
     text: You changed the text of the link. Your changes will be lost.

@@ -64,7 +64,7 @@ test("fills in a new session with the link that starts the application, and send
 
 	expect(application.shows(NOTICE)).toBe(true);
 	expect(application.value("Prompt")).toBe(TEXT);
-	expect(selected(application)).toEqual(["New session. Host, Claude Code on MacBook Pro"]);
+	expect(selected(application)).toEqual(["Read the runner., Message not sent. Host, Claude Code on MacBook Pro"]);
 
 	await application.submit("Prompt");
 	expect(application.shows(NOTICE)).toBe(true);
@@ -115,7 +115,7 @@ test("keeps the drafts of a session and of a new one apart, and goes back to the
 	await application.press("Draw the shell on NSH");
 	expect(application.value("Prompt")).toBe("Half a sentence");
 
-	await application.press("New session");
+	await application.press("text:Read the runner.");
 	expect(application.value("Prompt")).toBe(TEXT);
 
 	await application.press("Discard the text");
@@ -126,80 +126,69 @@ test("keeps the drafts of a session and of a new one apart, and goes back to the
 	expect(application.shows(NOTICE)).toBe(false);
 });
 
-for (const [answer, kept] of [
-	["Keep my text", TEXT],
-	["Replace", "Another text"],
-])
-	test(`asks before a link replaces the text of a new session: ${answer}`, async () => {
-		const application = await openApplication({ urlScheme: newSession(TEXT) });
-		application.onDialog(() => answer);
+test("gives the text of each link a draft of its own, with its warning, and asks nothing", async () => {
+	const application = await openApplication();
 
-		await application.openWithUrl(newSession("Another text"));
-		expect(application.dialogs()).toHaveLength(1);
-		expect(JSON.stringify(application.dialogs())).not.toContain("Another text");
-		expect(application.value("Prompt")).toBe(kept);
-	});
-
-test("does not ask when the link is the same, or when the text is empty", async () => {
-	const application = await openApplication({ urlScheme: newSession(TEXT) });
-
+	await application.press("New session");
+	await application.type("Prompt", "My own words");
 	await application.openWithUrl(newSession(TEXT));
-	await application.clear("Prompt");
 	await application.openWithUrl(newSession("Another text"));
+
+	expect([application.value("Prompt"), application.shows(NOTICE)]).toEqual(["Another text", true]);
+	expect(application.count("id:draftRow")).toBe(3);
+
+	await application.press("text:Read the runner.");
+	expect([application.value("Prompt"), application.shows(NOTICE)]).toEqual([TEXT, true]);
+
+	await application.press("text:My own words");
+	expect([application.value("Prompt"), application.shows(NOTICE)]).toEqual(["My own words", false]);
+
 	expect(application.dialogs()).toEqual([]);
-	expect(application.value("Prompt")).toBe("Another text");
+	expect(application.shows("text:Another text")).toBe(true);
 });
 
-test("drops the links that come while a question waits", async () => {
-	const drafts = createDrafts();
-	const navigation = createNavigation();
-	const answers: ((replaces: boolean) => void)[] = [];
+test("opens the draft of a link again with the same link, until the person changed it", async () => {
+	const application = await openApplication({ urlScheme: newSession(TEXT) });
 
-	const links = createLinks(
-		createSessions(createSamples(sessions)),
-		drafts,
-		navigation,
-		() => new Promise((resolve) => answers.push(resolve)),
-	);
+	await application.press("Draw the shell on NSH");
+	await application.openWithUrl(newSession(TEXT));
+	expect([application.value("Prompt"), application.count("id:draftRow")]).toEqual([TEXT, 1]);
 
-	await links.open(newSession(TEXT));
-	const question = links.open(newSession("Another text"));
+	await application.type("Prompt", " More.");
+	await application.openWithUrl(newSession(TEXT));
+	expect([application.value("Prompt"), application.count("id:draftRow")]).toEqual([TEXT, 2]);
 
-	for (const link of [newSession("A third text"), "jade://session/runner", "jade://nothing"]) await links.open(link);
-
-	expect(answers).toHaveLength(1);
-	expect([drafts.newSession()?.prompt, navigation.newSession(), links.message()]).toEqual([TEXT, true, undefined]);
-
-	answers[0](true);
-	await question;
-	expect(drafts.newSession()?.prompt).toBe("Another text");
-
-	await links.open("jade://session/runner");
-	expect(navigation.session()).toBe("runner");
+	// The first one lost its text, so it is no draft.
+	await application.clear("Prompt");
+	await application.openWithUrl(newSession("Another text"));
+	expect([application.value("Prompt"), application.count("id:draftRow")]).toEqual(["Another text", 2]);
 });
 
 test("drops a link that comes while the person decides about the text that they changed", async () => {
-	const drafts = createDrafts();
+	const samples = createSamples(sessions);
+	const drafts = createDrafts(samples);
 	const navigation = createNavigation();
 	const answers: ((loses: boolean) => void)[] = [];
 
 	const links = createLinks(
-		createSessions(createSamples(sessions)),
+		createSessions(samples),
 		drafts,
 		navigation,
 		() => new Promise((resolve) => answers.push(resolve)),
 	);
 
-	await links.open(newSession(TEXT));
-	drafts.newSession.update((draft) => draft && { ...draft, prompt: "My own words" });
+	links.open(newSession(TEXT));
 
-	const question = links.discard();
-	await links.open(newSession("Another text"));
-	expect([answers.length, drafts.newSession()?.prompt]).toEqual([1, "My own words"]);
+	const [{ identifier }] = drafts.newSessions();
+	drafts.write(identifier, "My own words");
+
+	const question = links.discard(identifier);
+	links.open(newSession("Another text"));
+	expect([answers.length, drafts.newSessions().length, drafts.read(identifier)]).toEqual([1, 1, "My own words"]);
 
 	answers[0](true);
 	await question;
-	expect([drafts.newSession(), navigation.newSession()]).toEqual([undefined, false]);
+	expect([drafts.newSessions(), navigation.newSession()]).toEqual([[], undefined]);
 });
 
 for (const { locale, prompt, discard, notice, title, keep, confirm } of [
@@ -366,7 +355,7 @@ test("keeps the caret in sight in a text that is longer than the window", async 
 	const start = top();
 
 	// The caret waits at the end, and the notice stays in sight.
-	await application.keyboard.press("mod+n");
+	await application.press("id:draftRow");
 	expect(top()).toBe(start);
 
 	await application.keyboard.press("x");
@@ -388,7 +377,6 @@ test("turns the pages of a long text, wherever the focus is, and shows another t
 	expect(top()).toBe(start);
 
 	await application.keyboard.press("pagedown");
-	application.onDialog(() => "Replace");
 	await application.openWithUrl(newSession("Another line of it.\n".repeat(60).trim()));
 	expect(top()).toBe(start);
 });

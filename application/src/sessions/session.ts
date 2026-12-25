@@ -55,4 +55,4 @@ export type Session = {
 };
 
 /** A session that waits for its first message, as the list names it. */
-export type UnstartedSession = Pick<Session, "project" | "title" | "host" | "agent"> & { state?: undefined };
+export type UnstartedSession = Pick<Session, "project" | "title" | "host" | "agent">;

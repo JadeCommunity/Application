@@ -6,11 +6,12 @@ import type { SessionSource } from "./sessions/source";
 import type { NewSessionSettings } from "./sessions/starting";
 import type { Reading } from "./sessions/transcript";
 import type { SessionView } from "./views/registry";
+import type { HostDraft } from "jade-client";
 import type { InputRef } from "nsh";
 
 import { Banner } from "@jade/components/banner";
 import { panelLeftIcon, panelRightIcon, plusIcon, puzzleIcon, settingsIcon, xIcon } from "@jade/icons";
-import { cleanup, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
+import { batch, cleanup, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -32,14 +33,15 @@ import { ViewTabs } from "./components/organisms/view-tabs";
 import { SETTLING_ICONS } from "./components/settling-icons";
 import { Shell } from "./components/templates/shell";
 import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
-import { confirmLoss } from "./links/question";
+import { confirmDiscard } from "./links/question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
 import { createNavigation } from "./navigation/state";
 import { createActions } from "./sessions/actions";
 import { agentIdentifier } from "./sessions/agents";
 import { newSessionChoices, sessionChoices } from "./sessions/choices";
-import { createDrafts, isWritten } from "./sessions/drafts";
+import { createDraftRows } from "./sessions/draft-rows";
+import { createDrafts } from "./sessions/drafts";
 import { explainFailure } from "./sessions/failures";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
@@ -58,6 +60,9 @@ type ApplicationProperties = {
 	/** Where the sessions come from. */
 	sessions: SessionSource;
 
+	/** What the person did not send before the application closed. */
+	drafts?: readonly HostDraft[];
+
 	preferences: PreferencesState;
 
 	/** Calls `open` with each link that opens the application, the one that started it included. */
@@ -73,7 +78,8 @@ export function Application(properties: ApplicationProperties) {
 	});
 
 	const { host, starting } = sessions;
-	const drafts = createDrafts();
+	const drafts = createDrafts(properties.sessions, properties.drafts);
+	const draftRows = createDraftRows(drafts, starting);
 	const requestsOf = createRequests(sessions, drafts);
 	const readings = new Map<string, Reading>();
 	const navigation = createNavigation({
@@ -86,12 +92,16 @@ export function Application(properties: ApplicationProperties) {
 
 	/** The images that the person looks at large. */
 	const imageView = signal<ImageView>();
-	const links = createLinks(sessions, drafts, navigation, confirmLoss);
+	const links = createLinks(sessions, drafts, navigation, confirmDiscard);
 
-	// The person left the new session, so an empty one has nothing to come back for.
+	// The person left a new session, so an empty one has nothing to come back for.
 	effect(() => {
-		if (!navigation.newSession()) untracked(drafts.forgetEmpty);
+		const open = navigation.newSession();
+
+		untracked(() => drafts.forgetEmpty(open));
 	});
+
+	sessions.onGone(drafts.forgetGone);
 
 	const session = () => sessions.find(navigation.session());
 
@@ -100,6 +110,23 @@ export function Application(properties: ApplicationProperties) {
 		const opened = navigation.session();
 
 		if (opened !== undefined) untracked(() => sessions.open(opened));
+	});
+
+	// The host tells what waits together with the rest of the session, so an answer to anything else has nowhere to go.
+	effect(() => {
+		const opened = navigation.session();
+
+		if (opened === undefined) return;
+
+		const { status, waiting } = sessions.opened(opened);
+
+		if (status === "ready")
+			untracked(() =>
+				drafts.keepAnswers(
+					opened,
+					waiting.map(({ identifier }) => identifier),
+				),
+			);
 	});
 
 	/** What the person did to the transcript of a session. */
@@ -117,21 +144,14 @@ export function Application(properties: ApplicationProperties) {
 		if (untracked(() => sessions.find(opened))?.state === "settled") navigation.setSettledOpen(true);
 	});
 
-	const newSession = () => (navigation.newSession() ? drafts.newSession() : undefined);
+	/** The sessions of the list. A new one has its row among the drafts until its first message is there. */
+	const listed = computed(() => {
+		const becoming = actions.becoming();
 
-	// A key in its text changes the draft and not what the list and the header show of it.
-	const newSettings = computed(() => drafts.newSession()?.settings);
-	const unstarted = computed(() => {
-		const settings = newSettings();
-
-		return settings && starting.describe(starting.complete(settings));
+		return sessions.found().filter(({ identifier }) => !becoming.has(identifier));
 	});
 
-	const newSessionHasDraft = computed(() => {
-		const draft = drafts.newSession();
-
-		return draft !== undefined && (isWritten(draft.prompt) || drafts.has(draft.identifier));
-	});
+	const newSession = computed(() => drafts.findNewSession(navigation.newSession()));
 
 	const canShowViewPanel = computed(() => navigation.panel() !== undefined);
 
@@ -150,7 +170,7 @@ export function Application(properties: ApplicationProperties) {
 		window.focus();
 
 		// It can name a session of a host that has not answered yet.
-		sessions.whenLoaded(() => void links.open(link));
+		sessions.whenLoaded(() => links.open(link));
 	});
 
 	const canStartSession = () => sessions.isLoaded();
@@ -187,8 +207,8 @@ export function Application(properties: ApplicationProperties) {
 		navigation.openSession(identifier, true);
 		composerInput?.focus();
 	};
-	const openNewSession = () => {
-		navigation.openNewSession(true);
+	const openNewSession = (identifier: string) => {
+		navigation.openNewSession(identifier, true);
 		composerInput?.focus();
 	};
 
@@ -217,53 +237,74 @@ export function Application(properties: ApplicationProperties) {
 		navigation.openSettings(page);
 	};
 
-	/**
-	 * Shows the new session, which starts in the project of the open one or in the last one used. One with a text waits for
-	 * the person as it is.
-	 */
+	/** Begins a new session, in the project of the open one or in the last one used. An empty one that is open stays. */
 	const showNewSession = () => {
-		if (!drafts.newSession())
-			drafts.newSession.set({
-				identifier: crypto.randomUUID(),
-				settings: starting.complete({ project: starting.projectAfter(session()) }),
-				prompt: "",
-			});
+		const open = newSession();
 
-		openNewSession();
+		if (open && open.linkPrompt === undefined && !drafts.has(open.identifier)) return openNewSession(open.identifier);
+
+		const project = open ? open.settings.project : starting.projectAfter(session());
+		const settings = starting.complete({ project });
+
+		openNewSession(drafts.begin({ settings, projectName: starting.describe(settings).project }));
 	};
 
-	// A desktop has room for a session beside the list, so it starts with the first one of the list open, or with a new one
-	// when there is none. The person may have opened something else by the time that a host gives its sessions.
-	sessions.whenLoaded(() => {
+	/**
+	 * Opens something when nothing is open, because a desktop has room for a session beside the list: the first session of
+	 * the list, or the last draft, or a new session.
+	 */
+	const showAnything = (focusComposer = false) => {
 		if (session() || newSession()) return;
 
 		const [firstGroup] = groupSessions(sessions.all());
 
-		if (firstGroup) return navigation.openSession(firstGroup.sessions[0].identifier);
+		if (firstGroup) return navigation.openSession(firstGroup.sessions[0].identifier, focusComposer);
+
+		const draft = drafts.newSessions().find(({ isDeleted }) => !isDeleted);
+
+		if (draft) return openNewSession(draft.identifier);
 
 		if (canStartSession()) showNewSession();
-	});
+	};
+
+	// The person may have opened something else by the time that a host gives its sessions.
+	sessions.whenLoaded(() => showAnything());
 
 	const refreshAgents = () => ({
 		isRunning: actions.isRefreshingAgents(),
 		run: () => void actions.refreshAgents(),
 	});
 
-	const changeSettings = (settings: NewSessionSettings) =>
-		drafts.newSession.update((draft) => draft && { ...draft, settings });
+	const changeSettings = (identifier: string, settings: NewSessionSettings) =>
+		drafts.changeSettings(identifier, settings, starting.describe(settings).project);
 
-	const createProject = async () => {
+	const createProject = async (identifier: string) => {
 		const project = await actions.createProject();
-		const settings = newSettings();
+		const settings = drafts.findNewSession(identifier)?.settings;
 
-		if (project && settings) changeSettings({ ...settings, project: project.identifier });
+		if (project && settings) changeSettings(identifier, { ...settings, project: project.identifier });
 	};
 
-	/** Throws the new session away. Another one takes its place when there is nothing else to show. */
-	const discardNewSession = async () => {
-		await links.discard();
+	const discardNewSession = async (identifier: string) => {
+		await links.discard(identifier);
+		showAnything(true);
+	};
 
-		if (canStartSession() && !session() && !newSession()) showNewSession();
+	/** Takes a draft out of the way, which its row brings back. What was behind an open one shows. */
+	const deleteDraft = (identifier: string) => {
+		const isOpen = navigation.newSession() === identifier;
+		const focusComposer = pointerPressed();
+
+		batch(() => {
+			drafts.delete(identifier);
+
+			if (!isOpen) return;
+
+			navigation.closeNewSession(focusComposer);
+			showAnything(focusComposer);
+		});
+
+		if (!isOpen && focusComposer) composerInput?.focus();
 	};
 
 	// The command center lists the commands in this order, so the main action of the window comes first.
@@ -398,18 +439,27 @@ export function Application(properties: ApplicationProperties) {
 				sidebarTitle={properties.profile}
 				sidebar={
 					<SessionList
-						// The new session has its row until its first message is there.
-						sessions={sessions.found().filter(({ identifier }) => identifier !== actions.becomes())}
+						sessions={listed()}
 						loaded={sessions.isLoaded()}
 						selected={navigation.session()}
 						search={sessions.search()}
 						onSearch={(text) => sessions.search.set(text)}
 						onSelect={openSession}
 						hasDraft={drafts.has}
-						newSession={unstarted()}
-						newSessionHasDraft={newSessionHasDraft()}
-						newSessionOpen={navigation.newSession()}
-						onSelectNewSession={openNewSession}
+						drafts={draftRows()}
+						openDraft={navigation.newSession()}
+						isStarting={actions.isStarting}
+						onSelectDraft={(identifier) => {
+							drafts.restore(identifier);
+							openNewSession(identifier);
+						}}
+						onDeleteDraft={deleteDraft}
+						onRestoreDraft={(identifier) => {
+							drafts.restore(identifier);
+
+							if (pointerPressed()) composerInput?.focus();
+						}}
+						onForgetDeleted={drafts.forgetDeleted}
 						settledOpen={navigation.settledOpen()}
 						onSettledOpenChange={(open) => {
 							navigation.setSettledOpen(open);
@@ -443,7 +493,12 @@ export function Application(properties: ApplicationProperties) {
 							</If>
 						}
 					>
-						{() => <SessionPath project={unstarted()?.project} title={t("newSession.title")} />}
+						{(open) => (
+							<SessionPath
+								project={starting.describe(open().settings, open().projectName).project}
+								title={t("newSession.title")}
+							/>
+						)}
 					</If>
 				}
 				panel={
@@ -457,6 +512,9 @@ export function Application(properties: ApplicationProperties) {
 									}}
 								/>
 							)}
+						</If>
+						<If when={!sessions.drafts.isSaved()}>
+							<Banner attention text={t("drafts.notSaved")} surfaceClass={conversationWidth} />
 						</If>
 						<If when={actions.failure()}>
 							{(last) => (
@@ -575,49 +633,54 @@ export function Application(properties: ApplicationProperties) {
 								</If>
 							}
 						>
-							{(draft) => {
-								const settings = computed(() => starting.complete(draft().settings));
-								const choices = computed(() =>
-									newSessionChoices(sessions, {
-										settings: settings(),
-										onChange: changeSettings,
-										onNewProject: () => void createProject(),
-										refresh: refreshAgents(),
-									}),
-								);
+							{(draft) => (
+								// Each has its own composer, as the sessions do.
+								<Each of={[draft()]} key={(shown) => shown.identifier}>
+									{(shown) => {
+										const { identifier } = shown();
+										const settings = computed(() => starting.complete(shown().settings));
+										const choices = computed(() =>
+											newSessionChoices(sessions, {
+												settings: settings(),
+												onChange: (changed) => changeSettings(identifier, changed),
+												onNewProject: () => void createProject(identifier),
+												refresh: refreshAgents(),
+											}),
+										);
+										const images = imagesOf(identifier, () => choices().model?.images);
 
-								// Another link brings another draft into the same screen.
-								const images = computed(() => imagesOf(draft().identifier, () => choices().model?.images));
+										return (
+											<NewSession
+												draft={shown()}
+												prompt={drafts.read(identifier)}
+												choices={choices()}
+												images={images()}
+												onOpenImages={(shownImages, index) =>
+													imageView.set({ session: identifier, images: shownImages, index })
+												}
+												agents={sessions.areAgentsLoaded() ? sessions.agents() : undefined}
+												refreshAgents={refreshAgents()}
+												onOpenPlugins={() => openSettings(PLUGINS_PAGE)}
+												autoFocus={navigation.focusesComposer()}
+												inputRef={(input) => (composerInput = input)}
+												isStarting={actions.isStarting(identifier)}
+												sendDisabled={isAway() || settings().agent === undefined}
+												onPromptChange={(prompt) => {
+													// A change that comes after the first message would bring the draft back.
+													if (drafts.findNewSession(identifier)) drafts.write(identifier, prompt);
+												}}
+												onSend={(text) => {
+													const { agent, ...chosen } = settings();
 
-								return (
-									<NewSession
-										draft={draft()}
-										choices={choices()}
-										images={images()()}
-										onOpenImages={(shownImages, index) =>
-											imageView.set({ session: draft().identifier, images: shownImages, index })
-										}
-										agents={sessions.areAgentsLoaded() ? sessions.agents() : undefined}
-										refreshAgents={refreshAgents()}
-										onOpenPlugins={() => openSettings(PLUGINS_PAGE)}
-										autoFocus={navigation.focusesComposer()}
-										inputRef={(input) => (composerInput = input)}
-										isStarting={actions.isStarting(draft().identifier)}
-										sendDisabled={isAway() || settings().agent === undefined}
-										// A change that comes after the first message would bring the draft back.
-										onPromptChange={(prompt) =>
-											drafts.newSession.update((current) => current && { ...current, prompt })
-										}
-										onSend={(text) => {
-											const { agent, ...chosen } = settings();
-
-											if (agent !== undefined) void actions.start({ agent, ...chosen }, text);
-										}}
-										onDiscard={() => void discardNewSession()}
-										onLeave={navigation.hasSessionBehind() ? () => navigation.closeNewSession(true) : undefined}
-									/>
-								);
-							}}
+													if (agent !== undefined) void actions.start(identifier, { agent, ...chosen }, text);
+												}}
+												onDiscard={() => void discardNewSession(identifier)}
+												onLeave={navigation.hasSessionBehind() ? () => navigation.closeNewSession(true) : undefined}
+											/>
+										);
+									}}
+								</Each>
+							)}
 						</If>
 					</>
 				}

@@ -7,7 +7,7 @@ import type { Sessions } from "./state";
 import type { HostNewSession, HostProject, RequestFailure } from "jade-client";
 import type { Accessor } from "nsh";
 
-import { batch, signal } from "nsh";
+import { batch, computed, signal } from "nsh";
 
 /** What the person asks of the sessions, and what is on its way. */
 export type SessionActions = {
@@ -16,16 +16,16 @@ export type SessionActions = {
 	closeFailure: () => void;
 
 	/**
-	 * Starts the new session with its first message. Its text stays until the host took it, and the person can open
-	 * another session meanwhile.
+	 * Starts a new session with its first message. Its text stays until the host took it, and the person can open another
+	 * session meanwhile.
 	 */
-	start: (settings: HostNewSession, text: string) => Promise<void>;
+	start: (newSession: string, settings: HostNewSession, text: string) => Promise<void>;
 
 	/** Whether that new session starts now. */
 	isStarting: (newSession: string) => boolean;
 
-	/** The session that it becomes, from when the host has it until it has the first message. */
-	becomes: Accessor<string | undefined>;
+	/** The sessions that new ones become, each from when the host has it until it has the first message. */
+	becoming: Accessor<ReadonlySet<string>>;
 
 	/** Sends the draft of a session. It stays until the host took it, with what the person wrote after it. */
 	send: (session: string, text: string) => Promise<void>;
@@ -64,42 +64,45 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 	/** One about a session shows only while that is open. */
 	const failure = signal<Failure & { session?: string }>();
 	const sendingTo = signal<ReadonlySet<string>>(new Set());
-	const startingFrom = signal<string>();
-	const becomes = signal<string>();
+
+	/** The new sessions that start now, each with the session that it becomes, once the host has that. */
+	const startings = signal<ReadonlyMap<string, string | undefined>>(new Map());
+	const becoming = computed(() => new Set([...startings().values()].filter((session) => session !== undefined)));
 	const isRefreshingAgents = signal(false);
 
-	const openIdentifier = () => (navigation.newSession() ? drafts.newSession()?.identifier : navigation.session());
+	const openIdentifier = () => navigation.newSession() ?? navigation.session();
 
 	/** Keeps why something did not happen, if it did not. */
 	const tell = (action: Failure["action"], outcome: Outcome | undefined, session?: string) => {
 		if (outcome?.kind === "failed") failure.set({ action, reason: outcome.failure, session });
 	};
 
-	const start = async (settings: HostNewSession, text: string) => {
-		const draft = drafts.newSession();
+	const endStart = (newSession: string) =>
+		startings.update((current) => new Map([...current].filter(([starting]) => starting !== newSession)));
 
-		if (!draft || startingFrom() !== undefined) return;
+	const start = async (newSession: string, settings: HostNewSession, text: string) => {
+		if (startings().has(newSession)) return;
 
-		const isKept = () => drafts.newSession()?.identifier === draft.identifier;
-		const isInFront = () => navigation.newSession() && isKept();
+		const draft = drafts.read(newSession);
+		const isInFront = () => navigation.newSession() === newSession;
 
 		failure.set(undefined);
-		startingFrom.set(draft.identifier);
+		startings.update((current) => new Map(current).set(newSession, undefined));
 
 		const created = await sessions.createSession(settings);
 
 		if (created.kind === "failed") {
-			startingFrom.set(undefined);
-			tell("start", created, draft.identifier);
+			endStart(newSession);
+			tell("start", created, newSession);
 
 			return;
 		}
 
 		const { identifier } = created.session;
-		const images = drafts.readImages(draft.identifier);
+		const images = drafts.readImages(newSession);
 
 		sessions.starting.remember(settings);
-		becomes.set(identifier);
+		startings.update((current) => new Map(current).set(newSession, identifier));
 
 		// Its transcript is then there when the composer goes down to it.
 		if (isInFront()) sessions.open(identifier);
@@ -107,21 +110,21 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		const sent = await sessions.sendPrompt(identifier, text, filesOf(images));
 
 		batch(() => {
-			const prompt = isKept() ? (drafts.newSession()?.prompt ?? "") : draft.prompt;
+			const prompt = drafts.read(newSession);
 
 			tell("send", sent, identifier);
-			drafts.write(identifier, sent.kind === "done" ? restOf(prompt, draft.prompt) : prompt);
-			drafts.writeImages(identifier, drafts.readImages(draft.identifier));
-			drafts.writeImages(draft.identifier, []);
+			drafts.write(identifier, sent.kind === "done" ? restOf(prompt, draft) : prompt);
+			drafts.writeImages(identifier, drafts.readImages(newSession));
+
+			// The session has them now.
+			drafts.writeImages(newSession, []);
 
 			if (sent.kind === "done") forget(identifier, images);
 
-			if (isInFront()) navigation.startSession(identifier, draft.identifier);
+			if (isInFront()) navigation.startSession(identifier, newSession);
 
-			if (isKept()) drafts.newSession.set(undefined);
-
-			startingFrom.set(undefined);
-			becomes.set(undefined);
+			drafts.remove(newSession);
+			endStart(newSession);
 		});
 	};
 
@@ -183,8 +186,8 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		},
 		closeFailure: () => failure.set(undefined),
 		start,
-		isStarting: (newSession) => startingFrom() === newSession,
-		becomes,
+		isStarting: (newSession) => startings().has(newSession),
+		becoming,
 		send,
 		isSending: (session) => sendingTo().has(session),
 		stopOf: (session) => (hasTurn(session) ? () => void stop(session) : undefined),

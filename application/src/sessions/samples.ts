@@ -1,4 +1,5 @@
 import type { SamplePlugins } from "../plugins/samples";
+import type { DraftStore } from "./draft-store";
 import type { Session, SessionState } from "./session";
 import type { SessionSource } from "./source";
 import type {
@@ -24,6 +25,7 @@ import { t } from "nsh/i18n";
 
 import { createSamplePlugins } from "../plugins/samples";
 import { agentIdentifier, findAgent } from "./agents";
+import { createMemoryStore } from "./draft-store";
 import { agents as defaultAgents, plugins as defaultPlugins } from "./fixtures";
 import { UNOPENED_SESSION } from "./host-open-session";
 import { personMessage } from "./messages";
@@ -62,6 +64,10 @@ export type SampleData = {
 	/** The names of the pictures that the dialog for images brings each time, in the place of files that a person picks. */
 	pickedImages: string[];
 
+	/** Where the drafts are, in the place of the disk, and the images in them. */
+	drafts: DraftStore;
+	images: HostImage[];
+
 	/** What sessions started with. One that is not here has the first model of its agent. */
 	starts: Readonly<Record<string, HostNewSession>>;
 };
@@ -79,6 +85,9 @@ export type SampleSessions = SessionSource & {
 
 	/** The agent of a session asks for one thing more. */
 	ask: (session: string, request: HostAsk) => void;
+
+	/** The host does not have a session any more, as when another client removed its project. */
+	removeSession: (session: string) => void;
 
 	/** Another client answers the first request of a session. */
 	answerElsewhere: (session: string, name?: string) => void;
@@ -130,7 +139,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	);
 
 	/** The images that the person added, by what `Image` shows them from. */
-	const images = new Map<string, HostImage>();
+	const images = new Map((data.images ?? []).map((image) => [image.file, image]));
 
 	const keepImage = (image: HostImage, name?: string): ImageOutcome => {
 		// A picture can be added twice, and each one is an image of its own.
@@ -146,6 +155,8 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		width: images.get(file)?.width ?? 0,
 		height: images.get(file)?.height ?? 0,
 	});
+
+	const goneListeners: ((isGone: (session: string) => boolean) => void)[] = [];
 
 	let failure: RequestFailure | undefined;
 	let delay = 0;
@@ -250,6 +261,11 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		all,
 		isLoaded: () => true,
 		whenLoaded: (listener) => listener(),
+		onGone: (listener) => {
+			goneListeners.push(listener);
+			listener((session) => stateOf(session) === undefined);
+		},
+		drafts: data.drafts ?? createMemoryStore(),
 		hostName: () => HOST,
 		agents,
 		areAgentsLoaded: () => true,
@@ -390,6 +406,11 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 				changeDetails(session, ({ waiting }) => ({ waiting: [...waiting, asked] }));
 				setState(session, "waiting");
 			}),
+		removeSession: (removed) => {
+			all.update((sessions) => sessions.filter(({ identifier }) => identifier !== removed));
+
+			for (const listener of goneListeners) listener((session) => session === removed);
+		},
 		answerElsewhere: (session, answeredBy) => {
 			const [asked] = details().get(session)?.waiting ?? [];
 			const { kind, identifier, title } = asked;

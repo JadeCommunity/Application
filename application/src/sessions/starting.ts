@@ -36,8 +36,8 @@ export type Starting = {
 	/** Keeps the model that a session uses, for the next new one (D-0101). */
 	remember: (used: UsedModel) => void;
 
-	/** The new session as the list names it. */
-	describe: (settings: NewSessionSettings) => UnstartedSession;
+	/** The new session as the list names it. `projectName` is what its project was called, for a host that is away. */
+	describe: (settings: NewSessionSettings, projectName?: string) => UnstartedSession;
 };
 
 /** Whether an agent can start a session now. */
@@ -104,9 +104,10 @@ export function createStarting({ all, agents, projects, hostName }: SessionSourc
 		// The mode is not kept: one that asks for less is a choice for one session.
 		remember: ({ agent, model }) => memory.keep({ agent, model }),
 
-		describe: ({ project, agent }) => ({
+		describe: ({ project, agent }, projectName) => ({
 			// A project that went away keeps its identifier as its name, as in a session.
-			project: projects().find((candidate) => candidate.identifier === project)?.name ?? project ?? undefined,
+			project:
+				projects().find((candidate) => candidate.identifier === project)?.name ?? projectName ?? project ?? undefined,
 			title: t("newSession.title"),
 			host: hostName(),
 			agent: findAgent(agent),

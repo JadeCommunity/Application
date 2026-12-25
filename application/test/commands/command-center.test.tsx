@@ -340,7 +340,7 @@ test("finds the words in any order and without accents, and follows the language
 	expect(application.shows("No session or command matches “volcano”.")).toBe(true);
 });
 
-test("goes back to the new session that a link started", async () => {
+test("begins another new session beside the one that a link started", async () => {
 	const application = await open("../../src/samples.tsx", {
 		...WINDOW,
 		urlScheme: "jade://new-session?project=Host&prompt=Fix%20it",
@@ -356,8 +356,8 @@ test("goes back to the new session that a link started", async () => {
 	expect(rows(application).slice(0, 2)).toEqual(["# Commands", "New session"]);
 
 	await application.keyboard.press("enter");
-	expect(application.shows("This text came from a link")).toBe(true);
-	expect(application.value("Prompt")).toBe("Fix it");
+	expect(application.shows("This text came from a link")).toBe(false);
+	expect([application.value("Prompt"), application.count("text:Fix it")]).toEqual(["", 1]);
 });
 
 test("lists only the commands when there are no sessions", async () => {

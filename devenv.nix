@@ -253,6 +253,7 @@ in
     JADE_STATE_DIRECTORY="$folder/open-session" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/open-session.test.tsx
     JADE_STATE_DIRECTORY="$folder/application" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/main.test.tsx
     JADE_STATE_DIRECTORY="$folder/conversation" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/conversation.test.tsx
+    JADE_STATE_DIRECTORY="$folder/drafts" JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host" nsh test application/test/host/drafts.test.tsx
     JADE_STATE_DIRECTORY="$folder/broken" JADE_HOST_PROGRAM="$folder/broken-host" nsh test application/test/host/no-host.test.tsx
     JADE_STATE_DIRECTORY="$folder/none" JADE_HOST_PROGRAM="$folder/no-program" nsh test application/test/host/no-program.test.tsx
   '';
