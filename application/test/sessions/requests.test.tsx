@@ -416,6 +416,28 @@ for (const { width, height } of [
 		expect(answers(application).at(-1)).toBe('{"kind":"choice","options":["macos","linux"],"text":"None"}');
 	});
 
+test("shows all of a long answer to a permission, in more than one line", async () => {
+	const name = `Yes, and do not ask again for ${"bun test and bun run commands and ".repeat(4)}git status`;
+	const application = await openAsking(
+		[
+			{
+				...PERMISSION,
+				options: [{ identifier: "always", name, kind: "allowAlways" }, ...PERMISSION.options],
+			} as HostAsk,
+		],
+		{ width: 720, height: 480 },
+	);
+
+	await application.wait(500);
+
+	const [answer, card] = [edges(application, `role:button[${name}]`), edges(application, "id:request")];
+	expect([answer.right < card.right, answer.bottom - answer.top > 28]).toEqual([true, true]);
+	expect(application.layout(`text:${name}`)).toMatchObject({ clipped: false });
+
+	await application.press("role:button[Reject]");
+	expect(answers(application)).toEqual(["reject"]);
+});
+
 test("ends the options in the middle of one when not all of them fit", async () => {
 	const application = await openAsking([{ ...LONG, detail: undefined } as HostAsk], { width: 720, height: 480 });
 	await application.wait(500);

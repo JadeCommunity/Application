@@ -8,7 +8,8 @@ export const buttonClasses = tv({
 		base: [
 			focusRing,
 			pressScale,
-			"group corner-squircle disabled:bg-foreground/6 h-7 shrink-0 cursor-default items-center justify-center rounded-lg px-3",
+			// A label that is wider than its place goes on in another line.
+			"group corner-squircle disabled:bg-foreground/6 min-h-7 max-w-full shrink-0 cursor-default items-center justify-center rounded-lg px-3 py-1",
 		],
 		label: "group-disabled:text-tertiary text-[13px] font-medium",
 	},
