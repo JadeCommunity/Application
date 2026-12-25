@@ -425,7 +425,11 @@ failures:
   start: Jade could not start the session.
   send: Jade could not send the message.
   stop: Jade could not stop the agent.
-  option: Jade could not change that in the session.
+  options:
+    model: Jade could not change the model of the session.
+    effort: Jade could not change the effort of the session.
+    mode: Jade could not change the permission mode of the session.
+    other: Jade could not change an option of the session.
   project: Jade could not add the project.
   settle: Jade could not settle the session.
   bringBack: Jade could not bring the session back.

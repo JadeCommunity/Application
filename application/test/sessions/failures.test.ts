@@ -76,6 +76,17 @@ test("names an image by its place among the images that the person sees", () => 
 	expect(explainFailure({ action: "send", reason: { kind: "imageTooLarge", position: 1 } })).toContain("Image 2 ");
 });
 
+test("names what could not change in a session", () => {
+	setLocale("en");
+
+	const texts = (["model", "effort", "mode", "other"] as const).map((option) =>
+		explainFailure({ action: "option", option, reason: REASONS.hostAway }),
+	);
+
+	expect(new Set(texts).size).toBe(4);
+	expect(texts[1]).toMatch(/^Jade could not change the effort of the session\. /);
+});
+
 test("gives the hint of the agent when it has one", () => {
 	setLocale("en");
 

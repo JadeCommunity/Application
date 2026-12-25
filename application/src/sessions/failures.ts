@@ -1,4 +1,4 @@
-import type { RequestFailure } from "jade-client";
+import type { HostOptionCategory, RequestFailure } from "jade-client";
 
 import { t } from "nsh/i18n";
 
@@ -20,14 +20,19 @@ export type Failure = {
 		| "copyImage"
 		| "saveImage";
 	reason: RequestFailure;
+
+	/** What the person wanted to change, when the action is `option`. */
+	option?: HostOptionCategory;
 };
 
 /** What did not happen, for the person: why, and what to do about it. */
-export function explainFailure({ action, reason }: Failure): string {
+export function explainFailure({ action, reason, option = "other" }: Failure): string {
 	// The value that shows is the one that the host has, so there is no session to look at.
 	if (action === "setting" && reason.kind === "unanswered") return t("failures.settingUnanswered");
 
-	return t("failures.message", { failure: t(`failures.${action}`), reason: explainReason(reason) });
+	const failure = t(action === "option" ? `failures.options.${option}` : `failures.${action}`);
+
+	return t("failures.message", { failure, reason: explainReason(reason) });
 }
 
 /** Why the host did not do something, and what to do about it. */

@@ -163,7 +163,7 @@ turn:
   cancelled: "%{agent} parou antes de terminar."
   limitReached: "%{agent} chegou a um dos seus limites e parou. Envie uma mensagem para continuar."
   refused: "%{agent} se recusou a continuar. Mude o que você pediu e envie de novo."
-  agentExited: "%{agent} encerrou no meio do trabalho. Envie uma mensagem para iniciar de novo."
+  agentExited: "%{agent} parou no meio do trabalho. Envie uma mensagem para iniciar de novo."
   hostStopped: "O host parou enquanto %{agent} trabalhava. Envie uma mensagem para continuar."
 noSession:
   text: Nenhuma sessão está aberta.
@@ -443,7 +443,11 @@ failures:
   start: O Jade não conseguiu iniciar a sessão.
   send: O Jade não conseguiu enviar a mensagem.
   stop: O Jade não conseguiu parar o agente.
-  option: O Jade não conseguiu mudar isso na sessão.
+  options:
+    model: O Jade não conseguiu mudar o modelo da sessão.
+    effort: O Jade não conseguiu mudar o esforço da sessão.
+    mode: O Jade não conseguiu mudar o modo de permissão da sessão.
+    other: O Jade não conseguiu mudar uma opção da sessão.
   project: O Jade não conseguiu adicionar o projeto.
   settle: O Jade não conseguiu encerrar a sessão.
   bringBack: O Jade não conseguiu reabrir a sessão.
