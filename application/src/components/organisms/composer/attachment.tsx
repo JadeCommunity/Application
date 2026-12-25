@@ -30,6 +30,9 @@ export type Attachment = {
 	/** Whether the card took the place of another one. */
 	isNext: Accessor<boolean>;
 
+	/** The card before it, which stays under it until the room has the height of the new one. */
+	outgoing: Accessor<AttachedCard | undefined>;
+
 	/** The person answered what shows, so the caret is for the composer once that goes. */
 	expectAnswer: (expected: boolean) => void;
 
@@ -84,22 +87,33 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 	const isOpen = signal(card() !== undefined);
 	const height = signal<number>();
 	const isNext = signal(false);
+	const outgoing = signal<AttachedCard>();
 	let isArriving = false;
 	let arrivesUntil = 0;
 	let isAnswered = false;
 	let hasKeyboard = false;
 	let region: ViewRef | undefined;
 	let leaving: ReturnType<typeof setTimeout> | undefined;
+	let covering: ReturnType<typeof setTimeout> | undefined;
+
+	const forgetOutgoing = () => {
+		clearTimeout(covering);
+		outgoing.set(undefined);
+	};
 
 	const forget = () => {
 		batch(() => {
 			card.set(undefined);
 			height.set(undefined);
 			isNext.set(false);
+			forgetOutgoing();
 		});
 	};
 
-	cleanup(() => clearTimeout(leaving));
+	cleanup(() => {
+		clearTimeout(leaving);
+		clearTimeout(covering);
+	});
 
 	/** Moves the edge of the card and the end of the transcript together. */
 	const move = (next: number | undefined, seconds: number) => {
@@ -129,7 +143,14 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 		tell(next);
 
 		batch(() => {
+			forgetOutgoing();
 			isNext.set(isOpen());
+
+			if (isOpen() && !reduceMotion()) {
+				outgoing.set(card());
+				covering = setTimeout(forgetOutgoing, ARRIVING_SECONDS * 1000);
+			}
+
 			card.set(next);
 			isArriving = !reduceMotion();
 
@@ -187,6 +208,7 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 		isOpen,
 		height,
 		isNext,
+		outgoing,
 		expectAnswer: (expected) => {
 			isAnswered = expected;
 		},
@@ -225,11 +247,7 @@ export function AttachmentRegion(properties: AttachmentRegionProperties) {
 	const { attachment } = properties;
 	const classes = () => attachmentClasses();
 
-	const shown = () => {
-		const card = attachment.card();
-
-		return card ? [card] : [];
-	};
+	const shown = () => [attachment.outgoing(), attachment.card()].filter((card) => card !== undefined);
 
 	return (
 		<View
@@ -251,12 +269,19 @@ export function AttachmentRegion(properties: AttachmentRegionProperties) {
 						? createMotion({ enter: "fadeIn", duration: SWAP_MILLISECONDS })
 						: undefined;
 
+					const isOutgoing = () => keyOf(card()) === keyOf(attachment.outgoing());
+
 					return (
 						<View
-							class={classes().card()}
-							style={entrance?.style}
-							onLayout={({ bounds }) => attachment.measure(bounds.size.height)}
+							class={attachmentClasses({ isOutgoing: isOutgoing() }).card()}
+							style={{ ...entrance?.style, pointerEvents: isOutgoing() ? "none" : "auto" }}
+							accessibilityElementsHidden={isOutgoing()}
+							onLayout={({ bounds }) => {
+								if (!isOutgoing()) attachment.measure(bounds.size.height);
+							}}
 						>
+							{/* What goes away stays in sight around the new card, and not through it. */}
+							<View class={classes().cover()} />
 							{properties.children(card)}
 						</View>
 					);
