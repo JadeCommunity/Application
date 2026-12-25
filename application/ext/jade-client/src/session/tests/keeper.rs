@@ -27,7 +27,9 @@ use jade_protocol::SessionSnapshot;
 use jade_protocol::SessionState;
 use jade_protocol::StopReason;
 use jade_protocol::TextContent;
+use jade_protocol::ThinkingContent;
 use jade_protocol::ToolCallCategory;
+use jade_protocol::ToolCallIdentifier;
 use jade_protocol::ToolCallStatus;
 use jade_protocol::TranscriptEntry;
 use jade_protocol::TurnState;
@@ -44,7 +46,7 @@ fn text(text: &str) -> ContentBlock {
 }
 
 fn thinking(text: &str) -> ContentBlock {
-	return ContentBlock::Thinking(TextContent::new(text));
+	return ContentBlock::Thinking(ThinkingContent::new(text));
 }
 
 #[test]
@@ -185,6 +187,7 @@ fn a_new_tool_call_takes_the_defaults_for_what_it_leaves_out() -> TestResult {
 	);
 
 	let held = tool_call(&reading, "tool-2")?;
+	assert_eq!(held.parent, None);
 	assert_eq!(held.title, "");
 	assert_eq!(held.category, ToolCallCategory::Other);
 	assert_eq!(held.status, ToolCallStatus::Pending);
@@ -196,6 +199,33 @@ fn a_new_tool_call_takes_the_defaults_for_what_it_leaves_out() -> TestResult {
 	);
 
 	assert_eq!(position, Some(4), "a new tool call goes last");
+
+	return Ok(());
+}
+
+#[test]
+fn a_tool_call_keeps_the_call_that_it_runs_in() -> TestResult {
+	let (mut keeper, mut reading) = live(20)?;
+
+	keeper.receive(
+		&mut reading,
+		21,
+		update(
+			json!({ "kind": "session/toolCall", "session": "session-1", "toolCall": "tool-2", "parent": "tool-1" }),
+		)?,
+	);
+
+	keeper.receive(
+		&mut reading,
+		22,
+		update(
+			json!({ "kind": "session/toolCall", "session": "session-1", "toolCall": "tool-2", "status": "completed" }),
+		)?,
+	);
+
+	let held = tool_call(&reading, "tool-2")?;
+	assert_eq!(held.parent, Some(ToolCallIdentifier::new("tool-1")));
+	assert_eq!(held.status, ToolCallStatus::Completed);
 
 	return Ok(());
 }

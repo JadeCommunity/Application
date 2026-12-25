@@ -188,8 +188,8 @@ fn goes_on(held: &[ContentBlock], next: &[ContentBlock]) -> bool {
 	};
 
 	let last_goes_on = match (last, first) {
-		(ContentBlock::Text(last), ContentBlock::Text(first))
-		| (ContentBlock::Thinking(last), ContentBlock::Thinking(first)) => first.text.starts_with(&last.text),
+		(ContentBlock::Text(last), ContentBlock::Text(first)) => first.text.starts_with(&last.text),
+		(ContentBlock::Thinking(last), ContentBlock::Thinking(first)) => first.text.starts_with(&last.text),
 		(last, first) => last == first,
 	};
 
@@ -210,20 +210,10 @@ fn append_chunk(transcript: &mut Vec<TranscriptEntry>, marks: &mut TranscriptMar
 		return true;
 	};
 
-	append_block(&mut held.content, content);
+	content.append_to(&mut held.content);
 	marks.grow(position);
 
 	return true;
-}
-
-/// Adds the block at the end of the content. Text after text, and thinking
-/// after thinking, go into the last block.
-fn append_block(blocks: &mut Vec<ContentBlock>, block: ContentBlock) {
-	match (blocks.last_mut(), block) {
-		(Some(ContentBlock::Text(last)), ContentBlock::Text(next))
-		| (Some(ContentBlock::Thinking(last)), ContentBlock::Thinking(next)) => last.text.push_str(&next.text),
-		(_, block) => blocks.push(block),
-	}
 }
 
 fn upsert_tool_call(
@@ -231,12 +221,13 @@ fn upsert_tool_call(
 	marks: &mut TranscriptMarks,
 	update: ToolCallUpdate,
 ) -> bool {
-	let ToolCallUpdate { tool_call, title, category, status, content, locations, .. } = update;
+	let ToolCallUpdate { tool_call, parent, title, category, status, content, locations, .. } = update;
 
 	let Some((position, held)) = find_tool_call(transcript, &tool_call) else {
 		marks.add();
 		transcript.push(TranscriptEntry::ToolCall(ToolCall {
 			identifier: tool_call,
+			parent,
 			title: title.unwrap_or_default(),
 			category: category.unwrap_or(ToolCallCategory::Other),
 			status: status.unwrap_or(ToolCallStatus::Pending),
@@ -247,7 +238,8 @@ fn upsert_tool_call(
 		return true;
 	};
 
-	let mut changed = replace_given(&mut held.title, title);
+	let mut changed = parent.is_some_and(|parent| return replace(&mut held.parent, Some(parent)));
+	changed |= replace_given(&mut held.title, title);
 	changed |= replace_given(&mut held.category, category);
 	changed |= replace_given(&mut held.status, status);
 	changed |= replace_given(&mut held.content, content);

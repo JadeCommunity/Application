@@ -283,7 +283,8 @@ impl Extent {
 
 fn text_of(block: &ContentBlock) -> &str {
 	return match block {
-		ContentBlock::Text(content) | ContentBlock::Thinking(content) => &content.text,
+		ContentBlock::Text(content) => &content.text,
+		ContentBlock::Thinking(content) => &content.text,
 		ContentBlock::Image(_) | ContentBlock::Unknown(_) => "",
 	};
 }
@@ -365,7 +366,7 @@ impl From<&ToolCallCategory> for HostToolCategory {
 			ToolCallCategory::Execute => Self::Execute,
 			ToolCallCategory::Think => Self::Think,
 			ToolCallCategory::Fetch => Self::Fetch,
-			ToolCallCategory::Other | ToolCallCategory::Unknown(_) => Self::Other,
+			ToolCallCategory::RunTools | ToolCallCategory::Other | ToolCallCategory::Unknown(_) => Self::Other,
 		};
 	}
 }
