@@ -130,30 +130,22 @@ impl Client {
 	/// Subscribes to a topic. This returns at once. The client subscribes on the
 	/// host when it is connected, and again after every reconnect, so the
 	/// subscription can start before the host runs.
+	///
+	/// The subscription starts with a snapshot of the topic. A caller that holds
+	/// the topic up to `last_sequence` gets the updates after it instead, or a
+	/// snapshot when the host no longer keeps them (D-0041).
 	#[must_use]
-	pub fn subscribe(&self, topic: Topic) -> Subscription {
-		return self.subscribe_from(topic, None);
-	}
-
-	/// Subscribes to a topic that the caller already holds up to
-	/// `last_sequence`. The host sends the updates after it, or a snapshot when
-	/// it no longer keeps them (D-0041). Without a number, this is
-	/// [`Client::subscribe`].
-	#[must_use]
-	pub fn subscribe_from(&self, topic: Topic, last_sequence: Option<u64>) -> Subscription {
+	pub fn subscribe(&self, topic: Topic, last_sequence: Option<u64>) -> Subscription {
 		let local = self.counters.subscriptions.fetch_add(1, Ordering::Relaxed);
 		let (updates_sender, updates) = mpsc::unbounded_channel();
 
 		// When the task is gone, the command and the sender in it are dropped,
 		// and the subscription reports that the client stopped.
-		let _ = self.commands.send(Command::Subscribe {
-			local,
-			topic: topic.clone(),
-			last_sequence,
-			updates: updates_sender,
-		});
+		let _ = self
+			.commands
+			.send(Command::Subscribe { local, topic, last_sequence, updates: updates_sender });
 
-		return Subscription::new(local, topic, updates, self.commands.clone());
+		return Subscription::new(local, updates, self.commands.clone());
 	}
 
 	fn next_key(&self) -> String {

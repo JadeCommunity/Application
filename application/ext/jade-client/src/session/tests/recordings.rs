@@ -19,9 +19,10 @@ use super::support::TestResult;
 use super::support::message;
 use super::support::state;
 use super::support::tool_call;
-use crate::SessionStatus;
+use crate::Status;
 use crate::session::SessionReading;
-use crate::session::keeper::SessionKeeper;
+use crate::topic::Followed;
+use crate::topic::keeper::Keeper;
 use jade_protocol::ContentBlock;
 use jade_protocol::MessageIdentifier;
 use jade_protocol::MessageRole;
@@ -499,8 +500,8 @@ fn read_lines(text: &str) -> Result<Vec<(u64, Update)>, Box<dyn Error>> {
 }
 
 /// What the model holds after the updates of a recording.
-fn replay(updates: Vec<(u64, Update)>) -> (SessionKeeper, SessionReading) {
-	let mut keeper = SessionKeeper::new();
+fn replay(updates: Vec<(u64, Update)>) -> (Keeper, SessionReading) {
+	let mut keeper = Keeper::default();
 	let mut reading = SessionReading::empty();
 
 	for (sequence, update) in updates {
@@ -599,7 +600,7 @@ fn a_replay_of_a_recording_gives_the_expected_state() -> TestResult {
 			serde_json::from_str(&fs::read_to_string(fixtures().join(format!("{name}.expected.json")))?)?;
 
 		assert_eq!(reading.state, Some(expected), "{name}");
-		assert_eq!(reading.status, SessionStatus::Ready, "{name}");
+		assert_eq!(reading.status, Status::Ready, "{name}");
 		assert_eq!(keeper.sequence(), Some(count), "{name}");
 	}
 

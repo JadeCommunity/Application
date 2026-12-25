@@ -23,13 +23,13 @@
 //! connection, for a UI to show. [`Client::watch_run`] reports the run of the
 //! host, so that a reader knows when the host restarted.
 //!
-//! [`ProfileLists`] keeps the lists of sessions, agents and projects current
-//! on top of the connection (D-0082). A client has no UI code.
-//!
-//! [`LiveSession`] keeps the state of one session current: its transcript, plan,
+//! A [`Listing`] keeps the sessions, the agents, the projects or the plugins
+//! with their settings current on top of the connection (D-0082). A
+//! [`SessionReading`] does it for one session: its transcript, plan,
 //! configuration options, slash commands, usage, turn, and the permission
-//! requests and questions that wait for an answer (D-0040, D-0041), and
-//! keeps who answered the ones that closed while it followed the session.
+//! requests and questions that wait for an answer (D-0040, D-0041). It also
+//! keeps who answered the ones that closed while it followed the session. A
+//! client has no UI code.
 //!
 //! The client depends on `jade-protocol` and not on `jade-host`, so that the
 //! mobile applications do not carry the plugin runtime (D-0031). The path of
@@ -47,21 +47,15 @@ pub use self::error::RequestError;
 pub use self::error::SubscriptionError;
 pub use self::lists::Change;
 pub use self::lists::Entry;
-pub use self::lists::List;
-pub use self::lists::ListError;
-pub use self::lists::ListStatus;
 pub use self::lists::Listing;
-pub use self::lists::Loaded;
-pub use self::lists::ProfileLists;
 pub use self::session::Ask;
 pub use self::session::EntryChange;
-pub use self::session::LiveSession;
 pub use self::session::SessionReading;
-pub use self::session::SessionStatus;
 pub use self::session::TranscriptMarks;
 pub use self::state::ConnectionState;
 pub use self::subscription::Subscription;
 pub use self::subscription::TopicUpdate;
+pub use self::topic::Status;
 
 mod backoff;
 mod client;
@@ -77,6 +71,7 @@ pub mod local_host;
 mod session;
 mod state;
 mod subscription;
+mod topic;
 
 /// What the crate exports to TSX.
 #[native_module("jade-client")]

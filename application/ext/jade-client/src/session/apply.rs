@@ -33,8 +33,7 @@ use jade_protocol::Update;
 /// transcript that it changed, and returns whether the state changed. A permission request or a question that stops waiting
 /// leaves the state for `closed`.
 ///
-/// A snapshot is not handled here, because it replaces the state and sets the
-/// sequence number, which the keeper owns. An update of a kind that this
+/// A snapshot is not handled here, because it replaces the state. An update of a kind that this
 /// version does not know, or one that is not about a session, changes
 /// nothing.
 pub fn apply(state: &mut SessionSnapshot, marks: &mut TranscriptMarks, closed: &mut Vec<Ask>, update: Update) -> bool {

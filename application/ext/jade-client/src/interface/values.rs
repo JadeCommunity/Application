@@ -1,5 +1,5 @@
 use super::plain::Plain;
-use crate::ListStatus;
+use crate::Status;
 use crate::local_host::LocalHostState;
 use jade_protocol::VersionRange;
 use nsh_core::prelude::JsObject;
@@ -74,13 +74,12 @@ fn text(path: Option<&Path>) -> Option<String> {
 	return path.map(|path| return path.display().to_string());
 }
 
-impl ListState {
-	/// The state of a list, and the reason when it stopped.
-	pub(super) fn of(status: &ListStatus) -> (Self, Option<String>) {
+impl From<&Status> for ListState {
+	fn from(status: &Status) -> Self {
 		return match status {
-			ListStatus::Loading => (Self::Loading, None),
-			ListStatus::Ready => (Self::Ready, None),
-			ListStatus::Failed(error) => (Self::Failed, Some(error.to_string())),
+			Status::Loading => Self::Loading,
+			Status::Ready => Self::Ready,
+			Status::Failed(_) => Self::Failed,
 		};
 	}
 }

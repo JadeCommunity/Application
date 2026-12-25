@@ -32,7 +32,7 @@ async fn connection_reports_both_ranges_and_stops_when_no_version_is_common() ->
 	let client = Client::start(configuration);
 
 	// Both were made before the client knew that the host is out of range.
-	let mut early = client.subscribe(Topic::Index);
+	let mut early = client.subscribe(Topic::Index, None);
 	let request = tokio::spawn({
 		let client = client.clone();
 
@@ -61,7 +61,7 @@ async fn connection_reports_both_ranges_and_stops_when_no_version_is_common() ->
 	let outcome = within(client.request::<Echo>(&json!({}))).await?;
 	assert!(matches!(outcome, Err(RequestError::VersionNotSupported(error)) if error == ranges));
 
-	let mut late = client.subscribe(Topic::Agents);
+	let mut late = client.subscribe(Topic::Agents, None);
 	let error = within(late.next()).await?.expect_err("the subscription ended");
 	assert_eq!(error, SubscriptionError::VersionNotSupported(ranges));
 

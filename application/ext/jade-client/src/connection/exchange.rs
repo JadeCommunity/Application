@@ -137,11 +137,6 @@ impl Exchange {
 					self.send_subscribe(local, link);
 				}
 			}
-			Command::Acknowledge { local, sequence } => {
-				if let Some(tracked) = self.subscriptions.get_mut(&local) {
-					tracked.last_sequence = tracked.last_sequence.max(Some(sequence));
-				}
-			}
 			Command::Unsubscribe { local } => self.unsubscribe(local, link),
 		}
 	}
@@ -219,7 +214,7 @@ impl Exchange {
 		match command {
 			Command::Request { reply, .. } => reply_with(reply, Err(Failure::VersionNotSupported(error))),
 			Command::Subscribe { updates, .. } => end_with(&updates, SubscriptionError::VersionNotSupported(error)),
-			Command::Acknowledge { .. } | Command::Unsubscribe { .. } => {}
+			Command::Unsubscribe { .. } => {}
 		}
 	}
 
@@ -449,7 +444,7 @@ impl Exchange {
 			return;
 		};
 
-		let topic_update = TopicUpdate { topic: tracked.topic.clone(), sequence, payload };
+		let topic_update = TopicUpdate { sequence, payload };
 
 		if tracked.updates.send(Ok(topic_update)).is_err() {
 			self.unsubscribe(local, Some(link));

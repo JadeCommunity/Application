@@ -38,7 +38,7 @@ async fn connection_takes_an_update_that_does_not_fit_in_a_frame_in_its_order() 
 
 	let proxy = harness.proxy()?;
 	let client = Client::start(harness.through_proxy());
-	let mut index = client.subscribe_from(Topic::Index, Some(0));
+	let mut index = client.subscribe(Topic::Index, Some(0));
 
 	for (sequence, name) in [(1, "before"), (2, long.as_str()), (3, "after")] {
 		let update = next_update(&mut index).await?;
@@ -62,11 +62,11 @@ async fn connection_goes_on_when_the_caller_drops_a_subscription_whose_update_ar
 	let proxy = harness.proxy()?;
 	let client = Client::start(harness.through_proxy());
 
-	let index = client.subscribe_from(Topic::Index, Some(0));
+	let index = client.subscribe(Topic::Index, Some(0));
 	barrier(&client).await?;
 	drop(index);
 
-	let mut agents = client.subscribe_from(Topic::Agents, Some(0));
+	let mut agents = client.subscribe(Topic::Agents, Some(0));
 	host.agents.publish(removed("other"));
 
 	assert_eq!(next_update(&mut agents).await?.payload, removed_update("other"));

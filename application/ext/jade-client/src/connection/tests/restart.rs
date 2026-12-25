@@ -25,8 +25,8 @@ async fn connection_subscribes_again_without_a_sequence_after_the_host_restarts(
 
 	let client = Client::start(harness.direct());
 
-	let mut index = client.subscribe(Topic::Index);
-	let mut agents = client.subscribe(Topic::Agents);
+	let mut index = client.subscribe(Topic::Index, None);
+	let mut agents = client.subscribe(Topic::Agents, None);
 	barrier(&client).await?;
 
 	host.index.publish(removed("before"));

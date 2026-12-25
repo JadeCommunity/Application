@@ -2,8 +2,8 @@ use super::plain::Plain;
 use super::values::HostState;
 use super::values::ListState;
 use crate::Entry;
-use crate::ListStatus;
 use crate::Listing;
+use crate::Status;
 use crate::local_host::LocalHostState;
 use nsh_core::element::CallbackArgs;
 use schemars::JsonSchema;
@@ -66,7 +66,7 @@ where
 	Item: Entry,
 {
 	entries: HashMap<Item::Key, Item>,
-	status: Option<ListStatus>,
+	status: Option<Status>,
 }
 
 /// What changed in a list since the last call.
@@ -80,9 +80,6 @@ pub struct ListChanges<Item> {
 	pub removed: Vec<String>,
 
 	pub status: ListState,
-
-	/// Why the list stopped, when its status is `failed`.
-	pub error: Option<String>,
 }
 
 impl<Item> Default for ListShare<Item>
@@ -125,13 +122,10 @@ where
 			.extend(changed.iter().map(|entry| return (entry.key().clone(), entry.clone())));
 		self.status = Some(source.status.clone());
 
-		let (status, error) = ListState::of(&source.status);
-
 		return Some(Plain(ListChanges {
 			changed,
 			removed: removed.iter().map(ToString::to_string).collect(),
-			status,
-			error,
+			status: ListState::from(&source.status),
 		}));
 	}
 }
@@ -143,9 +137,9 @@ mod tests {
 	use super::Plain;
 	use super::Share;
 	use super::StateShare;
-	use crate::ListError;
-	use crate::ListStatus;
 	use crate::Listing;
+	use crate::Status;
+	use crate::SubscriptionError;
 	use crate::interface::HostState;
 	use crate::interface::ListState;
 	use crate::local_host::LocalHostState;
@@ -175,7 +169,7 @@ mod tests {
 	}
 
 	fn listing(count: usize) -> Listing<Session> {
-		return Listing { entries: (0..count).map(session).collect(), status: ListStatus::Ready };
+		return Listing { entries: (0..count).map(session).collect(), status: Status::Ready };
 	}
 
 	fn identifiers(changes: &ListChanges<Session>) -> Vec<String> {
@@ -227,17 +221,16 @@ mod tests {
 	}
 
 	#[test]
-	fn an_empty_list_tells_when_it_is_ready_and_why_it_stopped() {
+	fn an_empty_list_tells_when_it_is_ready_and_when_it_stopped() {
 		let mut share = ListShare::default();
 		let Plain(ready) = share.update(&listing(0)).expect("the list is ready");
 
-		assert_eq!((ready.status, ready.error), (ListState::Ready, None));
+		assert_eq!(ready.status, ListState::Ready);
 
-		let failed = Listing { entries: Vec::new(), status: ListStatus::Failed(ListError::Request("no".to_owned())) };
+		let failed = Listing { entries: Vec::new(), status: Status::Failed(SubscriptionError::Stopped) };
 		let Plain(failed) = share.update(&failed).expect("the list stopped");
 
 		assert_eq!(failed.status, ListState::Failed);
-		assert_eq!(failed.error.as_deref(), Some("the host did not return the list: no"));
 	}
 
 	#[test]

@@ -6,7 +6,7 @@ use self::share::OpenSessionShare;
 use super::plain::Plain;
 use super::share::Share;
 use crate::Client;
-use crate::LiveSession;
+use crate::SessionReading;
 use jade_protocol::SessionIdentifier;
 use nsh_core::prelude::Callback;
 use nsh_core::prelude::Stop;
@@ -99,7 +99,7 @@ async fn follow(client: &Client, opening: Option<Opening>) {
 		return pending().await;
 	};
 
-	let mut readings = LiveSession::start(client, session).watch();
+	let mut readings = SessionReading::follow(client, session);
 	let mut share = OpenSessionShare::default();
 
 	loop {

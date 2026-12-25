@@ -3,8 +3,8 @@ use super::plugin::Turn;
 use super::plugin::write_script;
 use jade_client::Client;
 use jade_client::ClientConfiguration;
-use jade_client::List;
-use jade_client::ListStatus;
+use jade_client::Listing;
+use jade_client::Status;
 use jade_host::session_store::SessionStore;
 use jade_host::session_store::StoredProject;
 use jade_protocol::AgentIdentifier;
@@ -71,7 +71,7 @@ pub fn add_projects(store: &SessionStore, folder: &Path) -> Result<(), Failure> 
 /// Starts the sessions on the host of `state_directory`, one after the other, and brings each to its state.
 pub async fn start_sessions(state_directory: &Path) -> Result<(), Failure> {
 	let client = Client::start(ClientConfiguration::in_state_directory(state_directory));
-	let mut sessions = List::<Session>::start(&client).watch();
+	let mut sessions = Listing::<Session>::follow(&client);
 
 	for sample in SAMPLES {
 		// The agent reads the steps as it starts.
@@ -119,7 +119,7 @@ pub async fn start_sessions(state_directory: &Path) -> Result<(), Failure> {
 /// Waits until a session is active. Without one, a host that came back would go again at once.
 pub async fn until_one_active(state_directory: &Path) -> Result<(), Failure> {
 	let client = Client::start(ClientConfiguration::in_state_directory(state_directory));
-	let mut sessions = List::<Session>::start(&client).watch();
+	let mut sessions = Listing::<Session>::follow(&client);
 
 	sessions
 		.wait_for(|listing| return listing.entries.iter().any(is_active))
@@ -134,11 +134,11 @@ pub async fn until_one_active(state_directory: &Path) -> Result<(), Failure> {
 /// It can be settled before this looks for the first time, because a test sees a session as soon as the host has it.
 pub async fn until_none_active(state_directory: &Path) -> Result<(), Failure> {
 	let client = Client::start(ClientConfiguration::in_state_directory(state_directory));
-	let mut sessions = List::<Session>::start(&client).watch();
+	let mut sessions = Listing::<Session>::follow(&client);
 
 	sessions
 		.wait_for(|listing| {
-			return listing.status == ListStatus::Ready && !listing.entries.iter().any(is_active);
+			return listing.status == Status::Ready && !listing.entries.iter().any(is_active);
 		})
 		.await?;
 
@@ -156,7 +156,7 @@ pub async fn answer_elsewhere(state_directory: &Path) -> Result<(), Failure> {
 		..ClientConfiguration::in_state_directory(state_directory)
 	});
 
-	let mut sessions = List::<Session>::start(&client).watch();
+	let mut sessions = Listing::<Session>::follow(&client);
 	let project = ProjectIdentifier::new(ANSWERED_ELSEWHERE);
 	let waits = |session: &Session| return session.project.as_ref() == Some(&project) && session.waiting_for_person;
 
