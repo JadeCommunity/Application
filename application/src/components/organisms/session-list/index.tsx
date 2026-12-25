@@ -17,8 +17,8 @@ import { DraftRow } from "../../molecules/draft-row";
 import { FoldingGroup } from "../../molecules/folding-group";
 import { SessionRow } from "../../molecules/session-row";
 import { fadeWithLessMotion } from "../../motion";
+import { createStops } from "../../stops";
 import { sessionListClasses } from "./classes";
-import { createStops } from "./stops";
 
 const DRAFTS = "drafts";
 const SETTLED_HEADING = "settled";
@@ -154,6 +154,7 @@ export function SessionList(properties: SessionListProperties) {
 
 	const stops = createStops({
 		order,
+		buttons: ["button"],
 		start: openStop,
 		opened: () => [properties.openDraft, properties.selected],
 		onReach: showAround,
@@ -288,7 +289,7 @@ export function SessionList(properties: SessionListProperties) {
 						stops.reset();
 						properties.onSearch(text);
 					}}
-					onDown={stops.focus}
+					onDown={() => stops.focus()}
 				/>
 				<IconButton
 					icon={plusIcon}

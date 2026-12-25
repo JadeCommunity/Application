@@ -2,24 +2,24 @@ import type { Accessor, ViewRef } from "nsh";
 
 import { cleanup, computed, keymap, linkedSignal, signal } from "nsh";
 
-/** What of a stop has the keyboard: the whole of it, or the button in it. */
-export type StopPart = "whole" | "button";
+/** The whole of a stop, or the button in it with that name. */
+const WHOLE = "whole";
 
-type Place = { stop: string; part: StopPart };
+type Place = { stop: string; part: string };
 
 /** The keyboard in the list. Tab stops at one thing in it, and the arrows move between them. */
 export type Stops = {
 	/** Whether Tab stops at that part of a stop now. */
-	isCurrent: (stop: string, part?: StopPart) => boolean;
+	isCurrent: (stop: string, part?: string) => boolean;
 
 	/** Takes the element of a part, until the component that made it goes away. */
-	keep: (stop: string, element: ViewRef, part?: StopPart) => void;
+	keep: (stop: string, element: ViewRef, part?: string) => void;
 
 	/** The element of a stop, while it is there. */
 	element: (stop: string) => ViewRef | undefined;
 
-	/** Moves the keyboard to where Tab would. */
-	focus: () => void;
+	/** Moves the keyboard to a stop, or to where Tab would. */
+	focus: (stop?: string) => void;
 
 	/** Forgets where the arrows went, so that Tab comes in at the first place again. */
 	reset: () => void;
@@ -35,11 +35,14 @@ type StopsOptions = {
 	/** Everything that the arrows reach, from the top. */
 	order: Accessor<string[]>;
 
+	/** The names of the buttons that a stop can have, from the left. The right arrow goes from one to the next. */
+	buttons: readonly string[];
+
 	/** Where Tab comes in while the arrows went nowhere. Without one, that is at the top. */
 	start: Accessor<string | undefined>;
 
 	/** Reads what is open. The arrows start again at that with each opening, also of what is open already. */
-	opened: () => void;
+	opened?: () => void;
 
 	/** The stop that another one became, such as the row of a session that changed its group. */
 	follow: (stop: string) => string | undefined;
@@ -48,12 +51,24 @@ type StopsOptions = {
 	onReach: (stop: string) => void;
 
 	/** The right arrow, or the left one, on a stop without a button in that direction. */
-	onSide: (stop: string, direction: "left" | "right") => void;
+	onSide?: (stop: string, direction: "left" | "right") => void;
+
+	/** The down arrow on the last stop. */
+	onPastEnd?: () => void;
 };
 
-export function createStops({ order, start, opened, follow, onReach, onSide }: StopsOptions): Stops {
+export function createStops({
+	order,
+	buttons,
+	start,
+	opened,
+	follow,
+	onReach,
+	onSide,
+	onPastEnd,
+}: StopsOptions): Stops {
 	const place = linkedSignal<Place | undefined>(() => {
-		opened();
+		opened?.();
 
 		return undefined;
 	});
@@ -72,7 +87,7 @@ export function createStops({ order, start, opened, follow, onReach, onSide }: S
 			const first = start();
 			const stop = first !== undefined && stops.includes(first) ? first : stops.at(0);
 
-			return stop === undefined ? undefined : { stop, part: "whole" };
+			return stop === undefined ? undefined : { stop, part: WHOLE };
 		},
 		// Every row reads it, and the list changes far more often than the place.
 		{ equals: (previous, next) => previous?.stop === next?.stop && previous?.part === next?.part },
@@ -88,8 +103,8 @@ export function createStops({ order, start, opened, follow, onReach, onSide }: S
 		});
 	};
 
-	const focus = () => {
-		const next = current();
+	const focus = (stop?: string) => {
+		const next = stop === undefined ? current() : { stop, part: WHOLE };
 
 		if (next) focusOn(next);
 	};
@@ -97,9 +112,12 @@ export function createStops({ order, start, opened, follow, onReach, onSide }: S
 	const move = (steps: number) => {
 		const stops = order();
 		const index = stops.indexOf(current()?.stop ?? "") + steps;
+
+		if (onPastEnd && steps === 1 && index === stops.length) return onPastEnd();
+
 		const stop = stops.at(Math.min(Math.max(index, 0), stops.length - 1));
 
-		if (stop !== undefined) focusOn({ stop, part: "whole" });
+		if (stop !== undefined) focusOn({ stop, part: WHOLE });
 	};
 
 	const moveSideways = (direction: "left" | "right") => {
@@ -107,11 +125,12 @@ export function createStops({ order, start, opened, follow, onReach, onSide }: S
 
 		if (!from) return;
 
-		const to: Place = { stop: from.stop, part: direction === "right" ? "button" : "whole" };
+		const parts = [WHOLE, ...buttons].filter((part) => elements.has(elementKey({ stop: from.stop, part })));
+		const part = parts.at(Math.max(0, parts.indexOf(from.part) + (direction === "right" ? 1 : -1)));
 
-		if (to.part !== from.part && elements.has(elementKey(to))) return focusOn(to);
+		if (part !== undefined && part !== from.part) return focusOn({ stop: from.stop, part });
 
-		onSide(from.stop, direction);
+		onSide?.(from.stop, direction);
 	};
 
 	let unbind = () => {};
@@ -127,20 +146,20 @@ export function createStops({ order, start, opened, follow, onReach, onSide }: S
 		if (!left) return;
 
 		// The button of a row goes with the keyboard.
-		if (order().includes(left.stop)) return place.set({ ...left, part: "whole" });
+		if (order().includes(left.stop)) return place.set({ ...left, part: WHOLE });
 
 		// The keyboard went with the row that had it, and would be nowhere.
 		const next = follow(left.stop);
 
-		if (next !== undefined && order().includes(next)) return focusOn({ stop: next, part: "whole" });
+		if (next !== undefined && order().includes(next)) return focusOn({ stop: next, part: WHOLE });
 
 		focus();
 	};
 
 	return {
-		isCurrent: (stop, part = "whole") => current()?.stop === stop && current()?.part === part,
+		isCurrent: (stop, part = WHOLE) => current()?.stop === stop && current()?.part === part,
 
-		keep: (stop, element, part = "whole") => {
+		keep: (stop, element, part = WHOLE) => {
 			const key = elementKey({ stop, part });
 
 			elements.set(key, element);
@@ -149,7 +168,7 @@ export function createStops({ order, start, opened, follow, onReach, onSide }: S
 			});
 		},
 
-		element: (stop) => elements.get(elementKey({ stop, part: "whole" })),
+		element: (stop) => elements.get(elementKey({ stop, part: WHOLE })),
 		focus,
 		reset: () => place.set(undefined),
 		hasKeyboard,
