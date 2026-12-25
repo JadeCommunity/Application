@@ -291,8 +291,6 @@ settings:
   open: Open the settings
   words: preferences options appearance mode light dark theme language plugins agents
   close: Close the settings
-  # The page is the one that led to the open page.
-  back: Back to %{page}
   search:
     label: Search settings
     placeholder: Search

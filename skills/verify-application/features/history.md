@@ -1,6 +1,6 @@
 # Back and forward
 
-Two buttons after the window's own go back and forward through what the window showed, as in a browser. In the main window that is the sessions, the drafts and the new sessions.
+Two buttons after the window's own go back and forward through what the window showed, as in a browser. In the main window that is the sessions, the drafts and the new sessions. The window of the settings has a history of its own, with its pages and the plugins that open in them.
 
 ## Sub-features
 
@@ -10,6 +10,8 @@ Two buttons after the window's own go back and forward through what the window s
 - `history-empty` brings an empty new session back, with its project, although the list forgot it.
 - `history-place` keeps both buttons where they are while the sidebar goes and comes.
 - `history-keyboard` keeps the keyboard on the button that it pressed, or on the other one at an end. After a press of the pointer, the keys and a command, the composer has the caret.
+- `history-settings` goes through the pages of the settings, each where the person had scrolled it. Closing the settings forgets them.
+- `history-path` goes up with a part of the path in the settings, such as Plugins in Settings / Plugins / Pi. It is a step back when the person came from there.
 
 A search, a folded group, a side of the window and its tabs are no steps.
 
@@ -20,6 +22,7 @@ A search, a folded group, a side of the window and its tabs are no steps.
 - Press the back and the forward button of a mouse, anywhere in the window.
 - Choose Back or Forward in the [command center](command-center.md).
 - Press Escape in a new session, which is a step back to the session before it.
+- In the settings, press a part of the path in the header. The buttons, the keys and the mouse are the same there.
 
 ## Driving it with verify.ts
 
@@ -71,6 +74,32 @@ Preconditions: none.
   await application.keyboard.press("mod+[");
   expect([application.count("id:draftRow"), application.texts("id:panelHeader").join("").includes("Host")]).toEqual([1, true]);
   await shot("back");
+  STEPS
+  ```
+
+- `history-settings` and `history-path`. Plugins comes back scrolled as it was, and the path leads up to it.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/history-settings" --everywhere --size 720x480 <<'STEPS'
+  const plugins = t("settings.plugins.title");
+  const to = (direction, place) => `id:settings >> label:${t(`history.${direction}To`, { place })}`;
+  const path = () => application.texts("id:settings >> id:panelHeader").join("");
+  await application.press(label("sessionList.settings"));
+  await application.press(`role:tab[${plugins}]`);
+  await application.press("text:Pi");
+  expect(path()).toBe(`${t("settings.title")}/${plugins}/Pi`);
+  await shot("plugin", "settings");
+  await application.press(`role:link[${plugins}]`);
+  expect([path(), application.count(to("forward", "Pi"))]).toEqual([`${t("settings.title")}/${plugins}`, 1]);
+  await application.press(to("back", t("settings.appearance.title")));
+  expect(path()).toBe(`${t("settings.title")}/${t("settings.appearance.title")}`);
+  await application.keyboard.press("mod+]");
+  await application.keyboard.press("mod+]");
+  expect(path()).toBe(`${t("settings.title")}/${plugins}/Pi`);
+  await application.hover(to("back", plugins));
+  await application.waitFor(`text:${t("history.backTo", { place: plugins })}`);
+  await application.wait(300);
+  await shot("hint", "settings");
   STEPS
   ```
 

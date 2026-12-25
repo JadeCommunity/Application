@@ -4,6 +4,9 @@ export type Direction = "back" | "forward";
 
 /** The places that a window showed, in their order, to go back to and forward again as in a browser. */
 export type History<Place> = {
+	/** The place where the person is, which is none before the first one opens. */
+	current: () => Place | undefined;
+
 	/** Where a step leads, past the places that are gone. Without one there is nowhere to go. */
 	next: (direction: Direction) => Place | undefined;
 
@@ -12,6 +15,15 @@ export type History<Place> = {
 	 * are already is no step.
 	 */
 	visit: (place: Place) => void;
+
+	/**
+	 * The person goes up to a place that the one they are at came from, such as by a path. It is a step back when it is the
+	 * last place, so that forward leads here again, and otherwise a visit.
+	 */
+	returnTo: (place: Place) => void;
+
+	/** Forgets every place, and starts with another one. */
+	restart: (place: Place) => void;
 
 	/** A place became another one, such as a new session with its first message. */
 	replace: (place: Place, by: Place) => void;
@@ -57,29 +69,42 @@ export function createHistory<Place>({ exists, isSame }: HistoryOptions<Place>):
 	};
 	const next = { back: computed(() => placeOf("back")), forward: computed(() => placeOf("forward")) };
 
+	const visit = (place: Place) => {
+		const { places, current } = visited();
+
+		if (current >= 0 && isSame(place, places[current])) return;
+
+		visited.set({ places: [...places.slice(0, current + 1), place], current: current + 1 });
+	};
+
+	const go = (direction: Direction) => {
+		const index = find(direction);
+
+		if (index === undefined) return undefined;
+
+		const { places } = visited();
+		visited.set({ places, current: index });
+
+		return places[index];
+	};
+
 	return {
+		current: () => visited().places[visited().current],
 		next: (direction) => next[direction](),
-		visit: (place) => {
-			const { places, current } = visited();
+		visit,
+		returnTo: (place) => {
+			const last = next.back();
 
-			if (current >= 0 && isSame(place, places[current])) return;
+			if (last === undefined || !isSame(last, place)) return visit(place);
 
-			visited.set({ places: [...places.slice(0, current + 1), place], current: current + 1 });
+			go("back");
 		},
+		restart: (place) => visited.set({ places: [place], current: 0 }),
 		replace: (place, by) =>
 			visited.update(({ places, current }) => ({
 				places: places.map((candidate) => (isSame(candidate, place) ? by : candidate)),
 				current,
 			})),
-		go: (direction) => {
-			const index = find(direction);
-
-			if (index === undefined) return undefined;
-
-			const { places } = visited();
-			visited.set({ places, current: index });
-
-			return places[index];
-		},
+		go,
 	};
 }

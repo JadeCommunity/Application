@@ -61,7 +61,7 @@ export type Navigation = {
 
 	/**
 	 * Calls `listener` with each page that the settings go to, until the function that it returns is called. It is for the
-	 * stack of a phone, which keeps its own pages.
+	 * stack of a phone, which keeps its own pages, and for the history of a desktop.
 	 */
 	onSettingsPage: (listener: (page: string | undefined) => void) => () => void;
 
@@ -128,9 +128,12 @@ export function createNavigation({
 	const settingsPageListeners = new Set<(page: string | undefined) => void>();
 
 	const showSettingsPage = (page: string | undefined) => {
-		settingsPage.set(page);
+		// Whoever draws the page finds what the listeners keep of it.
+		batch(() => {
+			settingsPage.set(page);
 
-		for (const listener of settingsPageListeners) listener(page);
+			for (const listener of settingsPageListeners) listener(page);
+		});
 	};
 
 	const panels = createPanels();

@@ -3,7 +3,7 @@ import type { PreferencesState } from "../../../preferences/state";
 import type { SessionSource } from "../../../sessions/source";
 import type { SettingsPage } from "../../../settings/pages";
 
-import { effect, platform, untracked } from "nsh";
+import { cleanup, computed, effect, platform, untracked } from "nsh";
 import { Dialog } from "nsh/base";
 import { currentWindow, Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
@@ -13,6 +13,7 @@ import { languagePage } from "../../../settings/language";
 import { notificationsPage } from "../../../settings/notifications";
 import { pathTo, settingsPageRegistry } from "../../../settings/pages";
 import { pluginPages } from "../../../settings/plugins";
+import { createSettingsHistory } from "../../../settings/settings-history";
 import { WINDOW_BUTTONS_OFFSET } from "../../molecules/panel-header/measures";
 import { SettingsColumns } from "../settings-columns";
 import { SettingsStack } from "../settings-stack";
@@ -63,7 +64,7 @@ export function Settings(properties: SettingsProperties) {
 	];
 
 	const plugins = pluginPages(properties.sessions);
-	const pages = () => [...ownPages, ...plugins(), ...settingsPageRegistry.entries()];
+	const pages = computed(() => [...ownPages, ...plugins(), ...settingsPageRegistry.entries()]);
 	const Form = platform.desktop ? SettingsWindow : SettingsDialog;
 
 	return (
@@ -81,6 +82,9 @@ export function Settings(properties: SettingsProperties) {
 /** The window of the settings. It is a scene of the main one, so that it closes with it and never stays alone. */
 function SettingsWindow(properties: FormProperties) {
 	const main = currentWindow();
+	const history = createSettingsHistory(() => properties.pages, properties.onPageChange);
+
+	cleanup(properties.onPage((page = properties.pages[0].identifier) => history.keep(page, properties.open)));
 
 	const firstPlace = () => {
 		const bounds = main.state()?.bounds;
@@ -118,7 +122,12 @@ function SettingsWindow(properties: FormProperties) {
 				if (!open) properties.onClose();
 			}}
 		>
-			<SettingsColumns pages={properties.pages} page={properties.page} onPageChange={properties.onPageChange} />
+			<SettingsColumns
+				pages={properties.pages}
+				page={properties.page}
+				history={history}
+				onPageChange={properties.onPageChange}
+			/>
 		</Window>
 	);
 }

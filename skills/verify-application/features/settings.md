@@ -11,7 +11,7 @@ A person picks the appearance, a theme for each appearance and the language, and
 - `settings-appearance` shows the window dark, light or as the system is, picked from a small picture of the window in each. The pictures have the colors of the picked themes.
 - `settings-theme` picks the theme of each appearance, from a list with the default one first and the others that come with the application (D-0157). Each has a swatch of its colors before its name, and so has the button. A letter goes to the next theme that begins with it. A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
 - `settings-language` shows every text in the language of the system, in English or in Brazilian Portuguese.
-- `settings-plugins` lists each plugin with its version, how its agent is and what to do about it, and the ones that did not load. A plugin opens a page of its own, with a way back.
+- `settings-plugins` lists each plugin with its version, how its agent is and what to do about it, and the ones that did not load. A plugin opens a page of its own, and the path of the page goes on to it. The way back is in [Back and forward](history.md).
 - `settings-plugin-values` changes the settings of a plugin, each with a control of its kind, and takes each back to its default. What the configuration file sets is read only. The value of a variable stays hidden until the person asks to see it.
 - `settings-plugin-drafts` keeps a change that the host refused, or that cannot be sent, with what is wrong. It is there when the person comes back to the page, and the row of the plugin in the list says that a change was not saved.
 - `settings-plugin-bring-back` leaves a removed variable or argument in its place in gray, and brings it back with the button that removed it, until the person leaves the page. The button that restores a default does the same.
@@ -200,7 +200,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-plugins" --everywhere --entry application/test/settings/plugins-window.tsx <<'STEPS'
-  const back = label("settings.back").replace("%{page}", t("settings.plugins.title"));
+  const back = `label:${t("history.backTo", { place: t("settings.plugins.title") })}`;
   await application.press(label("sessionList.settings"));
   await application.waitUntil(() => application.window("settings").state()?.focused === true);
   await application.press(`role:tab[${t("settings.plugins.title")}]`);
@@ -223,7 +223,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-plugin-drafts" --everywhere --entry application/test/settings/plugins-window.tsx <<'STEPS'
-  const back = label("settings.back").replace("%{page}", t("settings.plugins.title"));
+  const back = `label:${t("history.backTo", { place: t("settings.plugins.title") })}`;
   const program = label("settings.plugins.standard.program.label");
   await application.press(label("sessionList.settings"));
   await application.press(`role:tab[${t("settings.plugins.title")}]`);

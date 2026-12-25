@@ -1,4 +1,4 @@
-import type { JSX } from "nsh";
+import type { JSX, ViewRef } from "nsh";
 
 import { ellipsisIcon } from "@jade/icons";
 import { computed, fontScale, signal, Text, View } from "nsh";
@@ -19,6 +19,9 @@ export type BreadcrumbPart = {
 
 	/** Goes back to the place. A part without it only says what the others belong to. That of the last one is not used. */
 	onPress?: () => void;
+
+	/** Takes the element of the link, such as to focus it. */
+	ref?: (element: ViewRef) => void;
 };
 
 type BreadcrumbProperties = {
@@ -75,7 +78,13 @@ function Part(properties: PartProperties) {
 				}
 			>
 				{(press) => (
-					<Link tooltip={tooltip} class={classes().part()} style={least()} onPress={() => press()()}>
+					<Link
+						ref={(element) => properties.part.ref?.(element)}
+						tooltip={tooltip}
+						class={classes().part()}
+						style={least()}
+						onPress={() => press()()}
+					>
 						{title()}
 					</Link>
 				)}

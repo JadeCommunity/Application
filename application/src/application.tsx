@@ -333,11 +333,11 @@ export function Application(properties: ApplicationProperties) {
 
 	const historySteps = { title: history.title, take: takeStep };
 
-	/** Goes from a new session to the one behind it, which is a step back when the person came from there. */
+	/** Goes from a new session to the one behind it. */
 	const leaveNewSession = () => {
-		const last = history.next("back");
+		const behind = navigation.sessionBehind();
 
-		if (last?.kind === "session" && last.identifier === navigation.sessionBehind()) return takeStep("back");
+		if (behind !== undefined) history.returnTo({ kind: "session", identifier: behind });
 
 		navigation.closeNewSession(true);
 	};
