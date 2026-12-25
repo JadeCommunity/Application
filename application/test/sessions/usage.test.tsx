@@ -3,7 +3,7 @@ import type { App, OpenOptions } from "nsh/test";
 
 import { describe, expect, open, test } from "nsh/test";
 
-import { formatPreciseCount, formatShare } from "../../src/sessions/format";
+import { formatPercentage, formatPreciseCount, formatShare } from "../../src/sessions/format";
 import { ALMOST_FULL_PART, contextParts, describeEstimate, filledPart, isAlmostFull } from "../../src/sessions/usage";
 
 const WINDOW: OpenOptions = { platform: "macos", width: 1200, height: 780 };
@@ -91,6 +91,18 @@ describe("the part of the context", () => {
 			expect([filledPart(usage), isAlmostFull(usage)]).toEqual([undefined, false]);
 	});
 
+	test("is a whole percentage that rounds down, and never nothing while something is in it", () => {
+		expect([0, 0.000_001, 0.0094, 0.01, 0.059, 0.999, 1].map(formatPercentage)).toEqual([
+			"0%",
+			"<1%",
+			"<1%",
+			"1%",
+			"5%",
+			"99%",
+			"100%",
+		]);
+	});
+
 	test("is almost full from its limit on", () => {
 		const contextWindow = 1000;
 		const limit = ALMOST_FULL_PART * contextWindow;
@@ -112,6 +124,23 @@ test("says how full the context is and what the session cost, and follows both",
 	await application.host.send("usage", { usedTokens: 21_000, contextWindow: 200_000, cost });
 	expect(said(application)).toBe("Context 10% full, Tokens: 21K of 200K, Session cost: $1.50");
 });
+
+for (const [locale, small, empty, card] of [
+	["en-US", "Context <1% full", "Context 0% full", "9.4K of 1M · <1%"],
+	["pt-BR", "Contexto <1% cheio", "Contexto 0% cheio", "9,4 mil de 1 mi · <1%"],
+])
+	test(`says that a small part of a large window is under one percent, in ${locale}`, async () => {
+		const application = await openWindow({ locale });
+		const plain = (text: string) => text.replaceAll(/\s/g, " ");
+
+		await application.press(RING);
+		await application.host.send("usage", { usedTokens: 9400, contextWindow: 1_000_000 });
+		expect(plain(said(application) ?? "")).toContain(small);
+		expect(application.texts().map(plain)).toContain(card);
+
+		await application.host.send("usage", { usedTokens: 0, contextWindow: 1_000_000 });
+		expect(plain(said(application) ?? "")).toContain(empty);
+	});
 
 test("writes the numbers as Portuguese does", async () => {
 	const application = await openWindow({ locale: "pt-BR" });
