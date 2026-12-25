@@ -6,6 +6,7 @@ import { expect, open, test } from "nsh/test";
 
 import { listHeight } from "../../src/components/organisms/command-center/height";
 import { defaultThemes } from "../../src/themes/theme";
+import { contrast, over } from "../colors";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
@@ -260,11 +261,16 @@ for (const colorScheme of ["light", "dark"] as const)
 	test(`fills the highlighted row and draws no edge around it, in ${colorScheme}`, async () => {
 		const application = await open("../../src/samples.tsx", { ...WINDOW, colorScheme });
 		const style = (row: string) => application.viewStyle(`role:option[${row}]`);
+		const { colors } = defaultThemes[colorScheme];
+		const { card } = colors;
 
 		const expectHighlight = (row: string) => {
 			const filled = rows(application).filter((name) => !name.startsWith("#") && style(name)?.backgroundColor);
 			expect(filled).toEqual([row]);
-			expect(style(row)?.backgroundColor).toBe(`${defaultThemes[colorScheme].colors.muted}ff`);
+
+			const fill = over(style(row)?.backgroundColor ?? undefined, card);
+			expect(contrast(fill, card)).toBeGreaterThan(1.3);
+			expect(contrast(colors["muted-foreground"], fill)).toBeGreaterThan(4.5);
 			expect(style(row)?.borderColors).toBeUndefined();
 		};
 

@@ -1,4 +1,5 @@
 import { focusRing } from "@jade/components/focus-ring";
+import { pointedRow } from "@jade/components/list-row";
 import { tv } from "tailwind-variants/lite";
 
 import { pickerCheck, pickerPopup, pickerPopupEnding } from "../../picker-look";
@@ -20,7 +21,8 @@ export const modelPickerClasses = tv({
 			focusRing,
 			// The rows touch, so the ring goes inside.
 			"focus-visible:-outline-offset-2",
-			"group hover:bg-muted active:bg-tertiary/25 corner-squircle h-7 cursor-default flex-row items-center justify-between gap-3 rounded-md px-2 disabled:bg-transparent",
+			pointedRow,
+			"group corner-squircle h-7 cursor-default flex-row items-center justify-between gap-3 rounded-md px-2 disabled:bg-transparent",
 		],
 		title: "text-foreground group-disabled:text-tertiary min-w-0 shrink truncate text-[13px]",
 		check: pickerCheck,
