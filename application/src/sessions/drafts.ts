@@ -117,9 +117,9 @@ type Entry = {
 
 const EMPTY: Entry = { text: "", images: [], answers: new Map() };
 
-/** Whether a draft says something. Blanks alone do not, and cannot be sent. */
-export function isWritten(draft: string): boolean {
-	return draft.trim() !== "";
+/** Whether a text says something. Blanks alone do not, and cannot be sent. */
+export function isWritten(text: string): boolean {
+	return text.trim() !== "";
 }
 
 function hasMessage({ text, images, edit }: Entry): boolean {
