@@ -236,6 +236,7 @@ test("names every control", async () => {
 		"tab Language",
 		"tab Notifications",
 		"tab Plugins",
+		"tab Host",
 		"tabpanel Appearance",
 		"navigation Path",
 		"header Appearance",
@@ -254,6 +255,7 @@ test("names every control", async () => {
 		"tab Language on",
 		"tab Notifications",
 		"tab Plugins",
+		"tab Host",
 		"tabpanel Language",
 		"navigation Path",
 		"header Language",
@@ -467,11 +469,12 @@ test("shows a registered page after its own, and the first one when it goes", as
 	await application.press("label:Settings");
 
 	await application.host.send("page");
-	expect(controls(application).slice(5, 10)).toEqual([
+	expect(controls(application).slice(5, 11)).toEqual([
 		"tab Appearance on",
 		"tab Language",
 		"tab Notifications",
 		"tab Plugins",
+		"tab Host",
 		"tab Weather",
 	]);
 
@@ -480,11 +483,12 @@ test("shows a registered page after its own, and the first one when it goes", as
 
 	await application.host.send("remove");
 	expect(application.shows("text:Forecast")).toBe(false);
-	expect(controls(application).slice(5, 10)).toEqual([
+	expect(controls(application).slice(5, 11)).toEqual([
 		"tab Appearance on",
 		"tab Language",
 		"tab Notifications",
 		"tab Plugins",
+		"tab Host",
 		"tabpanel Appearance",
 	]);
 });
@@ -812,6 +816,7 @@ for (const platform of ["ios", "android"] as const) {
 			"button Appearance",
 			"button Language",
 			"button Plugins",
+			"button Host",
 		];
 
 		expect(controls(application)).toEqual(list);
@@ -856,6 +861,7 @@ for (const platform of ["ios", "android"] as const) {
 			"button Aparência",
 			"button Idioma",
 			"button Plugins",
+			"button Host",
 		]);
 	});
 }
@@ -872,8 +878,25 @@ test("leaves an open page before the settings when the dialog of Android takes t
 		"button Appearance",
 		"button Language",
 		"button Plugins",
+		"button Host",
 	]);
 
 	await application.keyboard.press("escape");
 	await application.waitUntil(() => controls(application).length === 0);
+});
+
+test("has the limit of the sessions that agents start on the page of the host, and gives it to the host", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+	const limit = "label:Sessions at the same time";
+
+	await application.press("label:Settings");
+	await application.press("role:tab[Host]");
+	expect(application.value(limit)).toBe("8");
+
+	await application.clear(limit);
+	await application.type(limit, "12");
+	await application.keyboard.press("enter");
+	await application.press("role:tab[Plugins]");
+	await application.press("role:tab[Host]");
+	expect(application.value(limit)).toBe("12");
 });

@@ -6,6 +6,7 @@ import { effect, signal } from "nsh";
 
 import { applyChanges } from "../host/changes";
 import { createDraftMemory } from "./draft-memory";
+import { HOST_SETTINGS } from "./source";
 
 /** The plugins of the host of this computer, as they change. */
 export function createHostPlugins(connection: HostConnection, host: HostLink): PluginSource {
@@ -29,7 +30,8 @@ export function createHostPlugins(connection: HostConnection, host: HostLink): P
 	});
 
 	return {
-		all: () => [...plugins().values()],
+		all: () => [...plugins().values()].filter(({ plugin }) => plugin !== HOST_SETTINGS),
+		host: () => plugins().get(HOST_SETTINGS),
 		isLoaded,
 		failed,
 		drafts: createDraftMemory(),

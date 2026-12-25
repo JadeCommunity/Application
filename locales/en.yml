@@ -291,6 +291,18 @@ settings:
   open: Open the settings
   words: preferences options appearance mode light dark theme language plugins agents
   close: Close the settings
+  # The page of the host of this computer, until there can be several (D-0019).
+  host:
+    title: Host
+    words: host computer limit agents sessions started brake computador limite agentes sessões freio
+    started: Sessions that agents start
+    startedAtOnce:
+      label: Sessions at the same time
+      description: How many of them work together. One that waits for you does not count. With 0, no agent starts another.
+    # A session that another one started wakes it with each report. This many in a row, without a message of the person.
+    wakesInARow:
+      label: Wakes in a row
+      description: How often sessions wake an agent without a message from you, before it pauses and asks you.
   search:
     label: Search settings
     placeholder: Search
