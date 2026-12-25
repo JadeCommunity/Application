@@ -1,13 +1,19 @@
+import type { HistorySteps } from "../../../navigation/history";
 import type { Side } from "./side";
 import type { GestureResponderEvent, JSX } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
+import { SingleLine } from "@jade/components/single-line";
+import { Tooltip } from "@jade/components/tooltip";
 import { panelLeftIcon, panelRightIcon } from "@jade/icons";
-import { Text, View, windowSize } from "nsh";
+import { signal, View, windowSize } from "nsh";
 import { ResizablePanel, ResizablePanelGroup, TitleBar } from "nsh/base";
+import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
+import { HistoryButtons } from "../../molecules/history-buttons";
+import { historyButtonsRoom } from "../../molecules/history-buttons/measures";
 import { PanelHeader } from "../../molecules/panel-header";
 import { SIDE_TITLE_BAR_HEIGHT } from "../../molecules/panel-header/measures";
 import { shellClasses } from "./classes";
@@ -34,6 +40,9 @@ type ShellProperties = {
 
 	/** The text of the sidebar's title bar. */
 	sidebarTitle: string;
+
+	/** Takes the person back and forward through what the window showed. */
+	history: HistorySteps;
 
 	/** The screen in the sidebar. */
 	sidebar: JSX.Element;
@@ -119,6 +128,27 @@ function SideRegion(properties: SideRegionProperties) {
 				{properties.children}
 			</View>
 		</ResizablePanel>
+	);
+}
+
+type SidebarTitleProperties = {
+	text: string;
+};
+
+/** The text of the sidebar's title bar, after the buttons that go back and forward. A tooltip shows it whole when it is cut. */
+function SidebarTitle(properties: SidebarTitleProperties) {
+	const classes = () => shellClasses();
+	const window = currentWindow();
+	const isCut = signal(false);
+
+	return (
+		<View
+			class={classes().sidebarTitle()}
+			style={{ marginLeft: historyButtonsRoom(window.titleBar().left) }}
+			tooltip={<Tooltip label={properties.text} align="start" disabled={!isCut()} />}
+		>
+			<SingleLine text={properties.text} class={classes().sidebarTitleText()} onCutChange={(cut) => isCut.set(cut)} />
+		</View>
 	);
 }
 
@@ -226,7 +256,11 @@ export function Shell(properties: ShellProperties) {
 			onTouchMoveCapture={drag}
 			onTouchEndCapture={release}
 			onTouchCancelCapture={release}
+			onAuxClick={({ button }) => {
+				if (button === "back" || button === "forward") properties.history.take(button);
+			}}
 		>
+			<HistoryButtons steps={properties.history} />
 			<ResizablePanelGroup
 				disabled={sidebar.doubleClicked()}
 				handleClass={classes().handle()}
@@ -237,7 +271,7 @@ export function Shell(properties: ShellProperties) {
 					side={sidebar}
 					onHide={() => move(sidebar, false)}
 					onFocusIn={properties.onFocusIn}
-					title={<Text class={classes().sidebarTitle()}>{properties.sidebarTitle}</Text>}
+					title={<SidebarTitle text={properties.sidebarTitle} />}
 				>
 					{properties.sidebar}
 				</SideRegion>

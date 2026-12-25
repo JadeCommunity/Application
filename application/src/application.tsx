@@ -1,6 +1,7 @@
 import type { Background } from "./background";
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { WindowPart } from "./components/templates/shell";
+import type { Direction } from "./navigation/history";
 import type { PreferencesState } from "./preferences/state";
 import type { SessionQueue } from "./sessions/queue";
 import type { ImageView } from "./sessions/shown-images";
@@ -48,6 +49,7 @@ import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
 import { confirmDiscard } from "./discard-question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
+import { registerHistoryCommands } from "./navigation/history-commands";
 import { createNavigation } from "./navigation/state";
 import { holdsWords } from "./search";
 import { createActions } from "./sessions/actions";
@@ -62,6 +64,7 @@ import { createComposerImages } from "./sessions/images";
 import { createQueue } from "./sessions/queue";
 import { createRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
+import { createSessionHistory } from "./sessions/session-history";
 import { createSessions, sessionText } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
 import { PLUGINS_PAGE } from "./settings/plugins";
@@ -97,6 +100,7 @@ export function Application(properties: ApplicationProperties) {
 	const { host, starting } = sessions;
 	const drafts = createDrafts(properties.sessions, properties.drafts);
 	const draftRows = createDraftRows(drafts, starting);
+	const history = createSessionHistory(sessions, drafts, draftRows);
 	const requestsOf = createRequests(sessions, drafts);
 	const readings = new Map<string, Reading>();
 	const navigation = createNavigation({
@@ -105,7 +109,10 @@ export function Application(properties: ApplicationProperties) {
 		onOpen: (session, newSession) => prepareOpened(session, newSession),
 	});
 
-	const actions = createActions(sessions, drafts, navigation);
+	const actions = createActions(sessions, drafts, navigation, (newSession, session) =>
+		history.replace({ kind: "newSession", identifier: newSession }, { kind: "session", identifier: session }),
+	);
+
 	const imagesOf = createComposerImages({ ...sessions, pickImages: actions.pickImages }, drafts);
 
 	/** The images that the person looks at large. */
@@ -120,7 +127,12 @@ export function Application(properties: ApplicationProperties) {
 
 	/** Does what goes with an opening: the host follows the session, and the list can show its row. */
 	const prepareOpened = (session: string | undefined, newSession: string | undefined) => {
-		// The person left a new session, so an empty one has nothing to come back for.
+		const identifier = newSession ?? session;
+
+		if (identifier !== undefined)
+			history.visit({ kind: newSession === undefined ? "session" : "newSession", identifier });
+
+		// The person left a new session, so an empty one has nothing for the list. The history can bring it back.
 		drafts.forgetEmpty(newSession);
 
 		// The session behind a new one stays open, to be there at once when the person goes back to it.
@@ -250,9 +262,10 @@ export function Application(properties: ApplicationProperties) {
 	};
 
 	// The composer takes the caret as it shows, or here when it shows already.
-	const openSession = (identifier: string) => {
-		navigation.openSession(identifier, true);
-		composerInput?.focus();
+	const openSession = (identifier: string, focusComposer = true) => {
+		navigation.openSession(identifier, focusComposer);
+
+		if (focusComposer) composerInput?.focus();
 	};
 
 	properties.background?.listenToSessions((identifier) => {
@@ -274,9 +287,10 @@ export function Application(properties: ApplicationProperties) {
 		if (opened !== undefined && isFocused()) untracked(() => properties.background?.see(opened));
 	});
 
-	const openNewSession = (identifier: string) => {
-		navigation.openNewSession(identifier, true);
-		composerInput?.focus();
+	const openNewSession = (identifier: string, focusComposer = true) => {
+		navigation.openNewSession(identifier, focusComposer);
+
+		if (focusComposer) composerInput?.focus();
 	};
 
 	// A press of the pointer on a button takes the caret out of the composer and gives it to nothing, so what the press did
@@ -299,6 +313,32 @@ export function Application(properties: ApplicationProperties) {
 	/** Says why nothing was copied or saved over the conversation, which the large image would cover. */
 	const closeOnFailure = () => {
 		if (actions.failure()) closeImages();
+	};
+
+	/** Goes back or forward through what the window showed. */
+	const takeStep = (direction: Direction, keepsKeyboard = false) => {
+		// The large image is in front of what is open, so a step takes that away first.
+		if (imageView()) return closeImages();
+
+		const place = history.go(direction);
+
+		if (place?.kind === "session") return openSession(place.identifier, !keepsKeyboard);
+
+		if (!place) return;
+
+		drafts.reopen(place.identifier);
+		openNewSession(place.identifier, !keepsKeyboard);
+	};
+
+	const historySteps = { title: history.title, take: takeStep };
+
+	/** Goes from a new session to the one behind it, which is a step back when the person came from there. */
+	const leaveNewSession = () => {
+		const last = history.next("back");
+
+		if (last?.kind === "session" && last.identifier === navigation.sessionBehind()) return takeStep("back");
+
+		navigation.closeNewSession(true);
 	};
 
 	const openSettings = (page?: string) => {
@@ -515,6 +555,8 @@ export function Application(properties: ApplicationProperties) {
 		},
 	]);
 
+	registerHistoryCommands(historySteps);
+
 	// Without a tab, macOS closes the window with Command+W by itself. It also does it for the repeats of a held one, which
 	// may have just closed the last tab, and a binding hears only a new press.
 	if (platform.os === "macos") keymap.bind("mod+w", closeWindow);
@@ -536,6 +578,7 @@ export function Application(properties: ApplicationProperties) {
 					returnCaret();
 				}}
 				sidebarTitle={properties.profile}
+				history={historySteps}
 				sidebar={
 					<SessionList
 						sessions={listed()}
@@ -782,7 +825,7 @@ export function Application(properties: ApplicationProperties) {
 													if (agent !== undefined) void actions.start(identifier, { agent, ...chosen }, text);
 												}}
 												onDiscard={() => void discardNewSession(identifier)}
-												onLeave={navigation.hasSessionBehind() ? () => navigation.closeNewSession(true) : undefined}
+												onLeave={navigation.sessionBehind() === undefined ? undefined : leaveNewSession}
 											/>
 										);
 									}}

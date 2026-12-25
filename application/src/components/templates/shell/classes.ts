@@ -15,7 +15,8 @@ export const shellClasses = tv({
 		sideContent: "flex-1",
 		sideTitleBar: "items-center",
 		hideSide: "mr-2 ml-1",
-		sidebarTitle: "text-foreground min-w-0 flex-1 truncate pl-3 text-[13px] font-medium",
+		sidebarTitle: "min-w-0 flex-1 pl-2",
+		sidebarTitleText: "text-foreground text-[13px] font-medium",
 		viewPanelTitle: "min-w-0 flex-1 pl-2",
 		panelRegion: "py-2",
 		panel: "border-border bg-background corner-squircle min-w-0 flex-1 overflow-hidden rounded-xl border",
@@ -34,10 +35,16 @@ export const shellClasses = tv({
 			closing: { side: "pointer-events-none opacity-0", handleGrip: "invisible" },
 			closed: { side: "invisible opacity-0", handleGrip: "invisible" },
 		},
-		canShow: { true: { showSide: "w-7 opacity-100" } },
+		canShow: { true: { showSide: "opacity-100" } },
 		// The frame of the panel where no side is open. A group keeps a point for the line of its handle beside a side, even
 		// a closed one, so 7 points make the frame 8.
 		leftFrame: { true: { panelRegion: "pl-[7px]" } },
 		rightFrame: { handle: { panelRegion: "pr-[7px]" }, window: { panelRegion: "pr-2" }, none: {} },
 	},
+	compoundVariants: [
+		// Without the sidebar, the buttons that go back and forward are over the header, before this one. They take 58 points,
+		// and the gap after them 8.
+		{ edge: "left", canShow: true, class: { showSide: "w-[94px]" } },
+		{ edge: "right", canShow: true, class: { showSide: "w-7" } },
+	],
 });

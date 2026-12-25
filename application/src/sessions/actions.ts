@@ -80,8 +80,16 @@ export type SessionActions = {
 /** What came of a request, whatever it gives when it was done. */
 type Outcome = { kind: "done" } | { kind: "failed"; failure: RequestFailure };
 
-/** The one place that asks the source of the sessions for something, other than an answer to an agent. */
-export function createActions(sessions: Sessions, drafts: Drafts, navigation: Navigation): SessionActions {
+/**
+ * The one place that asks the source of the sessions for something, other than an answer to an agent. It calls `onStart`
+ * as a new session becomes one of the host, whether it is open or not.
+ */
+export function createActions(
+	sessions: Sessions,
+	drafts: Drafts,
+	navigation: Navigation,
+	onStart: (newSession: string, session: string) => void = () => {},
+): SessionActions {
 	/** One about a session shows only while that is open. */
 	const failure = signal<Failure & { session?: string }>();
 	const sendingTo = signal<ReadonlySet<string>>(new Set());
@@ -144,6 +152,8 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 			drafts.writeImages(newSession, []);
 
 			if (sent.kind === "done") forget(identifier, images);
+
+			onStart(newSession, identifier);
 
 			if (isInFront()) navigation.startSession(identifier, newSession);
 

@@ -84,6 +84,12 @@ export type Drafts = {
 	/** The new session with that identifier, unless the person deleted it. */
 	findNewSession: (identifier: string | undefined) => NewSession | undefined;
 
+	/** Whether a new session can open: it is there, or it was forgotten because it was empty. */
+	canOpen: (identifier: string) => boolean;
+
+	/** Brings back one that was forgotten because it was empty, with its settings. The others stay as they are. */
+	reopen: (identifier: string) => void;
+
 	/** Begins a new session, and gives its identifier. */
 	begin: (beginning: Beginning) => string;
 
@@ -154,6 +160,15 @@ export function createDrafts(
 	);
 
 	const find = (identifier: string) => entries().get(identifier) ?? EMPTY;
+
+	const findNewSession = (identifier: string | undefined) =>
+		newSessions().find((each) => each.identifier === identifier && !each.isDeleted);
+
+	const findEmpty = (identifier: string) => {
+		const newSession = ended.get(identifier);
+
+		return newSession?.isDeleted ? undefined : newSession;
+	};
 
 	/** Gives the store what a session has now. */
 	const save = (identifier: string) => {
@@ -232,7 +247,17 @@ export function createDrafts(
 			if (waiting.length < answers.size) change(session, { answers: new Map(waiting) });
 		},
 		newSessions,
-		findNewSession: (identifier) => newSessions().find((each) => each.identifier === identifier && !each.isDeleted),
+		findNewSession,
+		canOpen: (identifier) => (findNewSession(identifier) ?? findEmpty(identifier)) !== undefined,
+		reopen: (identifier) => {
+			const newSession = findEmpty(identifier);
+
+			if (!newSession) return;
+
+			// The text of a link is gone, and so is what it warns of.
+			ended.delete(identifier);
+			change(identifier, { newSession: { ...newSession, linkPrompt: undefined } });
+		},
 		begin: ({ text = "", ...beginning }) => {
 			const identifier = crypto.randomUUID();
 			const last = newSessions().at(0)?.begunAt ?? 0;

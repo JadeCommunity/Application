@@ -37,6 +37,10 @@ test("ends the header of the conversation at one height from the edge of the pan
 	expect((header?.y ?? 0) - PANEL_BORDER + PANEL_HEADER_HEIGHT / 2).toBe(PANEL_HEADER_MIDDLE);
 });
 
+/** Where back and forward stand, from the left. */
+const historyButtons = (application: App) =>
+	[0, 1].map((index) => application.layout(`role:group[Back and forward] >> role:button >> nth=${index}`));
+
 for (const [width, height] of [
 	[1200, 780],
 	[720, 480],
@@ -47,10 +51,26 @@ for (const [width, height] of [
 		const expectOnLine = (...selectors: string[]) =>
 			expect(middles(application, ...selectors)).toEqual(onLine(PANEL_HEADER_MIDDLE, ...selectors));
 
-		expectOnLine("text:Default", "label:Hide the sidebar", "text:/", "label:Show the panel");
+		expectOnLine(
+			"text:Default",
+			"label:Back",
+			"label:Forward",
+			"label:Hide the sidebar",
+			"text:/",
+			"label:Show the panel",
+		);
+
+		const buttons = historyButtons(application);
 
 		await application.press("Hide the sidebar");
 		expectOnLine("label:Show the sidebar", "text:/", "label:Show the panel");
+
+		// They stay where they are, clear of each other and of what is beside them.
+		expect(historyButtons(application)).toEqual(buttons);
+		const edges = [...buttons, application.layout("label:Show the sidebar"), application.layout("text:/")];
+
+		for (const [index, edge] of edges.slice(1).entries())
+			expect(edge?.x).toBeGreaterThanOrEqual((edges[index]?.x ?? 0) + (edges[index]?.width ?? 0));
 
 		await application.press("Show the panel");
 		await application.press("text:Files");
@@ -61,6 +81,20 @@ for (const [width, height] of [
 		expectOnLine("text:Default", "label:Hide the sidebar", "text:/");
 		if (width > 720) expectOnLine("role:tab[Files]", "label:Hide the panel");
 	});
+
+test("cuts the name of the profile beside the buttons in the narrowest sidebar, and nothing else", async () => {
+	const application = await open("./views/window.tsx", { ...WINDOW, width: 720, height: 480 });
+
+	await application.drag("label:Resize the sidebar", { x: -80 });
+
+	const name = application.layout("text:Default");
+	const [, forward] = historyButtons(application);
+	const hide = application.layout("label:Hide the sidebar");
+
+	expect(name?.x).toBeGreaterThan((forward?.x ?? 0) + (forward?.width ?? 0));
+	expect((name?.x ?? 0) + (name?.width ?? 0)).toBeLessThanOrEqual(hide?.x ?? 0);
+	expect(hide).toMatchObject({ width: 28, clipped: false });
+});
 
 test("draws the settings with the header of the conversation, and their search under the line of the window's buttons", async () => {
 	const application = await open("./views/window.tsx", WINDOW);

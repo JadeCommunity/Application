@@ -8,6 +8,8 @@ export const iconButtonClasses = tv({
 		// A field shows the pointer of its text over all of itself, and a button in it does not.
 		base: [focusRing, pressScale, "h-7 w-7 shrink-0 cursor-default items-center justify-center"],
 		icon: "",
+		// A label can name something of the person, such as a session with a long title.
+		hint: "max-w-[360px]",
 	},
 	variants: {
 		variant: {

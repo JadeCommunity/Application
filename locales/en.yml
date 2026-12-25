@@ -16,6 +16,16 @@ sidebar:
   width: "Sidebar: %{width} points"
   # The command center also finds the command by these. Nobody reads them.
   words: toggle hide show left panel
+# Back and forward through what a window showed, as in a browser: on two buttons at the top left, in the command center and
+# in the menu of the application. The place is the title of a session or of a page of the settings.
+history:
+  label: Back and forward
+  back: Back
+  backTo: Back to %{place}
+  forward: Forward
+  forwardTo: Forward to %{place}
+  # The command center also finds both by these. Nobody reads them.
+  words: go previous next history return
 # The path in the header of a panel, such as "Application / Draw the shell". Screen readers read the label.
 breadcrumb:
   label: Path

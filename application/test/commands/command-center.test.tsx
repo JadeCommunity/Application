@@ -77,6 +77,8 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"Hide the sidebar",
 		"Open the settings",
 		"Open the plugins",
+		"Back",
+		"Forward",
 		"Widen the sidebar",
 		"Narrow the sidebar",
 	]);
@@ -100,6 +102,8 @@ test("puts the commands first once the person types the name of one, and starts 
 		"Open the plugins",
 		"Widen the sidebar",
 		"Narrow the sidebar",
+		"Back",
+		"Forward",
 		"# Sessions",
 		"Draw the shell on NSH, Application, Already open",
 		"Run plugins in JavaScript, Host, Working",
@@ -236,7 +240,7 @@ test("closes with the keys that open it and with a press beside it, and opens wi
 
 	await application.keyboard.press("mod+k");
 	expect(application.value("Search sessions and commands")).toBe("");
-	expect(rows(application)).toHaveLength(12);
+	expect(rows(application)).toHaveLength(14);
 
 	await application.press("id:commandCenterBackdrop", { position: { x: 20, y: 700 } });
 	expect(application.count("label:Command center")).toBe(0);
@@ -381,6 +385,8 @@ test("lists only the commands when there are no sessions", async () => {
 		"Hide the sidebar",
 		"Open the settings",
 		"Open the plugins",
+		"Back",
+		"Forward",
 		"Widen the sidebar",
 		"Narrow the sidebar",
 	]);
@@ -469,12 +475,14 @@ test("finds one session among 2,000, and says how many it does not show", async 
 		"Measure how long the window takes to open with every session of a year, and say what limits it, A project whose name is longer than its place, Active, 14m",
 	]);
 
-	expect(rows(application).slice(-7)).toEqual([
+	expect(rows(application).slice(-9)).toEqual([
 		"New session",
 		"Settle the session when the agent is done",
 		"Hide the sidebar",
 		"Open the settings",
 		"Open the plugins",
+		"Back",
+		"Forward",
 		"Widen the sidebar",
 		"Narrow the sidebar",
 	]);

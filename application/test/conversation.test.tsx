@@ -182,7 +182,9 @@ test("opens the web page of a link in an answer, and nothing else that an answer
 test("names who wrote each message, and the code and the tables in it, for screen readers", async () => {
 	const application = await openWindow();
 	const authors = () =>
-		readable(application.accessibility()).flatMap((view) => (view.role === "group" && view.label ? [view.label] : []));
+		readable(application.accessibility("id:transcript")).flatMap((view) =>
+			view.role === "group" && view.label ? [view.label] : [],
+		);
 
 	await application.press("text:Rich answer >> nth=0");
 	expect(authors()).toEqual(["You", "Pi", "Code", "Table"]);
