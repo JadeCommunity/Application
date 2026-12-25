@@ -235,6 +235,8 @@ export const requests: Readonly<Record<string, HostAsk[]>> = {
 			title:
 				"Run bun test packages/components --coverage --coverage-reporter=lcov --coverage-dir=.reports/components && bun run report:coverage",
 			toolCall: "call-1",
+			detail: "Run the tests of the components with their coverage",
+			content: [],
 			options: [
 				{ identifier: "allow", name: "Allow", kind: "allowOnce" },
 				{ identifier: "always", name: "Always allow", kind: "allowAlways" },
