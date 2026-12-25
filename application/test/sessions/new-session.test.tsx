@@ -255,14 +255,14 @@ for (const { locale, prompt, title, look, needs } of [
 		locale: "en-US",
 		prompt: "Prompt",
 		title: "No agent can start yet",
-		look: "Look again",
+		look: "Look for agents again",
 		needs: ["Not installed", "Needs you to sign in"],
 	},
 	{
 		locale: "pt-BR",
 		prompt: "Prompt",
 		title: "Nenhum agente consegue iniciar ainda",
-		look: "Procurar de novo",
+		look: "Procurar agentes de novo",
 		needs: ["Não instalado", "Precisa que você faça login"],
 	},
 ])

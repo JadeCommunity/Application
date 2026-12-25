@@ -1,4 +1,4 @@
-import type { ComposerChoices } from "../../../sessions/choices";
+import type { AgentRefresh, ComposerChoices } from "../../../sessions/choices";
 import type { OpenHostSession } from "../../../sessions/host-open-session";
 import type { ComposerImages } from "../../../sessions/images";
 import type { SessionRequests } from "../../../sessions/requests";
@@ -85,6 +85,9 @@ type ConversationProperties = {
 
 	/** What the agent of the session waits for. */
 	requests: SessionRequests;
+
+	/** Has the host look for its agents again, after a failure. */
+	refreshAgents: AgentRefresh;
 
 	/** The last message is on its way to the host, and no other one can go. */
 	isSending: boolean;
@@ -290,6 +293,7 @@ export function Conversation(properties: ConversationProperties) {
 												agent={properties.session.agent}
 												settlesAfterTurn={properties.session.settlesAfterTurn === true}
 												asks={properties.requests.pending.length > 0}
+												refresh={properties.refreshAgents}
 											/>
 										)}
 									</If>

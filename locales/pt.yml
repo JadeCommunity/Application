@@ -105,6 +105,10 @@ host:
     text: "O host precisa da versão %{host} do protocolo, e o Jade tem a %{application}. Feche o Jade e abra de novo. Se não resolver, atualize o Jade."
 agent:
   unknown: Agente desconhecido
+  # The host looks for the agents again, after the person installed one or signed in to one. The plugins and the other
+  # texts call it by this name.
+  refresh: Procurar agentes de novo
+  refreshing: Procurando…
   # The agent is its name, and the state one of those below.
   stateOf: "%{agent}: %{state}"
   # Whether it can start. What the person can do about it follows, in the words of its plugin.
@@ -170,7 +174,7 @@ noSession:
 # Over the composer of a new session, when the host has agents and none of them can start. What each one needs follows.
 noAgent:
   title: Nenhum agente consegue iniciar ainda
-  text: O Jade trabalha com agentes instalados no computador do host. Faça o que um destes precisa e depois procure de novo.
+  text: O Jade trabalha com agentes instalados no computador do host. Faça o que um destes precisa e depois procure os agentes de novo.
 project:
   # Stands in the place of the name of a project.
   none: Sem projeto
@@ -402,9 +406,6 @@ modelPicker:
   effort: Esforço
   withoutEffort: Este modelo não tem níveis de esforço.
   none: Nenhum modelo
-  # The host looks for the agents again, after the person did that.
-  refresh: Procurar de novo
-  refreshing: Procurando…
 modePicker:
   label: "Modo de permissão: %{mode}"
   unrestrictedLabel: "Modo de permissão: %{mode}. O agente nunca pergunta a você."

@@ -1,6 +1,5 @@
 import type { ModelChoice } from "../../../sessions/choices";
 
-import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
 import { terminalIcon } from "@jade/icons";
 import { announce, effect, Text, untracked, View } from "nsh";
@@ -9,6 +8,7 @@ import { t } from "nsh/i18n";
 import { findAgent } from "../../../sessions/agents";
 import { AgentMark } from "../../atoms/agent-mark";
 import { AgentNeed } from "../agent-need";
+import { RefreshAgents } from "../refresh-agents";
 import { noAgentClasses } from "./classes";
 
 type NoAgentProperties = {
@@ -54,15 +54,16 @@ export function NoAgent(properties: NoAgentProperties) {
 			</View>
 			<If when={properties.choice.refresh}>
 				{(refresh) => (
-					<Button
+					<RefreshAgents
 						variant="primary"
-						// It is not disabled while the host looks, because that would take the focus of the keyboard away.
-						label={t(refresh().isRunning ? "modelPicker.refreshing" : "modelPicker.refresh")}
-						class={classes().button()}
-						onPress={() => {
-							refresh().run();
-							properties.onRefresh();
+						refresh={{
+							isRunning: refresh().isRunning,
+							run: () => {
+								refresh().run();
+								properties.onRefresh();
+							},
 						}}
+						class={classes().button()}
 					/>
 				)}
 			</If>

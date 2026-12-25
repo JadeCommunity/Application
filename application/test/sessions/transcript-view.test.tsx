@@ -169,9 +169,9 @@ test("draws only what is in sight of an output of 50,000 lines and of a change o
 	expect(application.layout("id:change")?.height).toBeLessThanOrEqual(384);
 });
 
-for (const { locale, stopped } of [
-	{ locale: "en-US", stopped: "Claude Code was stopped before it finished." },
-	{ locale: "pt-BR", stopped: "Claude Code parou antes de terminar." },
+for (const { locale, stopped, look } of [
+	{ locale: "en-US", stopped: "Claude Code was stopped before it finished.", look: "Look for agents again" },
+	{ locale: "pt-BR", stopped: "Claude Code parou antes de terminar.", look: "Procurar agentes de novo" },
 ])
 	test(`says why a turn ended without its answer, in ${locale}`, async () => {
 		const application = await openSession("Stopped", { locale });
@@ -185,6 +185,11 @@ for (const { locale, stopped } of [
 		);
 
 		expect(application.shows("text:/run claude auth login/")).toBe(true);
+
+		// The button that the text names, and the caret is back in the composer after it.
+		await application.press(`role:button[${look}]`);
+		await application.keyboard.press("a");
+		expect(application.value("label:Prompt")).toBe("a");
 
 		// A turn that ended with its answer needs no word.
 		await application.press("text:Long run >> nth=0");

@@ -104,7 +104,7 @@ test("goes back to the list with the page in the column too", async () => {
 test("has the host look for the agents again, and shows what it finds", async () => {
 	const application = await openPlugins("Assistant");
 
-	await application.press("role:button[Look again]");
+	await application.press("role:button[Look for agents again]");
 	await application.waitFor("text:This version does not work with Jade");
 	expect(application.shows("text:Version 0.3.0")).toBe(true);
 });

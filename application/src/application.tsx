@@ -237,6 +237,11 @@ export function Application(properties: ApplicationProperties) {
 		if (canStartSession()) showNewSession();
 	});
 
+	const refreshAgents = () => ({
+		isRunning: actions.isRefreshingAgents(),
+		run: () => void actions.refreshAgents(),
+	});
+
 	const changeSettings = (settings: NewSessionSettings) =>
 		drafts.newSession.update((draft) => draft && { ...draft, settings });
 
@@ -548,6 +553,14 @@ export function Application(properties: ApplicationProperties) {
 														onCopyImage={(file) => void actions.copyImage(file)}
 														onSaveImage={(file, name) => void actions.saveImage(file, name)}
 														requests={requestsOf(shown().identifier)}
+														refreshAgents={{
+															...refreshAgents(),
+															run: () => {
+																refreshAgents().run();
+
+																if (pointerPressed()) composerInput?.focus();
+															},
+														}}
 														isSending={actions.isSending(shown().identifier)}
 														sendDisabled={isAway()}
 														onSend={(text) => void actions.send(shown().identifier, text)}
@@ -567,8 +580,7 @@ export function Application(properties: ApplicationProperties) {
 										settings: settings(),
 										onChange: changeSettings,
 										onNewProject: () => void createProject(),
-										isRefreshingAgents: actions.isRefreshingAgents(),
-										onRefreshAgents: () => void actions.refreshAgents(),
+										refresh: refreshAgents(),
 									}),
 								);
 

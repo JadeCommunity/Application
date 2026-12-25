@@ -285,7 +285,7 @@ test("marks a mode in which the agent never asks, in the list, on the button and
 
 test("says why an agent cannot start, and has the host look again after the person did something about it", async () => {
 	const application = await openNewSession();
-	const look = "role:button[Look again]";
+	const look = "role:button[Look for agents again]";
 
 	await application.press(MODEL);
 	expect(application.shows("text:Needs you to sign in")).toBe(true);
@@ -312,7 +312,7 @@ test("offers no other agent in a session that started, and nothing to look for",
 
 	await application.press("Update the threat model");
 	await application.press(MODEL);
-	expect(application.count("role:button[Look again]")).toBe(0);
+	expect(application.count("role:button[Look for agents again]")).toBe(0);
 });
 
 test("sends nothing while a turn runs, and stops that with the button in the same place", async () => {
