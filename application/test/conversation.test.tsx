@@ -328,7 +328,8 @@ async function ask(application: App) {
 		kind: "question",
 		identifier: "keep",
 		title: "Keep the file?",
-		input: { kind: "confirmation" },
+		status: "pending",
+		input: { type: "confirmation" },
 	});
 
 	await application.wait(500);

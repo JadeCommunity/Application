@@ -1,7 +1,7 @@
 import type { Session } from "./session";
 import type { SessionSource } from "./source";
 import type { NewSessionSettings, Starting, UsedModel } from "./starting";
-import type { Agent, AgentModel, ConfigurationOptionChoice, HostOption, Project } from "jade-client";
+import type { Agent, AgentModel, ConfigurationOptionChoice, Project, SelectControl } from "jade-client";
 
 import { optionOf } from "./host-open-session";
 import { withModel } from "./starting";
@@ -141,12 +141,13 @@ export function sessionChoices(
 	{ agents, opened }: Pick<SessionSource, "agents" | "opened">,
 	{ session, agent, onUse, onChoose }: SessionChoicesOptions,
 ): ComposerChoices {
-	const current = (option: HostOption | undefined) => option?.choices.find((choice) => choice.value === option.value);
+	const current = (option: SelectControl | undefined) =>
+		option?.choices.find((choice) => choice.value === option.currentValue);
 
 	const held = opened(session.identifier);
 	const [modelOption, effortOption, modeOption] = [
 		optionOf(held, "model"),
-		optionOf(held, "effort"),
+		optionOf(held, "thinkingLevel"),
 		optionOf(held, "mode"),
 	];
 
@@ -162,16 +163,16 @@ export function sessionChoices(
 				effort: current(effortOption),
 				images: imagesTaken(
 					current(modelOption),
-					known.models?.find((model) => model.value === modelOption.value),
+					known.models?.find((model) => model.value === modelOption.currentValue),
 				),
 				pickModel: (_, model) => {
-					onUse({ agent: known.identifier, model: { model: model.value, effort: effortOption?.value } });
+					onUse({ agent: known.identifier, model: { model: model.value, effort: effortOption?.currentValue } });
 					onChoose(modelOption.identifier, model.value);
 				},
 				pickEffort: (effort) => {
 					if (!effortOption) return;
 
-					onUse({ agent: known.identifier, model: { model: modelOption.value, effort } });
+					onUse({ agent: known.identifier, model: { model: modelOption.currentValue, effort } });
 					onChoose(effortOption.identifier, effort);
 				},
 			},

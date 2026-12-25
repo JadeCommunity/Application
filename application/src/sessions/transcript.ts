@@ -1,19 +1,16 @@
-import type { HostEntry, HostMessageImage } from "jade-client";
+import type { ContentBlock, Diff, ImageContent, ThinkingContent, ToolCall, TranscriptEntry } from "jade-client";
 import type { Signal } from "nsh";
 
 import { signal } from "nsh";
-
-export type ToolCall = Extract<HostEntry, { kind: "toolCall" }>;
-export type FileChange = Extract<HostEntry, { kind: "diff" }>;
 
 /** Something that the agent did on the way to its answer. */
 export type Step = { key: string } &
 	/** `milliseconds` is how long the agent thought, when the host knows it. */
 	(
 		| { kind: "thinking"; text: string; milliseconds?: number }
-		| { kind: "toolCall"; call: ToolCall; changes: readonly FileChange[] }
+		| { kind: "toolCall"; call: ToolCall; changes: readonly Diff[] }
 		/** A change of a file whose tool call the agent did not name. */
-		| { kind: "change"; changes: readonly FileChange[] }
+		| { kind: "change"; changes: readonly Diff[] }
 	);
 
 /** A row of the transcript. */
@@ -25,7 +22,7 @@ export type TranscriptRow = {
 } &
 	/** The images stand over the text, which is empty in a message that has only images. */
 	(
-		| { kind: "message"; isOfPerson: boolean; text: string; images: readonly HostMessageImage[] }
+		| { kind: "message"; isOfPerson: boolean; text: string; images: readonly ImageContent[] }
 		/** What the agent did between two messages, in one row, so that screen readers read the steps in their order. */
 		| { kind: "steps"; steps: readonly Step[] }
 	);
@@ -93,10 +90,10 @@ export function countEarlier(steps: readonly Step[], chosen: Chosen): number {
 }
 
 /** Gives the rows of a transcript. What did not change since the last call costs next to nothing. */
-export type TranscriptReader = (transcript: readonly HostEntry[]) => readonly TranscriptRow[];
+export type TranscriptReader = (transcript: readonly TranscriptEntry[]) => readonly TranscriptRow[];
 
 export function createTranscriptReader(): TranscriptReader {
-	let last: readonly HostEntry[] = [];
+	let last: readonly TranscriptEntry[] = [];
 	let rows: readonly TranscriptRow[] = [];
 
 	return (transcript) => {
@@ -117,7 +114,7 @@ export function createTranscriptReader(): TranscriptReader {
 	};
 }
 
-function firstDifference(previous: readonly HostEntry[], next: readonly HostEntry[]): number {
+function firstDifference(previous: readonly TranscriptEntry[], next: readonly TranscriptEntry[]): number {
 	const length = Math.min(previous.length, next.length);
 	let index = 0;
 
@@ -127,19 +124,29 @@ function firstDifference(previous: readonly HostEntry[], next: readonly HostEntr
 }
 
 /** Whether what comes after an entry is another run: it ends with a text or an image for the person. */
-function endsRun(entry: HostEntry): boolean {
-	if (entry.kind !== "message") return false;
+function endsRun(entry: TranscriptEntry): boolean {
+	if (entry.type !== "message") return false;
 
-	const last = entry.blocks.at(-1);
+	const last = entry.content.at(-1);
 
-	return last?.kind === "image" || (last?.kind === "text" && isWritten(last.text));
+	return last?.type === "image" || (last?.type === "text" && isWritten(last.text));
+}
+
+/** The text of a block. An image has none, and neither has a block that only a newer host knows. */
+export function textOf(block: ContentBlock): string {
+	return block.type === "text" || block.type === "thinking" ? block.text : "";
+}
+
+/** How long a thought took so far. A thought from a host of before has no times. */
+function durationOf({ startedAt, endedAt }: ThinkingContent): number | undefined {
+	return startedAt === undefined || endedAt === undefined ? undefined : Math.max(0, endedAt - startedAt);
 }
 
 function isWritten(text: string): boolean {
 	return text.trim() !== "";
 }
 
-function readRows(transcript: readonly HostEntry[], start: number): TranscriptRow[] {
+function readRows(transcript: readonly TranscriptEntry[], start: number): TranscriptRow[] {
 	const rows: TranscriptRow[] = [];
 	let steps: Step[] = [];
 	let firstStep = start;
@@ -167,7 +174,7 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 		parents.clear();
 	};
 
-	const addChange = (change: FileChange, entry: number) => {
+	const addChange = (change: Diff, entry: number) => {
 		const index = steps.findIndex((step) => step.kind === "toolCall" && step.call.identifier === change.toolCall);
 		const step = steps.at(index);
 
@@ -180,28 +187,29 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 	for (let index = start; index < transcript.length; index += 1) {
 		const entry = transcript[index];
 
-		if (entry.kind === "toolCall") {
+		if (entry.type === "toolCall") {
 			if (entry.parent) parents.add(entry.parent);
 
 			addStep({ kind: "toolCall", key: `call/${entry.identifier}`, call: entry, changes: [] }, index);
 		}
 
-		if (entry.kind === "diff") addChange(entry, index);
+		if (entry.type === "diff") addChange(entry, index);
 
-		if (entry.kind !== "message") continue;
+		if (entry.type !== "message") continue;
 
-		const isOfPerson = entry.role === "person";
-		let images: HostMessageImage[] = [];
+		const isOfPerson = entry.role === "user";
+		let images: ImageContent[] = [];
 
-		for (const [position, { kind, text, image, thoughtMilliseconds }] of entry.blocks.entries()) {
+		for (const [position, block] of entry.content.entries()) {
 			const key = `message/${entry.identifier}/${position}`;
+			const text = textOf(block);
 
-			if (image) images.push(image);
+			if (block.type === "image") images.push(block);
 
 			if (!isWritten(text)) continue;
 
-			if (kind === "thinking") {
-				addStep({ kind: "thinking", key, text, milliseconds: thoughtMilliseconds ?? undefined }, index);
+			if (block.type === "thinking") {
+				addStep({ kind: "thinking", key, text, milliseconds: durationOf(block) }, index);
 
 				continue;
 			}

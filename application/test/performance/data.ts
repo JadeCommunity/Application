@@ -1,4 +1,4 @@
-import type { Agent, HostEntry, Session as HostSession, OpenSessionChanges, Project } from "jade-client";
+import type { Agent, Session as HostSession, OpenSessionChanges, Project, TranscriptEntry } from "jade-client";
 
 import { agents as sampleAgents } from "../../src/sessions/fixtures";
 
@@ -52,38 +52,43 @@ ${CODE}
 The tests pass, and the [guide](https://example.com/guide) says how to run them again.`;
 
 /** Ten entries of a turn, as an agent leaves them: a thought, tool calls with their output, a change and an answer. */
-function createTurn(turn: number): HostEntry[] {
+function createTurn(turn: number): TranscriptEntry[] {
 	const name = (part: string) => `${part}-${turn}`;
 	const file = `/projects/Application/source/part-${turn}.ts`;
-	const text = (content: string) => [{ kind: "text" as const, text: content }];
-	const call = (part: string, title: string, category: "read" | "execute" | "edit", output: string): HostEntry => ({
-		kind: "toolCall",
+	const text = (content: string) => [{ type: "text" as const, text: content }];
+	const call = (
+		part: string,
+		title: string,
+		category: "read" | "execute" | "edit",
+		output: string,
+	): TranscriptEntry => ({
+		type: "toolCall",
 		identifier: name(part),
 		title,
 		category,
 		status: "completed",
-		blocks: text(output),
+		content: text(output),
 		locations: [file],
 	});
 
 	return [
 		{
-			kind: "message",
+			type: "message",
 			identifier: name("question"),
-			role: "person",
-			blocks: text(`Question ${turn}: what does this part do, and who calls it?`),
+			role: "user",
+			content: text(`Question ${turn}: what does this part do, and who calls it?`),
 		},
 		{
-			kind: "message",
+			type: "message",
 			identifier: name("thought"),
-			role: "agent",
-			blocks: [{ kind: "thinking", text: "The part reads the list. I look for who calls it, and then at its tests." }],
+			role: "assistant",
+			content: [{ type: "thinking", text: "The part reads the list. I look for who calls it, and then at its tests." }],
 		},
 		call("read", `Read part-${turn}.ts`, "read", FILE),
 		call("search", "rg --files-with-matches readValue", "execute", OUTPUT),
 		call("edit", `Edit part-${turn}.ts`, "edit", ""),
 		{
-			kind: "diff",
+			type: "diff",
 			identifier: name("change"),
 			toolCall: name("edit"),
 			path: file,
@@ -91,14 +96,14 @@ function createTurn(turn: number): HostEntry[] {
 			newText: FILE.replace("= 20", "= 21"),
 		},
 		call("test", "bun test", "execute", OUTPUT),
-		{ kind: "message", identifier: name("answer"), role: "agent", blocks: text(`Answer ${turn}. ${ANSWER}`) },
+		{ type: "message", identifier: name("answer"), role: "assistant", content: text(`Answer ${turn}. ${ANSWER}`) },
 		{
-			kind: "message",
+			type: "message",
 			identifier: name("thanks"),
-			role: "person",
-			blocks: text("Thank you. Go on with the next one."),
+			role: "user",
+			content: text("Thank you. Go on with the next one."),
 		},
-		{ kind: "message", identifier: name("next"), role: "agent", blocks: text(`I go on with part ${turn + 1}.`) },
+		{ type: "message", identifier: name("next"), role: "assistant", content: text(`I go on with part ${turn + 1}.`) },
 	];
 }
 

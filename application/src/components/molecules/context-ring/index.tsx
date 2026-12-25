@@ -1,4 +1,4 @@
-import type { HostUsage } from "jade-client";
+import type { Usage } from "jade-client";
 import type { ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
@@ -14,7 +14,7 @@ import { contextRingClasses } from "./classes";
 
 type ContextRingProperties = {
 	/** What the agent says about the context and the cost of the session. Without any of it there is no ring. */
-	usage?: HostUsage;
+	usage?: Usage;
 };
 
 /**

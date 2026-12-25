@@ -526,7 +526,7 @@ failures:
   stop: O Jade não conseguiu parar o agente.
   options:
     model: O Jade não conseguiu mudar o modelo da sessão.
-    effort: O Jade não conseguiu mudar o esforço da sessão.
+    thinkingLevel: O Jade não conseguiu mudar o esforço da sessão.
     mode: O Jade não conseguiu mudar o modo de permissão da sessão.
     other: O Jade não conseguiu mudar uma opção da sessão.
   project: O Jade não conseguiu adicionar o projeto.

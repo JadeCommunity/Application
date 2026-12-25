@@ -1,4 +1,4 @@
-import type { Agent, HostEntry, HostTurn, OpenSessionChanges, Session } from "jade-client";
+import type { Agent, CurrentTurn, OpenSessionChanges, Session, TranscriptEntry } from "jade-client";
 import type { App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -79,7 +79,7 @@ test("says nothing of the sessions before the host has given them", async () => 
 });
 
 /** Everything that a host says of a session, for the first time. */
-function whole(entries: HostEntry[], changes: Partial<OpenSessionChanges> = {}): OpenSessionChanges {
+function whole(entries: TranscriptEntry[], changes: Partial<OpenSessionChanges> = {}): OpenSessionChanges {
 	return {
 		status: "ready",
 		transcript: { length: entries.length, entries: entries.map((entry, index) => ({ index, entry })), pieces: [] },
@@ -109,7 +109,7 @@ test("opens the first session of the list once the host gives them, with its mes
 	await application.host.send("session", whole([personMessage("1", "Go"), agentMessage("2", "I am ")]));
 	await application.host.send("session", {
 		status: "ready",
-		transcript: { length: 2, entries: [], pieces: [{ index: 1, block: 0, kind: "text", text: "on it." }] },
+		transcript: { length: 2, entries: [], pieces: [{ index: 1, block: 0, content: { type: "text", text: "on it." } }] },
 		closed: [],
 	});
 
@@ -195,7 +195,7 @@ async function openStarting(): Promise<App> {
 }
 
 const STARTED = session("s-9", { title: "Its own title", updatedAt: 1, state: "working" });
-const RUNNING: HostTurn = { state: "running" };
+const RUNNING: CurrentTurn = { state: "running" };
 
 test("starts a session on the host, and keeps its text in the middle until the host took it", async () => {
 	const application = await openStarting();
@@ -316,8 +316,11 @@ const PNG_ONLY: OpenSessionChanges["options"] = [
 		identifier: "model",
 		category: "model",
 		name: "Model",
-		value: "opus",
-		choices: [{ value: "opus", name: "Opus", images: { mediaTypes: ["image/png"] } }],
+		control: {
+			type: "select",
+			currentValue: "opus",
+			choices: [{ value: "opus", name: "Opus", images: { mediaTypes: ["image/png"] } }],
+		},
 	},
 ];
 
@@ -347,7 +350,7 @@ test("makes the images fit the model, sends them, and lets go of what no message
 
 test("gets the image of a message once the host is back", async () => {
 	const application = await openConnected(QUIET);
-	const image = { identifier: "i-1", width: 640, height: 480 };
+	const image = { image: "i-1", mediaType: "image/png", length: 68, width: 640, height: 480 } as const;
 	const reads = () => asked(application).filter((call) => call === "read i-1 of Quiet").length;
 
 	await application.host.send("state", { kind: "reconnecting" });

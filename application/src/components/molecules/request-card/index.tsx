@@ -1,7 +1,7 @@
 import type { AnswerDraft } from "../../../sessions/drafts";
-import type { Question, SessionRequests } from "../../../sessions/requests";
+import type { SessionRequests } from "../../../sessions/requests";
 import type { AttachedCard } from "./card";
-import type { HostAnswer, RequestFailure } from "jade-client";
+import type { Question, QuestionAnswer, RequestFailure } from "jade-client";
 import type { ScrollRef } from "nsh";
 
 import { Button } from "@jade/components/button";
@@ -116,7 +116,7 @@ export function RequestCard(properties: RequestCardProperties) {
 		return question()?.title ?? asked?.detail ?? t("request.permission");
 	};
 
-	const answerQuestion = (asked: Question, answer: HostAnswer) =>
+	const answerQuestion = (asked: Question, answer: QuestionAnswer) =>
 		void send(() => properties.requests.answerQuestion(asked, answer));
 
 	const hasBody = computed(() => {
@@ -198,7 +198,7 @@ export function RequestCard(properties: RequestCardProperties) {
 								icon={xIcon}
 								label={t("request.dismiss")}
 								class={classes().dismiss()}
-								onPress={() => answerQuestion(asked(), { kind: "dismissed" })}
+								onPress={() => answerQuestion(asked(), { type: "dismissed" })}
 							/>
 						)}
 					</If>
@@ -297,7 +297,7 @@ function withoutBlanks(text: string): string {
 
 /** Who gave the last answer, by the name that the client gave the host. */
 function answeredText({ answeredElsewhere }: AttachedCard): string {
-	const client = answeredElsewhere?.answeredBy;
+	const client = answeredElsewhere?.answeredBy?.name;
 
 	return client ? t("request.answeredIn", { client }) : t("request.answeredElsewhere");
 }

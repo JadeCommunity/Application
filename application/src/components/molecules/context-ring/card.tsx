@@ -1,4 +1,4 @@
-import type { HostUsage } from "jade-client";
+import type { Usage } from "jade-client";
 
 import { computed, Text, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -16,7 +16,7 @@ import { ContextParts } from "../context-parts";
 import { contextCardClasses } from "./classes";
 
 type ContextCardProperties = {
-	usage: HostUsage;
+	usage: Usage;
 };
 
 /**

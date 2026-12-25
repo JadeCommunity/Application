@@ -1,4 +1,4 @@
-import type { HostMessageImage, MessageImageOutcome } from "jade-client";
+import type { ImageContent, MessageImageOutcome } from "jade-client";
 
 import { t } from "nsh/i18n";
 
@@ -30,8 +30,8 @@ export type ImageView = {
 /** Gets what `Image` shows an image of a session from. */
 export type ReadImage = (image: string) => Promise<MessageImageOutcome>;
 
-export function showMessageImage({ identifier, width, height }: HostMessageImage): ShownImage {
-	return { identifier, width, height };
+export function showMessageImage({ image, width, height }: ImageContent): ShownImage {
+	return { identifier: image, width, height };
 }
 
 /** The name of an image for the person: that of its file, or its place among the others. */

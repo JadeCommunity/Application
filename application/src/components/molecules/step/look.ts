@@ -1,6 +1,6 @@
-import type { Step, ToolCall } from "../../../sessions/transcript";
+import type { Step } from "../../../sessions/transcript";
 import type { Glyph } from "@jade/icons";
-import type { HostToolCategory } from "jade-client";
+import type { ToolCall, ToolCallCategory, Unknown } from "jade-client";
 
 import {
 	brainIcon,
@@ -17,6 +17,7 @@ import {
 } from "@jade/icons";
 import { t } from "nsh/i18n";
 
+import { isOneOf } from "../../../host/known";
 import { formatDuration, shortenPaths } from "../../../sessions/format";
 
 /** One word, which describes nothing. */
@@ -25,7 +26,9 @@ const TOOL_NAME = /^[\w.:-]+$/;
 /** How agents name the tool of an MCP server. */
 const MCP_TOOL_NAME = /^mcp__(.+?)__(.+)$/;
 
-const ICONS: Readonly<Record<HostToolCategory, Glyph>> = {
+type KnownCategory = Exclude<ToolCallCategory, Unknown>;
+
+const ICONS: Readonly<Record<KnownCategory, Glyph>> = {
 	read: fileTextIcon,
 	edit: filePenIcon,
 	delete: fileXIcon,
@@ -38,10 +41,15 @@ const ICONS: Readonly<Record<HostToolCategory, Glyph>> = {
 	other: wrenchIcon,
 };
 
+/** The states of a tool call that are worth a word. One that ended well says nothing. */
+const TOLD_STATUSES = ["pending", "running", "failed", "cancelled"] as const;
+
 export function iconOf(step: Step): Glyph {
 	if (step.kind === "thinking") return brainIcon;
 
-	return step.kind === "toolCall" ? ICONS[step.call.category] : ICONS.edit;
+	if (step.kind === "change") return ICONS.edit;
+
+	return ICONS[categoryOf(step.call)];
 }
 
 /**
@@ -76,8 +84,16 @@ function nameThought(milliseconds: number | undefined): string {
 	return t("step.thoughtFor", { duration: formatDuration(milliseconds) });
 }
 
+/** What a tool call does. One that only a newer host knows is as good as any other. */
+function categoryOf({ category }: ToolCall): KnownCategory {
+	return Object.hasOwn(ICONS, category) ? (category as KnownCategory) : "other";
+}
+
 /** What an agent did with a tool. One that it does not describe has the name of the tool alone, such as `web_search`. */
-function nameCall({ title, category }: ToolCall): string {
+function nameCall(call: ToolCall): string {
+	const { title } = call;
+	const category = categoryOf(call);
+
 	// A script has the name of its tool until the agent wrote all of it.
 	const isUndescribed = category === "other" || category === "runTools";
 
@@ -88,11 +104,11 @@ function nameCall({ title, category }: ToolCall): string {
 	return server && tool ? t("step.serverTool", { tool, server }) : t("step.tool", { tool: title });
 }
 
-/** How a tool call went, when that is worth a word. One that ended well says nothing. */
+/** How a tool call went, when that is worth a word. */
 export function stateOf(step: Step): string | undefined {
 	if (step.kind !== "toolCall") return undefined;
 
 	const { status } = step.call;
 
-	return status === "completed" || status === "unknown" ? undefined : t(`step.states.${status}`);
+	return isOneOf(TOLD_STATUSES, status) ? t(`step.states.${status}`) : undefined;
 }

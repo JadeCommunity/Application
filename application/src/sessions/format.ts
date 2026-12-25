@@ -1,5 +1,5 @@
 import type { Session } from "./session";
-import type { HostCost } from "jade-client";
+import type { Cost } from "jade-client";
 
 import { locale } from "nsh";
 import { t } from "nsh/i18n";
@@ -72,7 +72,7 @@ export function formatDuration(milliseconds: number): string {
 }
 
 /** An amount of money, such as `$0.31`. One under a cent keeps its first digit that is not zero. */
-export function formatCost({ amount, currency }: HostCost): string {
+export function formatCost({ amount, currency }: Cost): string {
 	const digits = amount > 0 && amount < 0.01 ? { maximumSignificantDigits: 1 } : {};
 
 	// `Intl` throws on what does not look like the code of a currency, and an agent may count in credits.

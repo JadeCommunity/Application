@@ -1,7 +1,8 @@
-import type { HostContextPart, HostContextPartKind, HostCost, HostUsage } from "jade-client";
+import type { ContextPartKind, Cost, Unknown, Usage } from "jade-client";
 
 import { t } from "nsh/i18n";
 
+import { isOneOf } from "../host/known";
 import { formatCost, formatPercentage, formatPreciseCount, formatShare, formatShortCount } from "./format";
 
 /**
@@ -10,12 +11,25 @@ import { formatCost, formatPercentage, formatPreciseCount, formatShare, formatSh
  */
 export const ALMOST_FULL_PART = 0.8;
 
+type KnownKind = Exclude<ContextPartKind, Unknown>;
+
+/** The kinds of parts that have a name and a color here. Any other is `other`. */
+const NAMED_KINDS: readonly KnownKind[] = [
+	"systemPrompt",
+	"systemTools",
+	"mcpTools",
+	"projectInstructions",
+	"skills",
+	"messages",
+	"toolUses",
+];
+
 /** A part of what fills a context, as the card shows it. */
 export type ContextPart = {
 	/** What tells it from the others while the numbers change. */
 	key: string;
 
-	kind: HostContextPartKind;
+	kind: KnownKind;
 	name: string;
 
 	/** Its tokens, which set how much of the bar it takes. */
@@ -26,27 +40,28 @@ export type ContextPart = {
 };
 
 /** What fills the context, in the order of the agent. There is nothing when the agent does not say it. */
-export function contextParts({ parts }: HostUsage): ContextPart[] {
+export function contextParts({ parts }: Usage): ContextPart[] {
 	const filled = (parts ?? []).filter(({ tokens }) => tokens > 0);
 	const total = filled.reduce((sum, { tokens }) => sum + tokens, 0);
 
-	return filled.map((part, index) => ({
-		// An agent can have several of the kind `other`.
-		key: part.kind === "other" ? `other/${index}` : part.kind,
-		kind: part.kind,
-		name: nameOf(part),
-		tokens: part.tokens,
-		share: part.tokens / total,
-	}));
-}
+	return filled.map(({ kind, name, tokens }, index) => {
+		const known = isOneOf(NAMED_KINDS, kind) ? kind : "other";
 
-/** The name of a part. One of a kind that this version does not know has the name that the agent gives it. */
-function nameOf({ kind, name }: HostContextPart): string {
-	return kind === "other" && name ? name : t(`context.parts.${kind}`);
+		return {
+			// An agent can have several of the kind `other`.
+			key: known === "other" ? `other/${index}` : known,
+			kind: known,
+
+			// One of a kind that this version does not know has the name that the agent gives it.
+			name: known === "other" && name ? name : t(`context.parts.${known}`),
+			tokens,
+			share: tokens / total,
+		};
+	});
 }
 
 /** Says that the parts are an estimate, when any of them is. */
-export function describeEstimate({ parts }: HostUsage): string | undefined {
+export function describeEstimate({ parts }: Usage): string | undefined {
 	const estimated = (parts ?? []).filter((part) => part.estimated);
 
 	if (estimated.length === 0) return undefined;
@@ -60,26 +75,26 @@ export function describePart({ name, tokens, share }: ContextPart): string {
 }
 
 /** How much of its window the context takes, from 0 to 1. Unknown when the agent does not say both numbers. */
-export function filledPart({ usedTokens, contextWindow }: HostUsage): number | undefined {
+export function filledPart({ usedTokens, contextWindow }: Usage): number | undefined {
 	// An empty context has a part, and a window of nothing has none.
 	return isSaid(usedTokens) && contextWindow ? Math.min(1, usedTokens / contextWindow) : undefined;
 }
 
-export function isAlmostFull(usage: HostUsage): boolean {
+export function isAlmostFull(usage: Usage): boolean {
 	return (filledPart(usage) ?? 0) >= ALMOST_FULL_PART;
 }
 
 /** What the agent says about the context and the cost of a session, in short texts. There is none when it says nothing. */
-export function describeUsage(usage: HostUsage): string[] {
+export function describeUsage(usage: Usage): string[] {
 	return [...describeContext(usage), ...(usage.cost ? [describeCost(usage.cost)] : [])];
 }
 
-export function describeCost(cost: HostCost): string {
+export function describeCost(cost: Cost): string {
 	return t("context.cost", { cost: formatCost(cost) });
 }
 
 /** The numbers of the context in one short text, for beside its title. There is none when the agent says none of them. */
-export function summarizeContext(usage: HostUsage): string | undefined {
+export function summarizeContext(usage: Usage): string | undefined {
 	const part = filledPart(usage);
 	const used = formatShortCount(usage.usedTokens ?? 0);
 	const window = formatShortCount(usage.contextWindow ?? 0);
@@ -92,12 +107,12 @@ export function summarizeContext(usage: HostUsage): string | undefined {
 }
 
 /** Whether the agent said a number, which can be 0. */
-function isSaid(count: number | null | undefined): count is number {
-	return count !== undefined && count !== null;
+function isSaid(count: number | undefined): count is number {
+	return count !== undefined;
 }
 
 /** What the agent says about the context, in short texts. */
-export function describeContext(usage: HostUsage): string[] {
+export function describeContext(usage: Usage): string[] {
 	const part = filledPart(usage);
 	const used = formatShortCount(usage.usedTokens ?? 0);
 	const window = formatShortCount(usage.contextWindow ?? 0);

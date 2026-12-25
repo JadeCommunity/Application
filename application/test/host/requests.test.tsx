@@ -1,4 +1,4 @@
-import type { HostAnswer, ImageOutcome, ModelChoice, RequestOutcome, SessionOutcome } from "jade-client";
+import type { ImageOutcome, ModelChoice, QuestionAnswer, RequestOutcome, SessionOutcome } from "jade-client";
 import type { App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -34,7 +34,7 @@ type Values = {
 	question?: string;
 	option?: string;
 	value?: string;
-	answer?: HostAnswer;
+	answer?: QuestionAnswer;
 	images?: string[];
 };
 
@@ -136,13 +136,13 @@ test("sends a prompt, and answers what the agent asks for", async () => {
 
 test("answers a question, and dismisses one", async () => {
 	const application = await openWindow();
-	const answer = (data: HostAnswer) =>
+	const answer = (data: QuestionAnswer) =>
 		ask(application, "answer", { project: "host", question: "question", answer: data });
 
-	const accepted: HostAnswer[] = [
-		{ kind: "choice", options: ["yes"] },
-		{ kind: "choice", options: [], text: "Later" },
-		{ kind: "dismissed" },
+	const accepted: QuestionAnswer[] = [
+		{ type: "choice", options: ["yes"] },
+		{ type: "choice", options: [], text: "Later" },
+		{ type: "dismissed" },
 	];
 
 	for (const good of accepted) {
@@ -150,12 +150,12 @@ test("answers a question, and dismisses one", async () => {
 		await application.waitFor("text:Host, pi: waits");
 
 		// The question is a choice of one option, or a text in its place.
-		expect(await answer({ kind: "confirmation", confirmed: true })).toMatchObject(failed("answerInvalid"));
-		expect(await answer({ kind: "text", text: "yes" })).toMatchObject(failed("answerInvalid"));
-		expect(await answer({ kind: "choice", options: ["yes", "no"] })).toMatchObject(failed("answerInvalid"));
-		expect(await answer({ kind: "choice", options: ["yes"], text: "Later" })).toMatchObject(failed("answerInvalid"));
-		expect(await answer({ kind: "choice", options: [], text: " " })).toMatchObject(failed("answerInvalid"));
-		expect(await answer({ kind: "choice", options: [] })).toMatchObject(failed("answerInvalid"));
+		expect(await answer({ type: "confirmation", confirmed: true })).toMatchObject(failed("answerInvalid"));
+		expect(await answer({ type: "text", text: "yes" })).toMatchObject(failed("answerInvalid"));
+		expect(await answer({ type: "choice", options: ["yes", "no"] })).toMatchObject(failed("answerInvalid"));
+		expect(await answer({ type: "choice", options: ["yes"], text: "Later" })).toMatchObject(failed("answerInvalid"));
+		expect(await answer({ type: "choice", options: [], text: " " })).toMatchObject(failed("answerInvalid"));
+		expect(await answer({ type: "choice", options: [] })).toMatchObject(failed("answerInvalid"));
 
 		expect(await answer(good)).toEqual(DONE);
 		await application.waitFor("text:Host, pi: active");
@@ -171,7 +171,7 @@ test("cancels a turn, and what waits with it", async () => {
 	expect(await ask(application, "cancel", { project: "host" })).toEqual(DONE);
 	await application.waitFor("text:Host, pi: active");
 
-	const late: Values = { project: "host", question: "question", answer: { kind: "dismissed" } };
+	const late: Values = { project: "host", question: "question", answer: { type: "dismissed" } };
 	expect(await ask(application, "answer", late)).toMatchObject(failed("questionNotPending", { status: "cancelled" }));
 
 	// No agent runs this one since the host restarted.
@@ -257,9 +257,9 @@ test("sends an image to a model that takes it, and reads it back from the host",
 	expect(await ask(application, "prompt", prompt)).toEqual(DONE);
 
 	await application.host.send("open", { project: "plugins" });
-	await application.waitFor("text:/^entry . person . image \\S+ 1x1$/", STARTED);
+	await application.waitFor("text:/^entry . user . image \\S+ 1x1$/", STARTED);
 
-	const entry = application.texts().find((text) => text.startsWith("entry | person | image")) ?? "";
+	const entry = application.texts().find((text) => text.startsWith("entry | user | image")) ?? "";
 	const [, , , identifier] = entry.replaceAll("| ", "").split(" ");
 	const read = await askForImage(application, "readImage", { project: "plugins", image: identifier });
 

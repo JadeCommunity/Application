@@ -1,15 +1,15 @@
-import type { HostAsk, HostPermissionContent, HostQuestionInput } from "jade-client";
+import type { Ask, PermissionContent, QuestionInput, Unknown } from "jade-client";
 import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
-const PERMISSION: HostAsk = {
+const PERMISSION: Ask = {
 	kind: "permission",
 	identifier: "permission",
 	title: "Run bun test",
-	content: [],
+	status: "pending",
 	options: [
 		{ identifier: "allow", name: "Allow", kind: "allowOnce" },
 		{ identifier: "reject", name: "Reject", kind: "rejectOnce" },
@@ -19,12 +19,12 @@ const PERMISSION: HostAsk = {
 const PATH = "/work/notes.txt";
 
 /** A request for the permission to do something with what goes with it. */
-function permission(title: string, ...content: HostPermissionContent[]): HostAsk {
-	return { ...PERMISSION, title, content } as HostAsk;
+function permission(title: string, ...content: PermissionContent[]): Ask {
+	return { ...PERMISSION, title, content } as Ask;
 }
 
 const EDIT = permission(`Edit ${PATH}`, {
-	kind: "change",
+	type: "change",
 	path: PATH,
 	oldText: "one\ntwo\n",
 	newText: "one\nthree\nfour\n",
@@ -33,16 +33,16 @@ const EDIT = permission(`Edit ${PATH}`, {
 
 const SYSTEMS = ["macOS", "Windows", "Linux"].map((label) => ({ identifier: label.toLowerCase(), label }));
 
-function ask(input: HostQuestionInput, identifier = "question"): HostAsk {
-	return { kind: "question", identifier, title: `Which ${identifier}?`, input };
+function ask(input: QuestionInput, identifier = "question"): Ask {
+	return { kind: "question", identifier, title: `Which ${identifier}?`, status: "pending", input };
 }
 
-const ONE = ask({ kind: "choice", multiple: false, takesText: false, options: SYSTEMS }, "one");
-const SEVERAL = ask({ kind: "choice", multiple: true, takesText: false, options: SYSTEMS }, "several");
+const ONE = ask({ type: "choice", multiple: false, takesText: false, options: SYSTEMS }, "one");
+const SEVERAL = ask({ type: "choice", multiple: true, takesText: false, options: SYSTEMS }, "several");
 
 /** The same two, of an agent that also takes an answer in the words of the person. */
-const ONE_OR_OWN = ask({ kind: "choice", multiple: false, takesText: true, options: SYSTEMS }, "one");
-const SEVERAL_AND_OWN = ask({ kind: "choice", multiple: true, takesText: true, options: SYSTEMS }, "several");
+const ONE_OR_OWN = ask({ type: "choice", multiple: false, takesText: true, options: SYSTEMS }, "one");
+const SEVERAL_AND_OWN = ask({ type: "choice", multiple: true, takesText: true, options: SYSTEMS }, "several");
 
 const OWN = "label:Another answer";
 
@@ -54,7 +54,7 @@ const PAUSE = 500;
  * The application with the session open whose agent asks, once its card takes answers. The caret is in its composer. The
  * clock moves only with the steps of the test.
  */
-async function openAsking(requests: HostAsk[], options?: OpenOptions): Promise<App> {
+async function openAsking(requests: Ask[], options?: OpenOptions): Promise<App> {
 	const application = await openJustAsking(requests, options);
 
 	await rest(application);
@@ -68,7 +68,7 @@ async function rest(application: App) {
 }
 
 /** The same at the moment when the card comes. */
-async function openJustAsking(requests: HostAsk[], options?: OpenOptions): Promise<App> {
+async function openJustAsking(requests: Ask[], options?: OpenOptions): Promise<App> {
 	const application = await open("./controls.tsx", { ...WINDOW, clock: {}, ...options });
 
 	await application.press("text:Update the threat model");
@@ -117,7 +117,7 @@ test("sends the options that the person picked, and leaves the text in the compo
 	await application.press("role:checkbox[Windows]");
 	await application.press(send);
 
-	expect(answers(application)).toEqual(['{"kind":"choice","options":["macos","linux"]}']);
+	expect(answers(application)).toEqual(['{"type":"choice","options":["macos","linux"]}']);
 	expect([await shows(application, "Which several?"), application.value("Prompt")]).toEqual([false, "half"]);
 
 	// The caret is back where it was.
@@ -129,8 +129,8 @@ for (const request of [
 	PERMISSION,
 	ONE,
 	SEVERAL,
-	ask({ kind: "confirmation" }),
-	ask({ kind: "text", multiline: false }),
+	ask({ type: "confirmation" }),
+	ask({ type: "text", multiline: false }),
 ])
 	test(`answers nothing with Return in the composer: ${request.kind} ${request.identifier}`, async () => {
 		const application = await openAsking([request]);
@@ -143,20 +143,20 @@ for (const request of [
 for (const { request, press, stops, answer } of [
 	{ request: PERMISSION, press: "Allow", stops: 2, answer: "allow" },
 	{ request: PERMISSION, press: "Reject", stops: 1, answer: "reject" },
-	{ request: ONE, press: "Windows", stops: 2, answer: '{"kind":"choice","options":["windows"]}' },
+	{ request: ONE, press: "Windows", stops: 2, answer: '{"type":"choice","options":["windows"]}' },
 	{
-		request: ask({ kind: "confirmation" }),
+		request: ask({ type: "confirmation" }),
 		press: "Yes",
 		stops: 2,
-		answer: '{"kind":"confirmation","confirmed":true}',
+		answer: '{"type":"confirmation","confirmed":true}',
 	},
 	{
-		request: ask({ kind: "confirmation" }),
+		request: ask({ type: "confirmation" }),
 		press: "No",
 		stops: 1,
-		answer: '{"kind":"confirmation","confirmed":false}',
+		answer: '{"type":"confirmation","confirmed":false}',
 	},
-	{ request: SEVERAL, press: "Dismiss the question", stops: 4, answer: '{"kind":"dismissed"}' },
+	{ request: SEVERAL, press: "Dismiss the question", stops: 4, answer: '{"type":"dismissed"}' },
 ])
 	for (const way of ["pointer", "keyboard"])
 		test(`answers with one press of ${press} with the ${way}, and gives the caret to the composer`, async () => {
@@ -179,7 +179,7 @@ for (const { request, press, stops, answer } of [
 		});
 
 test("answers with a text, by Return in one line and by the button in several", async () => {
-	const application = await openAsking([ask({ kind: "text", multiline: false, placeholder: "main" }, "branch")]);
+	const application = await openAsking([ask({ type: "text", multiline: false, placeholder: "main" }, "branch")]);
 	const field = "label:Which branch?";
 
 	await application.press(field);
@@ -188,10 +188,10 @@ test("answers with a text, by Return in one line and by the button in several", 
 
 	await type(application, "next");
 	await application.keyboard.press("enter");
-	expect(answers(application)).toEqual(['{"kind":"text","text":"next"}']);
+	expect(answers(application)).toEqual(['{"type":"text","text":"next"}']);
 	expect(await shows(application, "Which branch?")).toBe(false);
 
-	await application.host.send("ask", ask({ kind: "text", multiline: true, initialText: "One" }, "notes"));
+	await application.host.send("ask", ask({ type: "text", multiline: true, initialText: "One" }, "notes"));
 	await rest(application);
 	await application.press("label:Which notes?");
 	await application.keyboard.press("end");
@@ -200,7 +200,7 @@ test("answers with a text, by Return in one line and by the button in several", 
 	expect(application.value("label:Which notes?")).toBe("One\ntwo");
 
 	await application.press("label:Send the answer");
-	expect(answers(application).at(-1)).toBe('{"kind":"text","text":"One\\ntwo"}');
+	expect(answers(application).at(-1)).toBe('{"type":"text","text":"One\\ntwo"}');
 });
 
 for (const way of ["Return", "the button"])
@@ -220,7 +220,7 @@ for (const way of ["Return", "the button"])
 
 		if (way === "the button") await application.press(send);
 
-		expect(answers(application)).toEqual(['{"kind":"choice","options":[],"text":"both"}']);
+		expect(answers(application)).toEqual(['{"type":"choice","options":[],"text":"both"}']);
 		expect(await shows(application, "Which one?")).toBe(false);
 
 		await type(application, "k");
@@ -233,7 +233,7 @@ test("answers with one press of an option, also after the person wrote something
 	await application.press(OWN);
 	await type(application, "half");
 	await application.press("role:button[Windows]");
-	expect(answers(application)).toEqual(['{"kind":"choice","options":["windows"]}']);
+	expect(answers(application)).toEqual(['{"type":"choice","options":["windows"]}']);
 });
 
 test("sends a text with the options that the person picked, by the button for both", async () => {
@@ -250,7 +250,7 @@ test("sends a text with the options that the person picked, by the button for bo
 
 	await application.press("role:checkbox[Linux]");
 	await application.press(send);
-	expect(answers(application)).toEqual(['{"kind":"choice","options":["linux"],"text":"ipad\\ntoo"}']);
+	expect(answers(application)).toEqual(['{"type":"choice","options":["linux"],"text":"ipad\\ntoo"}']);
 });
 
 test("sends a text alone where the person could pick several, and no blank one", async () => {
@@ -263,14 +263,14 @@ test("sends a text alone where the person could pick several, and no blank one",
 
 	await application.press("role:checkbox[macOS]");
 	await application.press(send);
-	expect(answers(application)).toEqual(['{"kind":"choice","options":["macos"]}']);
+	expect(answers(application)).toEqual(['{"type":"choice","options":["macos"]}']);
 
 	await application.host.send("ask", { ...SEVERAL_AND_OWN, identifier: "next" });
 	await application.waitFor(OWN);
 	await rest(application);
 	await application.type(OWN, "None");
 	await application.press(send);
-	expect(answers(application).at(-1)).toBe('{"kind":"choice","options":[],"text":"None"}');
+	expect(answers(application).at(-1)).toBe('{"type":"choice","options":[],"text":"None"}');
 });
 
 test("shows no field for a question that takes only its options", async () => {
@@ -288,20 +288,20 @@ test("reaches the own answer with the keyboard, after the options", async () => 
 
 	await goBack(application, 1);
 	await application.keyboard.press("space");
-	expect(answers(application)).toEqual(['{"kind":"choice","options":["linux"]}']);
+	expect(answers(application)).toEqual(['{"type":"choice","options":["linux"]}']);
 });
 
 for (const { name, request, shown, group } of [
 	{ name: "an edit", request: EDIT, shown: ["two", "three", "four"], group: "lines added: 2, removed: 1" },
 	{
 		name: "an edit of every place",
-		request: permission("Edit it", { kind: "change", path: PATH, oldText: "a", newText: "b", scope: "everyPlace" }),
+		request: permission("Edit it", { type: "change", path: PATH, oldText: "a", newText: "b", scope: "everyPlace" }),
 		shown: ["This changes every place where the file has this text.", PATH],
 		group: "lines added: 1, removed: 1",
 	},
 	{
 		name: "a file that the agent writes whole",
-		request: permission("Write it", { kind: "change", path: PATH, newText: "one\ntwo\n", scope: "wholeFile" }),
+		request: permission("Write it", { type: "change", path: PATH, newText: "one\ntwo\n", scope: "wholeFile" }),
 		shown: [
 			"This becomes the whole file. If the file is there already, the agent does not say what it holds.",
 			"one",
@@ -311,19 +311,19 @@ for (const { name, request, shown, group } of [
 	},
 	{
 		name: "an edit whose old text the agent does not say",
-		request: permission("Edit it", { kind: "change", path: PATH, newText: "one", scope: "onePlace" }),
+		request: permission("Edit it", { type: "change", path: PATH, newText: "one", scope: "onePlace" }),
 		shown: ["The agent does not say which text this replaces."],
 		group: "Text for /work/notes.txt, lines: 1",
 	},
 	{
 		name: "a plan",
-		request: permission("Leave plan mode", { kind: "plan", text: "# The date\n\n1. Read the **notes**" }),
+		request: permission("Leave plan mode", { type: "plan", text: "# The date\n\n1. Read the **notes**" }),
 		shown: ["The date", "Read the notes"],
 		group: "Plan",
 	},
 	{
 		name: "the arguments of a call",
-		request: permission("mcp__notes__delete", { kind: "arguments", text: '{\n  "note": 7\n}' }),
+		request: permission("mcp__notes__delete", { type: "arguments", text: '{\n  "note": 7\n}' }),
 		shown: ["mcp__notes__delete", '{\n  "note": 7\n}'],
 		group: "Arguments",
 	},
@@ -346,9 +346,16 @@ test("says over a request what of it does not show, and where it is cut", async 
 	const application = await openAsking([
 		permission(
 			"Edit them",
-			{ kind: "unknown" },
-			{ kind: "change", path: PATH, oldText: "one", newText: "two", scope: "unknown", charactersLeftOut: 1200 },
-			{ kind: "plan", text: "Read", charactersLeftOut: 34 },
+			{ type: "table" as Unknown },
+			{
+				type: "change",
+				path: PATH,
+				oldText: "one",
+				newText: "two",
+				scope: "lines" as Unknown,
+				charactersLeftOut: 1200,
+			},
+			{ type: "plan", text: "Read", charactersLeftOut: 34 },
 		),
 	]);
 
@@ -391,9 +398,9 @@ for (const { width, height } of [
 	test(`has all of a long change in reach, with the answers in sight, at ${width} by ${height}`, async () => {
 		const linesOf = (count: number) => Array.from({ length: count }, (_, index) => `line ${index + 1}`).join("\n");
 		const write = (count: number) =>
-			permission("Write it", { kind: "change", path: PATH, newText: linesOf(count), scope: "wholeFile" });
+			permission("Write it", { type: "change", path: PATH, newText: linesOf(count), scope: "wholeFile" });
 
-		const application = await openAsking([{ ...write(300), identifier: "long" } as HostAsk, write(3000)], {
+		const application = await openAsking([{ ...write(300), identifier: "long" } as Ask, write(3000)], {
 			width,
 			height,
 		});
@@ -435,7 +442,7 @@ test("keeps a change in sight while the answer of another client takes its place
 	expect(application.count("id:change")).toBe(0);
 });
 
-const NEXT = { ...EDIT, identifier: "next" } as HostAsk;
+const NEXT = { ...EDIT, identifier: "next" } as Ask;
 
 /**
  * Presses a button of the card that came last, before that takes answers. The card before it is still there for a moment.
@@ -522,10 +529,10 @@ for (const key of ["space", "enter"])
 
 for (const { request, button, answer } of [
 	{ request: PERMISSION, button: "Allow", answer: "allow" },
-	{ request: ONE, button: "Windows", answer: '{"kind":"choice","options":["windows"]}' },
-	{ request: ONE_OR_OWN, button: "Linux", answer: '{"kind":"choice","options":["linux"]}' },
-	{ request: ask({ kind: "confirmation" }), button: "Yes", answer: '{"kind":"confirmation","confirmed":true}' },
-	{ request: SEVERAL, button: "Dismiss the question", answer: '{"kind":"dismissed"}' },
+	{ request: ONE, button: "Windows", answer: '{"type":"choice","options":["windows"]}' },
+	{ request: ONE_OR_OWN, button: "Linux", answer: '{"type":"choice","options":["linux"]}' },
+	{ request: ask({ type: "confirmation" }), button: "Yes", answer: '{"type":"confirmation","confirmed":true}' },
+	{ request: SEVERAL, button: "Dismiss the question", answer: '{"type":"dismissed"}' },
 ]) {
 	test(`answers nothing with a press of ${button} as its card comes, and looks the same to a screen reader before and after`, async () => {
 		const application = await openJustAsking([request]);
@@ -593,7 +600,7 @@ test("keeps what the person picks and writes as the card comes", async () => {
 
 	await rest(application);
 	await application.press(send);
-	expect(answers(application)).toEqual(['{"kind":"choice","options":["linux"],"text":"ipad"}']);
+	expect(answers(application)).toEqual(['{"type":"choice","options":["linux"],"text":"ipad"}']);
 });
 
 test("takes the caret into the own answer at once, as the session opens again", async () => {
@@ -607,7 +614,7 @@ test("takes the caret into the own answer at once, as the session opens again", 
 });
 
 test("keeps the text of an answer that Return sends as the card comes", async () => {
-	const application = await openJustAsking([ask({ kind: "text", multiline: false }, "branch")]);
+	const application = await openJustAsking([ask({ type: "text", multiline: false }, "branch")]);
 
 	await application.press("label:Which branch?");
 	await type(application, "next");
@@ -616,7 +623,7 @@ test("keeps the text of an answer that Return sends as the card comes", async ()
 
 	await rest(application);
 	await application.keyboard.press("enter");
-	expect(answers(application)).toEqual(['{"kind":"text","text":"next"}']);
+	expect(answers(application)).toEqual(['{"type":"text","text":"next"}']);
 });
 
 test("counts the requests that wait, and shows the oldest", async () => {
@@ -737,17 +744,17 @@ for (const reducedMotion of [false, true])
 
 const SENTENCE = "A sentence about it that needs more than one line of a small window. ";
 
-const LONG: HostAsk = {
+const LONG: Ask = {
 	...SEVERAL_AND_OWN,
 	title: SENTENCE.repeat(2).trim(),
 	detail: `The start. ${SENTENCE.repeat(12)}`,
 	input: {
-		kind: "choice",
+		type: "choice",
 		multiple: true,
 		takesText: true,
 		options: SYSTEMS.map((system) => ({ ...system, description: SENTENCE })),
 	},
-} as HostAsk;
+} as Ask;
 
 for (const { width, height } of [
 	{ width: 720, height: 480 },
@@ -779,7 +786,7 @@ for (const { width, height } of [
 		await application.press("text:macOS");
 		await application.type(OWN, "None");
 		await application.press(send);
-		expect(answers(application).at(-1)).toBe('{"kind":"choice","options":["macos","linux"],"text":"None"}');
+		expect(answers(application).at(-1)).toBe('{"type":"choice","options":["macos","linux"],"text":"None"}');
 	});
 
 test("shows all of a long answer to a permission, in more than one line", async () => {
@@ -789,7 +796,7 @@ test("shows all of a long answer to a permission, in more than one line", async 
 			{
 				...PERMISSION,
 				options: [{ identifier: "always", name, kind: "allowAlways" }, ...PERMISSION.options],
-			} as HostAsk,
+			} as Ask,
 		],
 		{ width: 720, height: 480 },
 	);
@@ -817,7 +824,7 @@ test("leaves the ring of each answer its room in the region that cuts it", async
 		kind: index === 2 ? "rejectOnce" : "allowOnce",
 	}));
 
-	const application = await openAsking([{ ...PERMISSION, options } as HostAsk]);
+	const application = await openAsking([{ ...PERMISSION, options } as Ask]);
 
 	const region = application.layout("id:requestAnswers");
 	if (!region) throw new Error("The region of the answers does not show");
@@ -839,7 +846,7 @@ test("leaves the ring of each answer its room in the region that cuts it", async
 });
 
 test("ends the options in the middle of one when not all of them fit", async () => {
-	const application = await openAsking([{ ...LONG, detail: undefined } as HostAsk], { width: 720, height: 480 });
+	const application = await openAsking([{ ...LONG, detail: undefined } as Ask], { width: 720, height: 480 });
 	await application.wait(500);
 
 	const { bottom } = edges(application, "id:requestBody");
@@ -878,7 +885,7 @@ test("scrolls nothing with the arrows, and adds no stop of Tab, where all of a q
 	await goBack(application, 4);
 	await application.keyboard.press("tab");
 	await application.keyboard.press("space");
-	expect(answers(application)).toEqual(['{"kind":"choice","options":["macos"]}']);
+	expect(answers(application)).toEqual(['{"type":"choice","options":["macos"]}']);
 });
 
 test("fits a long command and a long text in the smallest window, with the answers in sight", async () => {

@@ -1,17 +1,14 @@
 import type { AnswerDraft, Drafts } from "./drafts";
 import type { SessionSource } from "./source";
-import type { HostAnswer, HostAsk, HostClosedAsk, RequestFailure, RequestOutcome } from "jade-client";
-
-export type PermissionRequest = Extract<HostAsk, { kind: "permission" }>;
-export type Question = Extract<HostAsk, { kind: "question" }>;
+import type { Ask, PermissionRequest, Question, QuestionAnswer, RequestFailure, RequestOutcome } from "jade-client";
 
 /** What the agent of a session waits for, with what the person does about it. */
 export type SessionRequests = {
 	/** The oldest first, which is the one that shows. */
-	pending: readonly HostAsk[];
+	pending: readonly Ask[];
 
 	/** The last one that another client answered. */
-	answeredElsewhere?: HostClosedAsk;
+	answeredElsewhere?: Ask;
 
 	/** What the person picked or wrote for a question and did not send. It stays while another session is open. */
 	draftOf: (question: Question) => AnswerDraft;
@@ -19,7 +16,7 @@ export type SessionRequests = {
 
 	/** Both give why the answer did not reach the agent, if it did not. The request may then go on waiting. */
 	answerPermission: (request: PermissionRequest, option: string) => Promise<RequestFailure | undefined>;
-	answerQuestion: (question: Question, answer: HostAnswer) => Promise<RequestFailure | undefined>;
+	answerQuestion: (question: Question, answer: QuestionAnswer) => Promise<RequestFailure | undefined>;
 };
 
 /**
@@ -33,7 +30,7 @@ export function createRequests(source: SessionSource, drafts: Drafts): (session:
 		const { waiting, closed } = source.opened(session);
 		const keyOf = ({ identifier }: { identifier: string }) => `${session}/${identifier}`;
 
-		const answer = async (request: HostAsk, send: () => Promise<RequestOutcome>) => {
+		const answer = async (request: PermissionRequest | Question, send: () => Promise<RequestOutcome>) => {
 			// The host can say that the request is closed before it says that this answer did it.
 			answeredHere.add(keyOf(request));
 
@@ -65,5 +62,5 @@ export function createRequests(source: SessionSource, drafts: Drafts): (session:
 }
 
 function emptyDraft({ input }: Question): AnswerDraft {
-	return { options: [], text: input.kind === "text" ? (input.initialText ?? "") : "" };
+	return { options: [], text: input.type === "text" ? (input.initialText ?? "") : "" };
 }

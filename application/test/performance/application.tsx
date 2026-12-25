@@ -1,5 +1,5 @@
 import type { Length } from "./data";
-import type { HostConnection, HostEntry, Session as HostSession, OpenSessionChanges } from "jade-client";
+import type { HostConnection, Session as HostSession, OpenSessionChanges, TranscriptEntry } from "jade-client";
 
 import { host, mount, Text } from "nsh";
 import { Window } from "nsh/desktop";
@@ -73,7 +73,7 @@ function changeSession(state: HostSession["state"]) {
 function beginAnswer() {
 	length += 1;
 
-	const entry: HostEntry = { kind: "message", identifier: `answer/${length}`, role: "agent", blocks: [] };
+	const entry: TranscriptEntry = { type: "message", identifier: `answer/${length}`, role: "assistant", content: [] };
 
 	follow?.({
 		status: "ready",
@@ -84,7 +84,7 @@ function beginAnswer() {
 }
 
 function addPiece(text: string) {
-	const pieces = [{ index: length - 1, block: 0, kind: "text", text } as const];
+	const pieces = [{ index: length - 1, block: 0, content: { type: "text", text } } as const];
 
 	follow?.({ status: "ready", transcript: { length, entries: [], pieces }, closed: [] });
 }

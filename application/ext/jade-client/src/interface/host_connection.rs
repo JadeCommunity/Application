@@ -11,7 +11,6 @@ use super::image::save;
 use super::open_session::OpenSessionChanges;
 use super::plain::Plain;
 use super::request::FailedPluginsOutcome;
-use super::request::HostAnswer;
 use super::request::LocalFailure;
 use super::request::ProjectOutcome;
 use super::request::RequestFailure;
@@ -131,7 +130,7 @@ impl HostConnection {
 	/// Follows one session with its transcript. The first calls bring all of it, and the next ones only what changed. There
 	/// is one open session: opening another ends this one, and so does the function that this returns.
 	#[must_use]
-	pub fn open_session(&self, session: String, listener: Callback<OpenSessionChanges>) -> Stop {
+	pub fn open_session(&self, session: String, listener: Callback<Plain<OpenSessionChanges>>) -> Stop {
 		return self.connection.open_session().open(SessionIdentifier::new(session), listener);
 	}
 
@@ -277,12 +276,12 @@ impl HostConnection {
 		this: Instance<Self>,
 		session: String,
 		question: String,
-		answer: HostAnswer,
+		answer: Plain<jade_protocol::QuestionAnswer>,
 	) -> RequestOutcome {
 		let parameters = QuestionAnswerParameters {
 			session: SessionIdentifier::new(session),
 			question: QuestionIdentifier::new(question),
-			answer: answer.into(),
+			answer: answer.0,
 		};
 
 		return request::<QuestionAnswer>(this, parameters).await;

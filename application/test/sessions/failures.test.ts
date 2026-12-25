@@ -1,5 +1,5 @@
 import type { Failure } from "../../src/sessions/failures";
-import type { RequestFailure } from "jade-client";
+import type { RequestFailure, Unknown } from "jade-client";
 
 import { setLocale } from "nsh/i18n";
 import { expect, test } from "nsh/test";
@@ -88,11 +88,13 @@ test("names an image by its place among the images that the person sees", () => 
 test("names what could not change in a session", () => {
 	setLocale("en");
 
-	const texts = (["model", "effort", "mode", "other"] as const).map((option) =>
+	const texts = (["model", "thinkingLevel", "mode", "other", "speed" as Unknown] as const).map((option) =>
 		explainFailure({ action: "option", option, reason: REASONS.hostAway }),
 	);
 
+	// An option that only a newer host has is one of the others.
 	expect(new Set(texts).size).toBe(4);
+	expect(texts[4]).toBe(texts[3]);
 	expect(texts[1]).toMatch(/^Jade could not change the effort of the session\. /);
 });
 

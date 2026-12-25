@@ -1,10 +1,6 @@
-use super::ask::HostAsk;
-use super::ask::HostClosedAsk;
-use super::option::HostOption;
 use super::transcript::TranscriptChanges;
 use super::transcript::TranscriptShare;
-use super::turn::HostTurn;
-use super::usage::HostUsage;
+use crate::Ask;
 use crate::SessionReading;
 use crate::SessionStatus;
 use crate::SubscriptionError;
@@ -14,45 +10,52 @@ use crate::interface::plain::Plain;
 use crate::interface::request::LocalFailure;
 use crate::interface::share::Share;
 use jade_protocol::ConfigurationOption;
-use jade_protocol::PermissionRequest;
-use jade_protocol::Question;
 use jade_protocol::SessionError;
 use jade_protocol::SessionSnapshot;
 use jade_protocol::Turn;
 use jade_protocol::TurnTimes;
 use jade_protocol::Usage;
 use jade_protocol::error_code;
-use nsh_core::prelude::JsObject;
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde::Serialize;
 
 /// What changed in the session that is open since the last call. A part that is not there did not change.
-#[derive(Debug, Clone, PartialEq, JsObject)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct OpenSessionChanges {
-	pub status: Plain<ListState>,
+	pub status: ListState,
 
 	/// Why the session stopped, when its status is `failed`.
-	#[prop(skip_none)]
-	pub failure: Option<Plain<RequestFailure>>,
+	pub failure: Option<RequestFailure>,
 
-	#[prop(skip_none)]
 	pub transcript: Option<TranscriptChanges>,
-
-	#[prop(skip_none)]
-	pub turn: Option<HostTurn>,
+	pub turn: Option<CurrentTurn>,
 
 	/// All that the person can change, such as the model. Empty until the agent said what it offers.
-	#[prop(skip_none)]
-	pub options: Option<Vec<HostOption>>,
+	pub options: Option<Vec<ConfigurationOption>>,
 
 	/// All that waits for the person.
-	#[prop(skip_none)]
-	pub waiting: Option<Vec<HostAsk>>,
+	pub waiting: Option<Vec<Ask>>,
 
 	/// All that the agent says about the context and the cost. What it says now takes the place of all it said before.
-	#[prop(skip_none)]
-	pub usage: Option<HostUsage>,
+	pub usage: Option<Usage>,
 
-	/// What stopped waiting since the last call, in order. What waited when the host stopped is not here.
-	pub closed: Vec<HostClosedAsk>,
+	/// What stopped waiting since the last call, in order. What waited when the host stopped is not here. The application
+	/// itself has the name `Jade`, as the one on a phone does, so whether this one answered is in the outcome of its answer.
+	pub closed: Vec<Ask>,
+}
+
+/// The turn that runs, or the last one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CurrentTurn {
+	#[serde(flatten)]
+	pub turn: Turn,
+
+	#[serde(flatten)]
+	pub times: Option<TurnTimes>,
+
+	/// What stopped the agent, until the agent starts again.
+	pub error: Option<SessionError>,
 }
 
 /// What the function that follows the open session has of it.
@@ -60,43 +63,40 @@ pub struct OpenSessionChanges {
 pub struct OpenSessionShare {
 	status: Option<SessionStatus>,
 	transcript: TranscriptShare,
-	turn: Option<TurnParts>,
+	turn: Option<CurrentTurn>,
 	options: Option<Vec<ConfigurationOption>>,
-	waiting: Option<(Vec<PermissionRequest>, Vec<Question>)>,
+	waiting: Option<Vec<Ask>>,
 	usage: Option<Usage>,
 
 	/// How many of the asks that closed it has.
 	closed: usize,
 }
 
-/// What a [`HostTurn`] is made of.
-type TurnParts = (Turn, Option<TurnTimes>, Option<SessionError>);
-
 impl Share for OpenSessionShare {
 	type Source = SessionReading;
-	type Change = OpenSessionChanges;
+	type Change = Plain<OpenSessionChanges>;
 
 	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
 		let is_other_status = self.status.as_ref() != Some(&source.status);
 		let (status, failure) = status_of(&source.status);
 
 		let mut change = OpenSessionChanges {
-			status: Plain(status),
+			status,
 			failure,
 			transcript: None,
 			turn: None,
 			options: None,
 			waiting: None,
 			usage: None,
-			closed: source.closed.iter().skip(self.closed).map(HostClosedAsk::from).collect(),
+			closed: source.closed.iter().skip(self.closed).cloned().collect(),
 		};
 
 		if let Some(state) = &source.state {
 			change.transcript = self.transcript.update(&state.transcript, &source.marks);
-			change.turn = self.update_turn(state);
-			change.options = self.update_options(state);
-			change.waiting = self.update_waiting(state);
-			change.usage = self.update_usage(state);
+			change.turn = changed(&mut self.turn, &CurrentTurn::of(state));
+			change.options = changed(&mut self.options, &state.configuration_options);
+			change.waiting = changed(&mut self.waiting, &waiting_in(state));
+			change.usage = changed(&mut self.usage, &state.usage);
 		}
 
 		self.status = Some(source.status.clone());
@@ -110,71 +110,46 @@ impl Share for OpenSessionShare {
 			|| change.usage.is_some()
 			|| !change.closed.is_empty();
 
-		return is_change.then_some(change);
+		return is_change.then_some(Plain(change));
 	}
 }
 
-impl OpenSessionShare {
-	fn update_turn(&mut self, state: &SessionSnapshot) -> Option<HostTurn> {
-		let times = state.turn_times.last();
-		let error = state.details.error.as_ref();
-
-		let is_held = self.turn.as_ref().is_some_and(|(held_turn, held_times, held_error)| {
-			return *held_turn == state.turn && held_times.as_ref() == times && held_error.as_ref() == error;
-		});
-
-		if is_held {
-			return None;
-		}
-
-		self.turn = Some((state.turn.clone(), times.cloned(), error.cloned()));
-
-		return Some(HostTurn::new(&state.turn, times, error));
-	}
-
-	fn update_options(&mut self, state: &SessionSnapshot) -> Option<Vec<HostOption>> {
-		if self.options.as_ref() == Some(&state.configuration_options) {
-			return None;
-		}
-
-		self.options = Some(state.configuration_options.clone());
-
-		return Some(state.configuration_options.iter().filter_map(HostOption::of).collect());
-	}
-
-	fn update_waiting(&mut self, state: &SessionSnapshot) -> Option<Vec<HostAsk>> {
-		let is_held = self.waiting.as_ref().is_some_and(|(requests, questions)| {
-			return *requests == state.permission_requests && *questions == state.questions;
-		});
-
-		if is_held {
-			return None;
-		}
-
-		self.waiting = Some((state.permission_requests.clone(), state.questions.clone()));
-
-		let requests = state.permission_requests.iter().map(HostAsk::from);
-		let questions = state.questions.iter().map(HostAsk::from);
-
-		return Some(requests.chain(questions).collect());
-	}
-
-	fn update_usage(&mut self, state: &SessionSnapshot) -> Option<HostUsage> {
-		if self.usage.as_ref() == Some(&state.usage) {
-			return None;
-		}
-
-		self.usage = Some(state.usage.clone());
-
-		return Some(HostUsage::from(&state.usage));
+impl CurrentTurn {
+	fn of(state: &SessionSnapshot) -> Self {
+		return Self {
+			turn: state.turn.clone(),
+			times: state.turn_times.last().cloned(),
+			error: state.details.error.clone(),
+		};
 	}
 }
 
-fn status_of(status: &SessionStatus) -> (ListState, Option<Plain<RequestFailure>>) {
+fn waiting_in(state: &SessionSnapshot) -> Vec<Ask> {
+	let requests = state.permission_requests.iter().cloned().map(Ask::Permission);
+	let questions = state.questions.iter().cloned().map(Ask::Question);
+
+	return requests.chain(questions).collect();
+}
+
+/// Gives what is there now when the function has something else, and keeps that it has it.
+fn changed<Part>(held: &mut Option<Part>, now: &Part) -> Option<Part>
+where
+	Part: Clone + PartialEq,
+{
+	if held.as_ref() == Some(now) {
+		return None;
+	}
+
+	*held = Some(now.clone());
+
+	return held.clone();
+}
+
+fn status_of(status: &SessionStatus) -> (ListState, Option<RequestFailure>) {
 	return match status {
 		SessionStatus::Loading => (ListState::Loading, None),
 		SessionStatus::Ready => (ListState::Ready, None),
-		SessionStatus::Failed(error) => (ListState::Failed, Some(Plain(failure_of(error).into()))),
+		SessionStatus::Failed(error) => (ListState::Failed, Some(failure_of(error).into())),
 	};
 }
 

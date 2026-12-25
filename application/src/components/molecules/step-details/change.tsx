@@ -1,4 +1,4 @@
-import type { FileChange } from "../../../sessions/transcript";
+import type { Diff } from "jade-client";
 import type { ViewRef } from "nsh";
 
 import { computed, inputModality, signal, Text, View } from "nsh";
@@ -14,7 +14,7 @@ const WHOLE_LINES = 400;
 
 type ChangeProperties = {
 	/** The change, with the path of its file, which also names the language of its text. */
-	change: Pick<FileChange, "path" | "oldText" | "newText">;
+	change: Pick<Diff, "path" | "oldText" | "newText">;
 
 	/** The path to show over it. */
 	path?: string;

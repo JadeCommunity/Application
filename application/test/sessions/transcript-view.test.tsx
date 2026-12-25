@@ -1,4 +1,4 @@
-import type { ToolCall } from "../../src/sessions/transcript";
+import type { ToolCall } from "jade-client";
 import type { AccessibilityNode, App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -203,7 +203,7 @@ test("keeps a thought and the command of a script open together, while the agent
 		title: command,
 		category: "execute",
 		parent: "script",
-		blocks: [{ kind: "text", text: "1 test failed" }],
+		content: [{ type: "text", text: "1 test failed" }],
 	});
 
 	await application.press("role:button[cd src && bun test list]");

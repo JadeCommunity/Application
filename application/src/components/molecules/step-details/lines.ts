@@ -1,4 +1,4 @@
-import type { FileChange } from "../../../sessions/transcript";
+import type { Diff } from "jade-client";
 
 import { DiffView } from "nsh/base";
 
@@ -11,10 +11,10 @@ const CHARACTERS_OF_PART = 4000;
 
 type LineCounts = { added: number; removed: number };
 
-const counted = new WeakMap<FileChange, LineCounts>();
+const counted = new WeakMap<Diff, LineCounts>();
 
 /** The lines that changes of files added and removed, or nothing when there is no change or one is too long to count. */
-export function countLines(changes: readonly FileChange[]): LineCounts | undefined {
+export function countLines(changes: readonly Diff[]): LineCounts | undefined {
 	if (changes.length === 0) return undefined;
 
 	const total = { added: 0, removed: 0 };
@@ -32,7 +32,7 @@ export function countLines(changes: readonly FileChange[]): LineCounts | undefin
 	return total;
 }
 
-function count({ oldText, newText }: FileChange): LineCounts | undefined {
+function count({ oldText, newText }: Diff): LineCounts | undefined {
 	if ((oldText?.length ?? 0) + newText.length > COUNTED_CHARACTERS) return undefined;
 
 	const { added, deleted } = DiffView.stats(oldText ?? "", newText);

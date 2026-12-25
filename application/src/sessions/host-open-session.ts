@@ -1,16 +1,19 @@
 import type {
-	HostAsk,
-	HostClosedAsk,
-	HostEntry,
-	HostOption,
-	HostOptionCategory,
-	HostTurn,
-	HostUsage,
+	Ask,
+	ConfigurationOption,
+	ConfigurationOptionCategory,
+	ContentBlock,
+	CurrentTurn,
 	ListState,
 	OpenSessionChanges,
 	RequestFailure,
+	SelectControl,
 	TranscriptChanges,
+	TranscriptEntry,
+	Usage,
 } from "jade-client";
+
+import { textOf } from "./transcript";
 
 /** The session that the person has open, as far as the host has brought it. */
 export type OpenHostSession = {
@@ -21,22 +24,22 @@ export type OpenHostSession = {
 	failure?: RequestFailure;
 
 	/** The messages, the tool calls and the changes of files. An entry that did not change stays the same object. */
-	transcript: readonly HostEntry[];
+	transcript: readonly TranscriptEntry[];
 
 	/** The turn that runs or the last one, once the host has sent the session. */
-	turn?: HostTurn;
+	turn?: CurrentTurn;
 
 	/** What the person can change, such as the model. Empty until the agent said what it offers. */
-	options: readonly HostOption[];
+	options: readonly ConfigurationOption[];
 
 	/** What waits for the person. */
-	waiting: readonly HostAsk[];
+	waiting: readonly Ask[];
 
 	/** What stopped waiting since the session is open, in order. */
-	closed: readonly HostClosedAsk[];
+	closed: readonly Ask[];
 
 	/** The tokens in its context and its cost, as far as its agent says them. */
-	usage: HostUsage;
+	usage: Usage;
 };
 
 /** A session of which the host has brought nothing yet. */
@@ -53,7 +56,7 @@ export const UNOPENED_SESSION: OpenHostSession = {
 export function applySessionChanges(session: OpenHostSession, changes: OpenSessionChanges): OpenHostSession {
 	return {
 		status: changes.status,
-		failure: changes.failure ?? undefined,
+		failure: changes.failure,
 		transcript: changes.transcript
 			? applyTranscriptChanges(session.transcript, changes.transcript)
 			: session.transcript,
@@ -65,26 +68,41 @@ export function applySessionChanges(session: OpenHostSession, changes: OpenSessi
 	};
 }
 
-/** What the person can change of a session about `category`, such as its model. An agent can have none. */
-export function optionOf(session: OpenHostSession, category: HostOptionCategory): HostOption | undefined {
-	return session.options.find((option) => option.category === category);
+/** What the person can choose of a session about `category`, such as its model. An agent can have none. */
+export function optionOf(
+	session: OpenHostSession,
+	category: ConfigurationOptionCategory,
+): (SelectControl & Pick<ConfigurationOption, "identifier">) | undefined {
+	const option = session.options.find((candidate) => candidate.category === category);
+
+	return option?.control.type === "select" ? { ...option.control, identifier: option.identifier } : undefined;
 }
 
-function applyTranscriptChanges(transcript: readonly HostEntry[], changes: TranscriptChanges): readonly HostEntry[] {
+function applyTranscriptChanges(
+	transcript: readonly TranscriptEntry[],
+	changes: TranscriptChanges,
+): readonly TranscriptEntry[] {
 	// A copy of the first ones. For a long transcript QuickJS makes it several times faster than `slice` or a spread do.
 	const next = transcript.toSpliced(changes.length);
 
 	for (const { index, entry } of changes.entries) next[index] = entry;
 
-	for (const { index, block, kind, text, thoughtMilliseconds } of changes.pieces) {
+	for (const { index, block, content: piece } of changes.pieces) {
 		const entry = next[index];
 
-		if (entry?.kind !== "message") continue;
+		if (entry?.type !== "message") continue;
 
-		const blocks = entry.blocks.slice();
-		blocks[block] = { kind, text: (blocks[block]?.text ?? "") + text, thoughtMilliseconds };
-		next[index] = { ...entry, blocks };
+		const content = entry.content.slice();
+		content[block] = goOn(content[block], piece);
+		next[index] = { ...entry, content };
 	}
 
 	return next;
+}
+
+/** A block with the piece that came to its end. The piece has the times of all of a thought. */
+function goOn(block: ContentBlock | undefined, piece: ContentBlock): ContentBlock {
+	if (!block || (piece.type !== "text" && piece.type !== "thinking")) return piece;
+
+	return { ...piece, text: textOf(block) + piece.text };
 }

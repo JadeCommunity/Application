@@ -2,7 +2,7 @@ import "@jade/icons/lucide.woff2";
 
 import type { SampleSession } from "../../src/sessions/samples";
 import type { SessionSource } from "../../src/sessions/source";
-import type { AgentModel, HostMessageImage, RequestFailure } from "jade-client";
+import type { AgentModel, ImageContent, RequestFailure } from "jade-client";
 
 import { host, mount, Overlay, signal, Text } from "nsh";
 import { Window } from "nsh/desktop";
@@ -19,8 +19,14 @@ import { createSamples } from "../../src/sessions/samples";
 const preferences = await openPreferences("Default");
 
 /** A picture as a transcript names it. The samples show an image from what names it. */
-function sent({ file, width, height }: (typeof pictures)[keyof typeof pictures], copy?: number): HostMessageImage {
-	return { identifier: copy === undefined ? file : copyPicture(file, copy), width, height };
+function sent({ file, width, height }: (typeof pictures)[keyof typeof pictures], copy?: number): ImageContent {
+	return {
+		image: copy === undefined ? file : copyPicture(file, copy),
+		mediaType: "image/png",
+		length: 0,
+		width,
+		height,
+	};
 }
 
 const activity = { host: "MacBook Pro", state: "active", ageMinutes: 3, linesAdded: 0, linesRemoved: 0 } as const;

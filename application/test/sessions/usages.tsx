@@ -2,7 +2,7 @@
 import "@jade/icons/lucide.woff2";
 
 import type { SampleSession } from "../../src/sessions/samples";
-import type { HostUsage } from "jade-client";
+import type { Usage } from "jade-client";
 
 import { host, mount } from "nsh";
 import { Window } from "nsh/desktop";
@@ -18,7 +18,7 @@ import { files } from "../views/views";
 
 const contextWindow = 200_000;
 
-function session(title: string, usage?: HostUsage): SampleSession {
+function session(title: string, usage?: Usage): SampleSession {
 	return {
 		identifier: title,
 		project: "Application",
@@ -51,7 +51,7 @@ const preferences = await openPreferences("Default");
 viewRegistry.register(files);
 
 // The test plays the agent of the first session.
-host.on<HostUsage>("usage", (usage) => samples.setUsage("Changing", usage));
+host.on<Usage>("usage", (usage) => samples.setUsage("Changing", usage));
 
 // The application with sessions whose agents say all, a part or nothing of their usage.
 mount(() => (

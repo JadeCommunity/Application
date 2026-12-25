@@ -1,8 +1,7 @@
 import "@jade/icons/lucide.woff2";
 
 import type { SampleSession } from "../../src/sessions/samples";
-import type { ToolCall } from "../../src/sessions/transcript";
-import type { HostEntry, HostTurn } from "jade-client";
+import type { ContentBlock, CurrentTurn, ToolCall, TranscriptEntry } from "jade-client";
 
 import { host, mount } from "nsh";
 import { Window } from "nsh/desktop";
@@ -13,6 +12,7 @@ import { listenToLinks } from "../../src/links/system";
 import { openPreferences } from "../../src/preferences/state";
 import { agentMessage, personMessage } from "../../src/sessions/messages";
 import { createSamples } from "../../src/sessions/samples";
+import { textOf } from "../../src/sessions/transcript";
 
 const FOLDER = "/Users/person/Developer/Application";
 
@@ -26,30 +26,30 @@ const base = {
 	linesRemoved: 0,
 } as const;
 
-function call(identifier: string, title: string, changes: Partial<ToolCall> = {}): ToolCall {
+function call(identifier: string, title: string, changes: Partial<ToolCall> = {}): TranscriptEntry {
 	return {
-		kind: "toolCall",
+		type: "toolCall",
 		identifier,
 		title,
 		category: "read",
 		status: "completed",
-		blocks: [{ kind: "text", text: `The output of ${title}` }],
+		content: [{ type: "text", text: `The output of ${title}` }],
 		locations: [],
 		...changes,
 	};
 }
 
-function change(toolCall: string, path: string, oldText: string | undefined, newText: string): HostEntry {
-	return { kind: "diff", identifier: `${toolCall}/${path}`, toolCall, path: `${FOLDER}/${path}`, oldText, newText };
+function change(toolCall: string, path: string, oldText: string | undefined, newText: string): TranscriptEntry {
+	return { type: "diff", identifier: `${toolCall}/${path}`, toolCall, path: `${FOLDER}/${path}`, oldText, newText };
 }
 
-function thought(identifier: string, text: string, answer = "", thoughtMilliseconds?: number): HostEntry {
-	const blocks = [
-		{ kind: "thinking", text, thoughtMilliseconds } as const,
-		...(answer === "" ? [] : [{ kind: "text", text: answer } as const]),
-	];
+function thought(identifier: string, text: string, answer = "", milliseconds?: number): TranscriptEntry {
+	const times = milliseconds === undefined ? {} : { startedAt: 1000, endedAt: 1000 + milliseconds };
+	const content: ContentBlock[] = [{ type: "thinking", text, ...times }];
 
-	return { kind: "message", identifier, role: "agent", blocks };
+	if (answer !== "") content.push({ type: "text", text: answer });
+
+	return { type: "message", identifier, role: "assistant", content };
 }
 
 const lines = (count: number, text: string) =>
@@ -57,7 +57,7 @@ const lines = (count: number, text: string) =>
 
 const FILE = lines(12, "const value = read();");
 
-const run: HostEntry[] = [
+const run: TranscriptEntry[] = [
 	personMessage("1", "Find why the list jumps, and fix it."),
 	thought("2", "The list measures its rows late, so **the offset** can be wrong.", "I look at the list first."),
 	...["list", "room", "stops", "motion"].map((name) => call(name, `Read ${FOLDER}/src/${name}.ts`)),
@@ -65,7 +65,7 @@ const run: HostEntry[] = [
 	call("test", "bun test list", {
 		category: "execute",
 		status: "failed",
-		blocks: [{ kind: "text", text: "1 test failed: keeps the end in sight" }],
+		content: [{ type: "text", text: "1 test failed: keeps the end in sight" }],
 	}),
 	thought("3", "The room changes before the content does."),
 	call("edit", `Edit ${FOLDER}/src/room.ts`, { category: "edit" }),
@@ -80,7 +80,7 @@ const run: HostEntry[] = [
 ];
 
 /** Scripts that call tools, as Pi runs them, and an agent that starts another one, as Claude Code does. */
-const scripts: HostEntry[] = [
+const scripts: TranscriptEntry[] = [
 	personMessage("1", "Count the lines of the lists."),
 	thought("2", "Both files are small, so one script can read them.", "", 6200),
 	call("script", "Run a script", { category: "runTools" }),
@@ -90,7 +90,7 @@ const scripts: HostEntry[] = [
 	thought("4", "A search is faster.", "", 480),
 	call("broken", "Run a script", { category: "runTools", status: "failed" }),
 	call("broken/1", "Search for every line", { category: "search", parent: "broken" }),
-	call("sum", "Run a script", { category: "runTools", blocks: [{ kind: "text", text: "412" }] }),
+	call("sum", "Run a script", { category: "runTools", content: [{ type: "text", text: "412" }] }),
 	agentMessage("5", "There are 412. I let another agent check it."),
 	thought("6", "It has to read both files again.", "", 125_000),
 	call("agent", "Check the count", { category: "other" }),
@@ -98,7 +98,7 @@ const scripts: HostEntry[] = [
 	agentMessage("7", "Both counts are the same."),
 ];
 
-const failing: Omit<HostTurn, "state"> = {
+const failing: Omit<CurrentTurn, "state"> = {
 	stopReason: "refused",
 	error: {
 		message: "Claude Code is not signed in. Sign in on the host with `claude auth login`, then look for agents again.",
@@ -115,7 +115,7 @@ const sessions: SampleSession[] = [
 		transcript: [
 			personMessage("1", "Count to a thousand."),
 			agentMessage("2", "One, two, three"),
-			call("sleep", "sleep 600", { category: "execute", status: "cancelled", blocks: [] }),
+			call("sleep", "sleep 600", { category: "execute", status: "cancelled", content: [] }),
 		],
 		turn: { stopReason: "cancelled" },
 	},
@@ -134,7 +134,7 @@ const sessions: SampleSession[] = [
 			personMessage("1", "Read the log, and change the names in it."),
 			call("log", "cat host.log", {
 				category: "execute",
-				blocks: [{ kind: "text", text: lines(50_000, "the host started a session and said so") }],
+				content: [{ type: "text", text: lines(50_000, "the host started a session and said so") }],
 			}),
 			call("rename", "Rename in names.ts", { category: "edit" }),
 			change("rename", "src/names.ts", lines(5000, "const name = old;"), lines(5000, "const name = next;")),
@@ -164,7 +164,7 @@ const preferences = await openPreferences("Default");
 const samples = createSamples(sessions);
 
 /** A transcript of `count` entries, with answers, tool calls and changes as agents write them. */
-function fill(count: number): HostEntry[] {
+function fill(count: number): TranscriptEntry[] {
 	return Array.from({ length: Math.ceil(count / 10) }, (_, turn) => [
 		personMessage(`p${turn}`, `Question number ${turn}, about the way that the list keeps its place.`),
 		thought(`t${turn}`, "I look at the files first."),
@@ -182,7 +182,7 @@ function fill(count: number): HostEntry[] {
 host.on<string>("say", (text) =>
 	samples.changeTranscript("empty", (transcript) => {
 		const last = transcript.at(-1);
-		const said = last?.kind === "message" && last.role === "agent" ? last.blocks[0].text : undefined;
+		const said = last?.type === "message" && last.role === "assistant" ? textOf(last.content[0]) : undefined;
 
 		return said === undefined
 			? [...transcript, agentMessage("answer", text)]
@@ -194,9 +194,9 @@ host.on<string>("say", (text) =>
 host.on<string>("think", (text) =>
 	samples.changeTranscript("empty", (transcript) => {
 		const last = transcript.at(-1);
-		const [block] = last?.kind === "message" ? last.blocks : [];
+		const [block] = last?.type === "message" ? last.content : [];
 
-		return last?.kind === "message" && block?.kind === "thinking"
+		return last?.type === "message" && block?.type === "thinking"
 			? [...transcript.slice(0, -1), thought(last.identifier, block.text + text)]
 			: [...transcript, thought(`thought-${transcript.length}`, text)];
 	}),
@@ -214,12 +214,12 @@ host.on<number>("call", (count) =>
 /** The agent starts a tool call, or a call goes on. */
 host.on<Partial<ToolCall> & { identifier: string }>("change", (changes) =>
 	samples.changeTranscript("empty", (transcript) => {
-		const index = transcript.findIndex((entry) => entry.kind === "toolCall" && entry.identifier === changes.identifier);
+		const index = transcript.findIndex((entry) => entry.type === "toolCall" && entry.identifier === changes.identifier);
 
 		const held = transcript.at(index);
 
-		return index === -1 || held?.kind !== "toolCall"
-			? [...transcript, call(changes.identifier, "", { blocks: [], ...changes })]
+		return index === -1 || held?.type !== "toolCall"
+			? [...transcript, call(changes.identifier, "", { content: [], ...changes })]
 			: transcript.with(index, { ...held, ...changes });
 	}),
 );
