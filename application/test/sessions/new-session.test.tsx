@@ -490,12 +490,12 @@ test("keeps the caret and what the person types while the composer moves", async
 	await type(application, "more");
 	expect(application.value("Prompt")).toBe("more");
 
-	// The agent works on the first message, so the next one waits for the person to send it.
+	// The agent works on the first message, so the next one waits over the composer until the turn ends.
 	await clock.runFor(100);
 	await application.keyboard.press("enter");
 	await type(application, "ok");
 	await clock.runFor(2000);
-	expect([application.count("text:more"), application.value("Prompt")]).toEqual([0, "moreok"]);
+	expect([application.count("id:queuedPrompt"), application.value("Prompt")]).toEqual([1, "ok"]);
 	expect(edges(application, "id:composer")).toEqual(atTheEnd(panel));
 });
 

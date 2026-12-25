@@ -5,10 +5,10 @@ import type { Accessor, JSX, LayoutAnimationAnimation, ViewRef } from "nsh";
 import { announce, batch, cleanup, createMotion, effect, reduceMotion, signal, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
+import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
 import { describeRequest } from "../../molecules/request-card/content";
 import { fadeWithLessMotion, spring } from "../../motion";
 import { attachmentClasses } from "./classes";
-import { DOUBLE_PRESS_MILLISECONDS } from "./double-press";
 
 // better-motion: 0.4 s is between its springs for a tab and for a drawer, and an exit runs shorter than its enter.
 const ARRIVING_SECONDS = 0.4;

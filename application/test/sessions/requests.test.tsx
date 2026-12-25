@@ -137,7 +137,10 @@ for (const request of [
 
 		await type(application, "go on");
 		await application.keyboard.press("enter");
-		expect([answers(application), application.value("Prompt")]).toEqual([[], "go on"]);
+		expect([answers(application), application.value("Prompt")]).toEqual([[], ""]);
+
+		// It waits for the end of the turn, and the request before it.
+		expect(application.shows("1 queued message")).toBe(true);
 	});
 
 for (const { request, press, stops, answer } of [

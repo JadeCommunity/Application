@@ -343,24 +343,33 @@ test("offers no other agent in a session that started, and nothing to look for",
 	expect(application.count("role:button[Look for agents again]")).toBe(0);
 });
 
-test("sends nothing while a turn runs, and stops that with the button in the same place", async () => {
+test("stops a turn with a button of its own, which no other one comes under", async () => {
 	const application = await open("./controls.tsx", WINDOW);
+	const places = () =>
+		["label:Stop", "label:Add images", "id:send", "label:Prompt"].map((selector) => {
+			const { x, width } = application.layout(selector) ?? {};
+
+			return [x, width];
+		});
 
 	await application.press("Run plugins in JavaScript");
+
+	const [stop, ...others] = places();
+
 	await application.type("Prompt", "next");
-	await application.keyboard.press("enter");
-	expect([application.value("Prompt"), application.count("text:next")]).toEqual(["next", 1]);
+	expect(places()).toEqual([stop, ...others]);
 
 	await application.press("label:Stop");
-	expect(application.enabled("label:Send")).toBe(true);
+	expect(places()).toEqual([[undefined, undefined], ...others]);
+	expect([application.value("Prompt"), application.enabled("label:Send")]).toEqual(["next", true]);
 	expect(names(application, "button")).toContain(
 		"Run plugins in JavaScript, Active, 4 minutes ago. Host, Pi on MacBook Pro",
 	);
 
 	await application.keyboard.press("enter");
-	expect(application.value("Prompt")).toBe("");
+	expect([application.value("Prompt"), ...places()]).toEqual(["", stop, ...others]);
 
-	// The second press of a double one on Send does not stop what the first one sent.
+	// The second press of a double one does not stop what the first one sent.
 	await application.press("label:Stop");
 	expect(application.count("label:Stop")).toBe(1);
 	await application.wait(600);

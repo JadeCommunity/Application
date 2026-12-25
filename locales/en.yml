@@ -219,8 +219,6 @@ newSession:
     text: Someone else may have written it. Read all of it, then send it with the button.
 links:
   close: Close
-  # The answer to the question below that leaves the text of the new session as it is.
-  keep: Keep my text
   messages:
     invalid: Jade cannot open this link. It is damaged, or it needs another version of Jade.
     promptTooLong: "The text of this link is longer than %{limit} characters, so Jade did not open it. Ask whoever sent it for a shorter one."
@@ -230,10 +228,6 @@ links:
     pluginInstallation: This version of Jade cannot install a plugin from a link. Nothing was downloaded.
     pairing: This version of Jade cannot pair with a host. Nothing of the link was kept.
     plugin: This version of Jade cannot open a link of a plugin.
-  discard:
-    title: Discard the text of the new session?
-    text: You changed the text of the link. Your changes will be lost.
-    confirm: Discard
 # Asked before something is lost that the person wrote.
 discard:
   # The answer that leaves the text as it is.

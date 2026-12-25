@@ -13,8 +13,8 @@ export type TranscriptRoom = {
 	/** The layout gave the composer that height. It says whether that was not the end of a motion. */
 	place: (points: number) => boolean;
 
-	/** The composer gets higher by `growth` points with that motion, or lower. */
-	move: (growth: number, transition: LayoutAnimationAnimation) => Promise<void>;
+	/** The composer gets higher by `growth` points, or lower, with that motion or at once. */
+	move: (growth: number, transition?: LayoutAnimationAnimation) => Promise<void>;
 
 	/** The transcript is that high, with the room at its end. */
 	setContentHeight: (points: number) => void;
@@ -58,6 +58,13 @@ export function createTranscriptRoom(viewHeight: Accessor<number>, isAtEnd: () =
 
 		move: async (growth, transition) => {
 			nextHeight += growth;
+
+			if (!transition) {
+				moves = false;
+				shift.set(0);
+
+				return height.set(nextHeight);
+			}
 
 			if (!isAtEnd()) return height.set(nextHeight);
 

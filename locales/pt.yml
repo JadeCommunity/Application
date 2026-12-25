@@ -238,8 +238,6 @@ newSession:
     text: Outra pessoa pode ter escrito. Leia tudo e depois envie pelo botão.
 links:
   close: Fechar
-  # The answer to the question below that leaves the text of the new session as it is.
-  keep: Manter meu texto
   messages:
     invalid: O Jade não consegue abrir este link. Ele está danificado ou precisa de outra versão do Jade.
     promptTooLong: "O texto deste link tem mais de %{limit} caracteres, então o Jade não o abriu. Peça um mais curto a quem enviou."
@@ -249,10 +247,6 @@ links:
     pluginInstallation: Esta versão do Jade não instala plugins a partir de um link. Nada foi baixado.
     pairing: Esta versão do Jade não pareia com um host. Nada do link foi guardado.
     plugin: Esta versão do Jade não abre links de plugins.
-  discard:
-    title: Descartar o texto da nova sessão?
-    text: Você mudou o texto do link. Suas mudanças serão perdidas.
-    confirm: Descartar
 # Asked before something is lost that the person wrote.
 discard:
   # The answer that leaves the text as it is.

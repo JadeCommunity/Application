@@ -14,6 +14,7 @@ const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 const STARTED = { timeout: 30_000 };
 
 const COMPOSER = "label:Prompt";
+const QUEUED = "id:queuedPrompt";
 
 async function openApplication(): Promise<App> {
 	const application = await open("./main.tsx", WINDOW);
@@ -56,7 +57,7 @@ async function answer(application: App, name: string) {
 	}
 }
 
-test("says that the agent works, keeps a text during the turn, and stops the turn", async () => {
+test("lets messages wait for the turn, pauses them when the person stops it, and goes on with them", async () => {
 	const application = await openApplication();
 	await openSession(application, "Host");
 
@@ -64,15 +65,46 @@ test("says that the agent works, keeps a text during the turn, and stops the tur
 	expect(application.shows("text:I am on it.")).toBe(true);
 	expect(application.shows("text:Pi is working")).toBe(true);
 
-	await application.type(COMPOSER, "And then?");
+	for (const [count, text] of ["And then?", "And after that?", "Not this one"].entries()) {
+		await application.type(COMPOSER, text);
+		await application.keyboard.press("enter");
+		await application.waitUntil(() => application.count(QUEUED) === count + 1 && application.value(COMPOSER) === "");
+	}
+
+	await application.keyboard.press("up");
+	await application.keyboard.press("backspace");
+	await application.waitFor("label:Put it back in the field");
+	await application.keyboard.press("up");
+	await application.keyboard.press("alt+up");
+	await application.waitFor("label:And after that?. Queued, 1 of 3");
 	await application.keyboard.press("enter");
-	expect(application.value(COMPOSER)).toBe("And then?");
-	expect(application.texts()).not.toContain("And then?");
+	await application.type("label:Changing a queued message", " Say it");
+	await application.wait(600);
+	await application.keyboard.press("enter");
+	await application.waitFor("text:And after that? Say it");
+	expect(application.count(QUEUED)).toBe(2);
 
 	await application.press("label:Stop");
-	await application.waitFor("text:Pi was stopped before it finished.");
-	expect(application.shows("text:Pi is working")).toBe(false);
-	expect([application.value(COMPOSER), application.enabled("label:Send")]).toEqual(["And then?", true]);
+	await application.waitFor("text:Queue paused: the agent did not finish.");
+	expect(application.shows("text:Pi was stopped before it finished.")).toBe(true);
+	await application.keyboard.press("mod+b");
+	await application.waitFor("id:pausedMark");
+
+	// One goes into the transcript, and the other waits for its end.
+	await application.press("role:button[Continue]");
+	await application.waitUntil(() => application.count(QUEUED) === 1);
+	expect(application.count("text:And after that? Say it")).toBe(1);
+	await application.waitFor("text:Pi is working");
+
+	await application.hover("text:And then?");
+	await application.press("label:Stop the agent and send now");
+	await application.waitUntil(() => application.count(QUEUED) === 0);
+	await application.waitFor("text:Pi is working");
+	expect([application.count("text:And then?"), application.count("id:pausedMark")]).toEqual([1, 0]);
+
+	await application.wait(600);
+	await application.press("label:Stop");
+	await application.waitFor("label:Stop", { state: "gone" });
 }, 60_000);
 
 test("answers a permission request, and the agent goes on", async () => {

@@ -1,5 +1,6 @@
 import type { ImagesTaken } from "./choices";
 import type { Drafts } from "./drafts";
+import type { ShownImage } from "./shown-images";
 import type { SessionSource } from "./source";
 import type { HostImage, HostImageRefusal, ImageOutcome } from "jade-client";
 import type { Accessor } from "nsh";
@@ -15,9 +16,12 @@ export type DraftImage = HostImage & {
 	name?: string | null;
 };
 
-/** Something that the person added and that is no image for a prompt. A link of a web page brings no file. */
+/**
+ * Something that the person added and that is no image for a prompt. A link of a web page brings no file, and a prompt that
+ * waits in the queue takes no other image.
+ */
 export type RefusedImage = {
-	reason: HostImageRefusal | "link";
+	reason: HostImageRefusal | "link" | "queued";
 	name?: string | null;
 };
 
@@ -26,7 +30,7 @@ export type ImagesProblem = { kind: "notTaken" | "tooLarge" } | { kind: "typeNot
 
 /** The images of a composer, and what the person does with them. */
 export type ComposerImages = {
-	images: readonly DraftImage[];
+	images: readonly ShownImage[];
 
 	/** Whether some are on their way, which a message waits for. */
 	isAdding: boolean;
@@ -35,6 +39,9 @@ export type ComposerImages = {
 	refused: readonly RefusedImage[];
 
 	problem?: ImagesProblem;
+
+	/** Whether the message can have others. */
+	takesMore: boolean;
 
 	/** Adds the images of files, by their `file:` URLs or their paths. */
 	addFiles: (files: readonly string[]) => void;
@@ -48,7 +55,7 @@ export type ComposerImages = {
 	/** Lets the person pick files. */
 	pick: () => void;
 
-	remove: (image: DraftImage) => void;
+	remove: (image: ShownImage) => void;
 	closeRefused: () => void;
 };
 
@@ -62,6 +69,11 @@ type Adding = {
 	/** Whether the images that were made to fit last do so together. */
 	fit: boolean;
 };
+
+/** An image of a draft is a file of this process, which names it. */
+function showDraftImage({ file, name, width, height }: DraftImage): ShownImage {
+	return { identifier: file, file, name, width, height };
+}
 
 const NOTHING: Adding = { count: 0, refused: [], fit: true };
 
@@ -150,6 +162,7 @@ export function createComposerImages(
 
 	return (draft, taken) => {
 		const images = computed(() => drafts.readImages(draft));
+		const shown = computed(() => images().map(showDraftImage));
 
 		effect(() => {
 			const [current, types] = [images(), taken()];
@@ -178,10 +191,11 @@ export function createComposerImages(
 			const { count, refused, fit: isFit } = adding().get(draft) ?? NOTHING;
 
 			return {
-				images: images(),
+				images: shown(),
 				isAdding: count > 0,
 				refused,
 				problem: problem(count > 0, isFit),
+				takesMore: true,
 				addFiles: (files) => void addFiles(draft, files),
 				addPasted: (files) =>
 					void add(draft, () =>
@@ -189,7 +203,7 @@ export function createComposerImages(
 					),
 				refuseLink: () => change(draft, () => ({ refused: [{ reason: "link" }] })),
 				pick: () => void pick(draft),
-				remove: ({ file }) => {
+				remove: ({ identifier: file }) => {
 					batch(() => {
 						drafts.writeImages(
 							draft,

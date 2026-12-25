@@ -1,7 +1,8 @@
 import type { ComposerChoices } from "../../../sessions/choices";
 import type { ComposerImages } from "../../../sessions/images";
+import type { SessionQueue } from "../../../sessions/queue";
 import type { SessionRequests } from "../../../sessions/requests";
-import type { ShownImage } from "../../../sessions/shown-images";
+import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { ComposerArrival, Surface } from "./arrival";
 import type { InputRef, LayoutAnimationAnimation, PasteEvent, ViewRef } from "nsh";
 
@@ -12,17 +13,20 @@ import { computed, effect, platform, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { IMAGE_EXTENSIONS } from "../../../sessions/images";
+import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
 import { DraftImages } from "../../molecules/draft-images";
+import { EditNotice } from "../../molecules/edit-notice";
 import { ModePicker } from "../../molecules/mode-picker";
 import { ModelPicker } from "../../molecules/model-picker";
 import { ProjectPicker } from "../../molecules/project-picker";
+import { PromptQueue } from "../../molecules/prompt-queue";
 import { RequestCard } from "../../molecules/request-card";
 import { SendButton } from "../../molecules/send-button";
+import { StopButton } from "../../molecules/stop-button";
 import { pickerSide } from "../../picker-room";
 import { COMPOSER_MOVE } from "./arrival";
 import { AttachmentRegion, createAttachment } from "./attachment";
 import { composerClasses } from "./classes";
-import { DOUBLE_PRESS_MILLISECONDS } from "./double-press";
 
 /** What the field is made of over a transcript. Linux draws no blur, so nothing may show through there. */
 const FLOATING_SURFACE = platform.select<Surface>({ ios: "glass", macos: "glass", linux: "card" }) ?? "frosted";
@@ -40,6 +44,10 @@ const AROUND_CARD = 40 + 48;
 
 /** The least that a card takes, which shows its title and its answers. */
 const SMALLEST_CARD = 160;
+
+/** The rows of the queue take this part of what the field leaves of the screen, within these limits, in points. */
+const QUEUE_SHARE = 0.45;
+const QUEUE_HEIGHTS = { least: 76, most: 264 };
 
 type ComposerProperties = {
 	/**
@@ -59,6 +67,19 @@ type ComposerProperties = {
 	/** What the agent asks. It is a card on the top edge of the field, and Return in the field never answers it (D-0140). */
 	requests?: SessionRequests;
 
+	/** What waits for the turn to end, in rows on the top edge of the field. The person changes one in the field itself. */
+	queue?: SessionQueue;
+
+	/** Whether the host has brought the session, with its queue. */
+	isLoaded?: boolean;
+
+	/** What did not happen last with the queue, in words. */
+	queueProblem?: string;
+	onCloseQueueProblem?: () => void;
+
+	/** Gets the images of the queue, which the host has. */
+	readImage?: ReadImage;
+
 	/** The height of the screen, in points, which the card has to fit with the field. */
 	room?: number;
 
@@ -68,8 +89,8 @@ type ComposerProperties = {
 	/** The person opened one of them large. */
 	onOpenImages: (images: readonly ShownImage[], index: number) => void;
 
-	/** The composer gets higher by `growth` points with that motion, or lower. */
-	onMove?: (growth: number, transition: LayoutAnimationAnimation) => void;
+	/** The composer gets higher by `growth` points, or lower, with that motion or at once. */
+	onMove?: (growth: number, transition?: LayoutAnimationAnimation) => void;
 
 	/** What the person wrote and did not send. */
 	draft: string;
@@ -102,7 +123,7 @@ type ComposerProperties = {
 	/** Takes the message. The owner of the draft clears it. */
 	onSend: (text: string) => void;
 
-	/** Ends the turn that runs. While there is one nothing is sent, and the text stays (D-0086). */
+	/** Ends the turn that runs. While there is one, a message waits for its end (D-0158). */
 	onStop?: () => void;
 };
 
@@ -114,7 +135,18 @@ export function Composer(properties: ComposerProperties) {
 	let sentAt = 0;
 
 	const height = signal(0);
+	const queueHeight = signal(0);
 	const focus = () => input?.focus();
+
+	/** The prompt of the queue that the field has. What the person wrote before waits behind it. */
+	const edit = computed(() => properties.queue?.edit);
+	const draft = () => edit()?.text ?? properties.draft;
+	const images = () => edit()?.images ?? properties.images;
+
+	let focusQueue: (() => void) | undefined;
+
+	const readQueued: ReadImage = (image) =>
+		properties.readImage?.(image) ?? Promise.resolve({ kind: "failed", failure: { reason: "imageNotFound" } });
 
 	const attachment = createAttachment({
 		requests: () => properties.requests,
@@ -124,53 +156,104 @@ export function Composer(properties: ComposerProperties) {
 
 	// Nobody decides about a request through a text that passes behind, so the field is as opaque as the card then.
 	const surface = () => (properties.started && !attachment.card() ? FLOATING_SURFACE : "card");
+	const hasQueue = computed(() => (properties.queue?.prompts.length ?? 0) > 0);
 	const lines = () => {
 		if (properties.wholeDraft) return "all";
 
-		return attachment.card() ? "seven" : "ten";
+		return attachment.card() || hasQueue() ? "seven" : "ten";
 	};
 
 	const hasImages = computed(() => {
-		const { images, isAdding, refused } = properties.images;
+		const { images: waiting, isAdding, refused } = images();
 
-		return images.length > 0 || isAdding || refused.length > 0;
+		return waiting.length > 0 || isAdding || refused.length > 0;
 	});
 
 	const classes = () =>
 		composerClasses({
 			surface: surface(),
 			wholeDraft: properties.wholeDraft,
-			hasImages: hasImages(),
+			hasTop: hasImages() || edit() !== undefined,
 			lines: lines(),
 		});
 
 	const placement = () => pickerSide(properties.started);
 
 	const isRunning = computed(() => properties.onStop !== undefined);
-	const cannotSend = () =>
-		properties.sendDisabled === true ||
-		properties.isSending === true ||
-		isRunning() ||
-		properties.images.isAdding ||
-		properties.images.problem !== undefined ||
-		// An image needs no text beside it.
-		(properties.draft.trim() === "" && properties.images.images.length === 0);
+	const isBusy = () => (edit() ? edit()?.isSaving === true : properties.isSending === true);
 
-	// The button stops the turn from here on. A host can take a while to start it, and a double press ends after that.
+	// Its own value, because the choices that it follows are new with each piece of an answer.
+	const cannotSend = computed(
+		() =>
+			properties.sendDisabled === true ||
+			isBusy() ||
+			images().isAdding ||
+			// A prompt that waits can keep them, because the person can pick another model until it goes.
+			(edit() === undefined && images().problem !== undefined) ||
+			// An image needs no text beside it.
+			(draft().trim() === "" && images().images.length === 0),
+	);
+
+	const takesImages = computed(() => images().takesMore);
+
+	// A button to stop the turn comes with that. A host can take a while to start it, and a double press ends after that.
 	effect(() => {
 		if (isRunning() && sentAt > 0) sentAt = Date.now();
 	});
-	const cardRoom = () => Math.max(SMALLEST_CARD, (properties.room ?? 0) - height() - AROUND_CARD);
+
+	/** What the field holds: the draft, a prompt of the queue, or the text of one that left. */
+	const held = computed(() => `${edit()?.identifier ?? ""}/${edit()?.ending ?? ""}`);
+	let changedAt = 0;
+	let wasHeld = held();
+
+	// The field gets another text, also by itself when a turn ends, and a press that was meant for the one before sends
+	// nothing. The caret goes where the person writes on.
+	effect(() => {
+		if (held() === wasHeld) return;
+
+		wasHeld = held();
+		changedAt = Date.now();
+		queueMicrotask(() => input?.setSelection(draft().length));
+	});
+
+	/** What the field and the row under it leave of the screen, in points. */
+	const freeRoom = () => (properties.room ?? 0) - height() - AROUND_CARD;
+	const cardRoom = () => Math.max(SMALLEST_CARD, freeRoom() - queueHeight());
+
+	const isBehindCard = () => attachment.isOpen() && attachment.card() !== undefined;
+	const queueRoom = () => {
+		const { least, most } = QUEUE_HEIGHTS;
+		const share = Math.min(most, QUEUE_SHARE * freeRoom());
+
+		return Math.max(least, isBehindCard() ? Math.min(share, freeRoom() - SMALLEST_CARD - least) : share);
+	};
 
 	const send = () => {
+		if (Date.now() - changedAt < DOUBLE_PRESS_MILLISECONDS) return;
+
 		// The button is disabled once the draft is empty, and would take the focus of the keyboard with it.
 		focus();
+
+		const change = edit();
+
+		if (change) return change.save();
+
 		sentAt = Date.now();
 
 		// What was not added has nothing to do with the next message.
 		properties.images.closeRefused();
 		properties.onSend(properties.draft.trim());
 	};
+
+	const action = () => {
+		const change = edit();
+
+		if (change && change.ending === undefined) return "save";
+
+		return isRunning() ? "queue" : "send";
+	};
+
+	const cancelEdit = () => void edit()?.cancel().then(focus);
 
 	const submit = () => {
 		if (cannotSend()) return;
@@ -196,23 +279,25 @@ export function Composer(properties: ComposerProperties) {
 	/** Takes the images of the clipboard. A text goes into the field, also one that a program copied with a picture of it. */
 	const paste = ({ text, files, uris }: PasteEvent) => {
 		const isText = text.trim() !== "" && !WEB_ADDRESS.test(text.trim());
-		const images = files.filter(({ type }) => type.startsWith("image/"));
+		const pasted = files.filter(({ type }) => type.startsWith("image/"));
 
 		if (uris.some(isImageFile) || (uris.length > 0 && !isText)) {
-			properties.images.addFiles(uris);
+			images().addFiles(uris);
 
 			return true;
 		}
 
-		if (images.length === 0 || (isText && uris.length === 0)) return false;
+		if (pasted.length === 0 || (isText && uris.length === 0)) return false;
 
-		properties.images.addPasted(images);
+		images().addPasted(pasted);
 
 		return true;
 	};
 
 	const change = (text: string) => {
-		properties.onDraftChange(text);
+		const write = edit()?.write ?? properties.onDraftChange;
+
+		write(text);
 
 		if (!sendsComposed) return;
 
@@ -241,41 +326,70 @@ export function Composer(properties: ComposerProperties) {
 					</If>
 				)}
 			</AttachmentRegion>
+			<If when={properties.queue}>
+				{(queue) => (
+					<View onLayout={({ bounds }) => queueHeight.set(bounds.size.height)}>
+						<PromptQueue
+							queue={queue()}
+							isLoaded={properties.isLoaded === true}
+							problem={properties.queueProblem}
+							onCloseProblem={() => properties.onCloseQueueProblem?.()}
+							isRunning={isRunning()}
+							isBehind={isBehindCard()}
+							maxHeight={queueRoom()}
+							disabled={properties.sendDisabled === true}
+							read={readQueued}
+							isAway={() => properties.sendDisabled === true}
+							onMove={(growth, transition) => properties.onMove?.(growth, transition)}
+							onLeave={focus}
+							focusRef={(focusRow) => (focusQueue = focusRow)}
+						/>
+					</View>
+				)}
+			</If>
 			<View onLayout={({ bounds }) => height.set(bounds.size.height)}>
 				<Field
-					value={properties.draft}
-					label={t("composer.prompt.label")}
+					value={draft()}
+					label={t(edit() ? "queue.edit.title" : "composer.prompt.label")}
 					describedBy={properties.describedBy}
 					start={
-						<If when={hasImages()}>
-							<DraftImages
-								images={properties.images}
-								model={properties.choices.model?.model?.name}
-								onOpen={properties.onOpenImages}
-								onLeave={focus}
-							/>
-						</If>
+						<>
+							<If when={edit()}>{(change) => <EditNotice edit={change()} onCancel={cancelEdit} />}</If>
+							<If when={hasImages()}>
+								<DraftImages
+									images={images()}
+									model={properties.choices.model?.model?.name}
+									read={readQueued}
+									isAway={() => properties.sendDisabled === true}
+									onOpen={properties.onOpenImages}
+									onLeave={focus}
+								/>
+							</If>
+						</>
 					}
 					placeholder={t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder")}
 					end={
 						<View class={classes().buttons()}>
+							{/* It keeps its place, so that no other button comes under the pointer, and no text wraps, as a turn ends. */}
+							<If when={properties.started}>
+								<View class={classes().stop()}>
+									<If when={isRunning()}>
+										<StopButton onPress={stop} />
+									</If>
+								</View>
+							</If>
 							<IconButton
 								icon={imagePlusIcon}
 								label={t("images.add")}
+								disabled={!takesImages()}
 								// Under the button it would cover the row of the composer.
 								tooltipPlacement="top"
 								onPress={() => {
-									properties.images.pick();
+									images().pick();
 									focus();
 								}}
 							/>
-							<SendButton
-								stops={isRunning()}
-								sending={properties.isSending === true}
-								disabled={cannotSend()}
-								onSend={submit}
-								onStop={stop}
-							/>
+							<SendButton action={action()} sending={isBusy()} disabled={cannotSend()} onPress={submit} />
 						</View>
 					}
 					testID="composer"
@@ -294,7 +408,8 @@ export function Composer(properties: ComposerProperties) {
 					onChange={change}
 					onPaste={paste}
 					onComposingChange={(isComposing) => (composing = isComposing)}
-					onEscape={properties.onEscape}
+					onEscape={edit() ? cancelEdit : properties.onEscape}
+					onUp={hasQueue() && !edit() ? () => focusQueue?.() : undefined}
 					onSubmit={submit}
 				/>
 			</View>

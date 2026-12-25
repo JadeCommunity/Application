@@ -25,6 +25,7 @@ export const composerClasses = tv({
 		field: "corner-squircle w-full gap-3 rounded-[21px] p-3",
 		prompt: "placeholder:text-muted-foreground py-1 pl-1 text-sm/5",
 		buttons: "shrink-0 flex-row gap-1 self-end",
+		stop: "h-7 w-7",
 		// The controls are outside of the edge of the field (D-0142), with their texts where that of the field starts.
 		foot: "mt-1 h-7 flex-row items-center justify-between gap-2 px-2",
 		choices: "ml-auto min-w-0 shrink flex-row items-center gap-2",
@@ -44,8 +45,8 @@ export const composerClasses = tv({
 			// The text stays at the top of a field that is still higher than it, on its way down from a new session.
 			false: { field: "flex-row items-end", prompt: "min-w-0 flex-1 self-start" },
 		},
-		/** Images wait over the text. */
-		hasImages: { true: {} },
+		/** Something stands over the text: images that wait, or that it is of a prompt in the queue. */
+		hasTop: { true: {} },
 		/** The most lines of the draft that show at once. */
 		lines: {
 			all: {},
@@ -55,7 +56,7 @@ export const composerClasses = tv({
 			seven: { prompt: "max-h-[148px]" },
 		},
 	},
-	// The images have a line of their own, over that of the text and the buttons.
-	compoundVariants: [{ wholeDraft: false, hasImages: true, class: { field: "flex-wrap" } }],
-	defaultVariants: { surface: "card", wholeDraft: false, hasImages: false, lines: "ten" },
+	// It has a line of its own, over that of the text and the buttons.
+	compoundVariants: [{ wholeDraft: false, hasTop: true, class: { field: "flex-wrap" } }],
+	defaultVariants: { surface: "card", wholeDraft: false, hasTop: false, lines: "ten" },
 });
