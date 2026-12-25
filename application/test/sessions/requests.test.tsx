@@ -397,6 +397,22 @@ for (const { width, height } of [
 		expect(shown).toBeLessThanOrEqual(application.layout("id:requestBody")?.height ?? 0);
 	});
 
+test("keeps a change in sight while the answer of another client takes its place, and lets nobody answer it", async () => {
+	const application = await openAsking([EDIT], { clock: {} });
+	await application.wait(500);
+
+	await application.host.send("answerElsewhere", "Phone");
+	await application.wait(100);
+	expect([application.count("id:change"), application.shows("text:Answered in Phone")]).toEqual([1, true]);
+
+	const names = readable(application.accessibility()).map((view) => view.name);
+	expect(names).toContain("Answered in Phone");
+	expect(names).not.toContain("Allow");
+
+	await application.wait(500);
+	expect(application.count("id:change")).toBe(0);
+});
+
 test("counts the requests that wait, and shows the oldest", async () => {
 	const application = await openAsking([PERMISSION, ONE]);
 	expect([application.shows("text:The agent asks for permission"), application.shows("text:1 of 2")]).toEqual([

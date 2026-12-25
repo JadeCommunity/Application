@@ -8,7 +8,14 @@ export const attachmentClasses = tv({
 		base: "mx-[21px] shrink-0 overflow-hidden",
 		surface: "border-border bg-muted corner-squircle absolute inset-0 rounded-t-2xl border-x border-t",
 		card: "shrink-0",
+		// Inside of the edge of the surface, and in its color.
+		cover: "bg-muted corner-squircle absolute inset-x-px top-px bottom-0 rounded-t-[15px]",
 	},
+	variants: {
+		/** Another card takes its place, whose height the room gets meanwhile. */
+		isOutgoing: { true: { card: "absolute inset-x-0 top-0" }, false: {} },
+	},
+	defaultVariants: { isOutgoing: false },
 });
 
 export const composerClasses = tv({
