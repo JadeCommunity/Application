@@ -9,6 +9,7 @@ use super::share::StateShare;
 use crate::Client;
 use crate::ClientConfiguration;
 use crate::List;
+use crate::images::ImageFiles;
 use crate::local_host::HostProcess;
 use crate::local_host::LocalHost;
 use crate::local_host::LocalHostState;
@@ -32,6 +33,7 @@ pub struct Connection {
 	host: RefCell<LocalHost>,
 	feeds: Feeds,
 	open_session: Rc<OpenSession>,
+	images: Rc<ImageFiles>,
 	tasks: RefCell<Tasks>,
 }
 
@@ -48,14 +50,23 @@ struct Feeds {
 type Tasks = [Spawned<()>; 6];
 
 impl Connection {
-	/// Connects to the host of `state_directory`, and starts one when none runs. It must be called in a task of the engine.
-	pub fn start(claim: Claim, state_directory: PathBuf) -> Rc<Self> {
+	/// Connects to the host of `state_directory`, and starts one when none runs. The files of the images are in
+	/// `image_directory`. It must be called in a task of the engine.
+	pub fn start(claim: Claim, state_directory: PathBuf, image_directory: PathBuf) -> Rc<Self> {
 		let host = connect(&state_directory);
 		let feeds = Feeds::new(&host);
 		let open_session = OpenSession::new();
 		let tasks = RefCell::new(run(&feeds, &open_session, host.client()));
 
-		return Rc::new(Self { _claim: claim, state_directory, host: RefCell::new(host), feeds, open_session, tasks });
+		return Rc::new(Self {
+			_claim: claim,
+			state_directory,
+			host: RefCell::new(host),
+			feeds,
+			open_session,
+			images: Rc::new(ImageFiles::new(image_directory)),
+			tasks,
+		});
 	}
 
 	/// Connects again from the start, when the last connection came to an end. It must be called in a task of the engine.
@@ -107,6 +118,10 @@ impl Connection {
 
 	pub const fn open_session(&self) -> &Rc<OpenSession> {
 		return &self.open_session;
+	}
+
+	pub const fn images(&self) -> &Rc<ImageFiles> {
+		return &self.images;
 	}
 }
 

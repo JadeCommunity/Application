@@ -126,6 +126,9 @@ const [low, medium, high, maximum]: HostChoice[] = [
 	{ value: "max", name: "Max" },
 ];
 
+/** What the models that see take. The smallest one of Claude Code takes no images here. */
+const images = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
 /** The agents of a host as their plugins describe them, one of which needs the person to sign in. */
 export const agents: HostAgent[] = [
 	{
@@ -135,8 +138,8 @@ export const agents: HostAgent[] = [
 		state: "ready",
 		version: "2.1.211",
 		models: [
-			{ value: "opus", name: "Opus 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high" },
-			{ value: "sonnet", name: "Sonnet 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high" },
+			{ value: "opus", name: "Opus 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high", images },
+			{ value: "sonnet", name: "Sonnet 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high", images },
 			{ value: "haiku", name: "Haiku 5.5", efforts: [] },
 		],
 		modes: [
@@ -163,7 +166,7 @@ export const agents: HostAgent[] = [
 		state: "ready",
 		version: "0.81.0",
 		models: [
-			{ value: "openai/gpt-5.5", name: "GPT-5.5", efforts: [low, medium, high], defaultEffort: "medium" },
+			{ value: "openai/gpt-5.5", name: "GPT-5.5", efforts: [low, medium, high], defaultEffort: "medium", images },
 			{ value: "google/gemini-3.5-pro", name: "Gemini 3.5 Pro", efforts: [low, high] },
 		],
 		modes: [],

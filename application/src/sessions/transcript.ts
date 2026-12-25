@@ -1,4 +1,4 @@
-import type { HostEntry } from "jade-client";
+import type { HostEntry, HostMessageImage } from "jade-client";
 import type { Signal } from "nsh";
 
 import { signal } from "nsh";
@@ -20,11 +20,13 @@ export type TranscriptRow = {
 
 	/** The place of its entry in the transcript, or that of the first one of several. */
 	entry: number;
-} & (
-	| { kind: "message"; isOfPerson: boolean; text: string }
-	/** What the agent did between two messages, in one row, so that screen readers read the steps in their order. */
-	| { kind: "steps"; steps: readonly Step[] }
-);
+} &
+	/** The images stand over the text, which is empty in a message that has only images. */
+	(
+		| { kind: "message"; isOfPerson: boolean; text: string; images: readonly HostMessageImage[] }
+		/** What the agent did between two messages, in one row, so that screen readers read the steps in their order. */
+		| { kind: "steps"; steps: readonly Step[] }
+	);
 
 /** Where the person reads in a transcript: the entry at the top, and how many points of its row are above the edge. */
 export type ReadingPlace = {
@@ -122,13 +124,13 @@ function firstDifference(previous: readonly HostEntry[], next: readonly HostEntr
 	return index;
 }
 
-/** Whether what comes after an entry is another run: it ends with a text for the person. */
+/** Whether what comes after an entry is another run: it ends with a text or an image for the person. */
 function endsRun(entry: HostEntry): boolean {
 	if (entry.kind !== "message") return false;
 
 	const last = entry.blocks.at(-1);
 
-	return last?.kind === "text" && isWritten(last.text);
+	return last?.kind === "image" || (last?.kind === "text" && isWritten(last.text));
 }
 
 function isWritten(text: string): boolean {
@@ -172,10 +174,15 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 
 		if (entry.kind !== "message") continue;
 
-		for (const [position, { kind, text }] of entry.blocks.entries()) {
-			if (!isWritten(text)) continue;
+		const isOfPerson = entry.role === "person";
+		let images: HostMessageImage[] = [];
 
+		for (const [position, { kind, text, image }] of entry.blocks.entries()) {
 			const key = `message/${entry.identifier}/${position}`;
+
+			if (image) images.push(image);
+
+			if (!isWritten(text)) continue;
 
 			if (kind === "thinking") {
 				addStep({ kind: "thinking", key, text }, index);
@@ -184,7 +191,16 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 			}
 
 			endRun();
-			rows.push({ kind: "message", key, entry: index, isOfPerson: entry.role === "person", text });
+			rows.push({ kind: "message", key, entry: index, isOfPerson, text, images });
+			images = [];
+		}
+
+		// The images before a text are in its row, and the last ones have a row of their own.
+		if (images.length > 0) {
+			const key = `message/${entry.identifier}/images`;
+
+			endRun();
+			rows.push({ kind: "message", key, entry: index, isOfPerson, text: "", images });
 		}
 	}
 

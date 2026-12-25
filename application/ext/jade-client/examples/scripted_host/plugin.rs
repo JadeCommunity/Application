@@ -234,7 +234,7 @@ pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Resu
 		// The host ends an agent that writes nothing when it starts.
 		"start": [
 			line(&json!({ "type": "session", "identifier": "scripted" })),
-			line(&json!({ "type": "options", "model": "small" })),
+			line(&json!({ "type": "options", "model": "small", "images": images() })),
 			{ "processFile": PROCESS_FILE },
 		],
 		"models": [line(&offer(agent))],
@@ -250,7 +250,7 @@ pub fn write_script(state_directory: &Path, agent: &str, turn: Turn) -> io::Resu
 		"cancel": [line(&json!({ "type": "done", "reason": "cancelled" }))],
 
 		// The agent does not read which value it got.
-		"configure": [line(&json!({ "type": "options", "model": "large" }))],
+		"configure": [line(&json!({ "type": "options", "model": "large", "images": images() }))],
 	});
 
 	// An agent can start while its steps change, so it finds the old ones or the new ones, and never half of a file.
@@ -274,7 +274,7 @@ fn offer(agent: &str) -> Value {
 				"efforts": [{ "value": "low", "name": "Low" }, { "value": "high", "name": "High" }],
 				"defaultEffort": "low",
 			},
-			{ "value": "large", "name": "Large" },
+			{ "value": "large", "name": "Large", "images": images() },
 		],
 	});
 
@@ -287,6 +287,11 @@ fn offer(agent: &str) -> Value {
 	}
 
 	return offer;
+}
+
+/// The images that the model `large` takes. The other one takes none.
+fn images() -> Value {
+	return json!({ "mediaTypes": ["image/png", "image/jpeg"] });
 }
 
 /// A step that prints a line of the protocol of the scripted agent.

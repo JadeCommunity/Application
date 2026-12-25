@@ -1,7 +1,10 @@
 import type { Session, SessionState } from "./session";
 import type { HostProject, HostSession } from "jade-client";
 
+import { t } from "nsh/i18n";
+
 import { findAgent } from "./agents";
+import { formatCount } from "./format";
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 
@@ -33,7 +36,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 		// A project that the host does not list any more keeps its identifier as its name.
 		project: project?.name ?? session.project ?? undefined,
 		folder: project?.folder,
-		title: session.title ?? context.untitled,
+		title: session.title ? translateTitle(session.title) : context.untitled,
 		host: context.host,
 		agent: findAgent(session.agent),
 		state,
@@ -47,6 +50,19 @@ export function toSession(session: HostSession, context: HostContext): Session {
 		linesAdded: session.linesAdded,
 		linesRemoved: session.linesRemoved,
 	};
+}
+
+/** The titles that the host gives a session whose first message has only images (T-0022). */
+const ONE_IMAGE = "Image";
+const SEVERAL_IMAGES = /^(\d+) images$/;
+
+/** A title in the language of the person, when the host wrote it. Any other comes from the person or from the agent. */
+function translateTitle(title: string): string {
+	if (title === ONE_IMAGE) return t("images.one");
+
+	const count = SEVERAL_IMAGES.exec(title)?.[1];
+
+	return count === undefined ? title : t("images.several", { count: formatCount(Number(count)) });
 }
 
 /**

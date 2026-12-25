@@ -22,6 +22,9 @@ export type ProjectChoice = {
 	create: () => void;
 };
 
+/** The media types of the images that a model takes in a prompt. Without any, it takes no images. */
+export type ImagesTaken = readonly string[];
+
 /** The model that answers and its effort, in one choice (D-0140). */
 export type ModelChoice = {
 	/** The agents to pick a model of. One that cannot start says what it needs, and its models cannot be picked. */
@@ -31,6 +34,10 @@ export type ModelChoice = {
 	model?: HostChoice;
 	efforts: HostChoice[];
 	effort?: HostChoice;
+
+	/** The images that the model takes. It is absent while nobody knows the model. */
+	images?: ImagesTaken;
+
 	pickModel: (agent: HostAgent, model: HostModel) => void;
 	pickEffort: (effort: string) => void;
 
@@ -86,6 +93,7 @@ export function newSessionChoices(
 			model,
 			efforts: model?.efforts ?? [],
 			effort: model?.efforts.find((candidate) => candidate.value === settings.model?.effort),
+			images: imagesTaken(model),
 			pickModel: (picked, pickedModel) => onChange(withModel(settings, picked, pickedModel)),
 			refresh: { isRunning: isRefreshingAgents, run: onRefreshAgents },
 			pickEffort: (effort) => onChange({ ...settings, model: model && { model: model.value, effort } }),
@@ -99,6 +107,16 @@ export function newSessionChoices(
 					}
 				: undefined,
 	};
+}
+
+/**
+ * The images that a model takes, by the rule of `images_taken` in `jade-protocol`, which the host refuses by: what the
+ * session says of its model counts first, and then what the agent says of it in the list. Who says nothing takes none.
+ */
+function imagesTaken(...models: (Pick<HostChoice, "images"> | undefined)[]): ImagesTaken | undefined {
+	const known = models.filter((model) => model !== undefined);
+
+	return known.length > 0 ? (known.find((model) => model.images)?.images ?? []) : undefined;
 }
 
 type SessionChoicesOptions = {
@@ -136,6 +154,10 @@ export function sessionChoices(
 				model: current(modelOption),
 				efforts: effortOption?.choices ?? [],
 				effort: current(effortOption),
+				images: imagesTaken(
+					current(modelOption),
+					known.models.find((model) => model.value === modelOption.value),
+				),
 				pickModel: (_, model) => {
 					onUse({ agent: known.identifier, model: { model: model.value, effort: effortOption?.value } });
 					onChoose(modelOption.identifier, model.value);

@@ -1,3 +1,4 @@
+import type { DraftImage } from "./images";
 import type { NewSessionSettings } from "./starting";
 import type { Signal } from "nsh";
 
@@ -31,7 +32,12 @@ export type Drafts = {
 
 	write: (session: string, text: string) => void;
 
-	/** Whether the draft of a session says something. It tells of a change of that alone, and not of each key. */
+	/** The images that wait beside the draft of a session, or of a new one by the identifier of its draft. */
+	readImages: (session: string) => readonly DraftImage[];
+
+	writeImages: (session: string, images: readonly DraftImage[]) => void;
+
+	/** Whether a session has a draft: a text that says something, or an image. It does not tell of each key. */
 	has: (session: string) => boolean;
 
 	/** The draft of an answer, by a name for its question that no other question has. */
@@ -41,7 +47,7 @@ export type Drafts = {
 
 	newSession: Signal<NewSession | undefined>;
 
-	/** Forgets the new session when its text says nothing. */
+	/** Forgets the new session when it has no text and no image. */
 	forgetEmpty: () => void;
 };
 
@@ -50,11 +56,19 @@ export function isWritten(draft: string): boolean {
 	return draft.trim() !== "";
 }
 
+const NO_IMAGES: readonly DraftImage[] = [];
+
 export function createDrafts(): Drafts {
 	const drafts = signal<ReadonlyMap<string, string>>(new Map());
 
+	const images = signal<ReadonlyMap<string, readonly DraftImage[]>>(new Map());
+
 	const written = computed(
-		() => new Set([...drafts()].flatMap(([session, text]) => (isWritten(text) ? [session] : []))),
+		() =>
+			new Set([
+				...[...drafts()].flatMap(([session, text]) => (isWritten(text) ? [session] : [])),
+				...[...images()].flatMap(([session, waiting]) => (waiting.length > 0 ? [session] : [])),
+			]),
 		{ equals: (previous, next) => previous.size === next.size && [...next].every((session) => previous.has(session)) },
 	);
 
@@ -64,6 +78,8 @@ export function createDrafts(): Drafts {
 	return {
 		read: (session) => drafts().get(session) ?? "",
 		write: (session, text) => drafts.update((current) => new Map(current).set(session, text)),
+		readImages: (session) => images().get(session) ?? NO_IMAGES,
+		writeImages: (session, waiting) => images.update((current) => new Map(current).set(session, waiting)),
 		has: (session) => written().has(session),
 		readAnswer: (question) => answers().get(question),
 		writeAnswer: (question, answer) =>
@@ -78,7 +94,9 @@ export function createDrafts(): Drafts {
 			}),
 		newSession,
 		forgetEmpty: () => {
-			if (!isWritten(newSession()?.prompt ?? "")) newSession.set(undefined);
+			const draft = newSession();
+
+			if (draft && !isWritten(draft.prompt) && !written().has(draft.identifier)) newSession.set(undefined);
 		},
 	};
 }

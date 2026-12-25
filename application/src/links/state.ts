@@ -1,5 +1,5 @@
 import type { Navigation } from "../navigation/state";
-import type { Drafts } from "../sessions/drafts";
+import type { Drafts, NewSession } from "../sessions/drafts";
 import type { Sessions } from "../sessions/state";
 import type { Loss } from "./question";
 import type { LinkRefusal, RefusedLink, Route } from "./route";
@@ -50,6 +50,8 @@ export function createLinks(
 		});
 	};
 
+	const hasImages = ({ identifier }: NewSession) => drafts.readImages(identifier).length > 0;
+
 	const openSession = (session: string): LinkMessage | undefined => {
 		if (!sessions.find(session)) return "sessionMissing";
 
@@ -68,7 +70,9 @@ export function createLinks(
 
 		navigation.openNewSession();
 
-		if (current && isWritten(current.prompt) && !isSame && !(await confirm("replace"))) return undefined;
+		const isLoss = current !== undefined && (hasImages(current) || (isWritten(current.prompt) && !isSame));
+
+		if (isLoss && !(await confirm("replace"))) return undefined;
 
 		const settings = sessions.starting.complete({ project });
 		drafts.newSession.set({ identifier: crypto.randomUUID(), settings, prompt, linkPrompt: prompt });
@@ -105,10 +109,11 @@ export function createLinks(
 		closeMessage: () => message.set(undefined),
 		discard: async () => {
 			const current = drafts.newSession();
-			const isChanged = current !== undefined && current.prompt !== current.linkPrompt;
+			const isChanged = current !== undefined && current.prompt !== current.linkPrompt && isWritten(current.prompt);
+			const isLoss = isChanged || (current !== undefined && hasImages(current));
 
 			// What the link brought comes back with the link.
-			if (isChanged && isWritten(current.prompt) && !(await confirm("discard"))) return;
+			if (isLoss && !(await confirm("discard"))) return;
 
 			navigation.closeNewSession(true);
 			drafts.newSession.set(undefined);

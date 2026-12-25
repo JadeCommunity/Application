@@ -63,8 +63,8 @@ sessionRow:
   # The person settled the session while the agent works, or took that back.
   settlesAfterTurn: Encerra quando o agente terminar
   staysAfterTurn: Continua ativa quando o agente terminar
-  # The pencil in the row of a session with a text that the person wrote and did not send.
-  draft: Texto não enviado
+  # The pencil in the row of a session with a text or images that the person did not send.
+  draft: Mensagem não enviada
   # What a screen reader says of a row. The age is such as "agora", "há 2 horas" or "12 de novembro".
   since: "%{state}, %{age}"
   withState: "%{name}, %{state}"
@@ -195,7 +195,7 @@ links:
     plugin: Esta versão do Jade não abre links de plugins.
   replace:
     title: Substituir o texto da nova sessão?
-    text: Você abriu um link que traz outro texto. O que está aí agora será perdido.
+    text: Você abriu um link que traz outro texto. O que está aí agora será perdido, inclusive as imagens.
     confirm: Substituir
   discard:
     title: Descartar o texto da nova sessão?
@@ -334,6 +334,54 @@ composer:
   send: Enviar
   sending: Enviando…
   stop: Parar
+# The images of a message: those that wait in the composer, those in the conversation, and one of them as large as the
+# window lets it be.
+images:
+  add: Adicionar imagens
+  # What the dialog of the system calls the files that it offers, and its button.
+  files: Imagens
+  pick: Adicionar
+  # While the person drags files over a conversation.
+  drop: Solte para adicionar as imagens
+  # The only image of a message, and the title of a session whose first message is one or several images.
+  one: Imagem
+  several: "%{count} imagens"
+  # One of several without a name of its own. The number is its place, from 1.
+  name: "Imagem %{number}"
+  # One of several with its place, without a name and with one, such as "Chart.png, 2 de 3".
+  place: "Imagem %{position} de %{count}"
+  namedPlace: "%{name}, %{position} de %{count}"
+  adding: Adicionando imagens…
+  # The button on an image that waits in the composer, for its tooltip and for screen readers.
+  removeAction: Remover
+  remove: "Remover %{name}"
+  copy: Copiar
+  copied: Copiada
+  save: Salvar como…
+  previous: Imagem anterior
+  next: Próxima imagem
+  close: Fechar
+  # An image of a message that the host did not send. A press tries again.
+  failed: "%{name} não carregou. Pressione para tentar de novo."
+  notThere: A imagem não carregou.
+  tryAgain: Tentar de novo
+  # Stands in the place of the name of an image that came from the clipboard.
+  pasted: A imagem colada
+  # Why something that the person added is not there. The name is that of its file.
+  refused:
+    close: Fechar
+    notImage: "%{name} não é uma imagem que o Jade conheça."
+    unreadable: "O Jade não consegue ler %{name}. Veja se o arquivo ainda está no lugar e adicione de novo."
+    notConverted: "Este computador não consegue converter %{name}. Salve como PNG ou JPEG e adicione o novo arquivo."
+    tooLarge: "%{name} é grande demais. Adicione uma imagem menor."
+    link: Isso é um link para uma imagem. Salve a imagem e adicione o arquivo.
+    more: "Outras %{count} não foram adicionadas."
+  # Why the message cannot go with its images. The model is its name, such as Haiku 5.5.
+  problems:
+    model: Este modelo
+    notTaken: "%{model} não aceita imagens. Escolha outro modelo ou remova as imagens."
+    typeNotTaken: "%{model} não aceita imagens do tipo %{type}. Escolha outro modelo ou remova as imagens."
+    tooLarge: As imagens são grandes demais juntas. Remova uma delas.
 projectPicker:
   label: "Projeto: %{project}"
   search: Buscar projetos
@@ -403,6 +451,9 @@ failures:
   setting: O Jade não conseguiu mudar a configuração.
   # The host restarted before it answered. The value that shows is the one that it has.
   settingUnanswered: O host reiniciou antes de responder, então a configuração pode não ter mudado. Veja o valor dela aqui antes de tentar de novo.
+  pickImages: O Jade não conseguiu abrir a janela para escolher imagens.
+  copyImage: O Jade não conseguiu copiar a imagem.
+  saveImage: O Jade não conseguiu salvar a imagem.
   reasons:
     hostAway: O host está fora do ar. Tente de novo quando o Jade se conectar a ele.
     unanswered: O host reiniciou antes de responder, então o pedido pode ter sido feito mesmo assim. Veja a sessão antes de tentar de novo.

@@ -1,5 +1,6 @@
 import type { HostSession } from "jade-client";
 
+import { setLocale } from "nsh/i18n";
 import { describe, expect, test } from "nsh/test";
 
 import { toSession } from "../../src/sessions/host-session";
@@ -47,6 +48,22 @@ test("shows a session of a host with the names that a person knows", () => {
 		linesRemoved: 18,
 	});
 });
+
+for (const [locale, one, several] of [
+	["en", "Image", "3 images"],
+	["pt", "Imagem", "3 imagens"],
+] as const)
+	test(`names a session that began with images alone in the language of the person, in ${locale}`, () => {
+		setLocale(locale);
+
+		expect([map({ title: "Image" }).title, map({ title: "3 images" }).title]).toEqual([one, several]);
+
+		// What the person or the agent wrote stays as it is.
+		expect(map({ title: "Image of the sidebar" }).title).toBe("Image of the sidebar");
+		expect(map({ title: "The 3 images" }).title).toBe("The 3 images");
+
+		setLocale("en");
+	});
 
 describe("the state of a session", () => {
 	for (const { state, waitingForPerson, shown } of [
