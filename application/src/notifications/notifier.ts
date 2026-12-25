@@ -8,6 +8,7 @@ import type { Accessor } from "nsh";
 
 import { cleanup, effect, untracked } from "nsh";
 
+import { readFamilies } from "../sessions/family";
 import { asks, eventOf, happeningOf, notifiedEvents } from "./events";
 import { describeNotice, describeNotices, isEnding } from "./texts";
 
@@ -132,7 +133,10 @@ export function createNotifier(options: NotifierOptions): Notifier {
 			return entry.happening === "asks" && event ? [{ session, event }] : [];
 		}
 
-		const event = eventOf(entry.happening, session, summary);
+		// As they stand now: those under it can have ended since its turn did.
+		const { under, parents } = readFamilies([...(known?.values() ?? [])]);
+		const place = { isUnder: parents.has(identifier), family: under.get(identifier) };
+		const event = eventOf(entry.happening, session, summary, place);
 
 		return event && preferences()[event] ? [{ session, event, summary }] : [];
 	};
