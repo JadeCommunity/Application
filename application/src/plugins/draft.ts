@@ -42,6 +42,9 @@ export type Draft<Value> = {
 	/** Whether it is another value than the one that the host has. */
 	isChanged: Accessor<boolean>;
 
+	/** Whether something is wrong with it, which `onProblem` told. */
+	hasProblem: Accessor<boolean>;
+
 	/** Goes back to the value that the host has. */
 	discard: () => void;
 
@@ -123,9 +126,16 @@ export function createDraft<Value>(options: DraftOptions<Value>): Draft<Value> {
 
 	if (untracked(value) !== left) kept.report();
 
-	kept.listen(options.onProblem);
+	const hasProblem = signal(false);
 
-	if (kept.problem !== undefined) options.onProblem(kept.problem);
+	const tell = (problem?: string) => {
+		hasProblem.set(problem !== undefined);
+		options.onProblem(problem);
+	};
+
+	kept.listen(tell);
+
+	if (kept.problem !== undefined) tell(kept.problem);
 
 	cleanup(() => {
 		kept.listen();
@@ -137,6 +147,7 @@ export function createDraft<Value>(options: DraftOptions<Value>): Draft<Value> {
 		write,
 		commit,
 		isChanged: () => !equals(value(), options.saved()),
+		hasProblem,
 		discard: () => {
 			const saved = untracked(options.saved);
 

@@ -284,7 +284,6 @@ export function Reveal(properties: RevealProperties) {
 export function VariablesControl(properties: ControlProperties<"variables">) {
 	const classes = () => pluginSettingClasses({ touch: !platform.desktop });
 	const saved = computed(() => variableRows(properties.setting.control.value));
-	const hasProblem = signal(false);
 
 	const draft = createDraft<VariableRow[]>({
 		saved,
@@ -300,10 +299,7 @@ export function VariablesControl(properties: ControlProperties<"variables">) {
 					value: Object.fromEntries(variablesOf(rows).map(({ name, value }) => [name, value])),
 				},
 			),
-		onProblem: (problem) => {
-			hasProblem.set(problem !== undefined);
-			properties.onProblem(problem);
-		},
+		onProblem: properties.onProblem,
 	});
 
 	const change = (changed: VariableRow, changes: Partial<VariableRow>) =>
@@ -347,7 +343,7 @@ export function VariablesControl(properties: ControlProperties<"variables">) {
 							label={t("settings.plugins.variables.name")}
 							placeholder={t("settings.plugins.variables.name")}
 							value={row().name}
-							invalid={hasProblem() && variableProblem(row(), draft.value()) !== undefined}
+							invalid={draft.hasProblem() && variableProblem(row(), draft.value()) !== undefined}
 							class={classes().variableField()}
 							onChange={(name) => change(row(), { name })}
 							onSubmit={draft.commit}
