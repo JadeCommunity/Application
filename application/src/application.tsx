@@ -854,6 +854,7 @@ export function Application(properties: ApplicationProperties) {
 				page={navigation.settingsPage()}
 				preferences={properties.preferences}
 				sessions={sessions}
+				access={platform.desktop ? properties.background?.access : undefined}
 				onPageChange={navigation.showSettingsPage}
 				onPage={navigation.onSettingsPage}
 				onClose={navigation.closeSettings}

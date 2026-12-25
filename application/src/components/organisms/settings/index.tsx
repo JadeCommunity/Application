@@ -1,3 +1,4 @@
+import type { NotificationAccess } from "../../../notifications/system";
 import type { PreferencesState } from "../../../preferences/state";
 import type { SessionSource } from "../../../sessions/source";
 import type { SettingsPage } from "../../../settings/pages";
@@ -9,6 +10,7 @@ import { t } from "nsh/i18n";
 
 import { appearancePage } from "../../../settings/appearance";
 import { languagePage } from "../../../settings/language";
+import { notificationsPage } from "../../../settings/notifications";
 import { pathTo, settingsPageRegistry } from "../../../settings/pages";
 import { pluginPages } from "../../../settings/plugins";
 import { WINDOW_BUTTONS_OFFSET } from "../../molecules/panel-header/measures";
@@ -28,6 +30,9 @@ type SettingsProperties = {
 	/** Where the plugins and their agents come from. */
 	sessions: Pick<SessionSource, "agents" | "plugins" | "refreshAgents">;
 
+	/** Whether the system lets notifications show. Without it, as on a phone, they have no page. */
+	access?: NotificationAccess;
+
 	onPageChange: (page?: string) => void;
 
 	/** Calls `listener` with each page that they go to, whoever asks for it, until the function that it returns is called. */
@@ -36,7 +41,7 @@ type SettingsProperties = {
 	onClose: () => void;
 };
 
-type FormProperties = Omit<SettingsProperties, "preferences" | "sessions"> & {
+type FormProperties = Omit<SettingsProperties, "preferences" | "sessions" | "access"> & {
 	pages: SettingsPage[];
 };
 
@@ -51,7 +56,12 @@ const MINIMUM_SIZE = { width: 576, height: 384 };
  * on iOS and a dialog that fills the window on Android (D-0128). Only this file knows the form.
  */
 export function Settings(properties: SettingsProperties) {
-	const ownPages = [appearancePage(properties.preferences), languagePage(properties.preferences)];
+	const ownPages = [
+		appearancePage(properties.preferences),
+		languagePage(properties.preferences),
+		...(properties.access ? [notificationsPage(properties.preferences, properties.access)] : []),
+	];
+
 	const plugins = pluginPages(properties.sessions);
 	const pages = () => [...ownPages, ...plugins(), ...settingsPageRegistry.entries()];
 	const Form = platform.desktop ? SettingsWindow : SettingsDialog;
