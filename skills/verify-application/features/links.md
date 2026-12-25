@@ -7,7 +7,7 @@ A `jade://` link opens a session, or a new session with a text that waits for th
 - `link-session` opens the session that a link names. What was being written stays with its own session.
 - `link-new-session` shows the text of a link under a notice, in a composer where only the button sends. Both are in the middle of the panel.
 - `link-long-text` shows a text that is longer than the window from its start, follows the caret through it, and turns its pages with Page Up and Page Down.
-- `link-replace` asks before a link replaces the text of a new session.
+- `link-draft` gives the text of each link a draft of its own, with its warning, and touches no other. The same link opens the draft that it has, unless the person changed that.
 - `link-discard` throws the text away with the bin, and asks first when the person changed it. The composer behind it has the caret.
 - `link-message` says why a link opened nothing, until the person closes it. It stands above what is open and covers nothing. Its X leaves the caret in the composer.
 - `link-start` does the same with the link that starts the application.
@@ -15,7 +15,7 @@ A `jade://` link opens a session, or a new session with a text that waits for th
 ## How to get to it (user POV)
 
 - Press a link in a browser, a message or a document, or run `open "jade://…"`.
-- Press the row of the new session, its button, or Command+N, to come back to a text of a link that was left. Escape in the composer goes back to the session behind it. The bin in the notice discards the text.
+- Press the row of the draft to come back to a text of a link that was left. Escape in the composer goes back to the session behind it. The bin in the notice discards the text.
 
 ## Driving it with verify.ts
 
@@ -72,22 +72,21 @@ Preconditions: `nsh test` hands a link only to a window that is not real. `appli
   STEPS
   ```
 
-- `link-replace` and `link-discard`. The question is an alert of macOS, which `shot` does not show.
+- `link-draft` and `link-discard`. The question is an alert of macOS, which `shot` does not show.
 
   ```sh
-  skills/verify-application/scripts/verify.ts drive "$evidence/link-replace" --entry application/test/links/window.tsx <<'STEPS'
+  skills/verify-application/scripts/verify.ts drive "$evidence/link-draft" --entry application/test/links/window.tsx <<'STEPS'
   const follow = async (text) => {
     await application.clear("id:link");
     await application.type("id:link", `jade://new-session?project=Host&prompt=${text}`);
     await application.submit("id:link");
   };
-  await follow("First");
-  for (const [answer, text] of [["keep", "First"], ["replace.confirm", "Second"]]) {
-    application.onDialog(() => t(`links.${answer}`));
-    await follow("Second");
+  for (const text of ["First", "Second", "Second"]) {
+    await follow(text);
     expect(application.value(label("composer.prompt.label"))).toBe(text);
   }
-  expect(application.dialogs().map((dialog) => dialog.title)).toEqual([t("links.replace.title"), t("links.replace.title")]);
+  expect([application.count("id:draftRow"), application.dialogs()]).toEqual([2, []]);
+  await shot("drafts");
   await application.type(label("composer.prompt.label"), " and mine");
   application.onDialog(() => t("links.discard.confirm"));
   await application.press(label("newSession.discard"));
