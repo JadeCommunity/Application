@@ -5,6 +5,9 @@ use jade_protocol::PermissionRequestStatus;
 use jade_protocol::Question;
 use jade_protocol::QuestionIdentifier;
 use jade_protocol::QuestionStatus;
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde::Serialize;
 
 /// Which ask of a session: a permission request or a question, by its
 /// identifier.
@@ -16,7 +19,8 @@ pub enum AskKey {
 
 /// What an agent asks the person: a permission request or a question
 /// (D-0028, D-0080).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Ask {
 	Permission(PermissionRequest),
 	Question(Question),

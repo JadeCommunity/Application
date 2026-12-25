@@ -1,7 +1,8 @@
-import type { HostOptionCategory, RequestFailure } from "jade-client";
+import type { ConfigurationOptionCategory, RequestFailure } from "jade-client";
 
 import { t } from "nsh/i18n";
 
+import { isOneOf } from "../host/known";
 import { formatCount } from "./format";
 
 /** Something that the person asked for and that did not happen, and why. */
@@ -22,15 +23,22 @@ export type Failure = {
 	reason: RequestFailure;
 
 	/** What the person wanted to change, when the action is `option`. */
-	option?: HostOptionCategory;
+	option?: ConfigurationOptionCategory;
 };
 
+/** The options with a text of their own. */
+const NAMED_OPTIONS = ["model", "thinkingLevel", "mode"] as const;
+
 /** What did not happen, for the person: why, and what to do about it. */
-export function explainFailure({ action, reason, option = "other" }: Failure): string {
+export function explainFailure({ action, reason, option }: Failure): string {
 	// The value that shows is the one that the host has, so there is no session to look at.
 	if (action === "setting" && reason.reason === "unanswered") return t("failures.settingUnanswered");
 
-	const failure = t(action === "option" ? `failures.options.${option}` : `failures.${action}`);
+	const failure = t(
+		action === "option"
+			? `failures.options.${isOneOf(NAMED_OPTIONS, option) ? option : "other"}`
+			: `failures.${action}`,
+	);
 
 	return t("failures.message", { failure, reason: explainReason(reason) });
 }

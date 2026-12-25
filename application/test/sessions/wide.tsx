@@ -1,7 +1,7 @@
 import "@jade/icons/lucide.woff2";
 
 import type { SampleSession } from "../../src/sessions/samples";
-import type { ToolCall } from "../../src/sessions/transcript";
+import type { ToolCall, TranscriptEntry } from "jade-client";
 
 import { host, mount } from "nsh";
 import { Window } from "nsh/desktop";
@@ -51,14 +51,14 @@ const one = 1;
 
 The end of the answer.`;
 
-function call(identifier: string, title: string, changes: Partial<ToolCall> = {}): ToolCall {
+function call(identifier: string, title: string, changes: Partial<ToolCall> = {}): TranscriptEntry {
 	return {
-		kind: "toolCall",
+		type: "toolCall",
 		identifier,
 		title,
 		category: "execute",
 		status: "completed",
-		blocks: [],
+		content: [],
 		locations: [],
 		...changes,
 	};
@@ -77,7 +77,7 @@ const sessions: SampleSession[] = [
 		title: "Long commands",
 		transcript: [
 			personMessage("1", "Run the tests."),
-			call("output", COMMAND, { blocks: [{ kind: "text", text: "12 tests passed" }] }),
+			call("output", COMMAND, { content: [{ type: "text", text: "12 tests passed" }] }),
 			call("silent", `rm -rf .reports &&\n  ${COMMAND}`),
 			call("read", "Read src/list.ts", { category: "read" }),
 		],

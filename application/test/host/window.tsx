@@ -3,13 +3,11 @@ import "./own-state";
 
 import type {
 	Agent,
+	Ask,
+	ConfigurationOption,
+	ContentBlock,
 	FailedPluginsOutcome,
-	HostAnswer,
-	HostAsk,
-	HostBlock,
-	HostClosedAsk,
 	HostConnection,
-	HostEntry,
 	Session as HostSession,
 	HostState,
 	ListState,
@@ -17,11 +15,13 @@ import type {
 	PluginSettings,
 	Project,
 	ProjectOutcome,
+	QuestionAnswer,
 	RequestOutcome,
 	SessionCreateParameters,
 	SessionOutcome,
 	Setting,
 	SettingValue,
+	TranscriptEntry,
 } from "jade-client";
 
 import { Host } from "jade-client";
@@ -30,6 +30,7 @@ import { Window } from "nsh/desktop";
 
 import { applyChanges } from "../../src/host/changes";
 import { applySessionChanges, UNOPENED_SESSION } from "../../src/sessions/host-open-session";
+import { textOf } from "../../src/sessions/transcript";
 
 const failure = signal<string>();
 const state = signal<HostState>({ kind: "connecting" });
@@ -131,34 +132,40 @@ const opened = signal(UNOPENED_SESSION);
 const carried = signal<string[]>([]);
 
 function describeChanges(project: string, { transcript }: OpenSessionChanges): string {
-	const pieces = transcript?.pieces.map((piece) => piece.text) ?? [];
+	const pieces = transcript?.pieces.map(({ content }) => textOf(content)) ?? [];
 
 	return ["carried", project, transcript?.entries.length ?? 0, ...pieces].join(" | ");
 }
 
-function describeBlock({ kind, text, image }: HostBlock): string {
-	return kind === "image" && image ? `image ${image.identifier} ${image.width}x${image.height}` : text;
+function describeBlock(block: ContentBlock): string {
+	return block.type === "image" ? `image ${block.image} ${block.width}x${block.height}` : textOf(block);
 }
 
-function describeEntry(entry: HostEntry): string {
-	return entry.kind === "message"
-		? ["entry", entry.role, ...entry.blocks.map(describeBlock)].join(" | ")
-		: `entry | ${entry.kind}`;
+function describeEntry(entry: TranscriptEntry): string {
+	return entry.type === "message"
+		? ["entry", entry.role, ...entry.content.map(describeBlock)].join(" | ")
+		: `entry | ${entry.type}`;
 }
 
-function describeAsk(ask: HostAsk): string {
+function describeOption({ category, control }: ConfigurationOption): string {
+	return control.type === "select"
+		? `option | ${category} | ${control.currentValue} | ${control.choices.length}`
+		: `option | ${category}`;
+}
+
+function describeAsk(ask: Ask): string {
 	if (ask.kind === "permission")
 		return ["waiting", ask.identifier, ask.title, ...ask.options.map((option) => option.name)].join(" | ");
 
-	const options = ask.input.kind === "choice" ? ask.input.options.map((option) => option.label) : [];
+	const options = ask.input.type === "choice" ? ask.input.options.map((option) => option.label) : [];
 
-	return ["waiting", ask.identifier, ask.title, ask.input.kind, ...options].join(" | ");
+	return ["waiting", ask.identifier, ask.title, ask.input.type, ...options].join(" | ");
 }
 
-function describeClosed(ask: HostClosedAsk): string {
-	const answer = ask.kind === "permission" ? ask.option?.name : ask.answer?.kind;
+function describeClosed(ask: Ask): string {
+	const answer = ask.kind === "permission" ? ask.selectedOption : ask.answer?.type;
 
-	return ["closed", ask.title, ask.status, ask.answeredBy ?? "nobody", answer ?? "nothing"].join(" | ");
+	return ["closed", ask.title, ask.status, ask.answeredBy?.name ?? "nobody", answer ?? "nothing"].join(" | ");
 }
 
 /** The status of the open session, what it does, and why the last turn ended. */
@@ -224,7 +231,7 @@ host.on<{ project: string; request: string; option: string }>("allow", ({ projec
 	ask((host) => host.answerPermission(sessionOf(project), request, option)),
 );
 
-host.on<{ project: string; question: string; answer: HostAnswer }>("answer", ({ project, question, answer }) =>
+host.on<{ project: string; question: string; answer: QuestionAnswer }>("answer", ({ project, question, answer }) =>
 	ask((host) => host.answerQuestion(sessionOf(project), question, answer)),
 );
 
@@ -267,7 +274,7 @@ mount(() => (
 			<Text testID="opened">{describeOpened()}</Text>
 			<Each of={[...opened().transcript]}>{(entry) => <Text>{describeEntry(entry())}</Text>}</Each>
 			<Each of={[...opened().options]} key={(option) => option.identifier}>
-				{(option) => <Text>{`option | ${option().category} | ${option().value} | ${option().choices.length}`}</Text>}
+				{(option) => <Text>{describeOption(option())}</Text>}
 			</Each>
 			<Each of={[...opened().waiting]} key={(ask) => ask.identifier}>
 				{(ask) => <Text>{describeAsk(ask())}</Text>}

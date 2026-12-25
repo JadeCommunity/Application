@@ -4,21 +4,20 @@ import type { Session, SessionState } from "./session";
 import type { SessionSource } from "./source";
 import type {
 	Agent,
+	Ask,
+	ConfigurationOption,
 	ConfigurationOptionChoice,
-	HostAsk,
-	HostClosedAsk,
-	HostEntry,
+	CurrentTurn,
 	HostImage,
-	HostMessageImage,
-	HostOption,
-	HostStopReason,
-	HostTurn,
-	HostUsage,
+	ImageContent,
 	ImageOutcome,
 	Project,
 	RequestFailure,
 	RequestOutcome,
 	SessionCreateParameters,
+	StopReason,
+	TranscriptEntry,
+	Usage,
 } from "jade-client";
 
 import { batch, Image, signal } from "nsh";
@@ -38,13 +37,13 @@ const DONE: RequestOutcome = { kind: "done" };
 
 /** A session of the samples with its transcript, which a host gives apart from its list. */
 export type SampleSession = Session & {
-	transcript: HostEntry[];
+	transcript: TranscriptEntry[];
 
 	/** What its last turn ended with, when it runs none. */
-	turn?: Omit<HostTurn, "state">;
+	turn?: Omit<CurrentTurn, "state">;
 
 	/** What its agent says about its context and its cost. */
-	usage?: HostUsage;
+	usage?: Usage;
 };
 
 /** What the samples offer to choose from, and what their agents ask. */
@@ -60,7 +59,7 @@ export type SampleData = {
 	newProjects: Project[];
 
 	/** What the agents wait for, by the identifier of the session. */
-	requests: Readonly<Record<string, HostAsk[]>>;
+	requests: Readonly<Record<string, Ask[]>>;
 
 	/** The names of the pictures that the dialog for images brings each time, in the place of files that a person picks. */
 	pickedImages: string[];
@@ -76,16 +75,16 @@ export type SampleData = {
 /** Sessions that live in the application alone. They stand in for a host in the tests and in `verify-application`. */
 export type SampleSessions = SessionSource & {
 	/** The turn of a session ended. It is active until the person settles it. */
-	endTurn: (identifier: string, end?: Omit<HostTurn, "state">) => void;
+	endTurn: (identifier: string, end?: Omit<CurrentTurn, "state">) => void;
 
 	/** Changes the transcript of a session, as its agent does. */
-	changeTranscript: (identifier: string, change: (transcript: HostEntry[]) => HostEntry[]) => void;
+	changeTranscript: (identifier: string, change: (transcript: TranscriptEntry[]) => TranscriptEntry[]) => void;
 
 	/** The agent of a session says how much it used. */
-	setUsage: (identifier: string, usage: HostUsage) => void;
+	setUsage: (identifier: string, usage: Usage) => void;
 
 	/** The agent of a session asks for one thing more. */
-	ask: (session: string, request: HostAsk) => void;
+	ask: (session: string, request: Ask) => void;
 
 	/** The host does not have a session any more, as when another client removed its project. */
 	removeSession: (session: string) => void;
@@ -106,8 +105,8 @@ export type SampleSessions = SessionSource & {
 /** What a session has besides what the list shows of it. */
 type Details = Pick<SampleSession, "transcript" | "turn" | "usage"> & {
 	start: SessionCreateParameters;
-	waiting: HostAsk[];
-	closed: HostClosedAsk[];
+	waiting: Ask[];
+	closed: Ask[];
 };
 
 /** The sessions with what they offer. Without `data`, the projects are those of the sessions, and no agent asks. */
@@ -154,8 +153,10 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	};
 
 	/** An image of a draft as the transcript names it. The samples name each by what shows it. */
-	const describeImage = (file: string): HostMessageImage => ({
-		identifier: file,
+	const describeImage = (file: string): ImageContent => ({
+		image: file,
+		mediaType: "image/png",
+		length: 0,
 		width: images.get(file)?.width ?? 0,
 		height: images.get(file)?.height ?? 0,
 	});
@@ -208,23 +209,23 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		return DONE;
 	};
 
-	const optionsOf = ({ start }: Details): HostOption[] => {
+	const optionsOf = ({ start }: Details): ConfigurationOption[] => {
 		const agent = agents().find((candidate) => candidate.identifier === start.agent);
 		const model = agent?.models?.find((candidate) => candidate.value === start.model?.model) ?? agent?.models?.at(0);
 		const effort = start.model?.effort ?? model?.defaultEffort ?? model?.efforts?.at(0)?.value;
 		const mode = start.mode ?? agent?.defaultMode;
 		const option = (
-			category: "model" | "effort" | "mode",
-			value: string | undefined,
+			category: "model" | "thinkingLevel" | "mode",
+			currentValue: string | undefined,
 			choices: ConfigurationOptionChoice[] = [],
-		): HostOption[] =>
-			value === undefined || choices.length === 0
+		): ConfigurationOption[] =>
+			currentValue === undefined || choices.length === 0
 				? []
-				: [{ identifier: category, category, name: category, value, choices }];
+				: [{ identifier: category, category, name: category, control: { type: "select", currentValue, choices } }];
 
 		return [
 			...option("model", model?.value, agent?.models),
-			...option("effort", effort, model?.efforts),
+			...option("thinkingLevel", effort, model?.efforts),
 			...option("mode", mode, agent?.modes),
 		];
 	};
@@ -235,7 +236,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		const models = agents().find((candidate) => candidate.identifier === start.agent)?.models ?? [];
 		const model = start.model?.model ?? models.at(0)?.value ?? "";
 
-		if (option === "effort") return { ...start, model: { model, effort: value } };
+		if (option === "thinkingLevel") return { ...start, model: { model, effort: value } };
 
 		// The effort stays when the other model takes it too.
 		const effort = start.model?.effort ?? models.find((candidate) => candidate.value === model)?.defaultEffort;
@@ -246,7 +247,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	};
 
 	/** Takes what waits away. The turn goes on once nothing does. */
-	const close = (session: string, identifier: string, closed?: HostClosedAsk) => {
+	const close = (session: string, identifier: string, closed?: Ask) => {
 		changeDetails(session, (current) => ({
 			waiting: current.waiting.filter((waiting) => waiting.identifier !== identifier),
 			closed: closed ? [...current.closed, closed] : current.closed,
@@ -255,7 +256,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		if (details().get(session)?.waiting.length === 0) setState(session, "working");
 	};
 
-	const turnOf = (identifier: string, turn: Details["turn"]): HostTurn => {
+	const turnOf = (identifier: string, turn: Details["turn"]): CurrentTurn => {
 		const state = stateOf(identifier);
 
 		if (state === "waiting") return { state: "waitingForAnswer" };
@@ -341,7 +342,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		cancelTurn: (session) =>
 			request(() => {
 				changeDetails(session, () => ({ waiting: [] }));
-				endTurn(session, { stopReason: "cancelled" satisfies HostStopReason });
+				endTurn(session, { stopReason: "cancelled" satisfies StopReason });
 			}),
 		chooseOption: (session, option, value) =>
 			request(() => changeDetails(session, ({ start }) => ({ start: choose(start, option, value) }))),
@@ -417,11 +418,10 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 			for (const listener of goneListeners) listener((session) => session === removed);
 		},
-		answerElsewhere: (session, answeredBy) => {
+		answerElsewhere: (session, name) => {
 			const [asked] = details().get(session)?.waiting ?? [];
-			const { kind, identifier, title } = asked;
 
-			batch(() => close(session, identifier, { kind, identifier, title, status: "answered", answeredBy }));
+			batch(() => close(session, asked.identifier, { ...asked, status: "answered", answeredBy: { name } }));
 		},
 		setFailure: (next) => {
 			failure = next;

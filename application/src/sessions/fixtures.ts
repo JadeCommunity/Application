@@ -1,6 +1,6 @@
 import type { SamplePlugins } from "../plugins/samples";
 import type { SampleSession } from "./samples";
-import type { Agent, ConfigurationOptionChoice, HostAsk, ImageSupport, PluginSettings, Project } from "jade-client";
+import type { Agent, Ask, ConfigurationOptionChoice, ImageSupport, PluginSettings, Project } from "jade-client";
 
 import { agentMessage, personMessage } from "./messages";
 
@@ -24,12 +24,12 @@ export const sessions: SampleSession[] = [
 				'The window has two parts:\n\n- The **sidebar** lists the sessions, grouped by state.\n- The **panel** shows the open session, with the composer under it.\n\nThe colours come from `theme.json`, so both appearances share the same views:\n\n```tsx\n<View class="flex-1 flex-row bg-sidebar">\n  <Sidebar />\n  <SessionPanel />\n</View>\n```\n\nShould the sidebar stay open on a narrow window?',
 			),
 			{
-				kind: "toolCall",
+				type: "toolCall",
 				identifier: "call-1",
 				title: "Run the tests of the components with their coverage",
 				category: "execute",
 				status: "pending",
-				blocks: [],
+				content: [],
 				locations: [],
 			},
 		],
@@ -49,25 +49,25 @@ export const sessions: SampleSession[] = [
 			personMessage("1", "Start with the runner."),
 			agentMessage("2", "I am adding the crate `jade-runner` and its build for `wasm32-wasip2`."),
 			{
-				kind: "toolCall",
+				type: "toolCall",
 				identifier: "read",
 				title: "Read /Users/person/Developer/Host/Cargo.toml",
 				category: "read",
 				status: "completed",
-				blocks: [{ kind: "text", text: '[workspace]\nmembers = ["crates/*"]\nresolver = "3"' }],
+				content: [{ type: "text", text: '[workspace]\nmembers = ["crates/*"]\nresolver = "3"' }],
 				locations: ["/Users/person/Developer/Host/Cargo.toml"],
 			},
 			{
-				kind: "toolCall",
+				type: "toolCall",
 				identifier: "edit",
 				title: "Edit /Users/person/Developer/Host/crates/jade-runner/src/lib.rs",
 				category: "edit",
 				status: "completed",
-				blocks: [{ kind: "text", text: "The file was changed." }],
+				content: [{ type: "text", text: "The file was changed." }],
 				locations: ["/Users/person/Developer/Host/crates/jade-runner/src/lib.rs"],
 			},
 			{
-				kind: "diff",
+				type: "diff",
 				identifier: "edit",
 				toolCall: "edit",
 				path: "/Users/person/Developer/Host/crates/jade-runner/src/lib.rs",
@@ -76,12 +76,12 @@ export const sessions: SampleSession[] = [
 					"/// Runs a plugin until it ends.\npub fn run(source: &str) -> Result<(), Failure> {\n\treturn Runtime::new()?.evaluate(source);\n}\n",
 			},
 			{
-				kind: "toolCall",
+				type: "toolCall",
 				identifier: "build",
 				title: "cargo build --package jade-runner --target wasm32-wasip2",
 				category: "execute",
 				status: "running",
-				blocks: [],
+				content: [],
 				locations: [],
 			},
 		],
@@ -225,16 +225,16 @@ export const newProjects: Project[] = ["Notes", "Website"].map((name) => ({
 }));
 
 /** What the session that waits asks, one of each kind: a permission, and the four ways to answer a question. */
-export const requests: Readonly<Record<string, HostAsk[]>> = {
+export const requests: Readonly<Record<string, Ask[]>> = {
 	shell: [
 		{
 			kind: "permission",
+			status: "pending",
 			identifier: "coverage",
 			title:
 				"Run bun test packages/components --coverage --coverage-reporter=lcov --coverage-dir=.reports/components && bun run report:coverage",
 			toolCall: "call-1",
 			detail: "Run the tests of the components with their coverage",
-			content: [],
 			options: [
 				{ identifier: "allow", name: "Allow", kind: "allowOnce" },
 				{ identifier: "always", name: "Always allow", kind: "allowAlways" },
@@ -243,11 +243,12 @@ export const requests: Readonly<Record<string, HostAsk[]>> = {
 		},
 		{
 			kind: "question",
+			status: "pending",
 			identifier: "narrow",
 			title: "Should the sidebar stay open on a narrow window?",
 			detail: "The smallest window has 720 points.",
 			input: {
-				kind: "choice",
+				type: "choice",
 				multiple: false,
 				takesText: true,
 				options: [
@@ -259,11 +260,12 @@ export const requests: Readonly<Record<string, HostAsk[]>> = {
 		},
 		{
 			kind: "question",
+			status: "pending",
 			identifier: "platforms",
 			title: "Which systems should the tests open?",
 			detail: "Each one takes about a minute.",
 			input: {
-				kind: "choice",
+				type: "choice",
 				multiple: true,
 				takesText: true,
 				options: [
@@ -276,15 +278,17 @@ export const requests: Readonly<Record<string, HostAsk[]>> = {
 		},
 		{
 			kind: "question",
+			status: "pending",
 			identifier: "commit",
 			title: "Commit the shell now?",
-			input: { kind: "confirmation" },
+			input: { type: "confirmation" },
 		},
 		{
 			kind: "question",
+			status: "pending",
 			identifier: "message",
 			title: "What should the commit message say?",
-			input: { kind: "text", multiline: false, placeholder: "Draw the shell" },
+			input: { type: "text", multiline: false, placeholder: "Draw the shell" },
 		},
 	],
 };

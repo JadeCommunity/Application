@@ -1,4 +1,4 @@
-import type { HostAsk, HostClosedAsk, HostEntry, HostOption, OpenSessionChanges } from "jade-client";
+import type { Ask, ConfigurationOption, OpenSessionChanges, TranscriptEntry } from "jade-client";
 
 import { describe, expect, test } from "nsh/test";
 
@@ -6,11 +6,11 @@ import { applySessionChanges, optionOf, UNOPENED_SESSION } from "../../src/sessi
 
 const NOTHING: OpenSessionChanges = { status: "ready", closed: [] };
 
-const message = (identifier: string, text: string): HostEntry => ({
-	kind: "message",
+const message = (identifier: string, text: string): TranscriptEntry => ({
+	type: "message",
 	identifier,
-	role: "agent",
-	blocks: [{ kind: "text", text }],
+	role: "assistant",
+	content: [{ type: "text", text }],
 });
 
 const entries = [message("m-1", "Hello"), message("m-2", "I am "), message("m-3", "Done")];
@@ -34,7 +34,11 @@ describe("the transcript", () => {
 	test("goes on with a piece, and keeps every other entry as it was", () => {
 		const { transcript } = applySessionChanges(OPEN, {
 			...NOTHING,
-			transcript: { length: 3, entries: [], pieces: [{ index: 1, block: 0, kind: "text", text: "on it." }] },
+			transcript: {
+				length: 3,
+				entries: [],
+				pieces: [{ index: 1, block: 0, content: { type: "text", text: "on it." } }],
+			},
 		});
 
 		expect(transcript[1]).toEqual(message("m-2", "I am on it."));
@@ -52,16 +56,16 @@ describe("the transcript", () => {
 				length: 3,
 				entries: [],
 				pieces: [
-					{ index: 1, block: 0, kind: "text", text: "on it." },
-					{ index: 1, block: 1, kind: "thinking", text: "Is that so?" },
+					{ index: 1, block: 0, content: { type: "text", text: "on it." } },
+					{ index: 1, block: 1, content: { type: "thinking", text: "Is that so?" } },
 				],
 			},
 		});
 
 		expect(transcript[1]).toMatchObject({
-			blocks: [
-				{ kind: "text", text: "I am on it." },
-				{ kind: "thinking", text: "Is that so?" },
+			content: [
+				{ type: "text", text: "I am on it." },
+				{ type: "thinking", text: "Is that so?" },
 			],
 		});
 	});
@@ -103,14 +107,8 @@ describe("the transcript", () => {
 });
 
 test("keeps what stopped waiting, and only what waits now", () => {
-	const ask: HostAsk = { kind: "permission", identifier: "a-1", title: "Run it", content: [], options: [] };
-	const closed: HostClosedAsk = {
-		kind: "permission",
-		identifier: "a-1",
-		title: "Run it",
-		status: "answered",
-		answeredBy: "Phone",
-	};
+	const ask: Ask = { kind: "permission", identifier: "a-1", title: "Run it", status: "pending", options: [] };
+	const closed: Ask = { ...ask, status: "answered", answeredBy: { name: "Phone" } };
 
 	const waiting = applySessionChanges(OPEN, { ...NOTHING, waiting: [ask] });
 	expect(waiting.waiting).toEqual([ask]);
@@ -131,9 +129,19 @@ test("takes the usage whole, and keeps it until the agent says another", () => {
 });
 
 test("finds the option about the model, and none that the agent does not have", () => {
-	const model: HostOption = { identifier: "model", category: "model", name: "Model", value: "small", choices: [] };
-	const session = applySessionChanges(OPEN, { ...NOTHING, options: [model] });
+	const model = { type: "select" as const, currentValue: "small", choices: [] };
+	const isFast = { type: "boolean" as const, currentValue: true };
 
-	expect(optionOf(session, "model")).toEqual(model);
+	const options: ConfigurationOption[] = [
+		{ identifier: "model", category: "model", name: "Model", control: model },
+		{ identifier: "fast", category: "mode", name: "Fast", control: isFast },
+	];
+
+	const session = applySessionChanges(OPEN, { ...NOTHING, options });
+
+	expect(optionOf(session, "model")).toEqual({ ...model, identifier: "model" });
+	expect(optionOf(session, "thinkingLevel")).toBeUndefined();
+
+	// It is on or off, which no control here can change.
 	expect(optionOf(session, "mode")).toBeUndefined();
 });

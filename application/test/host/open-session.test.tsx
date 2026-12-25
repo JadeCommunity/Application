@@ -51,7 +51,7 @@ test("brings a session with its transcript, its turn and what its agent offers",
 	await follow(application, "plugins");
 
 	expect(lines(application, "opened")).toEqual(["ready | idle | turnEnded"]);
-	expect(lines(application, "entry")).toEqual([`person | ${PROMPT}`, "agent | Done."]);
+	expect(lines(application, "entry")).toEqual([`user | ${PROMPT}`, "assistant | Done."]);
 	expect(lines(application, "option")).toEqual(["model | small | 2"]);
 	expect(lines(application, "waiting")).toEqual([]);
 
@@ -77,7 +77,7 @@ test("ends the first session when another opens", async () => {
 	// What came meanwhile is there when it opens again.
 	await application.host.send("open", { project: "plugins" });
 	await application.waitUntil(() => lines(application, "entry").length === 4);
-	expect(lines(application, "entry")).toContain("person | Go on");
+	expect(lines(application, "entry")).toContain("user | Go on");
 });
 
 test("brings an answer in pieces, each with its own text", async () => {
@@ -90,8 +90,8 @@ test("brings an answer in pieces, each with its own text", async () => {
 	await application.host.send("allow", { project: "application", request: "request", option: "allow" });
 	await application.waitFor("text:opened | ready | idle | turnEnded");
 
-	expect(lines(application, "entry")).toEqual([`person | ${PROMPT}`, "agent | Thank you."]);
-	expect(lines(application, "closed")).toEqual(["Run a command | answered | Jade | Allow"]);
+	expect(lines(application, "entry")).toEqual([`user | ${PROMPT}`, "assistant | Thank you."]);
+	expect(lines(application, "closed")).toEqual(["Run a command | answered | Jade | allow"]);
 	expect(lines(application, "waiting")).toEqual([]);
 
 	// Of the calls, one had the new entry and the others only the text that came after it.
@@ -112,7 +112,7 @@ test("says that another client answered, and which", async () => {
 	await application.host.send("open", { project: "documentation" });
 	await application.host.send("prompt", { project: "documentation", text: "Go on" });
 	await application.waitFor("text:waiting | request | Run a command | Allow");
-	await application.waitFor("text:closed | Run a command | answered | Phone | Allow");
+	await application.waitFor("text:closed | Run a command | answered | Phone | allow");
 	expect(lines(application, "waiting")).toEqual([]);
 });
 
@@ -141,7 +141,7 @@ test("says so when the session is not there", async () => {
 
 test("keeps the transcript while the host is away, and brings only what changed after it", async () => {
 	const application = await openSession("host");
-	const entries = [`person | ${PROMPT}`, "agent | I am on it."];
+	const entries = [`user | ${PROMPT}`, "assistant | I am on it."];
 
 	expect(lines(application, "opened")).toEqual(["ready | running"]);
 	expect(lines(application, "entry")).toEqual(entries);

@@ -1,4 +1,4 @@
-import type { HostContextPart } from "jade-client";
+import type { ContextPart, Unknown } from "jade-client";
 import type { App, OpenOptions } from "nsh/test";
 
 import { describe, expect, open, test } from "nsh/test";
@@ -27,7 +27,7 @@ function card(application: App): string[] {
 	return start === -1 ? [] : texts.slice(start);
 }
 
-function part(kind: HostContextPart["kind"], tokens: number, more: Partial<HostContextPart> = {}): HostContextPart {
+function part(kind: ContextPart["kind"], tokens: number, more: Partial<ContextPart> = {}): ContextPart {
 	return { kind, tokens, estimated: true, ...more };
 }
 
@@ -46,6 +46,15 @@ describe("the parts of the context", () => {
 			["messages", "Messages", 0.3],
 			["skills", "Skills", 0.1],
 			["other", "Memories", 0.6],
+		]);
+	});
+
+	test("are among the others when only a newer host has their kind", () => {
+		const parts = [part("memories" as Unknown, 5, { name: "Memories" }), part("rules" as Unknown, 5)];
+
+		expect(contextParts({ parts }).map(({ key, kind, name }) => [key, kind, name])).toEqual([
+			["other/0", "other", "Memories"],
+			["other/1", "other", "Other"],
 		]);
 	});
 

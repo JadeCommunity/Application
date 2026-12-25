@@ -1,26 +1,26 @@
-import type { Step, ToolCall, TranscriptRow } from "../../src/sessions/transcript";
-import type { HostEntry } from "jade-client";
+import type { Step, TranscriptRow } from "../../src/sessions/transcript";
+import type { ContentBlock, ToolCall, TranscriptEntry, Unknown } from "jade-client";
 
 import { describe, expect, test } from "nsh/test";
 
 import { agentMessage, personMessage } from "../../src/sessions/messages";
 import { choose, countEarlier, createReading, createTranscriptReader, rowOf } from "../../src/sessions/transcript";
 
-function call(identifier: string, changes: Partial<ToolCall> = {}): ToolCall {
+function call(identifier: string, changes: Partial<ToolCall> = {}): TranscriptEntry {
 	return {
-		kind: "toolCall",
+		type: "toolCall",
 		identifier,
 		title: identifier,
 		category: "read",
 		status: "completed",
-		blocks: [],
+		content: [],
 		locations: [],
 		...changes,
 	};
 }
 
-function change(identifier: string, toolCall?: string): HostEntry {
-	return { kind: "diff", identifier, toolCall, path: `${identifier}.ts`, newText: "new" };
+function change(identifier: string, toolCall?: string): TranscriptEntry {
+	return { type: "diff", identifier, toolCall, path: `${identifier}.ts`, newText: "new" };
 }
 
 const calls = (count: number) => Array.from({ length: count }, (_, index) => call(`call-${index}`));
@@ -28,9 +28,7 @@ const calls = (count: number) => Array.from({ length: count }, (_, index) => cal
 /** A row in a few words: a message, or the steps of a run. */
 function describeRow(row: TranscriptRow): string {
 	if (row.kind === "message")
-		return [`${row.isOfPerson ? "person" : "agent"}: ${row.text}`, ...row.images.map((image) => image.identifier)].join(
-			" + ",
-		);
+		return [`${row.isOfPerson ? "person" : "agent"}: ${row.text}`, ...row.images.map(({ image }) => image)].join(" + ");
 
 	return row.steps.map(describeStep).join(", ");
 }
@@ -41,19 +39,23 @@ function describeStep(step: Step): string {
 	return [step.kind === "toolCall" ? step.call.identifier : step.kind, ...paths].join(" ");
 }
 
-const image = (identifier: string) => ({ identifier, width: 640, height: 480 });
+const image = (identifier: string) =>
+	({ image: identifier, mediaType: "image/png", length: 68, width: 640, height: 480 }) as const;
 
-const read = (transcript: HostEntry[]) => createTranscriptReader()(transcript).map(describeRow);
+/** What only a newer host has, with a text that this version does not know the meaning of. */
+const newer = { type: "table" as Unknown, text: "a | b" };
+
+const read = (transcript: TranscriptEntry[]) => createTranscriptReader()(transcript).map(describeRow);
 
 describe("the rows", () => {
 	test("have the images of a message with its text, and in a row of their own without one", () => {
-		const parts: HostEntry = {
-			kind: "message",
+		const parts: TranscriptEntry = {
+			type: "message",
 			identifier: "m-3",
-			role: "person",
-			blocks: [
-				{ kind: "text", text: "Before" },
-				{ kind: "image", text: "", image: image("c") },
+			role: "user",
+			content: [
+				{ type: "text", text: "Before" },
+				{ type: "image", ...image("c") },
 			],
 		};
 
@@ -70,14 +72,14 @@ describe("the rows", () => {
 	});
 
 	test("keep what the person wrote, what the agent did and its answer apart", () => {
-		const thinking: HostEntry = {
-			kind: "message",
+		const thinking: TranscriptEntry = {
+			type: "message",
 			identifier: "m-2",
-			role: "agent",
-			blocks: [
-				{ kind: "thinking", text: "Is it there?" },
-				{ kind: "text", text: "It is." },
-				{ kind: "unknown", text: "" },
+			role: "assistant",
+			content: [
+				{ type: "thinking", text: "Is it there?" },
+				{ type: "text", text: "It is." },
+				newer satisfies ContentBlock,
 			],
 		};
 
@@ -90,7 +92,7 @@ describe("the rows", () => {
 	});
 
 	test("have no place for what says nothing", () => {
-		expect(read([agentMessage("m-1", " \n"), { kind: "unknown" }, call("a")])).toEqual(["a"]);
+		expect(read([agentMessage("m-1", " \n"), newer, call("a")])).toEqual(["a"]);
 	});
 
 	test("put a change with its tool call, also when others come between them", () => {
@@ -156,7 +158,7 @@ describe("a transcript that grows", () => {
 	const start = [personMessage("m-1", "Go"), call("a"), agentMessage("m-2", "One"), ...calls(4)];
 
 	/** The rows after each of the transcripts, by the same reader. */
-	const follow = (...transcripts: HostEntry[][]) => {
+	const follow = (...transcripts: TranscriptEntry[][]) => {
 		const reader = createTranscriptReader();
 
 		return transcripts.map((transcript) => reader(transcript));

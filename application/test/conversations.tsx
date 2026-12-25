@@ -2,7 +2,7 @@
 import "@jade/icons/lucide.woff2";
 
 import type { SampleSession } from "../src/sessions/samples";
-import type { HostAsk } from "jade-client";
+import type { Ask } from "jade-client";
 
 import { host, mount } from "nsh";
 import { Window } from "nsh/desktop";
@@ -96,7 +96,7 @@ const sessions: SampleSession[] = [
 const samples = createSamples(sessions, data);
 
 // The agent of the rich answer asks something when the test says so.
-host.on<HostAsk>("ask", (request) => samples.ask("rich", request));
+host.on<Ask>("ask", (request) => samples.ask("rich", request));
 
 host.on<string>("endTurn", (session) => samples.endTurn(session));
 

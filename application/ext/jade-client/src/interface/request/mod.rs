@@ -1,6 +1,5 @@
 //! What the person asks the host to do, and what came of it.
 
-pub use self::answer::HostAnswer;
 pub use self::failure::LocalFailure;
 pub use self::failure::RequestFailure;
 pub use self::outcome::FailedPluginsOutcome;
@@ -13,7 +12,6 @@ use crate::ConnectionState;
 use crate::RequestError;
 use jade_protocol::method::Method;
 
-mod answer;
 mod failure;
 mod outcome;
 

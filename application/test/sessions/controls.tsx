@@ -1,7 +1,7 @@
 import "@jade/icons/lucide.woff2";
 
 import type { SessionSource } from "../../src/sessions/source";
-import type { HostAsk, Project, RequestFailure } from "jade-client";
+import type { Ask, Project, RequestFailure } from "jade-client";
 
 import { host, mount, Overlay, signal, Text } from "nsh";
 import { Window } from "nsh/desktop";
@@ -62,7 +62,7 @@ const SESSION = "threat-model";
 // The test plays the host and the agent, and another client.
 host.on<RequestFailure | false>("failing", (failure) => samples.setFailure(failure || undefined));
 host.on<boolean>("hold", samples.setHeld);
-host.on<HostAsk>("ask", (request) => samples.ask(SESSION, request));
+host.on<Ask>("ask", (request) => samples.ask(SESSION, request));
 host.on<string>("answerElsewhere", (client) => samples.answerElsewhere(SESSION, client || undefined));
 
 mount(() => (

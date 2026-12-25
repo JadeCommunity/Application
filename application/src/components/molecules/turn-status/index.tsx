@@ -1,6 +1,6 @@
 import type { AgentRefresh } from "../../../sessions/choices";
 import type { AgentName } from "../../../sessions/session";
-import type { HostStopReason, HostTurn } from "jade-client";
+import type { CurrentTurn } from "jade-client";
 
 import { Icon } from "@jade/components/icon";
 import { circleStopIcon, triangleAlertIcon } from "@jade/icons";
@@ -8,6 +8,7 @@ import { announce, computed, effect, Scroll, Text, untracked, View } from "nsh";
 import { TextView } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { isOneOf } from "../../../host/known";
 import { nameAgent } from "../../../sessions/agents";
 import { RefreshAgents } from "../refresh-agents";
 import { turnStatusClasses } from "./classes";
@@ -16,7 +17,7 @@ import { turnStatusClasses } from "./classes";
 const TOLD_REASONS = ["cancelled", "limitReached", "refused", "agentExited", "hostStopped"] as const;
 
 type TurnStatusProperties = {
-	turn: HostTurn;
+	turn: CurrentTurn;
 	agent: AgentName;
 
 	/** The session settles when the turn ends. */
@@ -34,20 +35,16 @@ type Status =
 	| { kind: "stopped"; text: string }
 	| { kind: "failed"; text: string; log: string };
 
-function isTold(reason: HostStopReason | null | undefined): reason is (typeof TOLD_REASONS)[number] {
-	return TOLD_REASONS.some((told) => told === reason);
-}
-
 /** What a turn does now, or why it ended before its answer. A turn that ended well has none. */
-function readStatus({ state, stopReason, error }: HostTurn, agent: string): Status | undefined {
+function readStatus({ state, stopReason, error }: CurrentTurn, agent: string): Status | undefined {
 	if (state === "running") return { kind: "working", text: t("turn.working", { agent }) };
 
 	if (state === "waitingForAnswer") return { kind: "waiting", text: t("turn.waiting", { agent }) };
 
 	// The words of the host, or of the plugin of the agent, say what to do.
-	if (error) return { kind: "failed", text: error.message, log: error.standardError.join("\n").trim() };
+	if (error) return { kind: "failed", text: error.message, log: (error.standardError ?? []).join("\n").trim() };
 
-	return isTold(stopReason) ? { kind: "stopped", text: t(`turn.${stopReason}`, { agent }) } : undefined;
+	return isOneOf(TOLD_REASONS, stopReason) ? { kind: "stopped", text: t(`turn.${stopReason}`, { agent }) } : undefined;
 }
 
 /**

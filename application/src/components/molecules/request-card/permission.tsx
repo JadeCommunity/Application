@@ -1,5 +1,5 @@
-import type { PermissionRequest } from "../../../sessions/requests";
 import type { KnownPart } from "./content";
+import type { PermissionRequest } from "jade-client";
 import type { ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
@@ -43,7 +43,7 @@ export function PermissionDetails(properties: PermissionDetailsProperties) {
 					{keepFlagsWhole(properties.request.title)}
 				</Text>
 			</View>
-			<Each of={properties.request.content.filter(isKnown)} key={(_, index) => String(index)}>
+			<Each of={(properties.request.content ?? []).filter(isKnown)} key={(_, index) => String(index)}>
 				{(part) => <Part part={part()} title={properties.request.title} room={properties.room} />}
 			</Each>
 		</>
@@ -62,9 +62,9 @@ type PartProperties = {
 
 function Part(properties: PartProperties) {
 	const classes = () => requestCardClasses();
-	const change = () => (properties.part.kind === "change" ? properties.part : undefined);
-	const plan = () => (properties.part.kind === "plan" ? properties.part.text : undefined);
-	const code = () => (properties.part.kind === "arguments" ? properties.part.text : undefined);
+	const change = () => (properties.part.type === "change" ? properties.part : undefined);
+	const plan = () => (properties.part.type === "plan" ? properties.part.text : undefined);
+	const code = () => (properties.part.type === "arguments" ? properties.part.text : undefined);
 
 	return (
 		// The lines of a change have its name.
@@ -78,7 +78,7 @@ function Part(properties: PartProperties) {
 					<>
 						<If when={describeScope(proposed())}>{(scope) => <Text class={classes().noteText()}>{scope()}</Text>}</If>
 						<Change
-							change={{ ...proposed(), oldText: proposed().oldText ?? undefined }}
+							change={proposed()}
 							path={properties.title.endsWith(` ${proposed().path}`) ? undefined : proposed().path}
 							reading={{ label: describePart(proposed()), room: properties.room }}
 						/>

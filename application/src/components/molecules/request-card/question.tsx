@@ -1,7 +1,6 @@
 import type { AnswerDraft } from "../../../sessions/drafts";
-import type { Question } from "../../../sessions/requests";
 import type { ItemPlaces } from "./body-height";
-import type { HostAnswer } from "jade-client";
+import type { Question, QuestionAnswer } from "jade-client";
 import type { Bounds } from "nsh";
 
 import { Button } from "@jade/components/button";
@@ -13,6 +12,7 @@ import { arrowUpIcon, pencilIcon } from "@jade/icons";
 import { Text } from "nsh";
 import { t } from "nsh/i18n";
 
+import { isOneOf } from "../../../host/known";
 import { isWritten } from "../../../sessions/drafts";
 import { requestCardClasses } from "./classes";
 
@@ -20,15 +20,15 @@ import { requestCardClasses } from "./classes";
 type Answer = {
 	key: string;
 	title: string;
-	detail?: string | null;
-	answer: HostAnswer;
+	detail?: string;
+	answer: QuestionAnswer;
 };
 
 type QuestionProperties = {
 	question: Question;
 	draft: AnswerDraft;
 	onDraftChange: (draft: AnswerDraft) => void;
-	onAnswer: (answer: HostAnswer) => void;
+	onAnswer: (answer: QuestionAnswer) => void;
 };
 
 type QuestionOptionsProperties = QuestionProperties & {
@@ -36,21 +36,24 @@ type QuestionOptionsProperties = QuestionProperties & {
 	places: ItemPlaces;
 };
 
+/** The ways to answer that have a control here. A question with another can only be dismissed. */
+const KNOWN_INPUTS = ["choice", "confirmation", "text"] as const;
+
 /** The place of the own answer among the options, which have the identifiers of the agent. */
 const OWN_ANSWER = "own answer";
 
 /** Whether a question has something to pick, or says why it cannot be answered here. */
 export function hasOptions({ input }: Question): boolean {
-	return input.kind !== "text";
+	return input.type !== "text";
 }
 
 /** Whether a question has something under what the person picks. */
 export function hasFoot({ input }: Question): boolean {
-	return input.kind === "text" || (input.kind === "choice" && input.multiple);
+	return input.type === "text" || (input.type === "choice" && input.multiple);
 }
 
 function choiceOf({ input }: Question) {
-	return input.kind === "choice" ? input : undefined;
+	return input.type === "choice" ? input : undefined;
 }
 
 /** Whether a question has nothing to pick or to write, and a press on any of its options answers it. */
@@ -60,19 +63,19 @@ export function hasOnlyAnswers(question: Question): boolean {
 
 /** The options that answer with one press, when the question takes one of them. */
 function answersOf({ input }: Question): Answer[] | undefined {
-	if (input.kind === "confirmation")
+	if (input.type === "confirmation")
 		return [
-			{ key: "yes", title: t("request.yes"), answer: { kind: "confirmation", confirmed: true } },
-			{ key: "no", title: t("request.no"), answer: { kind: "confirmation", confirmed: false } },
+			{ key: "yes", title: t("request.yes"), answer: { type: "confirmation", confirmed: true } },
+			{ key: "no", title: t("request.no"), answer: { type: "confirmation", confirmed: false } },
 		];
 
-	if (input.kind !== "choice" || input.multiple) return undefined;
+	if (input.type !== "choice" || input.multiple) return undefined;
 
 	return input.options.map(({ identifier, label, description }) => ({
 		key: identifier,
 		title: label,
 		detail: description,
-		answer: { kind: "choice", options: [identifier] },
+		answer: { type: "choice", options: [identifier] },
 	}));
 }
 
@@ -94,12 +97,12 @@ export function QuestionOptions(properties: QuestionOptionsProperties) {
 	const sendOwnAnswer = () => {
 		const { text } = properties.draft;
 
-		if (isWritten(text)) properties.onAnswer({ kind: "choice", options: [], text });
+		if (isWritten(text)) properties.onAnswer({ type: "choice", options: [], text });
 	};
 
 	return (
 		<>
-			<If when={properties.question.input.kind === "unknown"}>
+			<If when={!isOneOf(KNOWN_INPUTS, properties.question.input.type)}>
 				<Text class={classes().detail()}>{t("request.unknown")}</Text>
 			</If>
 			<If when={answers()}>
@@ -109,7 +112,7 @@ export function QuestionOptions(properties: QuestionOptionsProperties) {
 							{(option) => (
 								<SegmentedListItem
 									title={option().title}
-									detail={option().detail ?? undefined}
+									detail={option().detail}
 									onPlace={place(option().key)}
 									onPress={() => properties.onAnswer(option().answer)}
 								/>
@@ -133,7 +136,7 @@ export function QuestionOptions(properties: QuestionOptionsProperties) {
 							{(option) => (
 								<SegmentedListItem
 									title={option().label}
-									detail={option().description ?? undefined}
+									detail={option().description}
 									checked={properties.draft.options.includes(option().identifier)}
 									onPlace={place(option().identifier)}
 									onChange={(picked) => toggle(option().identifier, picked)}
@@ -161,7 +164,7 @@ export function QuestionFoot(properties: QuestionProperties) {
 	const input = () => {
 		const { input: asked } = properties.question;
 
-		return asked.kind === "text" ? asked : undefined;
+		return asked.type === "text" ? asked : undefined;
 	};
 
 	const classes = () => requestCardClasses({ multiline: input()?.multiline });
@@ -174,14 +177,14 @@ export function QuestionFoot(properties: QuestionProperties) {
 		);
 
 		properties.onAnswer({
-			kind: "choice",
+			type: "choice",
 			options: options ?? [],
 			text: hasText() ? properties.draft.text : undefined,
 		});
 	};
 
 	const sendText = () => {
-		if (hasText()) properties.onAnswer({ kind: "text", text: properties.draft.text });
+		if (hasText()) properties.onAnswer({ type: "text", text: properties.draft.text });
 	};
 
 	return (

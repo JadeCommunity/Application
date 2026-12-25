@@ -1,37 +1,9 @@
 //! The session that the person has open, with its transcript.
 
-pub use self::ask::HostAsk;
-pub use self::ask::HostAskStatus;
-pub use self::ask::HostClosedAsk;
-pub use self::ask::HostPermissionKind;
-pub use self::ask::HostPermissionOption;
-pub use self::ask::HostQuestionInput;
-pub use self::ask::HostQuestionOption;
-pub use self::option::HostOption;
-pub use self::option::HostOptionCategory;
-pub use self::permission_content::HostChangeScope;
-pub use self::permission_content::HostPermissionContent;
 pub use self::share::OpenSessionChanges;
-pub use self::transcript::HostBlock;
-pub use self::transcript::HostBlockKind;
-pub use self::transcript::HostEntry;
-pub use self::transcript::HostEntryChange;
-pub use self::transcript::HostMessageImage;
-pub use self::transcript::HostPiece;
-pub use self::transcript::HostRole;
-pub use self::transcript::HostToolCategory;
-pub use self::transcript::HostToolStatus;
-pub use self::transcript::TranscriptChanges;
-pub use self::turn::HostSessionError;
-pub use self::turn::HostStopReason;
-pub use self::turn::HostTurn;
-pub use self::turn::HostTurnState;
-pub use self::usage::HostContextPart;
-pub use self::usage::HostContextPartKind;
-pub use self::usage::HostCost;
-pub use self::usage::HostUsage;
 
 use self::share::OpenSessionShare;
+use super::plain::Plain;
 use super::share::Share;
 use crate::Client;
 use crate::LiveSession;
@@ -44,13 +16,8 @@ use std::rc::Rc;
 use tokio::select;
 use tokio::sync::watch;
 
-mod ask;
-mod option;
-mod permission_content;
 mod share;
 mod transcript;
-mod turn;
-mod usage;
 
 #[cfg(test)]
 mod tests;
@@ -69,7 +36,7 @@ struct Opening {
 	identifier: u64,
 
 	session: SessionIdentifier,
-	listener: Callback<OpenSessionChanges>,
+	listener: Callback<Plain<OpenSessionChanges>>,
 }
 
 impl OpenSession {
@@ -78,7 +45,7 @@ impl OpenSession {
 	}
 
 	/// Gives `listener` the session and what changes in it, until the result stops it or another session opens.
-	pub fn open(self: &Rc<Self>, session: SessionIdentifier, listener: Callback<OpenSessionChanges>) -> Stop {
+	pub fn open(self: &Rc<Self>, session: SessionIdentifier, listener: Callback<Plain<OpenSessionChanges>>) -> Stop {
 		let identifier = self.next_opening.get();
 		self.next_opening.set(identifier + 1);
 		self.opening.send_replace(Some(Opening { identifier, session, listener }));
