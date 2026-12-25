@@ -183,7 +183,23 @@ in
         echo "The changes of this checkout that are not committed stay out of $name."
       fi
 
-      if [ "$(/usr/bin/plutil -extract JadeCommit raw -o - "$application/Contents/Info.plist" 2> /dev/null)" = "$commit" ]; then
+      # With a certificate that stays, each install is the same application to macOS, which then keeps its permissions.
+      signer="$(bun application/scripts/signing/index.ts find)" || exit 1
+
+      sign() {
+        if ! /usr/bin/codesign --force --timestamp=none --sign "''${signer:--}" \
+          ''${JADE_SIGNING_KEYCHAIN:+--keychain "$JADE_SIGNING_KEYCHAIN"} "$@"; then
+          echo "$name was not signed, so nothing was installed. See if the keychain with the certificate is unlocked." >&2
+          exit 1
+        fi
+      }
+
+      # An application of the same commit is made again when the certificate came after it.
+      has_signature() {
+        [ -z "$signer" ] || /usr/bin/codesign --verify -R="certificate leaf = H\"$signer\"" "$application" 2> /dev/null
+      }
+
+      if has_signature && [ "$(/usr/bin/plutil -extract JadeCommit raw -o - "$application/Contents/Info.plist" 2> /dev/null)" = "$commit" ]; then
         echo "$name is at the commit $short_commit already."
       else
         # The build has only what the commit has. It is in target/, so that Cargo finds the configuration of this checkout.
@@ -234,12 +250,25 @@ in
         done
 
         # What is inside is signed first, because the signature of the application covers it.
-        /usr/bin/codesign --force --sign - --identifier "$identifier.host" "$built/Contents/Helpers/jade"
-        /usr/bin/codesign --force --sign - "$built"
+        sign --identifier "$identifier.host" "$built/Contents/Helpers/jade"
+        sign "$built"
+
+        if [ -n "$signer" ]; then
+          echo "$name is signed with the certificate of this Mac, so macOS keeps its permissions from one install to the next."
+        else
+          echo "$name is signed without a certificate, so macOS can ask for its permissions again. To make one, once: devenv tasks run application:signing-identity"
+        fi
       fi
 
       bun application/scripts/install/index.ts "$application" "$state_directory" "''${built:-}"
     '';
+    cwd = toString ./.;
+    showOutput = true;
+  };
+
+  # Makes the certificate that application:install signs with, once, in the login keychain of the person (T-0197).
+  tasks."application:signing-identity" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    exec = "bun application/scripts/signing/index.ts create";
     cwd = toString ./.;
     showOutput = true;
   };
