@@ -24,7 +24,8 @@ test("shows what the agents of sessions write to each other through a real host"
 	expect(application.shows("Count them once more.")).toBe(true);
 	expect(application.shows("text:/started you\\./")).toBe(false);
 
-	await application.press("text:Have others count. >> nth=0");
+	// The way in the header goes back.
+	await application.press("role:link[Have others count.]");
 	await application.waitFor("id:restLine");
 	await application.press("role:button[Stop all 2]");
 	await application.waitFor("text:3 finished", STARTED);

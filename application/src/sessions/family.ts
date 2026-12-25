@@ -143,3 +143,23 @@ export function wayUp({ parents }: Families, session: string): string[] {
 
 	return way;
 }
+
+/**
+ * The sessions that a session comes from, from the first one to the one that started it. It has all of them, also where the
+ * list shows one on its own because the person settled the other.
+ */
+export function originsOf(session: Session, find: (identifier: string) => Session | undefined): Session[] {
+	const origins: Session[] = [];
+	let next = session.parent;
+
+	while (next !== undefined) {
+		const origin = find(next);
+
+		if (!origin || origins.includes(origin)) break;
+
+		origins.unshift(origin);
+		next = origin.parent;
+	}
+
+	return origins;
+}

@@ -22,6 +22,8 @@ async function openSession(application: App, title: string) {
 	await application.wait(REST);
 }
 
+/** The row of a session that others are under. */
+const head = (title: string) => `role:button[/^${title}, .*Jade, Pi on MacBook Pro/]`;
 const row = (title: string) => `${ROW} >> text:${title}`;
 const rowNamed = (label: string) => `role:button[${label}]`;
 
@@ -66,6 +68,20 @@ describe("the sessions under another one in the list", () => {
 		expect(application.shows(row("T-0030 Notifications"))).toBe(false);
 		await application.press("id:finishedHeading");
 		expect(application.shows(rowNamed("T-0030 Notifications, Finished"))).toBe(true);
+	});
+
+	test("mark the row that the open one is under, when it has none", async () => {
+		const application = await openLevels();
+
+		await openSession(application, LAST);
+		await application.press("role:link[Files and paths]");
+		await application.wait(REST);
+		expect(application.shows("text:Files and paths >> nth=1")).toBe(true);
+
+		await application.press("id:foldStarted >> nth=2");
+		await application.wait(REST);
+		expect(application.shows(head("Port to Windows"))).toBe(true);
+		expect(application.shows("role:button[/^Port to Windows, .*The open session is under it/]")).toBe(true);
 	});
 
 	test("end their turn with the button of the row", async () => {
@@ -192,5 +208,40 @@ describe("a session that waits for those that it started", () => {
 		await openSession(application, "Release 0.6");
 		expect(application.shows("text:Pi continua quando uma sessão relatar")).toBe(true);
 		expect(application.shows("role:button[Parar todas as 2]")).toBe(true);
+	});
+});
+
+describe("the way in the header", () => {
+	test("has every session that the open one comes from, and goes back to each", async () => {
+		const application = await openLevels({ width: 1800 });
+
+		await openSession(application, LAST);
+		await application.press("role:link[Port to Windows]");
+		await application.wait(REST);
+		expect(application.shows("id:restLine")).toBe(true);
+		expect(application.count("role:link[Port to Windows]")).toBe(0);
+	});
+
+	test("leads down again with the step forward", async () => {
+		const application = await openLevels({ width: 1800 });
+
+		await openSession(application, "Port to Windows");
+		await openSession(application, LAST);
+		await application.press("role:link[Port to Windows]");
+		await application.wait(REST);
+		await press(application, "mod+]");
+		await application.wait(REST);
+		expect(application.shows("id:request")).toBe(true);
+	});
+
+	test("folds in the middle in a small window, with all of it in reach", async () => {
+		const application = await openLevels({ width: 720, height: 480 });
+
+		await openSession(application, LAST);
+		await application.press("label:Show the rest of the path");
+		await application.wait(REST);
+		await application.press("role:menuitem[Port to Windows]");
+		await application.wait(REST);
+		expect(application.shows("id:restLine")).toBe(true);
 	});
 });
