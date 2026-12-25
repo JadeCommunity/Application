@@ -144,6 +144,9 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 	let steps: Step[] = [];
 	let firstStep = start;
 
+	/** The tool calls that others of the run ran in. */
+	const parents = new Set<string>();
+
 	const addStep = (step: Step, entry: number) => {
 		if (steps.length === 0) firstStep = entry;
 
@@ -151,9 +154,17 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 	};
 
 	const endRun = () => {
-		if (steps.length > 0) rows.push({ kind: "steps", key: `steps/${steps[0].key}`, entry: firstStep, steps });
+		// A step that loses its line still names the run, so that the row stays the same one.
+		if (steps.length > 0)
+			rows.push({
+				kind: "steps",
+				key: `steps/${steps[0].key}`,
+				entry: firstStep,
+				steps: steps.filter((step) => !isBehindOthers(step, parents)),
+			});
 
 		steps = [];
+		parents.clear();
 	};
 
 	const addChange = (change: FileChange, entry: number) => {
@@ -169,8 +180,11 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 	for (let index = start; index < transcript.length; index += 1) {
 		const entry = transcript[index];
 
-		if (entry.kind === "toolCall")
+		if (entry.kind === "toolCall") {
+			if (entry.parent) parents.add(entry.parent);
+
 			addStep({ kind: "toolCall", key: `call/${entry.identifier}`, call: entry, changes: [] }, index);
+		}
 
 		if (entry.kind === "diff") addChange(entry, index);
 
@@ -209,6 +223,18 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 	endRun();
 
 	return rows;
+}
+
+/**
+ * Whether a step has no line, because those that it ran say all of it (D-0152). A call that failed has one, and so does one
+ * that changed a file itself or ran nothing.
+ */
+function isBehindOthers(step: Step, parents: ReadonlySet<string>): boolean {
+	if (step.kind !== "toolCall" || step.changes.length > 0) return false;
+
+	const { category, status, identifier } = step.call;
+
+	return category === "runTools" && status !== "failed" && parents.has(identifier);
 }
 
 /** The index of the row that shows an entry, or of the last one before it. */

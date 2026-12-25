@@ -17,6 +17,7 @@ import { ThoughtExcerpt } from "../thought-excerpt";
 import { createShowing } from "../thought-excerpt/showing";
 import { stepClasses } from "./classes";
 import { iconOf, stateOf, titleOf, wholeTitleOf } from "./look";
+import { createWaiting } from "./waiting";
 
 type StepProperties = {
 	step: StepContent;
@@ -45,6 +46,7 @@ export function Step(properties: StepProperties) {
 	let line: ViewRef | undefined;
 
 	const isCut = signal(false);
+	const isWaiting = createWaiting(() => properties.step);
 	const title = () => titleOf(properties.step, properties.folder, properties.isWritten);
 	const thought = () => (properties.step.kind === "thinking" ? properties.step.text : "");
 	const showsExcerpt = createShowing(thought, () => properties.isWritten);
@@ -61,6 +63,7 @@ export function Step(properties: StepProperties) {
 			isRunning: status() === "running" || properties.isWritten,
 			hasFailed: status() === "failed",
 			opens: opens(),
+			isWaiting: isWaiting(),
 		});
 
 	const label = () => {
