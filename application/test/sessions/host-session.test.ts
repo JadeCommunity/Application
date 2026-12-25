@@ -3,7 +3,7 @@ import type { HostSession } from "jade-client";
 import { setLocale } from "nsh/i18n";
 import { describe, expect, test } from "nsh/test";
 
-import { toSession } from "../../src/sessions/host-session";
+import { keepUnchanged, toSession } from "../../src/sessions/host-session";
 import { settlingOf } from "../../src/sessions/session";
 
 const NOW = 1_781_000_000_000;
@@ -114,4 +114,15 @@ test("offers what the host can do with a session now", () => {
 
 	for (const state of ["active", "settled", "working"] as const)
 		expect(settlingOf(map({ state }, { ...CONTEXT, isConnected: false }))).toBeUndefined();
+});
+
+test("keeps a session that shows the same as before, and no other", () => {
+	const previous = [map({}), map({ identifier: "s-2" }), map({ identifier: "s-3" })];
+	const changed = map({ identifier: "s-2", state: "working" });
+	const added = map({ identifier: "s-4" });
+	const next = keepUnchanged(previous, [map({ updatedAt: SESSION.updatedAt - 1 }), changed, added]);
+
+	expect(next).toEqual([previous[0], changed, added]);
+	expect(next[0]).toBe(previous[0]);
+	expect(next[1]).toBe(changed);
 });

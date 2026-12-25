@@ -50,6 +50,26 @@ export function toSession(session: HostSession, context: HostContext): Session {
 	};
 }
 
+/**
+ * The sessions of `next`, where one that shows what it showed in `previous` is the same object as there. Its row is then
+ * not drawn again, because a signal compares objects by identity.
+ */
+export function keepUnchanged(previous: readonly Session[], next: readonly Session[]): Session[] {
+	const before = new Map(previous.map((session) => [session.identifier, session]));
+
+	return next.map((session) => {
+		const held = before.get(session.identifier);
+
+		return held && isSame(held, session) ? held : session;
+	});
+}
+
+function isSame(first: Session, second: Session): boolean {
+	const names = Object.keys(second) as (keyof Session)[];
+
+	return names.every((name) => first[name] === second[name]);
+}
+
 /** The titles that the host gives a session whose first message has only images (T-0022). */
 const ONE_IMAGE = "Image";
 const SEVERAL_IMAGES = /^(\d+) images$/;
