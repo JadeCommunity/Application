@@ -246,6 +246,12 @@ host.on<{ plugin: string; key: string; value?: HostSettingValue }>("changeSettin
 
 host.on("failedPlugins", () => ask((host) => host.failedPlugins()));
 
+/** Brings the scripted host back: it stays away until a draft on the disk has this text. */
+host.on("callHost", async () => {
+	connection?.keepDraft({ identifier: "call", text: "Come back", images: [], answers: [] });
+	await connection?.flushDrafts();
+});
+
 // What `jade-client` gives, as plain texts, without the screens of the application.
 mount(() => (
 	<Window id="main" title="Host">

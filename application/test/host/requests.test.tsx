@@ -57,12 +57,17 @@ test("sends nothing while the host is away", async () => {
 	const application = await openWindow();
 	await application.waitFor("text:Documentation, claude-code: settled", STARTED);
 
-	// The scripted host starts again once no session is active.
-	await application.press("label:Settle plugins");
-	await application.press("label:Settle database");
-	await application.waitFor("text:reconnecting", STARTED);
+	try {
+		// The scripted host goes once no session is active, and stays away until the window calls it.
+		await application.press("label:Settle plugins");
+		await application.press("label:Settle database");
+		await application.waitFor("text:reconnecting", STARTED);
 
-	expect(await ask(application, "prompt", { project: "application", text: "Go on" })).toEqual(failed("hostAway"));
+		expect(await ask(application, "prompt", { project: "application", text: "Go on" })).toEqual(failed("hostAway"));
+	} finally {
+		// The next tests need the host, also when this one fails.
+		await application.host.send("callHost", {});
+	}
 
 	await application.waitFor("text:connected", STARTED);
 	await application.waitFor("text:Application, claude-code: active");

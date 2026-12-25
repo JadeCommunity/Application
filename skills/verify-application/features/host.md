@@ -22,10 +22,12 @@ The application lists the sessions of the host of the computer, and starts one w
 
 Preconditions: `devenv tasks run application:scripted-host` built the host of the tests. Every host has a state directory of its own under `/tmp`, and ends when that goes.
 
-- `host-sessions` and `host-settle`, with a real host. `application/test/host/main.tsx` is the application of a person, and refuses to open without a state directory under `/tmp`. Settling the last active session restarts the scripted host, which is then away for some 6 seconds.
+- `host-sessions` and `host-settle`, with a real host. `application/test/host/main.tsx` is the application of a person, and refuses to open without a state directory under `/tmp`. Settling the last active session takes the scripted host away, until a file in `drafts` of its state directory has the text `Come back`. Here the application keeps its drafts in its data directory, so the shell writes the file.
 
   ```sh
   export JADE_STATE_DIRECTORY=$(mktemp -d /tmp/jaXXXXXX) JADE_HOST_PROGRAM="$PWD/target/debug/examples/scripted_host"
+  rm -rf "$evidence/host"; mkdir "$JADE_STATE_DIRECTORY/drafts"
+  (until ls "$evidence/host/"away-*.png; do sleep 1; done; echo "Come back" > "$JADE_STATE_DIRECTORY/drafts/call") > /dev/null 2>&1 &
   skills/verify-application/scripts/verify.ts drive "$evidence/host" --entry application/test/host/main.tsx <<'STEPS'
   await application.waitFor(`text:${t("sessionList.groups.settled")}`, { timeout: 30000 });
   await shot("sessions");

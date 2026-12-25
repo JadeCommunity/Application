@@ -68,12 +68,13 @@ test("gets one session when one session changes", async () => {
 test("says that the host is away, and shows the sessions again when it is back", async () => {
 	const application = await openWindow();
 
-	// The scripted host starts again once no session is active.
+	// The scripted host goes once no session is active, and stays away until the window calls it.
 	await application.press("label:Settle database");
 	await application.waitFor("text:reconnecting", STARTED);
 	expect(sessions(application)).toHaveLength(SESSIONS.length);
 	expect(application.shows("text:/logs\\/host\\.log$/")).toBe(true);
 
+	await application.host.send("callHost", {});
 	await application.waitFor("text:connected", STARTED);
 
 	// The agents ended with the host, so nothing works or waits any more.

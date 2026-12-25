@@ -146,12 +146,13 @@ test("keeps the transcript while the host is away, and brings only what changed 
 	expect(lines(application, "opened")).toEqual(["ready | running"]);
 	expect(lines(application, "entry")).toEqual(entries);
 
-	// The scripted host starts again once no session is active.
+	// The scripted host goes once no session is active, and stays away until the window calls it.
 	for (const project of ["application", "plugins", "database", "documentation"])
 		await application.host.send("settle", { project });
 
 	await application.waitFor("text:reconnecting", STARTED);
 	expect(lines(application, "entry")).toEqual(entries);
+	await application.host.send("callHost", {});
 
 	await application.waitFor("text:opened | ready | idle | hostStopped", STARTED);
 	expect(lines(application, "entry").slice(0, 2)).toEqual(entries);
