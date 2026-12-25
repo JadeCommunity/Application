@@ -1,6 +1,6 @@
 import type { Accessor } from "nsh";
 
-import { cleanup, computed, effect, reduceMotion, signal, untracked } from "nsh";
+import { cleanup, computed, effect, linkedSignal, reduceMotion, untracked } from "nsh";
 
 // better-motion: 0.3 s is its time for something small, and an exit runs shorter than its enter.
 const OPENING_SECONDS = 0.3;
@@ -22,22 +22,33 @@ export type Reveal = {
  * its end would jump there.
  */
 export function createReveal(isOpen: Accessor<boolean>, fullHeight: number): Reveal {
-	const height = signal(untracked(isOpen) ? fullHeight : 0);
+	const target = () => (isOpen() ? fullHeight : 0);
+
+	/** Where the motion is. A change begins there. */
+	let last = untracked(target);
+
+	const height = linkedSignal(() => {
+		const end = target();
+
+		return reduceMotion() ? end : last;
+	});
 
 	effect(() => {
-		const end = isOpen() ? fullHeight : 0;
-		const start = untracked(height);
+		const end = target();
+
+		if (reduceMotion()) last = end;
+
+		const start = last;
 
 		if (start === end) return;
-
-		if (untracked(reduceMotion)) return height.set(end);
 
 		const milliseconds = 1000 * (end > start ? OPENING_SECONDS : CLOSING_SECONDS);
 		const startedAt = Date.now();
 
 		const move = () => {
 			const left = Math.max(0, 1 - (Date.now() - startedAt) / milliseconds);
-			height.set(end + (start - end) * left ** 3);
+			last = end + (start - end) * left ** 3;
+			height.set(last);
 
 			if (left > 0) frame = requestAnimationFrame(move);
 		};

@@ -44,8 +44,9 @@ const listeners: {
 	sessions: Parameters<HostConnection["onSessions"]>[0];
 } = { state: () => {}, agents: () => {}, plugins: () => {}, session: () => {}, projects: () => {}, sessions: () => {} };
 
+// The host hears of a call after the turn that made it, as over its socket. An effect of the application makes some.
 const call = (name: string) => {
-	calls.update((names) => [...names, name]);
+	queueMicrotask(() => calls.update((names) => [...names, name]));
 
 	return Promise.resolve();
 };

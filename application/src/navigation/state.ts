@@ -59,6 +59,12 @@ export type Navigation = {
 	/** The identifier of the page of the settings, which stays while they close. Without one, they open at their start. */
 	settingsPage: Accessor<string | undefined>;
 
+	/**
+	 * Calls `listener` with each page that the settings go to, until the function that it returns is called. It is for the
+	 * stack of a phone, which keeps its own pages.
+	 */
+	onSettingsPage: (listener: (page: string | undefined) => void) => () => void;
+
 	/** Opens the settings at a page. Open ones come to the front, and without a page they stay where the person is. */
 	openSettings: (page?: string) => void;
 
@@ -97,10 +103,17 @@ type NavigationOptions = {
 
 	/** Whether the window has room for only one of the sidebar and the panel. */
 	narrow?: Accessor<boolean>;
+
+	/** Something opened, also what was open already: a session, or a new one in front of it. */
+	onOpen?: (session: string | undefined, newSession: string | undefined) => void;
 };
 
 /** A navigation with no open session, the sidebar open and every panel closed. */
-export function createNavigation({ views = () => [], narrow = () => false }: NavigationOptions = {}): Navigation {
+export function createNavigation({
+	views = () => [],
+	narrow = () => false,
+	onOpen = () => {},
+}: NavigationOptions = {}): Navigation {
 	// Both change with each opening, also of what is open already, so that the list brings its row in sight again.
 	const chosenSession = signal<string | undefined>(undefined, { equals: false });
 	const newSession = signal<string | undefined>(undefined, { equals: false });
@@ -112,6 +125,14 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 	// It changes with each opening, also of what is open already, so that their window comes to the front again.
 	const settingsOpen = signal(false, { equals: false });
 	const settingsPage = signal<string>();
+	const settingsPageListeners = new Set<(page: string | undefined) => void>();
+
+	const showSettingsPage = (page: string | undefined) => {
+		settingsPage.set(page);
+
+		for (const listener of settingsPageListeners) listener(page);
+	};
+
 	const panels = createPanels();
 
 	const session = () => (newSession() === undefined ? chosenSession() : undefined);
@@ -144,47 +165,46 @@ export function createNavigation({ views = () => [], narrow = () => false }: Nav
 		});
 	};
 
-	const show = (identifier: string, focusComposer: boolean, from?: string) => {
+	/** Opens a new session in front, or without one the session behind it. */
+	const show = (inFront: string | undefined, focusComposer: boolean, from?: string) => {
+		focusesComposer.set(focusComposer);
+		startedFrom.set(from);
+		newSession.set(inFront);
+		onOpen(session(), inFront);
+	};
+
+	const openSession = (identifier: string, focusComposer: boolean, from?: string) => {
 		batch(() => {
-			focusesComposer.set(focusComposer);
-			startedFrom.set(from);
 			chosenSession.set(identifier);
-			newSession.set(undefined);
+			show(undefined, focusComposer, from);
 		});
 	};
 
 	return {
 		session,
-		openSession: (identifier, focusComposer = false) => show(identifier, focusComposer),
-		startSession: (identifier, from) => show(identifier, true, from),
+		openSession: (identifier, focusComposer = false) => openSession(identifier, focusComposer),
+		startSession: (identifier, from) => openSession(identifier, true, from),
 		startedFrom,
 		focusesComposer,
 		newSession,
-		openNewSession: (identifier, focusComposer = false) => {
-			batch(() => {
-				focusesComposer.set(focusComposer);
-				startedFrom.set(undefined);
-				newSession.set(identifier);
-			});
-		},
+		openNewSession: (identifier, focusComposer = false) => batch(() => show(identifier, focusComposer)),
 		hasSessionBehind: () => chosenSession() !== undefined,
-		closeNewSession: (focusComposer = false) => {
-			batch(() => {
-				focusesComposer.set(focusComposer);
-				startedFrom.set(undefined);
-				newSession.set(undefined);
-			});
-		},
+		closeNewSession: (focusComposer = false) => batch(() => show(undefined, focusComposer)),
 		settingsOpen,
 		settingsPage,
 		openSettings: (page) => {
 			batch(() => {
-				if (page !== undefined || !settingsOpen()) settingsPage.set(page);
+				if (page !== undefined || !settingsOpen()) showSettingsPage(page);
 
 				settingsOpen.set(true);
 			});
 		},
-		showSettingsPage: (page) => settingsPage.set(page),
+		showSettingsPage,
+		onSettingsPage: (listener) => {
+			settingsPageListeners.add(listener);
+
+			return () => settingsPageListeners.delete(listener);
+		},
 		closeSettings: () => settingsOpen.set(false),
 		sidebarOpen: () => sidebarOpen() && shows("sidebar"),
 		setSidebarOpen: (open) => {

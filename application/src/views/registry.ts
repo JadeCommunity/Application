@@ -36,7 +36,7 @@ const views = createRegistry<SessionView>();
  * of a view that goes away stay, and say so. A view whose identifier another one has is refused with an error.
  */
 export const viewRegistry: Registry<SessionView> = {
-	entries: views.entries,
+	...views,
 	register: (view) => {
 		if (untracked(views.entries).some((other) => other.identifier === view.identifier))
 			throw new Error(`There is already a view ${view.identifier}.`);

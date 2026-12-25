@@ -1,6 +1,6 @@
 import type { Accessor, ViewRef } from "nsh";
 
-import { cleanup, computed, keymap, signal } from "nsh";
+import { cleanup, computed, keymap, linkedSignal, signal } from "nsh";
 
 /** What of a stop has the keyboard: the whole of it, or the button in it. */
 export type StopPart = "whole" | "button";
@@ -38,6 +38,9 @@ type StopsOptions = {
 	/** Where Tab comes in while the arrows went nowhere. Without one, that is at the top. */
 	start: Accessor<string | undefined>;
 
+	/** Reads what is open. The arrows start again at that with each opening, also of what is open already. */
+	opened: () => void;
+
 	/** The stop that another one became, such as the row of a session that changed its group. */
 	follow: (stop: string) => string | undefined;
 
@@ -48,8 +51,13 @@ type StopsOptions = {
 	onSide: (stop: string, direction: "left" | "right") => void;
 };
 
-export function createStops({ order, start, follow, onReach, onSide }: StopsOptions): Stops {
-	const place = signal<Place>();
+export function createStops({ order, start, opened, follow, onReach, onSide }: StopsOptions): Stops {
+	const place = linkedSignal<Place | undefined>(() => {
+		opened();
+
+		return undefined;
+	});
+
 	const hasKeyboard = signal(false);
 	const elements = new Map<string, ViewRef>();
 	const elementKey = ({ stop, part }: Place) => `${part} ${stop}`;

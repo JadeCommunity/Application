@@ -3,7 +3,7 @@ import type { SettingsPage } from "../../../settings/pages";
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { chevronRightIcon, xIcon } from "@jade/icons";
-import { effect, Scroll, Text } from "nsh";
+import { cleanup, Scroll, Text } from "nsh";
 import { Button, createNavStack, NavPage, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -18,6 +18,10 @@ type SettingsStackProperties = {
 	page?: string;
 
 	onPageChange: (page?: string) => void;
+
+	/** Calls `listener` with each page that the settings go to, until the function that it returns is called. */
+	onPage: (listener: (page: string | undefined) => void) => () => void;
+
 	onClose: () => void;
 };
 
@@ -28,11 +32,16 @@ const LIST = "";
 export function SettingsStack(properties: SettingsStackProperties) {
 	const classes = () => settingsStackClasses();
 	const find = (identifier?: string) => properties.pages.find((page) => page.identifier === identifier);
-	const routes = () => [LIST, ...pathTo(properties.pages, properties.page).map((page) => page.identifier)];
-	const stack = createNavStack(routes());
+	const routesTo = (page?: string) => [LIST, ...pathTo(properties.pages, page).map(({ identifier }) => identifier)];
+	const stack = createNavStack(routesTo(properties.page));
 
-	// The open page is the navigation's, so that a link can change it too. The stack only reports the system's way back.
-	effect(() => stack.setRoutes(routes()));
+	// The open page is the navigation's, so that a link can change it too. The stack reports the system's way back, which
+	// comes here again.
+	cleanup(
+		properties.onPage((page) => {
+			if (stack.routes().at(-1) !== (page ?? LIST)) stack.setRoutes(routesTo(page));
+		}),
+	);
 
 	const close = () => <IconButton icon={xIcon} label={t("settings.close")} onPress={properties.onClose} />;
 
@@ -51,23 +60,22 @@ export function SettingsStack(properties: SettingsStackProperties) {
 					class={classes().screen()}
 				>
 					<Scroll class={classes().content()} contentClass={classes().contentInside()}>
+						{/* The page of a plugin that went away shows the list too. */}
 						<If
-							when={route === LIST}
+							when={find(route)}
 							else={
-								<If when={find(route)}>
-									{(page) => <SettingsSections sections={page().sections} onOpen={properties.onPageChange} />}
-								</If>
+								<Each of={properties.pages.filter((page) => page.parent === undefined)} key={(page) => page.identifier}>
+									{(page) => (
+										<Button class={classes().page()} onPress={() => properties.onPageChange(page().identifier)}>
+											<Icon glyph={page().icon} size={20} />
+											<Text class={classes().pageTitle()}>{page().title()}</Text>
+											<Icon glyph={chevronRightIcon} class={classes().pageArrow()} />
+										</Button>
+									)}
+								</Each>
 							}
 						>
-							<Each of={properties.pages.filter((page) => page.parent === undefined)} key={(page) => page.identifier}>
-								{(page) => (
-									<Button class={classes().page()} onPress={() => properties.onPageChange(page().identifier)}>
-										<Icon glyph={page().icon} size={20} />
-										<Text class={classes().pageTitle()}>{page().title()}</Text>
-										<Icon glyph={chevronRightIcon} class={classes().pageArrow()} />
-									</Button>
-								)}
-							</Each>
+							{(page) => <SettingsSections sections={page().sections} onOpen={properties.onPageChange} />}
 						</If>
 					</Scroll>
 				</NavPage>
