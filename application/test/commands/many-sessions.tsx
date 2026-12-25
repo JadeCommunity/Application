@@ -1,17 +1,9 @@
-import "@jade/icons/lucide.woff2";
-
 import type { SampleSession } from "../../src/sessions/samples";
 import type { SessionState } from "../../src/sessions/session";
 
-import { mount } from "nsh";
-import { Window } from "nsh/desktop";
-
-import { Application } from "../../src/application";
-import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
-import { listenToLinks } from "../../src/links/system";
-import { openPreferences } from "../../src/preferences/state";
 import { personMessage } from "../../src/sessions/messages";
 import { createSamples } from "../../src/sessions/samples";
+import { openWindow } from "../../src/window";
 
 const PROJECTS = ["Application", "Host", "Plugins", "Documentation"];
 const WORK = ["Review", "Fix", "Measure", "Write", "Draw"];
@@ -46,15 +38,4 @@ const sessions = Array.from({ length: 2000 }, (_, index): SampleSession => {
 sessions[2].project = "A project whose name is longer than its place";
 sessions[2].title = "Measure how long the window takes to open with every session of a year, and say what limits it";
 
-const preferences = await openPreferences("Default");
-
-mount(() => (
-	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}>
-		<Application
-			profile="Default"
-			sessions={createSamples(sessions)}
-			preferences={preferences}
-			listenToLinks={listenToLinks}
-		/>
-	</Window>
-));
+await openWindow(createSamples(sessions));

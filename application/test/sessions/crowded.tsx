@@ -1,19 +1,8 @@
-// Icon of @jade/components names the family of this font, so the import only registers it.
-import "@jade/icons/lucide.woff2";
-
 import type { SampleSession } from "../../src/sessions/samples";
 
-import { mount } from "nsh";
-import { Window } from "nsh/desktop";
-
-import { Application } from "../../src/application";
-import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
-import { listenToLinks } from "../../src/links/system";
-import { openPreferences } from "../../src/preferences/state";
 import { sessions } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
-
-const preferences = await openPreferences("Default");
+import { openWindow } from "../../src/window";
 
 const MINUTES_PER_DAY = 24 * 60;
 const [example] = sessions;
@@ -54,13 +43,4 @@ const crowd: SampleSession[] = [
 	})),
 ];
 
-mount(() => (
-	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}>
-		<Application
-			profile="Default"
-			sessions={createSamples(crowd)}
-			preferences={preferences}
-			listenToLinks={listenToLinks}
-		/>
-	</Window>
-));
+await openWindow(createSamples(crowd));

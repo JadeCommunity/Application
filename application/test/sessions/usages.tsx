@@ -1,19 +1,12 @@
-// oxlint-disable-next-line import/no-unassigned-import -- The import only registers the font that Icon names.
-import "@jade/icons/lucide.woff2";
-
 import type { SampleSession } from "../../src/sessions/samples";
 import type { Usage } from "jade-client";
 
-import { host, mount } from "nsh";
-import { Window } from "nsh/desktop";
+import { host } from "nsh";
 
-import { Application } from "../../src/application";
-import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-header/measures";
-import { listenToLinks } from "../../src/links/system";
-import { openPreferences } from "../../src/preferences/state";
 import { agentMessage, personMessage } from "../../src/sessions/messages";
 import { createSamples } from "../../src/sessions/samples";
 import { viewRegistry } from "../../src/views/registry";
+import { openWindow } from "../../src/window";
 import { files } from "../views/views";
 
 const contextWindow = 200_000;
@@ -46,22 +39,10 @@ const samples = createSamples([
 	session("Without usage"),
 ]);
 
-const preferences = await openPreferences("Default");
-
 viewRegistry.register(files);
 
 // The test plays the agent of the first session.
 host.on<Usage>("usage", (usage) => samples.setUsage("Changing", usage));
 
 // The application with sessions whose agents say all, a part or nothing of their usage.
-mount(() => (
-	<Window
-		id="main"
-		title="Jade"
-		titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}
-		defaultSize={{ width: 1200, height: 780 }}
-		minSize={{ width: 720, height: 480 }}
-	>
-		<Application profile="Default" sessions={samples} preferences={preferences} listenToLinks={listenToLinks} />
-	</Window>
-));
+await openWindow(samples);
