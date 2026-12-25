@@ -90,6 +90,35 @@ test("shows the names of a session of the command center in full only where one 
 	expect(application.count("label:Command center")).toBe(0);
 });
 
+test("tells projects and models apart that look alike, with the keys and with the pointer", async () => {
+	const application = await open("./sessions/alike.tsx", { localeSettings: { languages: ["en-US"] } });
+	const folder = (parent: string) =>
+		`text:application\n/Users/person/Developer/${parent}/customer-identity/services/session-gateway/packages/application`;
+
+	await application.keyboard.press("mod+n");
+	await application.press("id:projectPicker");
+
+	// The keys start on "No project", which the new session has.
+	await application.keyboard.press("up");
+	await application.waitFor(folder("Archive"));
+	expect([application.count(folder("Clients")), application.layout(folder("Archive"))?.clipped]).toEqual([0, false]);
+
+	await application.keyboard.press("escape");
+	await application.waitFor(folder("Archive"), { state: "gone" });
+
+	await application.press("id:projectPicker");
+	await application.hover("role:option[/Clients.customer/]");
+	await application.waitFor(folder("Clients"));
+	await application.keyboard.press("escape");
+
+	await application.press("id:modelPicker");
+
+	for (const region of ["us-east-1", "eu-west-3"]) {
+		const row = application.layout(`role:radio[/${region}/]`);
+		expect([region, (row?.height ?? 0) > 40]).toEqual([region, true]);
+	}
+});
+
 test("shows the title of a tab in full only where it is cut", async () => {
 	const application = await open("./views/window.tsx", { localeSettings: { languages: ["en-US"] } });
 

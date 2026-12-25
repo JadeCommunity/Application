@@ -26,6 +26,9 @@ type TooltipProperties = {
 	placement?: "top" | "bottom" | "right";
 	align?: "start" | "center" | "end";
 
+	/** The gap to the trigger, in points, for a trigger with something around it that the hint must not cover. */
+	offset?: number;
+
 	/** Changes to the bubble, as classes. */
 	class?: string;
 };
@@ -41,6 +44,7 @@ export function Tooltip(properties: TooltipProperties) {
 		<BaseTooltip
 			placement={properties.placement ?? "bottom"}
 			align={properties.align}
+			offset={properties.offset}
 			disabled={properties.disabled}
 			open={properties.open}
 			onOpenChange={({ open }) => properties.onOpenChange?.(open)}

@@ -22,9 +22,10 @@ export const modelPickerClasses = tv({
 			// The rows touch, so the ring goes inside.
 			"focus-visible:-outline-offset-2",
 			pointedRow,
-			"group corner-squircle h-7 cursor-default flex-row items-center justify-between gap-3 rounded-md px-2 disabled:bg-transparent",
+			"group corner-squircle min-h-7 cursor-default flex-row items-center justify-between gap-3 rounded-md px-2 py-1 disabled:bg-transparent",
 		],
-		title: "text-foreground group-disabled:text-tertiary min-w-0 shrink truncate text-[13px]",
+		// A long name takes another line, because the end of it can be what tells it from the next one.
+		title: "text-foreground group-disabled:text-tertiary min-w-0 shrink text-[13px]/5",
 		check: pickerCheck,
 		efforts: "border-border -mx-1 mt-1 shrink-0 gap-1.5 border-t px-3 pt-2.5 pb-2",
 		levels: "bg-foreground/5 corner-squircle flex-row rounded-lg p-0.5",
