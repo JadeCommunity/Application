@@ -4,6 +4,8 @@ use super::HostAsk;
 use super::HostBlock;
 use super::HostBlockKind;
 use super::HostClosedAsk;
+use super::HostContextPart;
+use super::HostContextPartKind;
 use super::HostEntry;
 use super::HostMessageImage;
 use super::HostPiece;
@@ -284,7 +286,46 @@ fn the_usage_comes_whole_when_it_changes() -> TestResult {
 	// What the agent does not say any more is gone.
 	topic.receive(json!({ "kind": "session/usage", "session": "session-1", "usage": { "usedTokens": 5 } }))?;
 
-	assert_eq!(usage(&mut share, &topic), Some(HostUsage { used_tokens: Some(5), context_window: None, cost: None }));
+	assert_eq!(
+		usage(&mut share, &topic),
+		Some(HostUsage { used_tokens: Some(5), context_window: None, cost: None, parts: None })
+	);
+
+	return Ok(());
+}
+
+#[test]
+fn the_usage_has_the_parts_of_the_context_in_the_order_of_the_agent() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+
+	topic.receive(json!({
+		"kind": "session/usage",
+		"session": "session-1",
+		"usage": {
+			"usedTokens": 60,
+			"parts": [
+				{ "kind": "toolUses", "tokens": 30, "estimated": true },
+				{ "kind": "systemPrompt", "tokens": 20 },
+				{ "kind": "memories", "name": "Memories", "tokens": 10 },
+			],
+		},
+	}))?;
+
+	let usage = share.update(&topic.reading).and_then(|changes| return changes.usage);
+	let part = |kind, name: Option<&str>, tokens, estimated| {
+		return HostContextPart { kind, name: name.map(ToOwned::to_owned), tokens, estimated };
+	};
+
+	assert_eq!(
+		usage.and_then(|usage| return usage.parts),
+		Some(vec![
+			part(HostContextPartKind::ToolUses, None, 30, true),
+			part(HostContextPartKind::SystemPrompt, None, 20, false),
+			// A kind of a newer host keeps the name that it comes with.
+			part(HostContextPartKind::Other, Some("Memories"), 10, false),
+		])
+	);
 
 	return Ok(());
 }
