@@ -103,7 +103,7 @@ describe("the transcript", () => {
 });
 
 test("keeps what stopped waiting, and only what waits now", () => {
-	const ask: HostAsk = { kind: "permission", identifier: "a-1", title: "Run it", options: [] };
+	const ask: HostAsk = { kind: "permission", identifier: "a-1", title: "Run it", content: [], options: [] };
 	const closed: HostClosedAsk = {
 		kind: "permission",
 		identifier: "a-1",

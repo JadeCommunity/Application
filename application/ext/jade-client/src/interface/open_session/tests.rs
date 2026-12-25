@@ -3,11 +3,13 @@
 use super::HostAsk;
 use super::HostBlock;
 use super::HostBlockKind;
+use super::HostChangeScope;
 use super::HostClosedAsk;
 use super::HostContextPart;
 use super::HostContextPartKind;
 use super::HostEntry;
 use super::HostMessageImage;
+use super::HostPermissionContent;
 use super::HostPiece;
 use super::HostStopReason;
 use super::HostToolCategory;
@@ -295,6 +297,60 @@ fn a_new_snapshot_brings_only_what_is_different() -> TestResult {
 	assert_eq!((transcript.length, places(&transcript)), (3, vec![2]));
 	assert_eq!(changes.turn.and_then(|turn| return turn.stop_reason), Some(HostStopReason::HostStopped));
 	assert_eq!(changes.options, None);
+
+	return Ok(());
+}
+
+#[test]
+fn a_request_has_what_it_approves_also_when_this_version_cannot_show_all_of_it() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = follower(&topic);
+
+	topic.receive(json!({
+		"kind": "session/permissionRequest",
+		"session": "session-1",
+		"request": "request-1",
+		"title": "Edit notes.txt",
+		"detail": "Puts the date in the notes",
+		"content": [
+			{ "type": "change", "path": "notes.txt", "oldText": "one", "newText": "two", "scope": "everyPlace" },
+			{ "type": "change", "path": "new.txt", "newText": "one", "scope": "lines", "charactersLeftOut": 7 },
+			{ "type": "plan", "text": "1. Read" },
+			{ "type": "arguments", "text": "{}", "charactersLeftOut": 3 },
+			{ "type": "table", "rows": [] },
+		],
+		"options": [],
+		"status": "pending",
+	}))?;
+
+	let changes = share.update(&topic.reading).ok_or("a request came")?;
+
+	let Some([HostAsk::Permission { detail, content, .. }]) = changes.waiting.as_deref() else {
+		return Err("one permission request waits".into());
+	};
+
+	let change = |path: &str, old: Option<&str>, new: &str, scope, characters_left_out| {
+		return HostPermissionContent::Change {
+			path: path.to_owned(),
+			old_text: old.map(str::to_owned),
+			new_text: new.to_owned(),
+			scope,
+			characters_left_out,
+		};
+	};
+
+	assert_eq!(detail.as_deref(), Some("Puts the date in the notes"));
+
+	assert_eq!(
+		content.as_slice(),
+		[
+			change("notes.txt", Some("one"), "two", HostChangeScope::EveryPlace, None),
+			change("new.txt", None, "one", HostChangeScope::Unknown, Some(7)),
+			HostPermissionContent::Plan { text: "1. Read".to_owned(), characters_left_out: None },
+			HostPermissionContent::Arguments { text: "{}".to_owned(), characters_left_out: Some(3) },
+			HostPermissionContent::Unknown,
+		]
+	);
 
 	return Ok(());
 }

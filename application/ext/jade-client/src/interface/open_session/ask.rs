@@ -1,3 +1,4 @@
+use super::permission_content::HostPermissionContent;
 use crate::Ask;
 use crate::interface::HostAnswer;
 use crate::interface::HostAskStatus;
@@ -20,6 +21,13 @@ pub enum HostAsk {
 
 		/// What the agent asks for.
 		title: String,
+
+		/// What the agent says about it, such as what a command does. Nothing checked it.
+		#[prop(skip_none)]
+		detail: Option<String>,
+
+		/// What the person allows, as far as the title does not say it.
+		content: Vec<HostPermissionContent>,
 
 		/// The identifier of the entry of the transcript that needs the permission, when there is one.
 		#[prop(skip_none)]
@@ -144,6 +152,8 @@ impl From<&PermissionRequest> for HostAsk {
 		return Self::Permission {
 			identifier: request.identifier.to_string(),
 			title: request.title.clone(),
+			detail: request.detail.clone(),
+			content: request.content.iter().map(HostPermissionContent::from).collect(),
 			tool_call: request.tool_call.as_ref().map(ToString::to_string),
 			options: request.options.iter().map(HostPermissionOption::from).collect(),
 		};

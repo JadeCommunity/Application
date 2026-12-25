@@ -9,6 +9,7 @@ const PERMISSION: HostAsk = {
 	kind: "permission",
 	identifier: "permission",
 	title: "Run bun test",
+	content: [],
 	options: [
 		{ identifier: "allow", name: "Allow", kind: "allowOnce" },
 		{ identifier: "reject", name: "Reject", kind: "rejectOnce" },

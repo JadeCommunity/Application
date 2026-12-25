@@ -8,6 +8,8 @@ pub use self::ask::HostQuestionInput;
 pub use self::ask::HostQuestionOption;
 pub use self::option::HostOption;
 pub use self::option::HostOptionCategory;
+pub use self::permission_content::HostChangeScope;
+pub use self::permission_content::HostPermissionContent;
 pub use self::share::OpenSessionChanges;
 pub use self::transcript::HostBlock;
 pub use self::transcript::HostBlockKind;
@@ -43,6 +45,7 @@ use tokio::sync::watch;
 
 mod ask;
 mod option;
+mod permission_content;
 mod share;
 mod transcript;
 mod turn;
