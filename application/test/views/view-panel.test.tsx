@@ -95,7 +95,7 @@ test("lists the views in an empty panel and under the +, and gives each tab of o
 	expect(application.value("Find a file")).toBe("first");
 
 	// From the field of one view, Tab leaves the panel, past the field of the other. The first four stops are under and in
-	// the composer: the button that stops the turn, the one that adds images, the model and the mode.
+	// the composer: the button that adds images, the one that stops the turn, the model and the mode.
 	await application.press("label:Prompt");
 	await pressKeys(application, "tab", "tab", "tab", "tab", "tab", "tab", "tab", "tab", "a", "tab", "tab", "b");
 	expect(application.value("Find a file")).toBe("firsta");

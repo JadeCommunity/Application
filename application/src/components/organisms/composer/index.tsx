@@ -6,11 +6,12 @@ import type { ComposerArrival, Surface } from "./arrival";
 import type { InputRef, LayoutAnimationAnimation, PasteEvent, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
+import { IconButton } from "@jade/components/icon-button";
+import { imagePlusIcon } from "@jade/icons";
 import { computed, effect, platform, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { IMAGE_EXTENSIONS } from "../../../sessions/images";
-import { AddImagesButton } from "../../molecules/add-images-button";
 import { DraftImages } from "../../molecules/draft-images";
 import { ModePicker } from "../../molecules/mode-picker";
 import { ModelPicker } from "../../molecules/model-picker";
@@ -256,7 +257,17 @@ export function Composer(properties: ComposerProperties) {
 					}
 					placeholder={t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder")}
 					end={
-						<View class={classes().send()}>
+						<View class={classes().buttons()}>
+							<IconButton
+								icon={imagePlusIcon}
+								label={t("images.add")}
+								// Under the button it would cover the row of the composer.
+								tooltipPlacement="top"
+								onPress={() => {
+									properties.images.pick();
+									focus();
+								}}
+							/>
 							<SendButton
 								stops={isRunning()}
 								sending={properties.isSending === true}
@@ -292,18 +303,9 @@ export function Composer(properties: ComposerProperties) {
 				sharedTransition={COMPOSER_MOVE}
 				class={classes().foot()}
 			>
-				<View class={classes().start()}>
-					<AddImagesButton
-						placement={placement()}
-						onPress={() => {
-							properties.images.pick();
-							focus();
-						}}
-					/>
-					<If when={properties.choices.project}>
-						{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
-					</If>
-				</View>
+				<If when={properties.choices.project}>
+					{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
+				</If>
 				<View class={classes().choices()}>
 					<If when={properties.choices.model}>
 						{(choice) => <ModelPicker choice={choice()} placement={placement()} />}

@@ -14,13 +14,12 @@ export const attachmentClasses = tv({
 export const composerClasses = tv({
 	slots: {
 		base: ["@container/composer", conversationWidth],
-		// The corners share their center with those of the button inside: its 8 points, the padding and the border.
+		// The corners share their center with those of the buttons inside: its 8 points, the padding and the border.
 		field: "corner-squircle w-full gap-3 rounded-[21px] p-3",
 		prompt: "placeholder:text-muted-foreground py-1 pl-1 text-sm/5",
-		send: "self-end",
+		buttons: "shrink-0 flex-row gap-1 self-end",
 		// The controls are outside of the edge of the field (D-0142), with their texts where that of the field starts.
 		foot: "mt-1 h-7 flex-row items-center justify-between gap-2 px-2",
-		start: "min-w-0 shrink flex-row items-center gap-1",
 		choices: "ml-auto min-w-0 shrink flex-row items-center gap-2",
 	},
 	variants: {
@@ -33,7 +32,7 @@ export const composerClasses = tv({
 			frosted: { field: "bg-card/80 backdrop-blur-xl" },
 		},
 		wholeDraft: {
-			// The button is under the text, so whoever presses it had all of that on the screen (D-0129).
+			// The buttons are under the text, so whoever presses it had all of that on the screen (D-0129).
 			true: {},
 			// The text stays at the top of a field that is still higher than it, on its way down from a new session.
 			false: { field: "flex-row items-end", prompt: "min-w-0 flex-1 self-start" },
@@ -49,7 +48,7 @@ export const composerClasses = tv({
 			seven: { prompt: "max-h-[148px]" },
 		},
 	},
-	// The images have a line of their own, over that of the text and the button.
+	// The images have a line of their own, over that of the text and the buttons.
 	compoundVariants: [{ wholeDraft: false, hasImages: true, class: { field: "flex-wrap" } }],
 	defaultVariants: { surface: "card", wholeDraft: false, hasImages: false, lines: "ten" },
 });

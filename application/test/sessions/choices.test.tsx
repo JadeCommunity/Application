@@ -34,8 +34,8 @@ async function openNewSession(entry = "./controls.tsx"): Promise<App> {
 }
 
 /**
- * Opens the list of the projects with the keyboard: Tab passes the button that sends, which is off without a text, and
- * stops at the one that adds images first.
+ * Opens the list of the projects with the keyboard: Tab stops at the button that adds images, and passes the one that
+ * sends, which is off without a text.
  */
 async function openProjects(application: App) {
 	await application.press("label:Prompt");

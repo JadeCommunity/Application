@@ -90,13 +90,57 @@ describe("adding", () => {
 		expect(application.count(DRAFT)).toBe(1);
 	});
 
-	test("opens the dialog of the system from the row under the field", async () => {
+	test("opens the dialog of the system from the field, which Tab reaches between the text and the button that sends", async () => {
 		const application = await openSession("Many pictures");
 
-		await application.press("label:Add images");
-
+		await application.type(PROMPT, "Look");
+		await application.keyboard.press("tab");
+		await application.keyboard.press("space");
 		expect(application.count(DRAFT)).toBe(3);
+
+		// The caret is in the text again.
+		await application.keyboard.press("tab");
+		await application.keyboard.press("tab");
+		await application.keyboard.press("space");
+		expect(sent(application)).toEqual(["send Look with Screenshot.png Chart.png Hills.jpg"]);
 	});
+
+	for (const [size, options] of [
+		["a large window", WINDOW],
+		["the smallest one", SMALLEST],
+	] as const)
+		test(`keeps its button beside the one that sends, on the last line of the field, in ${size}`, async () => {
+			const application = await openSession("Compare the pictures", options);
+
+			const expectBeside = (label: string) => {
+				const [add, send, field] = ["label:Add images", `label:${label}`, "id:composer"].map((selector) => {
+					const place = application.layout(selector);
+
+					if (!place) throw new Error(`${selector} is not there`);
+
+					return place;
+				});
+
+				expect([add.y, add.height, send.x - (add.x + add.width)]).toEqual([send.y, send.height, 4]);
+				expect(field.y + field.height - (send.y + send.height)).toBe(13);
+				expect(field.x + field.width - (send.x + send.width)).toBe(13);
+			};
+
+			const left = application.layout(PROMPT)?.x;
+			expectBeside("Send");
+
+			await application.paste(PROMPT, { text: "A line\n".repeat(30) });
+			expectBeside("Send");
+			await application.press("label:Add images");
+			expectBeside("Send");
+			expect(application.layout(PROMPT)?.x).toBe(left);
+
+			await application.press("label:Send");
+			expectBeside("Stop");
+
+			await application.press("label:New session");
+			expectBeside("Send");
+		});
 });
 
 describe("waiting", () => {
