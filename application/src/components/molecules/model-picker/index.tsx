@@ -77,7 +77,9 @@ export function ModelPicker(properties: ModelPickerProperties) {
 					{(refresh) => <RefreshAgents refresh={refresh()} class={classes().refresh()} />}
 				</If>
 			</Scroll>
-			<Efforts choice={properties.choice} />
+			<If when={properties.choice.model}>
+				<Efforts choice={properties.choice} />
+			</If>
 		</Popover>
 	);
 }

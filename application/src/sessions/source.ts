@@ -64,6 +64,9 @@ export type SessionSource = SessionRequests & {
 	/** The agents of the host with their models, whether they can start a session or not. */
 	agents: Accessor<HostAgent[]>;
 
+	/** Whether the agents are there. Before that, an empty list does not mean that the host has none. */
+	areAgentsLoaded: Accessor<boolean>;
+
 	/** The plugins of the host, with their settings. */
 	plugins: PluginSource;
 

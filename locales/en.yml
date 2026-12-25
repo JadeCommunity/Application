@@ -153,10 +153,14 @@ turn:
   hostStopped: "The host stopped while %{agent} was working. Send a message to go on."
 noSession:
   text: No session is open.
-# Over the composer of a new session, when the host has agents and none of them can start. What each one needs follows.
+# Over the composer of a new session, when no agent of the host can start. What each one needs follows.
 noAgent:
   title: No agent can start yet
   text: Jade works with agents that are installed on the computer of the host. Do what one of these needs, then look for the agents again.
+  # When the host has no agent at all. A button opens the page of the plugins.
+  none:
+    title: Jade has no agent to work with
+    text: Each agent comes from a plugin, and the host has loaded no plugin with one. Open the plugins to see why.
 project:
   # Stands in the place of the name of a project.
   none: No project

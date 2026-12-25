@@ -25,6 +25,7 @@ function failWith(cause: unknown): { kind: "failed"; failure: RequestFailure } {
 export function createHostSessions(connection: HostConnection): SessionSource {
 	const host = createHostLink(connection);
 	const agents = signal<ReadonlyMap<string, HostAgent>>(new Map());
+	const areAgentsLoaded = signal(false);
 	const projects = signal<ReadonlyMap<string, HostProject>>(new Map());
 	const sessions = signal<ReadonlyMap<string, HostSession>>(new Map());
 	const now = signal(Date.now());
@@ -48,7 +49,11 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		for (const listener of listeners.splice(0)) listener();
 	};
 
-	connection.onAgents((changes) => agents.update((current) => applyChanges(current, changes)));
+	connection.onAgents((changes) => {
+		agents.update((current) => applyChanges(current, changes));
+
+		if (changes.status === "ready") areAgentsLoaded.set(true);
+	});
 
 	connection.onProjects((changes) => {
 		projects.update((current) => applyChanges(current, changes));
@@ -103,6 +108,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		},
 		hostName: () => t("host.local"),
 		agents: () => [...agents().values()],
+		areAgentsLoaded,
 		plugins: createHostPlugins(connection, host),
 		projects: () => [...projects().values()],
 		open: (identifier) => followed.set(identifier),

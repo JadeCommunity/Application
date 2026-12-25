@@ -252,6 +252,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		whenLoaded: (listener) => listener(),
 		hostName: () => HOST,
 		agents,
+		areAgentsLoaded: () => true,
 		plugins: createSamplePlugins(data.plugins ?? defaultPlugins, request),
 		projects,
 		open: () => {},
