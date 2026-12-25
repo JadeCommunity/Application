@@ -156,6 +156,13 @@ context:
     cost: Custo da sessão
 conversation:
   toEnd: Ir para a última mensagem
+# A block of code and a table in an answer, which can be wider than their place. The labels are for screen readers.
+code:
+  label: Código
+  copy: Copiar o código
+  copied: Copiado
+table:
+  label: Tabela
 # Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".
 step:
   # The agent writes the thought now, and then it is over.

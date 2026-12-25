@@ -117,7 +117,7 @@ export function Step(properties: StepProperties) {
 			</If>
 			<If when={form() === "whole"}>
 				<View class={classes().details()}>
-					<StepDetails step={properties.step} folder={properties.folder} />
+					<StepDetails step={properties.step} folder={properties.folder} onReach={properties.onReach} />
 				</View>
 			</If>
 		</View>

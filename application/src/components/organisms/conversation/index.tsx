@@ -236,6 +236,7 @@ export function Conversation(properties: ConversationProperties) {
 						isOfPerson={message().isOfPerson}
 						agent={properties.session.agent}
 						isGrowing={isRunning() && index() === rows().length - 1}
+						onReach={(block) => void keepClear(block)}
 					/>
 				)}
 			</If>

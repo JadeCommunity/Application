@@ -176,16 +176,16 @@ test("opens the web page of a link in an answer, and nothing else that an answer
 	expect(application.openedUrls()).toEqual(["https://example.com/guide"]);
 });
 
-test("names who wrote each message for screen readers", async () => {
+test("names who wrote each message, and the code and the tables in it, for screen readers", async () => {
 	const application = await openWindow();
 	const authors = () =>
 		readable(application.accessibility()).flatMap((view) => (view.role === "group" && view.label ? [view.label] : []));
 
 	await application.press("text:Rich answer >> nth=0");
-	expect(authors()).toEqual(["You", "Pi"]);
+	expect(authors()).toEqual(["You", "Pi", "Code", "Table"]);
 
 	await application.setLocaleSettings({ languages: ["pt-BR"] });
-	expect(authors()).toEqual(["Você", "Pi"]);
+	expect(authors()).toEqual(["Você", "Pi", "Código", "Tabela"]);
 });
 
 test("keeps the headings of an answer close to the size of its text", async () => {
