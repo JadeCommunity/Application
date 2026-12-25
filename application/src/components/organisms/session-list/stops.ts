@@ -62,17 +62,21 @@ export function createStops({ order, start, opened, follow, onReach, onSide }: S
 	const elements = new Map<string, ViewRef>();
 	const elementKey = ({ stop, part }: Place) => `${part} ${stop}`;
 
-	const current = computed((): Place | undefined => {
-		const stops = order();
-		const reached = place();
+	const current = computed(
+		(): Place | undefined => {
+			const stops = order();
+			const reached = place();
 
-		if (reached && stops.includes(reached.stop)) return reached;
+			if (reached && stops.includes(reached.stop)) return reached;
 
-		const first = start();
-		const stop = first !== undefined && stops.includes(first) ? first : stops.at(0);
+			const first = start();
+			const stop = first !== undefined && stops.includes(first) ? first : stops.at(0);
 
-		return stop === undefined ? undefined : { stop, part: "whole" };
-	});
+			return stop === undefined ? undefined : { stop, part: "whole" };
+		},
+		// Every row reads it, and the list changes far more often than the place.
+		{ equals: (previous, next) => previous?.stop === next?.stop && previous?.part === next?.part },
+	);
 
 	const focusOn = (next: Place) => {
 		place.set(next);

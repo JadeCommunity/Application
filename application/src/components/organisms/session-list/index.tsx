@@ -6,7 +6,7 @@ import type { Accessor, ScrollRef } from "nsh";
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
 import { plusIcon, settingsIcon } from "@jade/icons";
-import { announce, batch, computed, effect, reduceMotion, Scroll, signal, Text, View } from "nsh";
+import { announce, batch, computed, effect, reduceMotion, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
@@ -243,8 +243,10 @@ export function SessionList(properties: SessionListProperties) {
 	const rowsOf = (group: Accessor<SessionGroup>) => (
 		<Each of={group().sessions} key={(session) => session.identifier}>
 			{(session) => {
-				const row = rowOf(group().state, session().identifier);
-				const left = () => session().state !== group().state;
+				// The key of its group, which stays while the sessions in the group change.
+				const { state } = untracked(group);
+				const row = rowOf(state, session().identifier);
+				const left = () => session().state !== state;
 
 				// Its own value, so that a move of the keyboard draws again only the rows that it leaves and reaches.
 				const isStop = computed(() => stops.isCurrent(row));
@@ -260,7 +262,7 @@ export function SessionList(properties: SessionListProperties) {
 						focusable={isStop()}
 						buttonFocusable={stops.isCurrent(row, "button")}
 						onPress={() => select(properties.onSelect, session().identifier)}
-						onSettling={(settling) => changeSettling(session(), group().state, settling)}
+						onSettling={(settling) => changeSettling(session(), state, settling)}
 					/>
 				);
 			}}
