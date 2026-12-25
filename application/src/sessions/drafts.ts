@@ -38,6 +38,17 @@ export type AnswerDraft = {
 	text: string;
 };
 
+/** A change of a prompt that waits in the queue of a session, which the host does not have yet. */
+export type EditDraft = {
+	/** The message that the prompt becomes. */
+	message: string;
+
+	text: string;
+
+	/** The identifiers of the images that it keeps. */
+	images: readonly string[];
+};
+
 /** What the person wrote and did not send. Each change goes to the store, from which the next start brings it (D-0154). */
 export type Drafts = {
 	/** The text of a session, which the session keeps while another is open. */
@@ -50,7 +61,11 @@ export type Drafts = {
 
 	writeImages: (session: string, images: readonly DraftImage[]) => void;
 
-	/** Whether a session has a draft: a text that says something, or an image. It does not tell of each key. */
+	/** The change of a prompt that the person began. The text and the images above wait meanwhile. */
+	readEdit: (session: string) => EditDraft | undefined;
+	writeEdit: (session: string, edit: EditDraft | undefined) => void;
+
+	/** Whether a session has a draft: a text that says something, an image, or a change of a prompt. It does not tell of each key. */
 	has: (session: string) => boolean;
 
 	readAnswer: (session: string, question: string) => AnswerDraft | undefined;
@@ -90,6 +105,7 @@ type Entry = {
 	text: string;
 	images: readonly DraftImage[];
 	answers: ReadonlyMap<string, AnswerDraft>;
+	edit?: EditDraft;
 
 	/** It is there until the session starts. */
 	newSession?: NewSession;
@@ -102,8 +118,8 @@ export function isWritten(draft: string): boolean {
 	return draft.trim() !== "";
 }
 
-function hasMessage({ text, images }: Entry): boolean {
-	return images.length > 0 || isWritten(text);
+function hasMessage({ text, images, edit }: Entry): boolean {
+	return images.length > 0 || edit !== undefined || isWritten(text);
 }
 
 /** The drafts of the source, which start with those that its store `kept`. */
@@ -192,6 +208,8 @@ export function createDrafts(
 			ended.delete(session);
 			change(session, { images, newSession });
 		},
+		readEdit: (session) => find(session).edit,
+		writeEdit: (session, edit) => change(session, { edit }),
 		has: (session) => written().has(session),
 		readAnswer: (session, question) => find(session).answers.get(question),
 		writeAnswer: (session, question, answer) => {
@@ -241,10 +259,11 @@ export function createDrafts(
 	};
 }
 
-function fromStore({ identifier, text, images, answers, newSession }: HostDraft): Entry {
+function fromStore({ identifier, text, images, answers, edit, newSession }: HostDraft): Entry {
 	return {
 		text,
 		images,
+		edit: edit ?? undefined,
 		answers: new Map(answers.map(({ question, ...answer }) => [question, answer])),
 		newSession: newSession
 			? {
@@ -264,12 +283,13 @@ function fromStore({ identifier, text, images, answers, newSession }: HostDraft)
 	};
 }
 
-function toStore(identifier: string, { text, images, answers, newSession }: Entry): HostDraft {
+function toStore(identifier: string, { text, images, answers, edit, newSession }: Entry): HostDraft {
 	return {
 		identifier,
 		text,
 		images: images.map(({ file, mediaType, width, height, name }) => ({ file, mediaType, width, height, name })),
 		answers: [...answers].map(([question, answer]) => ({ question, ...answer })),
+		edit: edit && { ...edit, images: [...edit.images] },
 		newSession: newSession && {
 			begunAt: newSession.begunAt,
 			projectName: newSession.projectName,

@@ -65,6 +65,7 @@ fn transcript(change: Option<OpenSessionChanges>) -> Result<TranscriptChanges, B
 	let change = change.ok_or("nothing changed")?;
 
 	assert_eq!((&change.turn, &change.options, &change.waiting, &change.usage), (&None, &None, &None, &None));
+	assert_eq!(change.queue, None);
 
 	return Ok(change.transcript.ok_or("the transcript did not change")?);
 }
@@ -142,6 +143,7 @@ fn a_session_without_a_snapshot_says_only_that_it_loads() {
 			options: None,
 			waiting: None,
 			usage: None,
+			queue: None,
 			closed: Vec::new(),
 		})
 	);
@@ -296,6 +298,44 @@ fn a_new_snapshot_brings_only_what_is_different() -> TestResult {
 	assert_eq!((transcript.length, places(&transcript)), (3, vec![2]));
 	assert_eq!(changes.turn.and_then(|current| return current.turn.stop_reason), Some(StopReason::HostStopped));
 	assert_eq!(changes.options, None);
+
+	return Ok(());
+}
+
+#[test]
+fn a_prompt_leaves_the_queue_in_the_change_that_brings_its_message() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = Follower::of(&topic);
+
+	let prompt = |kind: &str, message: &str| {
+		return json!({
+			"kind": kind,
+			"session": "session-1",
+			"message": message,
+			"role": "user",
+			"content": [{ "type": "text", "text": message }],
+		});
+	};
+
+	topic.receive(prompt("session/queuedPrompt", "first"))?;
+	topic.receive(prompt("session/queuedPrompt", "second"))?;
+	topic.receive(json!({
+		"kind": "session/queue", "session": "session-1", "prompts": ["second", "first"], "paused": "addedLater",
+	}))?;
+
+	let changes = share.0.update(&topic.reading).ok_or("two prompts wait")?;
+	let queue = &to_json(&changes)?["queue"];
+
+	assert_eq!((&queue["prompts"][0]["message"], &queue["paused"]), (&json!("second"), &json!("addedLater")));
+	assert_eq!(changes.0.transcript, None);
+
+	topic.receive(prompt("session/message", "second"))?;
+
+	let changes = share.look(&topic.reading).ok_or("a prompt started")?;
+	let waiting = changes.queue.ok_or("it left the queue")?.prompts;
+
+	assert_eq!(waiting.iter().map(|prompt| return prompt.message.as_str()).collect::<Vec<_>>(), ["first"]);
+	assert_eq!(changes.transcript.map(|transcript| return places(&transcript)), Some(vec![4]));
 
 	return Ok(());
 }

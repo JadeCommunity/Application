@@ -30,6 +30,7 @@ type Values = {
 	model?: ModelChoice;
 	mode?: string;
 	text?: string;
+	prompt?: string;
 	request?: string;
 	question?: string;
 	option?: string;
@@ -125,7 +126,6 @@ test("sends a prompt, and answers what the agent asks for", async () => {
 	expect(await ask(application, "prompt", prompt)).toEqual(DONE);
 	await application.waitFor("text:Application, claude-code: waits");
 
-	expect(await ask(application, "prompt", prompt)).toMatchObject(failed("turnRunning"));
 	expect(await allow({ request: "nothing" })).toMatchObject(failed("permissionRequestNotFound"));
 	expect(await allow({ option: "nothing" })).toMatchObject(failed("permissionOptionNotFound"));
 
@@ -133,6 +133,38 @@ test("sends a prompt, and answers what the agent asks for", async () => {
 	expect(await allow({})).toMatchObject(failed("permissionRequestNotPending", { status: "answered" }));
 	await application.waitFor("text:Application, claude-code: active");
 });
+
+test("changes, moves and removes a prompt that waits for the turn", async () => {
+	const application = await openWindow();
+	const project = "application";
+	const waiting = () => application.texts("id:queued");
+
+	await application.host.send("open", { project });
+	expect(await ask(application, "prompt", { project, text: "Go on" })).toEqual(DONE);
+	await application.waitFor("text:Application, claude-code: waits");
+
+	for (const text of ["First", "Second"]) expect(await ask(application, "prompt", { project, text })).toEqual(DONE);
+
+	await application.waitUntil(() => waiting().join() === "First,Second");
+	expect(await ask(application, "changeQueued", { project, text: "Changed" })).toEqual(DONE);
+	expect(await ask(application, "changeQueued", { project, text: "", images: ["none"] })).toMatchObject(
+		failed("imageNotFound"),
+	);
+
+	expect(await ask(application, "moveQueued", { project })).toEqual(DONE);
+	await application.waitUntil(() => waiting().join() === "Second,Changed");
+
+	expect(await ask(application, "removeQueued", { project, prompt: "none" })).toMatchObject(
+		failed("queuedPromptNotFound"),
+	);
+
+	expect(await ask(application, "removeQueued", { project })).toEqual(DONE);
+	expect(await ask(application, "removeQueued", { project })).toEqual(DONE);
+	await application.waitUntil(() => waiting().length === 0);
+
+	expect(await ask(application, "allow", { project, request: "request", option: "allow" })).toEqual(DONE);
+	await application.waitFor("text:Application, claude-code: active");
+}, 60_000);
 
 test("answers a question, and dismisses one", async () => {
 	const application = await openWindow();

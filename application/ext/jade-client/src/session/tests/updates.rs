@@ -472,6 +472,7 @@ fn the_details_change_only_the_fields_the_update_gives() -> TestResult {
 			"state": "active",
 			"waitingForPerson": true,
 			"settlesAfterTurn": true,
+			"queuePaused": true,
 			"updatedAt": 1_781_000_009_000_u64
 		}))?,
 	);
@@ -479,7 +480,7 @@ fn the_details_change_only_the_fields_the_update_gives() -> TestResult {
 	let details = &state(&reading)?.details;
 	assert_eq!(details.state, SessionState::Active);
 	assert!(details.waiting_for_person);
-	assert!(details.settles_after_turn);
+	assert!(details.settles_after_turn && details.queue_paused);
 	assert_eq!(details.title.as_deref(), Some("Fix the build"));
 	assert_eq!(details.updated_at.0, 1_781_000_009_000);
 	assert_eq!(details.created_at.0, 1_781_000_000_000);

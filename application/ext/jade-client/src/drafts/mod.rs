@@ -12,6 +12,7 @@
 pub use self::draft::AnswerDraft;
 pub use self::draft::Draft;
 pub use self::draft::DraftImage;
+pub use self::draft::EditDraft;
 pub use self::draft::NewSessionDraft;
 pub use self::keeper::DraftKeeper;
 

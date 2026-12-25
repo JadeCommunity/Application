@@ -4,6 +4,11 @@ use jade_protocol::ProjectAddError;
 use jade_protocol::ProjectRemoveError;
 use jade_protocol::ProjectRenameError;
 use jade_protocol::QuestionAnswerError;
+use jade_protocol::QueueContinueError;
+use jade_protocol::QueueEditError;
+use jade_protocol::QueueMoveError;
+use jade_protocol::QueueRemoveError;
+use jade_protocol::QueueSendNowError;
 use jade_protocol::SessionCancelError;
 use jade_protocol::SessionCreateError;
 use jade_protocol::SessionPromptError;
@@ -35,6 +40,11 @@ pub enum RequestFailure {
 	SessionSetConfigurationOption(#[from] SessionSetConfigurationOptionError),
 	PermissionAnswer(#[from] PermissionAnswerError),
 	QuestionAnswer(#[from] QuestionAnswerError),
+	QueueEdit(#[from] QueueEditError),
+	QueueRemove(#[from] QueueRemoveError),
+	QueueMove(#[from] QueueMoveError),
+	QueueSendNow(#[from] QueueSendNowError),
+	QueueContinue(#[from] QueueContinueError),
 	ProjectAdd(#[from] ProjectAddError),
 	ProjectRename(#[from] ProjectRenameError),
 	ProjectRemove(#[from] ProjectRemoveError),

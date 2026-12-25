@@ -6,6 +6,7 @@ import type {
 	CurrentTurn,
 	ListState,
 	OpenSessionChanges,
+	PromptQueue,
 	RequestFailure,
 	SelectControl,
 	TranscriptChanges,
@@ -40,6 +41,9 @@ export type OpenHostSession = {
 
 	/** The tokens in its context and its cost, as far as its agent says them. */
 	usage: Usage;
+
+	/** The prompts that wait for the turn to end. One whose turn starts leaves together with the message that it becomes. */
+	queue: PromptQueue;
 };
 
 /** A session of which the host has brought nothing yet. */
@@ -50,6 +54,7 @@ export const UNOPENED_SESSION: OpenHostSession = {
 	waiting: [],
 	closed: [],
 	usage: {},
+	queue: { prompts: [] },
 };
 
 /** The open session with what changed in it. A part without a change stays the same object. */
@@ -65,6 +70,7 @@ export function applySessionChanges(session: OpenHostSession, changes: OpenSessi
 		waiting: changes.waiting ?? session.waiting,
 		closed: changes.closed.length > 0 ? [...session.closed, ...changes.closed] : session.closed,
 		usage: changes.usage ?? session.usage,
+		queue: changes.queue ?? session.queue,
 	};
 }
 

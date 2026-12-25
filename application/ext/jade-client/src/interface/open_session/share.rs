@@ -10,6 +10,7 @@ use crate::interface::plain::Plain;
 use crate::interface::request::LocalFailure;
 use crate::interface::share::Share;
 use jade_protocol::ConfigurationOption;
+use jade_protocol::PromptQueue;
 use jade_protocol::SessionError;
 use jade_protocol::SessionSnapshot;
 use jade_protocol::Turn;
@@ -40,6 +41,9 @@ pub struct OpenSessionChanges {
 	/// All that the agent says about the context and the cost. What it says now takes the place of all it said before.
 	pub usage: Option<Usage>,
 
+	/// All the prompts that wait for the turn to end. One whose turn starts leaves in the change that brings its message.
+	pub queue: Option<PromptQueue>,
+
 	/// What stopped waiting since the last call, in order. What waited when the host stopped is not here. The application
 	/// itself has the name `Jade`, as the one on a phone does, so whether this one answered is in the outcome of its answer.
 	pub closed: Vec<Ask>,
@@ -67,6 +71,7 @@ pub struct OpenSessionShare {
 	options: Option<Vec<ConfigurationOption>>,
 	waiting: Option<Vec<Ask>>,
 	usage: Option<Usage>,
+	queue: Option<PromptQueue>,
 
 	/// How many of the asks that closed it has.
 	closed: usize,
@@ -87,6 +92,7 @@ impl Share for OpenSessionShare {
 			options: None,
 			waiting: None,
 			usage: None,
+			queue: None,
 			closed: source.closed.iter().skip(self.closed).cloned().collect(),
 		};
 
@@ -96,6 +102,7 @@ impl Share for OpenSessionShare {
 			change.options = changed(&mut self.options, &state.configuration_options);
 			change.waiting = changed(&mut self.waiting, &waiting_in(state));
 			change.usage = changed(&mut self.usage, &state.usage);
+			change.queue = changed(&mut self.queue, &state.queue);
 		}
 
 		self.status = Some(source.status.clone());
@@ -107,6 +114,7 @@ impl Share for OpenSessionShare {
 			|| change.options.is_some()
 			|| change.waiting.is_some()
 			|| change.usage.is_some()
+			|| change.queue.is_some()
 			|| !change.closed.is_empty();
 
 		return is_change.then_some(Plain(change));

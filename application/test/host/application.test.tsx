@@ -37,6 +37,7 @@ function session(identifier: string, changes: Partial<Session> = {}): Session {
 		state: "active",
 		waitingForPerson: false,
 		settlesAfterTurn: false,
+		queuePaused: false,
 		createdAt: 0,
 		updatedAt: 0,
 		linesAdded: 0,

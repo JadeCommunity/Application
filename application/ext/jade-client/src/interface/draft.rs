@@ -2,6 +2,7 @@ use super::plain::Plain;
 use crate::drafts::AnswerDraft;
 use crate::drafts::Draft;
 use crate::drafts::DraftImage;
+use crate::drafts::EditDraft;
 use crate::drafts::NewSessionDraft;
 use crate::images::ImageFiles;
 use jade_protocol::ImageMediaType;
@@ -22,6 +23,10 @@ pub struct HostDraft {
 	pub text: String,
 	pub images: Vec<HostDraftImage>,
 	pub answers: Vec<HostAnswerDraft>,
+
+	/// The change of a prompt that waits in the queue of the session. The text and the images above wait meanwhile.
+	#[prop(skip_none)]
+	pub edit: Option<HostEditDraft>,
 }
 
 /// What a session that has not started takes so far.
@@ -78,6 +83,18 @@ pub struct HostAnswerDraft {
 	pub text: String,
 }
 
+/// A change of a prompt of the queue that the person began.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+pub struct HostEditDraft {
+	/// The identifier of the prompt.
+	pub message: String,
+
+	pub text: String,
+
+	/// The identifiers of the images that it keeps.
+	pub images: Vec<String>,
+}
+
 /// Gives a draft of the disk to TSX. Its images become ones of this process, as those that the person adds now. One whose
 /// file is gone is left out.
 pub async fn bring(draft: Draft, files: &ImageFiles) -> HostDraft {
@@ -99,6 +116,7 @@ pub async fn bring(draft: Draft, files: &ImageFiles) -> HostDraft {
 		text: draft.text,
 		images,
 		answers: draft.answers.into_iter().map(HostAnswerDraft::from).collect(),
+		edit: draft.edit.map(HostEditDraft::from),
 	};
 }
 
@@ -110,6 +128,7 @@ impl From<HostDraft> for Draft {
 			text: draft.text,
 			images: draft.images.into_iter().map(DraftImage::from).collect(),
 			answers: draft.answers.into_iter().map(AnswerDraft::from).collect(),
+			edit: draft.edit.map(EditDraft::from),
 		};
 	}
 }
@@ -170,5 +189,17 @@ impl From<AnswerDraft> for HostAnswerDraft {
 impl From<HostAnswerDraft> for AnswerDraft {
 	fn from(answer: HostAnswerDraft) -> Self {
 		return Self { question: answer.question, options: answer.options, text: answer.text };
+	}
+}
+
+impl From<EditDraft> for HostEditDraft {
+	fn from(edit: EditDraft) -> Self {
+		return Self { message: edit.message, text: edit.text, images: edit.images };
+	}
+}
+
+impl From<HostEditDraft> for EditDraft {
+	fn from(edit: HostEditDraft) -> Self {
+		return Self { message: edit.message, text: edit.text, images: edit.images };
 	}
 }

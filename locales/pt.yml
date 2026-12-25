@@ -13,6 +13,7 @@
 #   command   comando        command center  central de comandos
 #   theme     tema           mode      modo
 #   settle    encerrar       bring back  reabrir
+#   queue     fila
 #
 # The states of a session: waiting is "aguardando você", active is "ativa", working is "em andamento" and settled is
 # "encerrada". A button says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models,
@@ -73,6 +74,8 @@ sessionRow:
   staysAfterTurn: Continua ativa quando o agente terminar
   # The pencil in the row of a session with a text or images that the person did not send.
   draft: Mensagem não enviada
+  # Its queued messages wait until the person continues them.
+  queuePaused: Fila em pausa
   # What a screen reader says of a row. The age is such as "agora", "há 2 horas" or "12 de novembro".
   since: "%{state}, %{age}"
   withState: "%{name}, %{state}"
@@ -250,6 +253,17 @@ links:
     title: Descartar o texto da nova sessão?
     text: Você mudou o texto do link. Suas mudanças serão perdidas.
     confirm: Descartar
+# Asked before something is lost that the person wrote.
+discard:
+  # The answer that leaves the text as it is.
+  keep: Manter meu texto
+  confirm: Descartar
+  link:
+    title: Descartar o texto da nova sessão?
+    text: Você mudou o texto do link. Suas mudanças serão perdidas.
+  change:
+    title: Descartar sua mudança?
+    text: O que você escreveu será perdido. Uma mensagem que ainda está na fila fica como estava.
 settings:
   title: Configurações
   open: Abrir as configurações
@@ -397,8 +411,58 @@ composer:
     # While the agent works on the last message.
     next: Escreva a próxima mensagem
   send: Enviar
+  # While the agent works, which the message waits for.
+  queue: Enviar quando o agente terminar
   sending: Enviando…
   stop: Parar
+# The messages that wait until the agent is done, over the composer. The first one goes next.
+queue:
+  label: Mensagens na fila
+  # What a screen reader says of a row. The text is that of the message.
+  row: "%{text}. Na fila, %{position} de %{count}"
+  # In the place of the rows, while the agent asks for something.
+  one: 1 mensagem na fila
+  count: "%{count} mensagens na fila"
+  open: Mostrar as mensagens na fila
+  fold: Ocultar as mensagens na fila
+  sendNow: Enviar agora
+  # While the agent works.
+  stopAndSend: Parar o agente e enviar agora
+  change: Mudar
+  remove: Remover
+  # In the place of the row, until the person leaves the list. The text goes back to where the person writes.
+  removed: Removida
+  removedRow: "%{text}. Removida"
+  restore: Devolver ao campo
+  moveUp: Mover para cima
+  moveDown: Mover para baixo
+  continue: Continuar
+  # Why the messages wait for the person. A button beside it goes on with them.
+  paused:
+    turnNotFinished: "Fila em pausa: o agente não terminou."
+    hostStopped: "Fila em pausa: o host parou."
+    imagesNotTaken: "Fila em pausa: este modelo não aceita as próximas imagens. Escolha outro ou remova as imagens."
+    notReadable: "Fila em pausa: o host não consegue ler a próxima mensagem. Continue para tentar de novo ou remova a mensagem."
+    # A newer host has a reason that this version does not know.
+    other: A fila está em pausa.
+  # Only a screen reader says these three.
+  joined: "Mensagem na fila. Total na fila: %{count}"
+  goesOn: A fila continua
+  moved: "Movida para %{position} de %{count}"
+  # A queued message is in the composer, in the place of what the person wrote there.
+  edit:
+    title: Mudando uma mensagem na fila
+    sent: O agente já recebeu esta mensagem. Envie seu texto como outra.
+    removed: Esta mensagem não está mais na fila. Envie seu texto como outra.
+    save: Salvar a mudança
+    cancel: Cancelar a mudança
+    discard: Descartar o texto
+  commands:
+    continue: Continuar a fila
+    sendNext: Enviar agora a próxima mensagem da fila
+    changeLast: Mudar a última mensagem da fila
+    # Other names for the three commands, in both languages.
+    words: fila aguardando pendente retomar pausa pausada editar queue queued waiting pending resume paused edit steer
 # The images of a message: those that wait in the composer, those in the conversation, and one of them as large as the
 # window lets it be.
 images:
@@ -440,6 +504,7 @@ images:
     notConverted: "Este computador não consegue converter %{name}. Salve como PNG ou JPEG e adicione o novo arquivo."
     tooLarge: "%{name} é grande demais. Adicione uma imagem menor."
     link: Isso é um link para uma imagem. Salve a imagem e adicione o arquivo.
+    queued: Uma mensagem na fila não recebe novas imagens. Envie as imagens em outra mensagem.
     more: "Outras %{count} não foram adicionadas."
   # Why the message cannot go with its images. The model is its name, such as Haiku 5.5.
   problems:
@@ -539,6 +604,11 @@ failures:
   pickImages: O Jade não conseguiu abrir a janela para escolher imagens.
   copyImage: O Jade não conseguiu copiar a imagem.
   saveImage: O Jade não conseguiu salvar a imagem.
+  changeQueued: O Jade não conseguiu mudar a mensagem na fila.
+  removeQueued: O Jade não conseguiu remover a mensagem da fila.
+  moveQueued: O Jade não conseguiu mover a mensagem na fila.
+  sendQueued: O Jade não conseguiu enviar agora a mensagem da fila.
+  continueQueue: O Jade não conseguiu continuar a fila.
   reasons:
     hostAway: O host está fora do ar. Tente de novo quando o Jade se conectar a ele.
     unanswered: O host reiniciou antes de responder, então o pedido pode ter sido feito mesmo assim. Veja a sessão antes de tentar de novo.
@@ -571,5 +641,7 @@ failures:
     promptTooLarge: O texto e as imagens são grandes demais juntos. Remova uma imagem ou encurte o texto.
     imageNotFound: O host não tem mais esta imagem.
     messageTooLong: É longo demais para enviar. Encurte.
+    queueFull: "A fila está cheia, com %{count} mensagens. Remova uma ou espere a próxima ser enviada."
+    queuedPromptNotFound: O agente já recebeu a mensagem. Pare o agente se ele não deve continuar.
     # The words of the host, which are in English.
     other: "O host diz: %{reason}"

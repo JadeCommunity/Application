@@ -7,6 +7,7 @@
 		"state": "active",
 		"waitingForPerson": false,
 		"settlesAfterTurn": false,
+		"queuePaused": false,
 		"error": {
 			"message": "Pi has no model provider set up. Sign in on the host: run `pi` and use /login, or add a provider to models.json in Pi's configuration folder, then refresh the agents."
 		},

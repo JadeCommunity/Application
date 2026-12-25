@@ -48,6 +48,9 @@ export type Session = {
 	/** The person settled it while a turn runs, so it is out of the way once that ends. */
 	settlesAfterTurn?: boolean;
 
+	/** Its queue is paused, so the prompts in it wait for the person. */
+	queuePaused?: boolean;
+
 	/** The minutes since the session last changed. */
 	ageMinutes: number;
 	linesAdded: number;

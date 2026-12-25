@@ -7,6 +7,7 @@
 		"state": "active",
 		"waitingForPerson": false,
 		"settlesAfterTurn": false,
+		"queuePaused": false,
 		"error": {
 			"message": "Claude Code is not signed in. Sign in on the host with `claude auth login`, then refresh the agents."
 		},
