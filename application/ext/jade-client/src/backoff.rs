@@ -12,8 +12,9 @@ pub struct Backoff {
 }
 
 impl Default for Backoff {
+	/// A host that the application starts takes a few milliseconds to listen, and the window has no sessions until then.
 	fn default() -> Self {
-		return Self { initial: Duration::from_millis(100), maximum: Duration::from_secs(10) };
+		return Self { initial: Duration::from_millis(10), maximum: Duration::from_secs(10) };
 	}
 }
 
