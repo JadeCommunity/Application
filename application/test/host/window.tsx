@@ -165,7 +165,7 @@ function describeClosed(ask: HostClosedAsk): string {
 function describeOpened(): string {
 	const { status, failure, turn } = opened();
 
-	return ["opened", status, failure?.kind, turn?.state, turn?.stopReason].filter(Boolean).join(" | ");
+	return ["opened", status, failure?.reason, turn?.state, turn?.stopReason].filter(Boolean).join(" | ");
 }
 
 host.on<{ project: string }>("open", ({ project }) => {

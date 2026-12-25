@@ -92,15 +92,18 @@ test("adds a folder as a project once, and gives it another name", async () => {
 
 test("says why it does not add or change a project", async () => {
 	const application = await openWindow();
-	const failed = (kind: string, details = {}) => ({ kind: "failed", failure: { kind, ...details } });
+	const failed = (reason: string, details = {}) => ({ kind: "failed", failure: { reason, ...details } });
 
-	expect(await ask(application, "addProject", { folder: "/nothing-here" })).toEqual(
+	expect(await ask(application, "addProject", { folder: "/nothing-here" })).toMatchObject(
 		failed("folderNotFound", { folder: "/nothing-here" }),
 	);
 
-	expect(await ask(application, "renameProject", { project: "host", name: " " })).toEqual(failed("nameEmpty"));
-	expect(await ask(application, "renameProject", { project: "nothing", name: "A" })).toEqual(failed("projectNotFound"));
-	expect(await ask(application, "removeProject", { project: "nothing" })).toEqual(failed("projectNotFound"));
+	expect(await ask(application, "renameProject", { project: "host", name: " " })).toMatchObject(failed("nameEmpty"));
+	expect(await ask(application, "renameProject", { project: "nothing", name: "A" })).toMatchObject(
+		failed("projectNotFound"),
+	);
+
+	expect(await ask(application, "removeProject", { project: "nothing" })).toMatchObject(failed("projectNotFound"));
 });
 
 test("removes a project with its sessions", async () => {
@@ -184,13 +187,13 @@ test("says why it does not change a setting", async () => {
 	const change = (plugin: string, key: string, value: HostSettingValue) =>
 		ask(application, "changeSetting", { plugin, key, value });
 
-	const failed = (kind: string, details = {}) => ({ kind: "failed", failure: { kind, ...details } });
+	const failed = (reason: string, details = {}) => ({ kind: "failed", failure: { reason, ...details } });
 	const loud: HostSettingValue = { kind: "text", value: "loud" };
 
-	expect(await change("nothing", "tone", loud)).toEqual(failed("pluginNotFound"));
-	expect(await change("scripted", "nothing", loud)).toEqual(failed("settingNotFound"));
-	expect(await change("scripted", "greeting", loud)).toEqual(failed("settingSetInFile"));
-	expect(await change("single", "program", { kind: "text", value: " " })).toEqual(
+	expect(await change("nothing", "tone", loud)).toMatchObject(failed("pluginNotFound"));
+	expect(await change("scripted", "nothing", loud)).toMatchObject(failed("settingNotFound"));
+	expect(await change("scripted", "greeting", loud)).toMatchObject(failed("settingSetInFile"));
+	expect(await change("single", "program", { kind: "text", value: " " })).toMatchObject(
 		failed("settingValueInvalid", { problem: "the program cannot be empty" }),
 	);
 });

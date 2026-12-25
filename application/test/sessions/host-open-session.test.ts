@@ -96,8 +96,8 @@ describe("the transcript", () => {
 		expect(loading).toEqual({ ...OPEN, status: "loading" });
 		expect(loading.transcript).toBe(OPEN.transcript);
 
-		const failed = applySessionChanges(OPEN, { status: "failed", failure: { kind: "sessionNotFound" }, closed: [] });
-		expect(failed.failure).toEqual({ kind: "sessionNotFound" });
+		const failed = applySessionChanges(OPEN, { status: "failed", failure: { reason: "sessionNotFound" }, closed: [] });
+		expect(failed.failure).toEqual({ reason: "sessionNotFound" });
 		expect(applySessionChanges(failed, NOTHING).failure).toBeUndefined();
 	});
 });

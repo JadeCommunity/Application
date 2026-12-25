@@ -10,11 +10,13 @@ use super::image::add_files;
 use super::image::copy;
 use super::image::save;
 use super::open_session::OpenSessionChanges;
+use super::plain::Plain;
 use super::plugin::FailedPluginsOutcome;
 use super::plugin::HostSettingValue;
 use super::plugin::PluginChanges;
 use super::request::HostAnswer;
 use super::request::HostNewSession;
+use super::request::LocalFailure;
 use super::request::ProjectOutcome;
 use super::request::RequestFailure;
 use super::request::RequestOutcome;
@@ -48,6 +50,7 @@ use jade_protocol::QuestionAnswerParameters;
 use jade_protocol::QuestionIdentifier;
 use jade_protocol::SelectValue;
 use jade_protocol::SessionIdentifier;
+use jade_protocol::SessionPromptError;
 use jade_protocol::SessionPromptParameters;
 use jade_protocol::SessionReadImageParameters;
 use jade_protocol::SessionSetConfigurationOptionParameters;
@@ -71,6 +74,7 @@ use jade_protocol::method::SessionReadImage;
 use jade_protocol::method::SessionSetConfigurationOption;
 use jade_protocol::method::SessionSettle;
 use jade_protocol::method::SettingSet;
+use jade_protocol::method::reason::PromptTooLarge;
 use jade_protocol::prompt_length;
 use nsh_core::prelude::Callback;
 use nsh_core::prelude::Instance;
@@ -151,7 +155,7 @@ impl HostConnection {
 	) -> RequestOutcome {
 		let prompt = match read_prompt(&image_files(&this), text, images).await {
 			Ok(prompt) => prompt,
-			Err(failure) => return RequestOutcome::Failed { failure },
+			Err(failure) => return RequestOutcome::Failed { failure: Plain(failure) },
 		};
 
 		let parameters = SessionPromptParameters { session: SessionIdentifier::new(session), prompt };
@@ -394,7 +398,7 @@ async fn read_prompt(
 		let image = files
 			.read(Path::new(&image))
 			.await
-			.map_err(|_| return RequestFailure::ImageInvalid { position })?;
+			.map_err(|_| return LocalFailure::ImageInvalid { position })?;
 
 		prompt.push(PromptContent::Image(image));
 	}
@@ -404,8 +408,12 @@ async fn read_prompt(
 	}
 
 	// The host would refuse it after all of it went there.
-	if prompt_length(&prompt) > MAXIMUM_PROMPT_LENGTH {
-		return Err(RequestFailure::PromptTooLarge);
+	let length = prompt_length(&prompt);
+
+	if length > MAXIMUM_PROMPT_LENGTH {
+		let error = SessionPromptError::from(PromptTooLarge { length, maximum: MAXIMUM_PROMPT_LENGTH });
+
+		return Err(error.into());
 	}
 
 	return Ok(prompt);
@@ -433,7 +441,7 @@ async fn read_message_image(
 	return files
 		.hold(image, sent)
 		.await
-		.map_err(|refusal| return RequestFailure::Other { reason: refusal.to_string() });
+		.map_err(|refusal| return LocalFailure::Other { message: refusal.to_string() }.into());
 }
 
 /// Sends a request whose result is only that the host did it.

@@ -10,6 +10,8 @@ use crate::SessionStatus;
 use crate::SubscriptionError;
 use crate::interface::ListState;
 use crate::interface::RequestFailure;
+use crate::interface::plain::Plain;
+use crate::interface::request::LocalFailure;
 use crate::interface::share::Share;
 use jade_protocol::ConfigurationOption;
 use jade_protocol::PermissionRequest;
@@ -29,7 +31,7 @@ pub struct OpenSessionChanges {
 
 	/// Why the session stopped, when its status is `failed`.
 	#[prop(skip_none)]
-	pub failure: Option<RequestFailure>,
+	pub failure: Option<Plain<RequestFailure>>,
 
 	#[prop(skip_none)]
 	pub transcript: Option<TranscriptChanges>,
@@ -168,21 +170,19 @@ impl OpenSessionShare {
 	}
 }
 
-fn status_of(status: &SessionStatus) -> (ListState, Option<RequestFailure>) {
+fn status_of(status: &SessionStatus) -> (ListState, Option<Plain<RequestFailure>>) {
 	return match status {
 		SessionStatus::Loading => (ListState::Loading, None),
 		SessionStatus::Ready => (ListState::Ready, None),
-		SessionStatus::Failed(error) => (ListState::Failed, Some(failure_of(error))),
+		SessionStatus::Failed(error) => (ListState::Failed, Some(Plain(failure_of(error).into()))),
 	};
 }
 
 /// The host has a topic for each session, so one that it does not have is of a session that is gone.
-fn failure_of(error: &SubscriptionError) -> RequestFailure {
+fn failure_of(error: &SubscriptionError) -> LocalFailure {
 	return match error {
-		SubscriptionError::Rejected(error) if error.code == error_code::UNKNOWN_TOPIC => {
-			RequestFailure::SessionNotFound
-		}
-		SubscriptionError::Rejected(error) => RequestFailure::Other { reason: error.message.clone() },
-		SubscriptionError::VersionNotSupported(_) | SubscriptionError::Stopped => RequestFailure::HostAway,
+		SubscriptionError::Rejected(error) if error.code == error_code::UNKNOWN_TOPIC => LocalFailure::SessionNotFound,
+		SubscriptionError::Rejected(error) => LocalFailure::Other { message: error.message.clone() },
+		SubscriptionError::VersionNotSupported(_) | SubscriptionError::Stopped => LocalFailure::HostAway,
 	};
 }

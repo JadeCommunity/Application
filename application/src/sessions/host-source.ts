@@ -20,7 +20,10 @@ const AGE_INTERVAL_MILLISECONDS = 30_000;
 
 /** A dialog of the system did not open. */
 function failWith(cause: unknown): { kind: "failed"; failure: RequestFailure } {
-	return { kind: "failed", failure: { kind: "other", reason: cause instanceof Error ? cause.message : String(cause) } };
+	return {
+		kind: "failed",
+		failure: { reason: "other", message: cause instanceof Error ? cause.message : String(cause) },
+	};
 }
 
 /** The sessions of the host of this computer, as they change. */

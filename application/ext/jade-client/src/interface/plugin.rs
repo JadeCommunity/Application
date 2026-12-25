@@ -1,3 +1,4 @@
+use super::plain::Plain;
 use super::request::RequestFailure;
 use super::values::ListState;
 use jade_protocol::ArgumentsSettingValue;
@@ -176,7 +177,7 @@ pub struct HostFailedPlugin {
 #[prop(tag = "kind")]
 pub enum FailedPluginsOutcome {
 	Done { plugins: Vec<HostFailedPlugin> },
-	Failed { failure: RequestFailure },
+	Failed { failure: Plain<RequestFailure> },
 }
 
 // Whatever writes one to a log, such as an error of NSH, leaves the value out.
@@ -292,7 +293,7 @@ impl From<Result<HostStatusResult, RequestFailure>> for FailedPluginsOutcome {
 					.map(|failed| return HostFailedPlugin { plugin: failed.plugin, reason: failed.reason })
 					.collect(),
 			},
-			Err(failure) => Self::Failed { failure },
+			Err(failure) => Self::Failed { failure: Plain(failure) },
 		};
 	}
 }

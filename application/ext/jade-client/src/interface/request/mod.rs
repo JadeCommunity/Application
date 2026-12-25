@@ -1,7 +1,7 @@
 //! What the person asks the host to do, and what came of it.
 
 pub use self::answer::HostAnswer;
-pub use self::failure::HostAskStatus;
+pub use self::failure::LocalFailure;
 pub use self::failure::RequestFailure;
 pub use self::outcome::ProjectOutcome;
 pub use self::outcome::RequestOutcome;
@@ -30,7 +30,7 @@ where
 	RequestFailure: From<M::Error>,
 {
 	if client.state() != ConnectionState::Connected {
-		return Err(RequestFailure::HostAway);
+		return Err(LocalFailure::HostAway.into());
 	}
 
 	return client

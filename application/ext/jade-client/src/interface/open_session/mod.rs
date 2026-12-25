@@ -1,6 +1,7 @@
 //! The session that the person has open, with its transcript.
 
 pub use self::ask::HostAsk;
+pub use self::ask::HostAskStatus;
 pub use self::ask::HostClosedAsk;
 pub use self::ask::HostPermissionKind;
 pub use self::ask::HostPermissionOption;
