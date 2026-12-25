@@ -111,6 +111,17 @@ context:
   used: "Tokens in the context: %{used}"
   window: "Tokens that the context holds: %{window}"
   cost: "Session cost: %{cost}"
+  part: "%{name}. Tokens: %{tokens}, %{percentage}"
+  # What fills the context. A part that Jade does not know has the name that the agent gives it.
+  parts:
+    systemPrompt: System prompt
+    systemTools: System tools
+    mcpTools: MCP tools
+    projectInstructions: Project instructions
+    skills: Skills
+    messages: Messages
+    toolUses: Tool use
+    other: Other
   # The numbers stand at the end of a line, after the title or the name of the cost.
   card:
     title: Context
@@ -119,6 +130,9 @@ context:
     used: "Tokens: %{used}"
     window: "Holds %{window} tokens"
     cost: Session cost
+    # Under the parts, whose tokens the agent does not count itself.
+    estimated: The parts are estimates
+    partlyEstimated: Some parts are estimates
 conversation:
   toEnd: Go to the last message
 # Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".

@@ -2,6 +2,8 @@ import jadeDark from "@jade/plugins/plugins/jade-themes/themes/jade-dark.json";
 import jadeLight from "@jade/plugins/plugins/jade-themes/themes/jade-light.json";
 import contract from "@jade/plugins/schemas/theme.schema.json";
 
+import { contextColors } from "./context-colors";
+
 /** Whether a theme draws light text on dark surfaces or dark text on light ones. The window shows one theme of each (D-0108). */
 export type ThemeKind = "dark" | "light";
 
@@ -32,11 +34,12 @@ export function refusedTokens(theme: Theme): Token[] {
 }
 
 /**
- * `themes` as `setTheme` and the `theme` of nsh.json take them: the tokens of the contract, and those of NSH that a
- * component of nsh/base draws with and whose own color would not fit.
+ * `themes` as `setTheme` and the `theme` of nsh.json take them: the tokens of the contract, the colors of the parts of a
+ * context, and those of NSH that a component of nsh/base draws with and whose own color would not fit.
  */
 export function nshTheme(themes: Themes) {
 	const colors = (theme: Theme) => ({
+		...contextColors[theme.kind],
 		...Object.fromEntries(tokens.map((token) => [token, theme.colors[token]])),
 		destructive: theme.colors.negative,
 		// NSH gives comments less than 4.5 to 1. The other colors of code reach it on `card`.

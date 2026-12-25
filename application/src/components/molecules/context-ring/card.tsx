@@ -1,19 +1,31 @@
 import type { HostUsage } from "jade-client";
 
-import { Text, View } from "nsh";
+import { computed, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { formatCost } from "../../../sessions/format";
-import { describeContext, describeCost, isAlmostFull, summarizeContext } from "../../../sessions/usage";
+import {
+	contextParts,
+	describeContext,
+	describeCost,
+	describeEstimate,
+	isAlmostFull,
+	summarizeContext,
+} from "../../../sessions/usage";
+import { ContextParts } from "../context-parts";
 import { contextCardClasses } from "./classes";
 
 type ContextCardProperties = {
 	usage: HostUsage;
 };
 
-/** How full the context of a session is and what the session cost, each on a line. What the agent does not say has none. */
+/**
+ * How full the context of a session is, what fills it, and what the session cost. What the agent does not say is not
+ * there.
+ */
 export function ContextCard(properties: ContextCardProperties) {
-	const classes = () => contextCardClasses();
+	const parts = computed(() => contextParts(properties.usage));
+	const classes = () => contextCardClasses({ hasParts: parts().length > 0 });
 
 	return (
 		<View testID="contextCard" class={classes().base()}>
@@ -27,9 +39,15 @@ export function ContextCard(properties: ContextCardProperties) {
 					</View>
 				)}
 			</If>
+			<If when={parts().length > 0}>
+				<ContextParts parts={parts()} />
+				<If when={describeEstimate(properties.usage)}>
+					{(estimate) => <Text class={classes().estimate()}>{estimate()}</Text>}
+				</If>
+			</If>
 			<If when={properties.usage.cost}>
 				{(cost) => (
-					<View accessible accessibilityLabel={describeCost(cost())} class={classes().line()}>
+					<View accessible accessibilityLabel={describeCost(cost())} class={classes().cost()}>
 						<Text class={classes().name()}>{t("context.card.cost")}</Text>
 						<Text class={classes().amount()}>{formatCost(cost())}</Text>
 					</View>

@@ -16,6 +16,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 - `conversation-images` shows the images of a message in a row over its text, each in the room that its size reserves. Only those in sight come from the host. One that did not come says so, and a press or the return of the host brings it.
 - `conversation-image-large` opens an image as large as the window lets it be. The arrows and two buttons go to the others of its message. Escape, a press beside it and a button close it, and the keyboard is back where it was. It can be copied and saved from there, and from the menu of the small one.
 - `conversation-context` has a ring at the right end of the header, before the button that shows the panel, which fills with the context of the session. A press opens a card with the percentage, the tokens and the cost, which follows them, and the pointer alone opens nothing. A second press, Escape and a press elsewhere close it. From 80 percent on the ring has the attention color, and the card says that the context is almost full. It is dashed when the agent leaves out one of the two numbers, and is not there when the agent says nothing.
+- `conversation-context-parts` shows in that card what fills the context, when the agent says it: a bar of the tokens in use, broken into its parts, and a row for each part with its color, its name, its tokens and its share. A part has its name in the bar when that fits, and the smallest is still 3 points wide. The bar goes to new numbers in 400 ms, and at once with less motion. Screen readers get the rows and skip the bar.
 
 ## How to get to it (user POV)
 
@@ -131,6 +132,25 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   }
   await application.press("text:Without usage >> nth=0");
   expect([application.count(ring), application.count(card)]).toEqual([0, 0]);
+  STEPS
+  ```
+
+- `conversation-context-parts`, with the same entry. Take `motion` with `--region 780,40,420,320` in the place of `drive`, and `record` around the second event, to see the bar move.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-context-parts" --everywhere --entry application/test/sessions/usages.tsx <<'STEPS'
+  const part = (kind, tokens, name) => ({ kind, tokens, name, estimated: true });
+  const send = (usedTokens, parts) => application.host.send("usage", { usedTokens, contextWindow: 200_000, parts });
+  const width = (index) => application.layout(`id:contextSegment >> nth=${index}`).width;
+  await application.press("id:contextRing");
+  await send(9800, [part("systemPrompt", 3400), part("systemTools", 4100), part("messages", 2300)]);
+  await application.wait(700);
+  await shot("few");
+  await send(60_000, [part("systemPrompt", 21), part("systemTools", 9800), part("messages", 27_179), part("other", 23_000, "Custom agents")]);
+  await application.wait(700);
+  expect(width(0)).toBe(3);
+  expect(width(2)).toBeGreaterThan(width(3));
+  await shot("small-and-unknown");
   STEPS
   ```
 
