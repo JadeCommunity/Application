@@ -603,6 +603,17 @@ test("answers nothing when a press that began before the card ends over its answ
 	expect(answers(application)).toEqual(["reject", "reject"]);
 });
 
+test("answers nothing with a press that was meant for what the request asked before its agent changed it", async () => {
+	const application = await openAsking([PERMISSION]);
+
+	await application.host.send("ask", EDIT);
+	await pressEarly(application, "Allow");
+	expect([answers(application), await shows(application, `Edit ${PATH}`)]).toEqual([[], true]);
+
+	await application.press("role:button[Allow]");
+	expect(answers(application)).toEqual(["allow"]);
+});
+
 test("keeps what the person picks and writes as the card comes", async () => {
 	const application = await openJustAsking([SEVERAL_AND_OWN]);
 	const send = "role:button[Send the answer]";
