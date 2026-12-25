@@ -334,7 +334,7 @@ test("closes a tab from the command center, and shows its keys on the cross of t
 
 test("closes the window with Command+W while the panel shows no tab, and no tab behind the settings", async () => {
 	const application = await openWith("Files");
-	const isOpen = (window: string) => application.window(window).state() !== null;
+	const isOpen = (window: string) => application.window(window).state()?.visible === true;
 
 	// Without a real window, nothing closes that of the settings by its keys. window.test.tsx has that.
 	await application.press("label:Settings");

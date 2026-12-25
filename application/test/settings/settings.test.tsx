@@ -7,7 +7,6 @@ import { expect, open, test } from "nsh/test";
 
 import { defaultThemes } from "../../src/themes/theme";
 import { contrast, over } from "../colors";
-import { NO_CLAIM } from "../host/no-claim";
 
 const { dark, light } = defaultThemes;
 
@@ -143,12 +142,15 @@ test("gives the keyboard back to the main window when it closes, and opens at it
 	expect([isInFront(application), application.count("role:tabpanel[Appearance]")]).toEqual([true, 1]);
 });
 
-test("closes with the main window, which ends the application", async () => {
-	const application = await open("../../src/main.tsx", { ...DESKTOP, modules: NO_CLAIM });
+test("closes with the main window, which hides, and stays closed as that comes back", async () => {
+	const application = await open("./window.tsx", DESKTOP);
 
 	await application.keyboard.press("mod+,");
 	await application.window("main").pressClose();
-	expect([application.windowIds(), application.quit()]).toEqual([[], true]);
+	expect([isOpen(application), application.window("main").state()?.visible]).toEqual([false, false]);
+
+	await application.reopen();
+	expect([isOpen(application), application.window("main").state()?.visible]).toEqual([false, true]);
 });
 
 test("keeps its keys to itself, and leaves the main window as it is", async () => {

@@ -1,3 +1,4 @@
+import type { Background } from "./background";
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { WindowPart } from "./components/templates/shell";
 import type { PreferencesState } from "./preferences/state";
@@ -80,6 +81,9 @@ type ApplicationProperties = {
 
 	/** Calls `open` with each link that opens the application, the one that started it included. */
 	listenToLinks: (open: (link: string) => void) => void;
+
+	/** What goes on while the window is closed. Without it, as in a test of the window alone, nothing does. */
+	background?: Background;
 };
 
 /** The sessions, listed in the sidebar of the shell, and the open one in its panel, with its views beside it. */
@@ -191,6 +195,20 @@ export function Application(properties: ApplicationProperties) {
 
 	const canStartSession = () => sessions.isLoaded();
 
+	/**
+	 * Closes the window for the person. It only hides, so that the sessions, the drafts and the tabs in it are as they were
+	 * when it comes back, and the application goes on in the tray (D-0051).
+	 */
+	const closeWindow = () => {
+		navigation.closeSettings();
+		window.hide();
+	};
+
+	if (platform.desktop) {
+		window.set({ closeOnPress: false });
+		window.on("closePress", closeWindow);
+	}
+
 	/** What did not happen last. The queue says over the composer what is about it. */
 	const bannerFailure = () => {
 		const last = actions.failure();
@@ -236,6 +254,26 @@ export function Application(properties: ApplicationProperties) {
 		navigation.openSession(identifier, true);
 		composerInput?.focus();
 	};
+
+	properties.background?.listenToSessions((identifier) => {
+		// It can be of a host that has not answered yet, and gone by the time that it does.
+		sessions.whenLoaded(() => {
+			if (!sessions.find(identifier)) return;
+
+			// The large image would cover what the agent asks.
+			imageView.set(undefined);
+			openSession(identifier);
+		});
+	});
+
+	const isFocused = computed(() => window.state()?.focused === true);
+
+	effect(() => {
+		const opened = navigation.session();
+
+		if (opened !== undefined && isFocused()) untracked(() => properties.background?.see(opened));
+	});
+
 	const openNewSession = (identifier: string) => {
 		navigation.openNewSession(identifier, true);
 		composerInput?.focus();
@@ -479,7 +517,7 @@ export function Application(properties: ApplicationProperties) {
 
 	// Without a tab, macOS closes the window with Command+W by itself. It also does it for the repeats of a held one, which
 	// may have just closed the last tab, and a binding hears only a new press.
-	if (platform.os === "macos") keymap.bind("mod+w", () => window.close());
+	if (platform.os === "macos") keymap.bind("mod+w", closeWindow);
 
 	const openView = (view: SessionView) => {
 		navigation.openView(view);

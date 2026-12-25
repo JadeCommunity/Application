@@ -11,7 +11,6 @@ import { createSamples } from "../../src/sessions/samples";
 import { createSessions } from "../../src/sessions/state";
 import { defaultThemes } from "../../src/themes/theme";
 import { contrast } from "../colors";
-import { NO_CLAIM } from "../host/no-claim";
 
 const TEXT = "Read the runner.\n\nThen say what is missing.";
 const NOTICE = "This text came from a link";
@@ -293,13 +292,6 @@ for (const { locale, close, messages } of [
 		expect(application.requests()).toEqual([]);
 		expect(application.dialogs()).toEqual([]);
 	});
-
-test("ends with its window, so that the next link starts it again", async () => {
-	const application = await open("../../src/main.tsx", { platform: "macos", modules: NO_CLAIM });
-
-	await application.window("main").pressClose();
-	expect(application.quit()).toBe(true);
-});
 
 test("shows the message above what is open, and covers nothing", async () => {
 	const application = await openApplication({ urlScheme: newSession(TEXT) });
