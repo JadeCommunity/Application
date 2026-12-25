@@ -1,90 +1,33 @@
-use std::collections::hash_map::RandomState;
-use std::fs;
-use std::fs::DirBuilder;
-use std::fs::File;
-use std::fs::TryLockError;
-use std::hash::BuildHasher;
+use crate::process_folder::ProcessFolder;
+use crate::process_folder::make_private_folder;
 use std::io;
-use std::os::unix::fs::DirBuilderExt;
 use std::path::Path;
-use std::path::PathBuf;
 
-/// The extension of the file beside a folder that its process holds locked.
-const LOCK_EXTENSION: &str = "lock";
-
-/// Only the person reads the images of their conversations.
-const PRIVATE: u32 = 0o700;
-
-/// A folder for as long as this process runs. The next process removes that of one which ended without doing it.
+/// The folder of the images of this process, which goes with it.
 #[derive(Debug)]
-pub struct Folder {
-	path: PathBuf,
-	lock_path: PathBuf,
-	_lock: File,
-}
+pub struct Folder(ProcessFolder);
 
 impl Folder {
-	/// Makes a folder of its own in `parent`, and removes those of processes that are gone.
+	/// Makes a folder in `parent`, and removes those of processes that ended without doing it.
 	pub fn create(parent: &Path) -> io::Result<Self> {
-		DirBuilder::new().recursive(true).mode(PRIVATE).create(parent)?;
-		remove_abandoned(parent);
+		make_private_folder(parent)?;
 
-		loop {
-			let name = format!("{:016x}", RandomState::new().hash_one(std::process::id()));
-			let lock_path = parent.join(&name).with_extension(LOCK_EXTENSION);
-			let lock = File::create(&lock_path)?;
-
-			match lock.try_lock() {
-				Ok(()) => {}
-
-				// Another process found the file without a lock, and is about to remove it.
-				Err(TryLockError::WouldBlock) => continue,
-				Err(TryLockError::Error(error)) => return Err(error),
-			}
-
-			let path = parent.join(&name);
-			DirBuilder::new().mode(PRIVATE).create(&path)?;
-
-			return Ok(Self { path, lock_path, _lock: lock });
+		for abandoned in ProcessFolder::take_abandoned(parent)?.flatten() {
+			// What cannot be removed stays for the next process.
+			let _ = abandoned.remove();
 		}
+
+		return Ok(Self(ProcessFolder::create(parent)?));
 	}
 
 	pub fn path(&self) -> &Path {
-		return &self.path;
+		return self.0.path();
 	}
 }
 
 impl Drop for Folder {
 	fn drop(&mut self) {
-		remove(&self.path, &self.lock_path);
-	}
-}
-
-/// Removes the folders whose process is gone, which nothing locks any more.
-fn remove_abandoned(parent: &Path) {
-	let Ok(entries) = fs::read_dir(parent) else {
-		return;
-	};
-
-	for lock_path in entries.flatten().map(|entry| return entry.path()) {
-		if lock_path.extension().is_none_or(|extension| return extension != LOCK_EXTENSION) {
-			continue;
-		}
-
-		let is_abandoned = File::open(&lock_path).is_ok_and(|lock| return lock.try_lock().is_ok());
-
-		if is_abandoned {
-			remove(&lock_path.with_extension(""), &lock_path);
-		}
-	}
-}
-
-/// What cannot be removed stays for the next process.
-fn remove(folder: &Path, lock_path: &Path) {
-	let _ = fs::remove_dir_all(folder);
-
-	if !folder.exists() {
-		let _ = fs::remove_file(lock_path);
+		let _ = self.0.remove();
 	}
 }
 

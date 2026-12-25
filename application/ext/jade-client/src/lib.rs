@@ -68,6 +68,7 @@ mod images;
 pub mod interface;
 mod lists;
 pub mod local_host;
+mod process_folder;
 mod session;
 mod state;
 mod subscription;
