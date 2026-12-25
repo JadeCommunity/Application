@@ -22,7 +22,8 @@ function readable(node: AccessibilityNode | null): AccessibilityNode[] {
 /** The headings of the groups and the titles under them, with the state that each row says. */
 function list(application: App): string[] {
 	return readable(application.accessibility()).flatMap((view) => {
-		if (view.role === "header") return [`# ${view.name}`];
+		// The title of the open session is a heading of its own.
+		if (view.role === "header") return view.current ? [] : [`# ${view.name}`];
 
 		const [row, title, state] = /^(.+), (Waiting for you|Active|Working|Settled)[,.]/.exec(view.name) ?? [];
 

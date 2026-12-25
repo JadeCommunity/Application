@@ -36,6 +36,11 @@ sidebar:
   width: "Barra lateral: %{width} pontos"
   # Other names for the command, in both languages.
   words: alternar ocultar mostrar esconder painel esquerda sidebar
+# O caminho no cabeçalho de um painel, como "Application / Desenhar a janela". Leitores de tela leem o rótulo.
+breadcrumb:
+  label: Caminho
+  # O botão no lugar das partes que não cabem em uma janela estreita. Ele mostra a lista delas.
+  more: Mostrar o resto do caminho
 sessionList:
   newSession: Nova sessão
   # Other names for the command, in both languages.

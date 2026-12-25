@@ -1,8 +1,8 @@
 import type { SettingsPage } from "../../../settings/pages";
 import type { ViewRef } from "nsh";
 
+import { Breadcrumb } from "@jade/components/breadcrumb";
 import { IconButton } from "@jade/components/icon-button";
-import { Path } from "@jade/components/path";
 import { arrowLeftIcon } from "@jade/icons";
 import { inputModality, Scroll, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -64,14 +64,15 @@ export function SettingsColumns(properties: SettingsColumnsProperties) {
 								/>
 							)}
 						</If>
-						<View
-							accessible
-							role="header"
-							accessibilityLabel={open().title()}
+						<Breadcrumb
+							parts={[
+								{ identifier: "parent", title: parent()?.title() ?? t("settings.title") },
+								{ identifier: "page", title: open().title() },
+							]}
+							label={t("breadcrumb.label")}
+							moreLabel={t("breadcrumb.more")}
 							class={classes().path({ hasParent: parent() !== undefined })}
-						>
-							<Path parent={parent()?.title() ?? t("settings.title")} title={open().title()} />
-						</View>
+						/>
 					</PanelHeader>
 					<Each of={[open()]} key={(page) => page.identifier}>
 						{(page) => (
