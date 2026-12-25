@@ -29,6 +29,10 @@
 			"type": "toolCall",
 			"identifier": "toolu_01",
 			"title": "Print hi via echo",
+			"command": {
+				"text": "echo hi",
+				"description": "Print hi via echo"
+			},
 			"category": "execute",
 			"status": "completed",
 			"content": [

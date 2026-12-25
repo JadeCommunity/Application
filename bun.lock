@@ -55,7 +55,7 @@
     },
   },
   "catalog": {
-    "@jade/plugins": "github:JadeCommunity/Plugins#158826236de3f3b4a60100e6f295ec8eecd8749a",
+    "@jade/plugins": "github:JadeCommunity/Plugins#1d7ff0ffb257408f495d9e6b26a7ee4577e45332",
     "@oxlint/plugins": "^1.99.0",
     "@total-typescript/tsconfig": "^1.0.4",
     "@types/bun": "^1.5.0",
@@ -76,7 +76,7 @@
 
     "@jade/lint": ["@jade/lint@workspace:packages/lint"],
 
-    "@jade/plugins": ["@jade/plugins@github:JadeCommunity/Plugins#1588262", {}, "JadeCommunity-Plugins-1588262", "sha512-7GBccOl/u2aKbg8e8lwP1BBrDic9NAefzmplcoaRxphy/d8A+aYZt43WfdeLW83jc3qKtVbkoeTWQ2dWr9f9ug=="],
+    "@jade/plugins": ["@jade/plugins@github:JadeCommunity/Plugins#1d7ff0f", {}, "JadeCommunity-Plugins-1d7ff0f", "sha512-bg2C1PS4SUGQf9FSHSKwdV79CreK0XlOMTw8iV92o0CdRuBBHVlRGqmH5Pafj8dPqOCv33MKYcPKiIHrKn2OfQ=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 

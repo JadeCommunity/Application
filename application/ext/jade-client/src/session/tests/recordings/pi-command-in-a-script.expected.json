@@ -1,0 +1,197 @@
+{
+	"details": {
+		"identifier": "session-1",
+		"agent": "pi",
+		"agentSession": "01a2ae70-eb7a-7305-a42d-fe2b31e6062f",
+		"project": "project-1",
+		"state": "active",
+		"waitingForPerson": false,
+		"settlesAfterTurn": false,
+		"queuePaused": false,
+		"createdAt": 1781000000000,
+		"updatedAt": 1781000002000,
+		"linesAdded": 0,
+		"linesRemoved": 0
+	},
+	"transcript": [
+		{
+			"type": "message",
+			"identifier": "prompt-1",
+			"role": "user",
+			"content": [
+				{
+					"type": "text",
+					"text": "Call the tool codemode with a script that runs, in one call of tools.bash, exactly this command of two lines:\n\ncat a.txt |\n  sort -r\n\nThen answer with the one word done."
+				}
+			]
+		},
+		{
+			"type": "toolCall",
+			"identifier": "toolu_01LT14naUDC1AiEVa3Z4KnJh",
+			"title": "Run a script",
+			"category": "runTools",
+			"status": "completed",
+			"content": [
+				{
+					"type": "text",
+					"text": "Script completed\nWall time 0.1 seconds\nOutput:\n"
+				},
+				{
+					"type": "text",
+					"text": "{\"output\":\"two\\none\\n\",\"truncated\":false,\"exit_code\":0,\"wall_time_seconds\":0}"
+				}
+			],
+			"locations": []
+		},
+		{
+			"type": "toolCall",
+			"identifier": "toolu_01LT14naUDC1AiEVa3Z4KnJh/1",
+			"parent": "toolu_01LT14naUDC1AiEVa3Z4KnJh",
+			"title": "Run cat a.txt |",
+			"command": {
+				"text": "cat a.txt |\n  sort -r"
+			},
+			"category": "execute",
+			"status": "completed",
+			"content": [
+				{
+					"type": "text",
+					"text": "two\none\n"
+				}
+			],
+			"locations": []
+		},
+		{
+			"type": "message",
+			"identifier": "assistant-1798222966596",
+			"role": "assistant",
+			"content": [
+				{
+					"type": "text",
+					"text": "done"
+				}
+			]
+		}
+	],
+	"plan": {
+		"entries": []
+	},
+	"configurationOptions": [
+		{
+			"identifier": "model",
+			"name": "Model",
+			"category": "model",
+			"control": {
+				"type": "select",
+				"currentValue": "anthropic/claude-haiku-5-5",
+				"choices": [
+					{
+						"value": "anthropic/claude-haiku-4-5",
+						"name": "Claude Haiku 4.5 (latest)",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
+					},
+					{
+						"value": "anthropic/claude-haiku-5-5",
+						"name": "Claude Haiku 5.5",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
+					}
+				]
+			}
+		},
+		{
+			"identifier": "thinkingLevel",
+			"name": "Thinking level",
+			"category": "thinkingLevel",
+			"control": {
+				"type": "select",
+				"currentValue": "low",
+				"choices": [
+					{
+						"value": "off",
+						"name": "Off"
+					},
+					{
+						"value": "low",
+						"name": "Low"
+					},
+					{
+						"value": "medium",
+						"name": "Medium"
+					},
+					{
+						"value": "high",
+						"name": "High"
+					},
+					{
+						"value": "xhigh",
+						"name": "Xhigh"
+					},
+					{
+						"value": "max",
+						"name": "Max"
+					}
+				]
+			}
+		}
+	],
+	"slashCommands": [],
+	"usage": {
+		"usedTokens": 1585,
+		"contextWindow": 1000000,
+		"cost": {
+			"amount": 0.00010058000000000002,
+			"currency": "USD"
+		},
+		"parts": [
+			{
+				"kind": "systemPrompt",
+				"tokens": 111,
+				"estimated": true
+			},
+			{
+				"kind": "systemTools",
+				"tokens": 1238,
+				"estimated": true
+			},
+			{
+				"kind": "messages",
+				"tokens": 98,
+				"estimated": true
+			},
+			{
+				"kind": "toolUses",
+				"tokens": 138,
+				"estimated": true
+			}
+		]
+	},
+	"turn": {
+		"state": "idle",
+		"stopReason": "turnEnded"
+	},
+	"turnTimes": [
+		{
+			"prompt": "prompt-1",
+			"startedAt": 1781000001000,
+			"endedAt": 1781000002000
+		}
+	],
+	"permissionRequests": [],
+	"questions": []
+}
