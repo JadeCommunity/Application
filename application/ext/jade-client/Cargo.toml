@@ -13,6 +13,7 @@ imagesize = { workspace = true, features = ["gif", "jpeg", "png", "webp", "bmp",
 jade-protocol = { workspace = true, features = ["framing"] }
 kamadak-exif.workspace = true
 nsh-core.workspace = true
+schemars = { workspace = true, features = ["derive", "std"] }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
