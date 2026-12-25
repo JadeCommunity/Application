@@ -37,6 +37,7 @@ import { confirmDiscard } from "./links/question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
 import { createNavigation } from "./navigation/state";
+import { holdsWords } from "./search";
 import { createActions } from "./sessions/actions";
 import { agentIdentifier } from "./sessions/agents";
 import { newSessionChoices, sessionChoices } from "./sessions/choices";
@@ -48,7 +49,7 @@ import { groupSessions } from "./sessions/groups";
 import { createComposerImages } from "./sessions/images";
 import { createRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
-import { createSessions } from "./sessions/state";
+import { createSessions, sessionText } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
 import { PLUGINS_PAGE } from "./settings/plugins";
 import { viewRegistry } from "./views/registry";
@@ -85,6 +86,7 @@ export function Application(properties: ApplicationProperties) {
 	const navigation = createNavigation({
 		views: viewRegistry.entries,
 		narrow: () => windowSize().width < BOTH_SIDES_WIDTH,
+		onOpen: (session, newSession) => prepareOpened(session, newSession),
 	});
 
 	const actions = createActions(sessions, drafts, navigation);
@@ -94,23 +96,29 @@ export function Application(properties: ApplicationProperties) {
 	const imageView = signal<ImageView>();
 	const links = createLinks(sessions, drafts, navigation, confirmDiscard);
 
-	// The person left a new session, so an empty one has nothing to come back for.
-	effect(() => {
-		const open = navigation.newSession();
+	/** Whether the list has a row for what is open, with the search as it is. */
+	const isFound = (session: string | undefined, newSession: string | undefined) =>
+		newSession === undefined
+			? sessions.found().some(({ identifier }) => identifier === session)
+			: draftRows().some((row) => row.identifier === newSession && holdsWords(sessionText(row), sessions.search()));
 
-		untracked(() => drafts.forgetEmpty(open));
-	});
+	/** Does what goes with an opening: the host follows the session, and the list can show its row. */
+	const prepareOpened = (session: string | undefined, newSession: string | undefined) => {
+		// The person left a new session, so an empty one has nothing to come back for.
+		drafts.forgetEmpty(newSession);
+
+		// The session behind a new one stays open, to be there at once when the person goes back to it.
+		if (session !== undefined) sessions.open(session);
+
+		// The group of a settled one opens too. The person can fold it again.
+		if (sessions.find(session)?.state === "settled") navigation.setSettledOpen(true);
+
+		if ((session ?? newSession) !== undefined && !isFound(session, newSession)) sessions.search.set("");
+	};
 
 	sessions.onGone(drafts.forgetGone);
 
 	const session = () => sessions.find(navigation.session());
-
-	// The session behind a new one stays open, to be there at once when the person goes back to it.
-	effect(() => {
-		const opened = navigation.session();
-
-		if (opened !== undefined) untracked(() => sessions.open(opened));
-	});
 
 	// The host tells what waits together with the rest of the session, so an answer to anything else has nowhere to go.
 	effect(() => {
@@ -136,13 +144,6 @@ export function Application(properties: ApplicationProperties) {
 
 		return reading;
 	};
-
-	// A session that opens comes in sight, so the group of a settled one opens too. The person can fold it again.
-	effect(() => {
-		const opened = navigation.session();
-
-		if (untracked(() => sessions.find(opened))?.state === "settled") navigation.setSettledOpen(true);
-	});
 
 	/** The sessions of the list. A new one has its row among the drafts until its first message is there. */
 	const listed = computed(() => {
@@ -371,19 +372,17 @@ export function Application(properties: ApplicationProperties) {
 		}),
 	);
 
-	effect(() => {
-		if (canShowViewPanel())
-			cleanup(
-				commandRegistry.register({
-					identifier: "viewPanel.toggle",
-					icon: panelRightIcon,
-					label: () => t(navigation.panelOpen() ? "viewPanel.hide" : "viewPanel.show"),
-					words: () => t("viewPanel.words"),
-					shortcut: "mod+alt+b",
-					run: () => navigation.setPanelOpen(!navigation.panelOpen()),
-				}),
-			);
-	});
+	cleanup(
+		commandRegistry.register({
+			identifier: "viewPanel.toggle",
+			icon: panelRightIcon,
+			label: () => t(navigation.panelOpen() ? "viewPanel.hide" : "viewPanel.show"),
+			words: () => t("viewPanel.words"),
+			shortcut: "mod+alt+b",
+			exists: canShowViewPanel,
+			run: () => navigation.setPanelOpen(!navigation.panelOpen()),
+		}),
+	);
 
 	let viewTabs: ViewTabsRef | undefined;
 
@@ -403,18 +402,16 @@ export function Application(properties: ApplicationProperties) {
 		if (keyboardPart === "viewPanel") viewTabs?.focus();
 	};
 
-	effect(() => {
-		if (showsTab())
-			cleanup(
-				commandRegistry.register({
-					identifier: "viewPanel.closeTab",
-					icon: xIcon,
-					label: () => t("viewPanel.closeTab"),
-					shortcut: "mod+w",
-					run: closeTab,
-				}),
-			);
-	});
+	cleanup(
+		commandRegistry.register({
+			identifier: "viewPanel.closeTab",
+			icon: xIcon,
+			label: () => t("viewPanel.closeTab"),
+			shortcut: "mod+w",
+			exists: showsTab,
+			run: closeTab,
+		}),
+	);
 
 	// Without a tab, macOS closes the window with Command+W by itself. It also does it for the repeats of a held one, which
 	// may have just closed the last tab, and a binding hears only a new press.
@@ -748,6 +745,7 @@ export function Application(properties: ApplicationProperties) {
 				preferences={properties.preferences}
 				sessions={sessions}
 				onPageChange={navigation.showSettingsPage}
+				onPage={navigation.onSettingsPage}
 				onClose={navigation.closeSettings}
 			/>
 		</>

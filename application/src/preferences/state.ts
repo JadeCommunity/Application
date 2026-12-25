@@ -2,12 +2,12 @@ import type { SystemAppearanceReader } from "../themes/system-appearance";
 import type { Preferences } from "./preferences";
 import type { Accessor } from "nsh";
 
-import { computed, effect, signal, Storage } from "nsh";
+import { signal, Storage, untracked } from "nsh";
 import { availableLocales, setLocale } from "nsh/i18n";
 
-import { showAppearance } from "../themes/appearance";
+import { createAppearance } from "../themes/appearance";
 import { applyTheme } from "../themes/apply";
-import { findTheme } from "../themes/installed";
+import { findTheme, themeRegistry } from "../themes/installed";
 import { readPreferences } from "./preferences";
 
 export type PreferencesState = {
@@ -31,36 +31,38 @@ export async function openPreferences(
 	const key = `preferences/${profile}`;
 	const preferences = signal(readPreferences(await Storage.getItem(key), availableLocales()));
 
-	showAppearance(
-		computed(() => preferences().mode),
-		readSystem,
-	);
+	const showMode = createAppearance(readSystem);
 
-	// Each follows its own part, so that another choice, such as the model used last, applies neither again.
-	const language = computed(() => preferences().language);
-	const themes = computed(() => preferences().themes);
-
-	effect(() => {
-		const chosen = language();
-
-		setLocale(chosen === "system" ? null : chosen);
-	});
-
-	// The default themes are applied too: application/theme.json can be older than them until the next build.
-	effect(() => {
-		const { dark, light } = themes();
-
+	const showThemes = ({ dark, light }: Preferences["themes"]) => {
 		applyTheme(findTheme("dark", dark).theme);
 		applyTheme(findTheme("light", light).theme);
-	});
+	};
+
+	/** Gives the application what is new, so that another choice, such as the model used last, applies nothing again. */
+	const apply = (next: Preferences, last?: Preferences) => {
+		if (next.mode !== last?.mode) showMode(next.mode);
+
+		if (next.language !== last?.language) setLocale(next.language === "system" ? null : next.language);
+
+		// The default themes are applied too: application/theme.json can be older than them until the next build.
+		if (next.themes !== last?.themes) showThemes(next.themes);
+	};
+
+	apply(untracked(preferences));
+
+	// A theme can come and go with its plugin.
+	themeRegistry.onChange(() => showThemes(untracked(preferences).themes));
 
 	return {
 		preferences,
 		change: (changes) => {
-			preferences.update((current) => ({ ...current, ...changes }));
+			const last = untracked(preferences);
+
+			preferences.set({ ...last, ...changes });
+			apply(untracked(preferences), last);
 
 			// The choice still holds until the application closes, so a failure is not worth a message to the person.
-			Storage.setItem(key, JSON.stringify(preferences())).catch((error: Error) => {
+			Storage.setItem(key, JSON.stringify(untracked(preferences))).catch((error: Error) => {
 				console.error("The preferences were not saved:", error);
 			});
 		},

@@ -1,7 +1,7 @@
 import type { ReadImage, ShownImage } from "../sessions/shown-images";
 import type { Accessor } from "nsh";
 
-import { cleanup, effect, signal, untracked } from "nsh";
+import { batch, cleanup, computed, effect, signal, untracked } from "nsh";
 
 /** The file of an image, which can still be on its way from the host. */
 export type ImageFile = {
@@ -24,7 +24,12 @@ export type ImageFile = {
  */
 export function createImageFile(image: ShownImage, read: ReadImage, isAway: Accessor<boolean>): ImageFile {
 	const source = signal(image.file);
-	const hasFailed = signal(false);
+
+	// How many times the host was there, or came back. A failure counts until the host comes back the next time.
+	const returns = computed<number>((previous = 0) => (isAway() ? previous : previous + 1));
+	const failedIn = signal<number>();
+	const hasFailed = () => failedIn() === returns();
+	const fail = () => failedIn.set(untracked(returns));
 	let isDrawn = true;
 	let wasLost = false;
 
@@ -33,33 +38,40 @@ export function createImageFile(image: ShownImage, read: ReadImage, isAway: Acce
 	});
 
 	const load = async () => {
-		hasFailed.set(false);
-
 		const outcome = await read(image.identifier);
 
 		if (!isDrawn) return;
 
-		if (outcome.kind === "failed") return hasFailed.set(true);
+		if (outcome.kind === "failed") return fail();
 
-		source.set(outcome.file);
+		batch(() => {
+			failedIn.set(undefined);
+			source.set(outcome.file);
+		});
+	};
+
+	const retry = () => {
+		failedIn.set(undefined);
+		void load();
 	};
 
 	if (image.file === undefined) void load();
 
+	// What failed before the host came back is asked for again.
 	effect(() => {
-		if (!isAway() && untracked(hasFailed)) void load();
+		if (returns() > (untracked(failedIn) ?? Infinity)) void load();
 	});
 
 	return {
 		source,
 		hasFailed,
-		retry: () => void load(),
+		retry,
 		lose: () => {
-			if (image.file !== undefined || wasLost) return hasFailed.set(true);
+			if (image.file !== undefined || wasLost) return fail();
 
 			wasLost = true;
 			source.set(undefined);
-			void load();
+			retry();
 		},
 	};
 }

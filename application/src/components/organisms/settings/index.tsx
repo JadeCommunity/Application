@@ -29,6 +29,10 @@ type SettingsProperties = {
 	sessions: Pick<SessionSource, "agents" | "plugins" | "refreshAgents">;
 
 	onPageChange: (page?: string) => void;
+
+	/** Calls `listener` with each page that they go to, whoever asks for it, until the function that it returns is called. */
+	onPage: (listener: (page: string | undefined) => void) => () => void;
+
 	onClose: () => void;
 };
 
@@ -58,6 +62,7 @@ export function Settings(properties: SettingsProperties) {
 			pages={pages()}
 			page={properties.page}
 			onPageChange={properties.onPageChange}
+			onPage={properties.onPage}
 			onClose={properties.onClose}
 		/>
 	);
@@ -135,6 +140,7 @@ function SettingsDialog(properties: FormProperties) {
 				pages={properties.pages}
 				page={properties.page}
 				onPageChange={properties.onPageChange}
+				onPage={properties.onPage}
 				onClose={properties.onClose}
 			/>
 		</Dialog>

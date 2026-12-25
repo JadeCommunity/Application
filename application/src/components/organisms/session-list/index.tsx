@@ -6,7 +6,7 @@ import type { Accessor, ScrollRef } from "nsh";
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
 import { plusIcon, settingsIcon } from "@jade/icons";
-import { announce, batch, computed, effect, reduceMotion, Scroll, signal, Text, untracked, View } from "nsh";
+import { announce, batch, computed, effect, reduceMotion, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
@@ -108,10 +108,6 @@ export function SessionList(properties: SessionListProperties) {
 	);
 
 	const openSession = () => properties.sessions.find((session) => session.identifier === properties.selected);
-	const findsOpen = () =>
-		properties.openDraft === undefined
-			? openSession() !== undefined
-			: drafts().some(({ identifier }) => identifier === properties.openDraft);
 
 	const order = computed(() => [
 		...drafts().map(({ identifier }) => rowOf(DRAFTS, identifier)),
@@ -159,6 +155,7 @@ export function SessionList(properties: SessionListProperties) {
 	const stops = createStops({
 		order,
 		start: openStop,
+		opened: () => [properties.openDraft, properties.selected],
 		onReach: showAround,
 		follow: (row) => {
 			const lost = row.slice(row.indexOf("/") + 1);
@@ -193,25 +190,30 @@ export function SessionList(properties: SessionListProperties) {
 
 	const isInUse = computed(() => hasPointer() || stops.hasKeyboard() || comesFromMenu());
 
+	/** Lets the rows go that stayed for the pointer and the keyboard, once neither is in the list. */
 	const forgetMoves = () => {
-		if (untracked(movedFrom).size > 0) movedFrom.set(new Map());
+		if (isInUse()) return;
 
-		untracked(properties.onForgetDeleted);
+		if (movedFrom().size > 0) movedFrom.set(new Map());
+
+		properties.onForgetDeleted();
+	};
+
+	/** Opens something from its row. A finger is never in the list, so what it moved goes with the next opening. */
+	const select = (open: (identifier: string) => void, identifier: string) => {
+		forgetMoves();
+		open(identifier);
 	};
 
 	const deleteDraft = (identifier: string) => {
 		batch(() => {
-			if (!untracked(isInUse)) comesFromMenu.set(true);
+			if (!isInUse()) comesFromMenu.set(true);
 
 			properties.onDeleteDraft(identifier);
 		});
 
 		announce(t("draftRow.deleted"));
 	};
-
-	effect(() => {
-		if (!isInUse()) forgetMoves();
-	});
 
 	const changeSettling = (session: Session, group: SessionState, settling: Settling) => {
 		batch(() => {
@@ -226,15 +228,6 @@ export function SessionList(properties: SessionListProperties) {
 	// person has it.
 	effect(() => {
 		if (properties.openDraft === undefined && properties.selected === undefined) return;
-
-		if (!untracked(findsOpen)) properties.onSearch("");
-
-		untracked(() => {
-			// The arrows start again at what is open. A row that stayed for the pointer still does.
-			stops.reset();
-
-			if (!isInUse()) forgetMoves();
-		});
 
 		// A row that the search or the folded group hid is there at the end of the turn.
 		queueMicrotask(() => {
@@ -266,7 +259,7 @@ export function SessionList(properties: SessionListProperties) {
 						hasDraft={properties.hasDraft(session().identifier)}
 						focusable={isStop()}
 						buttonFocusable={stops.isCurrent(row, "button")}
-						onPress={() => properties.onSelect(session().identifier)}
+						onPress={() => select(properties.onSelect, session().identifier)}
 						onSettling={(settling) => changeSettling(session(), group().state, settling)}
 					/>
 				);
@@ -314,12 +307,18 @@ export function SessionList(properties: SessionListProperties) {
 					stops.enter();
 					comesFromMenu.set(false);
 				}}
-				onFocusOut={stops.leave}
+				onFocusOut={() => {
+					stops.leave();
+					forgetMoves();
+				}}
 				onMouseEnter={() => {
 					hasPointer.set(true);
 					comesFromMenu.set(false);
 				}}
-				onMouseLeave={() => hasPointer.set(false)}
+				onMouseLeave={() => {
+					hasPointer.set(false);
+					forgetMoves();
+				}}
 			>
 				<If when={drafts().length > 0}>
 					<View class={classes().group()}>
@@ -341,7 +340,7 @@ export function SessionList(properties: SessionListProperties) {
 										isStarting={properties.isStarting(identifier)}
 										focusable={isStop()}
 										buttonFocusable={stops.isCurrent(row, "button")}
-										onPress={() => properties.onSelectDraft(identifier)}
+										onPress={() => select(properties.onSelectDraft, identifier)}
 										onDelete={() => deleteDraft(identifier)}
 										onRestore={() => {
 											properties.onRestoreDraft(identifier);

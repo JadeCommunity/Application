@@ -1,7 +1,7 @@
 import type { Glyph } from "@jade/icons";
 import type { Accessor, KeyBindingOptions } from "nsh";
 
-import { keymap, signal, untracked } from "nsh";
+import { computed, keymap, signal, untracked } from "nsh";
 
 /** Something that the person can do from the command center and, when it has a shortcut, from the keyboard. */
 export type Command = {
@@ -28,6 +28,13 @@ export type Command = {
 	 */
 	readonly binding?: Pick<KeyBindingOptions, "when" | "repeat">;
 
+	/**
+	 * Whether there is such a command now, for one that comes and goes with what it is about, such as an open side. Without
+	 * it there always is. A component registers the command once and says here when it exists, because an effect that
+	 * registers one writes to the list from inside the graph.
+	 */
+	readonly exists?: () => boolean;
+
 	/** Whether it can run now. While it cannot, its row is dimmed and its keys do nothing. */
 	readonly available?: () => boolean;
 
@@ -35,13 +42,13 @@ export type Command = {
 };
 
 type CommandRegistry = {
-	/** The commands, in the order they came. */
+	/** The commands that exist now, in the order they came. */
 	entries: Accessor<readonly Command[]>;
 
 	/**
 	 * Adds a command, and returns the function that takes it away.
 	 *
-	 * Throws when another command has its identifier or its shortcut, and when NSH refuses the shortcut, so that a row never
+	 * Throws when another command has its identifier or its shortcut, also one that does not exist now, and when NSH refuses the shortcut, so that a row never
 	 * shows keys that run something else.
 	 */
 	register: (command: Command) => () => void;
@@ -51,6 +58,10 @@ type CommandRegistry = {
 export const COMMAND_CENTER_SHORTCUT = "mod+k";
 
 const commands = signal<readonly Command[]>([]);
+
+const existing = computed(() => commands().filter(({ exists }) => exists?.() ?? true), {
+	equals: (previous, next) => previous.length === next.length && next.every((command, at) => command === previous[at]),
+});
 
 function refuseTaken(command: Command, others: readonly Command[]) {
 	if (others.some((other) => other.identifier === command.identifier))
@@ -71,7 +82,7 @@ function refuseTaken(command: Command, others: readonly Command[]) {
 
 /** Every command of the application. The command center lists them and gives them their keys. */
 export const commandRegistry: CommandRegistry = {
-	entries: commands,
+	entries: existing,
 	register: (command) => {
 		refuseTaken(command, untracked(commands));
 		commands.update((others) => [...others, command]);
@@ -83,10 +94,10 @@ export const commandRegistry: CommandRegistry = {
 /**
  * The keys of a command as this system writes them, such as `⌘N`, for the tooltip of a button that does the same. This is
  * what ties a button to its command, so a button names the command and never writes keys. A command without a shortcut, or
- * one that nobody registered, has none.
+ * one that does not exist, has none.
  */
 export function commandKeys(identifier: string): string | undefined {
-	const shortcut = commands().find((command) => command.identifier === identifier)?.shortcut;
+	const shortcut = existing().find((command) => command.identifier === identifier)?.shortcut;
 
 	return shortcut === undefined ? undefined : keymap.label(shortcut);
 }
