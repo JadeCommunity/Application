@@ -63,6 +63,11 @@ const SESSION = "threat-model";
 host.on<RequestFailure | false>("failing", (failure) => samples.setFailure(failure || undefined));
 host.on<boolean>("hold", samples.setHeld);
 host.on<Ask>("ask", (request) => samples.ask(SESSION, request));
+host.on<{ option: string; value: string }>(
+	"choose",
+	({ option, value }) => void samples.chooseOption(SESSION, option, value),
+);
+
 host.on<string>("answerElsewhere", (client) => samples.answerElsewhere(SESSION, client || undefined));
 
 mount(() => (

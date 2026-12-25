@@ -36,6 +36,10 @@ type TooltipProperties = {
 /**
  * A hint beside its trigger, which takes it as its `tooltip`. It goes below unless its trigger says otherwise. Screen readers
  * skip it, so the trigger has to say the label as its `accessibilityLabel`.
+ *
+ * For a `Button` whose properties can change under the pointer, such as its label, it is made before that, in a constant.
+ * NSH reads all the properties of a component again when one of them changes. A tooltip that is written there is then
+ * another one, and the one that shows goes. A `View` reads each property on its own.
  */
 export function Tooltip(properties: TooltipProperties) {
 	const classes = () => tooltipClasses();

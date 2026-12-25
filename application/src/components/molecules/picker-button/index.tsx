@@ -33,18 +33,20 @@ type PickerButtonProperties = {
 export function PickerButton(properties: PickerButtonProperties) {
 	const classes = () => pickerButtonClasses();
 
+	const tooltip = (
+		<Tooltip
+			label={properties.label}
+			placement={properties.placement}
+			align={properties.align}
+			disabled={properties.open}
+		/>
+	);
+
 	return (
 		<Button
 			testID={properties.testID}
 			accessibilityLabel={properties.label}
-			tooltip={
-				<Tooltip
-					label={properties.label}
-					placement={properties.placement}
-					align={properties.align}
-					disabled={properties.open}
-				/>
-			}
+			tooltip={tooltip}
 			class={classes().base({ class: properties.class })}
 		>
 			{properties.children}

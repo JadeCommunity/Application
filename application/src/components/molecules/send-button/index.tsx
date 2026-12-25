@@ -34,12 +34,14 @@ export function SendButton(properties: SendButtonProperties) {
 	const classes = () => sendButtonClasses({ look: look(), saves: properties.action === "save" });
 	const label = () => t(properties.sending ? "composer.sending" : LABELS[properties.action]);
 
+	// Under the button it would cover the row of the composer.
+	const tooltip = <Tooltip label={label()} placement="top" />;
+
 	return (
 		<Button
 			testID="send"
 			accessibilityLabel={label()}
-			// Under the button it would cover the row of the composer.
-			tooltip={<Tooltip label={label()} placement="top" />}
+			tooltip={tooltip}
 			busy={look() === "sending"}
 			disabled={look() !== "send"}
 			class={classes().base()}

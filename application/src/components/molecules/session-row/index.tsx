@@ -72,11 +72,8 @@ export function SessionRow(properties: SessionRowProperties) {
 			selected: properties.selected,
 			withoutProject: properties.session.project === undefined,
 			left: properties.left,
+			showsButton: shownSettling() !== undefined,
 		});
-
-	// Apart from the others, because a class of the row that changes as the pointer comes starts the wait for its tooltip
-	// again.
-	const underButton = () => sessionRowClasses({ left: properties.left, showsButton: shownSettling() !== undefined });
 
 	const isPaused = () => properties.session.queuePaused === true;
 	const showsDraft = computed(() => properties.hasDraft && !properties.selected);
@@ -143,6 +140,16 @@ export function SessionRow(properties: SessionRowProperties) {
 		return properties.left ? t(`sessionRow.${session.state}`) : formatAge(session.ageMinutes);
 	};
 
+	const tooltip = (
+		<Tooltip
+			// Under the row it would cover the next one.
+			placement="right"
+			label={hint()}
+			disabled={hint() === ""}
+			class={classes().whole()}
+		/>
+	);
+
 	return (
 		<View
 			class={classes().base()}
@@ -158,15 +165,7 @@ export function SessionRow(properties: SessionRowProperties) {
 				accessibilityLabel={label()}
 				accessibilityDescription={changes()}
 				accessibilityActions={settling() && [{ name: "settling", label: settlingLabel() }]}
-				tooltip={
-					<Tooltip
-						// Under the row it would cover the next one.
-						placement="right"
-						label={hint()}
-						disabled={hint() === ""}
-						class={classes().whole()}
-					/>
-				}
+				tooltip={tooltip}
 				class={classes().session()}
 				onPress={properties.onPress}
 				onAccessibilityAction={settle}
@@ -182,9 +181,9 @@ export function SessionRow(properties: SessionRowProperties) {
 							<Icon glyph={pauseIcon} size={12} class={classes().pausedIcon()} />
 						</View>
 					</If>
-					<If when={age()}>{(text) => <Text class={underButton().age()}>{text()}</Text>}</If>
+					<If when={age()}>{(text) => <Text class={classes().age()}>{text()}</Text>}</If>
 					<If when={hasTurn()}>
-						<View class={underButton().marks()}>
+						<View class={classes().marks()}>
 							<If when={settlesAfterTurn()}>
 								<View testID="settlingMark">
 									<Icon glyph={checkIcon} size={12} class={classes().settling()} />
@@ -222,18 +221,22 @@ export function SessionRow(properties: SessionRowProperties) {
 				</View>
 			</Button>
 			<If when={shownSettling()}>
-				{() => (
-					<Button
-						ref={properties.buttonRef}
-						focusable={properties.buttonFocusable}
-						accessibilityLabel={settlingLabel()}
-						tooltip={<Tooltip placement="right" label={settlingLabel() ?? ""} />}
-						class={classes().button()}
-						onPress={settle}
-					>
-						<Icon glyph={SETTLING_ICONS[settlingName(properties.session)]} size={14} />
-					</Button>
-				)}
+				{() => {
+					const buttonTooltip = <Tooltip placement="right" label={settlingLabel() ?? ""} />;
+
+					return (
+						<Button
+							ref={properties.buttonRef}
+							focusable={properties.buttonFocusable}
+							accessibilityLabel={settlingLabel()}
+							tooltip={buttonTooltip}
+							class={classes().button()}
+							onPress={settle}
+						>
+							<Icon glyph={SETTLING_ICONS[settlingName(properties.session)]} size={14} />
+						</Button>
+					);
+				}}
 			</If>
 		</View>
 	);

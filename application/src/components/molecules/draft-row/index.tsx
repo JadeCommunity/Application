@@ -58,6 +58,7 @@ export function DraftRow(properties: DraftRowProperties) {
 			selected: properties.selected,
 			withoutProject: properties.draft.project === undefined,
 			left: isDeleted(),
+			showsButton: shownAction() !== undefined,
 		});
 
 	/** What the button does. A new session without anything in it goes by itself. */
@@ -70,9 +71,6 @@ export function DraftRow(properties: DraftRowProperties) {
 	};
 
 	const shownAction = () => (isDeleted() || hasPointer() || hasKeyboard() ? action() : undefined);
-
-	// Apart from the others, as in the row of a session.
-	const underButton = () => sessionRowClasses({ left: isDeleted(), showsButton: shownAction() !== undefined });
 
 	const state = () => {
 		if (isDeleted()) return t("draftRow.deleted");
@@ -104,6 +102,8 @@ export function DraftRow(properties: DraftRowProperties) {
 
 	cleanup(() => unbind());
 
+	const tooltip = <Tooltip placement="right" label={hint()} disabled={hint() === ""} class={look().whole()} />;
+
 	return (
 		<View
 			class={look().base()}
@@ -134,7 +134,7 @@ export function DraftRow(properties: DraftRowProperties) {
 
 							return shown && [{ name: "change", label: shown.label }];
 						})()}
-						tooltip={<Tooltip placement="right" label={hint()} disabled={hint() === ""} class={look().whole()} />}
+						tooltip={tooltip}
 						class={look().session()}
 						onPress={properties.onPress}
 						onAccessibilityAction={() => action()?.run()}
@@ -143,10 +143,10 @@ export function DraftRow(properties: DraftRowProperties) {
 							<ProjectMark project={properties.draft.project} />
 							<SingleLine text={project()} class={look().project()} onCutChange={(isCut) => cutProject.set(isCut)} />
 							<If when={isDeleted()}>
-								<Text class={underButton().age()}>{t("draftRow.deleted")}</Text>
+								<Text class={look().age()}>{t("draftRow.deleted")}</Text>
 							</If>
 							<If when={properties.draft.isWritten && !isDeleted()}>
-								<View class={underButton().marks()}>
+								<View class={look().marks()}>
 									<Icon glyph={pencilIcon} size={12} class={look().draft()} />
 								</View>
 							</If>
@@ -177,18 +177,22 @@ export function DraftRow(properties: DraftRowProperties) {
 				</If>
 			</ContextMenu>
 			<If when={shownAction()}>
-				{(shown) => (
-					<Button
-						ref={properties.buttonRef}
-						focusable={properties.buttonFocusable}
-						accessibilityLabel={shown().label}
-						tooltip={<Tooltip placement="right" label={shown().label} />}
-						class={look().button()}
-						onPress={() => shown().run()}
-					>
-						<Icon glyph={shown().icon} size={14} />
-					</Button>
-				)}
+				{(shown) => {
+					const buttonTooltip = <Tooltip placement="right" label={shown().label} />;
+
+					return (
+						<Button
+							ref={properties.buttonRef}
+							focusable={properties.buttonFocusable}
+							accessibilityLabel={shown().label}
+							tooltip={buttonTooltip}
+							class={look().button()}
+							onPress={() => shown().run()}
+						>
+							<Icon glyph={shown().icon} size={14} />
+						</Button>
+					);
+				}}
 			</If>
 		</View>
 	);

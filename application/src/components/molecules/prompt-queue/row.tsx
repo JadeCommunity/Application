@@ -259,26 +259,30 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 					<View class={classes().actionsFade()} style={{ pointerEvents: "none" }} />
 					<View class={classes().actionsButtons()}>
 						<Each of={actions()} key={(action) => action.name}>
-							{(action) => (
-								<Button
-									ref={(element) => stops.keep(identifier, element, action().name)}
-									focusable={stops.isCurrent(identifier, action().name)}
-									accessibilityLabel={action().label}
-									tooltip={
-										<Tooltip
-											label={action().label}
-											keys={keymap.label(action().keys)}
-											placement="top"
-											// The buttons can be at the edge of the window.
-											align="end"
-										/>
-									}
-									class={queueActionClasses().base()}
-									onPress={() => action().run()}
-								>
-									<Icon glyph={action().icon} size={14} />
-								</Button>
-							)}
+							{(action) => {
+								const tooltip = (
+									<Tooltip
+										label={action().label}
+										keys={keymap.label(action().keys)}
+										placement="top"
+										// The buttons can be at the edge of the window.
+										align="end"
+									/>
+								);
+
+								return (
+									<Button
+										ref={(element) => stops.keep(identifier, element, action().name)}
+										focusable={stops.isCurrent(identifier, action().name)}
+										accessibilityLabel={action().label}
+										tooltip={tooltip}
+										class={queueActionClasses().base()}
+										onPress={() => action().run()}
+									>
+										<Icon glyph={action().icon} size={14} />
+									</Button>
+								);
+							}}
 						</Each>
 					</View>
 				</View>
