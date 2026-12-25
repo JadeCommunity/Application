@@ -6,7 +6,11 @@ import { createDrafts } from "../../src/sessions/drafts";
 import { sessions } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
 
-const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+/**
+ * The list shows what a press did in the frame after it (`press-hold.ts`). On the clock of the system a step can end just
+ * before that frame when the machine is busy. On a clock of its own a step ends after it.
+ */
+const WINDOW = { platform: "macos", width: 1200, height: 780, clock: {} } as const;
 const PROMPT = "label:Prompt";
 const ROW = "id:draftRow";
 const PICTURES = { uris: ["file:///Users/person/Desktop/Hills.jpg", "file:///Users/person/Desktop/Chart.png"] };
