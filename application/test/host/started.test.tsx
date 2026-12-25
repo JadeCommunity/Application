@@ -8,7 +8,8 @@ const REPORT = "role:button[Report from Letters]";
 test("shows what the agents of sessions write to each other through a real host", async () => {
 	const application = await open("./main.tsx", { platform: "macos", width: 1200, height: 780 });
 
-	await application.waitFor("text:Words", STARTED);
+	await application.waitFor("role:button[Words, Waiting for you]", STARTED);
+	expect(application.shows("role:button[Lines, Working]")).toBe(true);
 	await application.press("text:Have others count.");
 
 	// The first one reported, got a message after that, and reported again.
@@ -22,4 +23,10 @@ test("shows what the agents of sessions write to each other through a real host"
 	expect(application.shows("role:button[Message from Have others count.]")).toBe(true);
 	expect(application.shows("Count them once more.")).toBe(true);
 	expect(application.shows("text:/started you\\./")).toBe(false);
+
+	await application.press("text:Have others count. >> nth=0");
+	await application.waitFor("id:restLine");
+	await application.press("role:button[Stop all 2]");
+	await application.waitFor("text:3 finished", STARTED);
+	expect(application.count("id:restLine")).toBe(0);
 });

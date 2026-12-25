@@ -29,6 +29,12 @@ export const listedSessionClasses = tv({
 			"focus-visible:-outline-offset-2",
 			"hover:bg-foreground/10 active:bg-foreground/15 corner-squircle absolute top-1 right-1 h-6 w-6 cursor-default items-center justify-center rounded-lg",
 		],
+		// At the start of the last line, which leaves it room.
+		fold: [
+			focusRing,
+			"focus-visible:-outline-offset-2",
+			"group hover:bg-foreground/10 active:bg-foreground/15 corner-squircle absolute bottom-1 left-1 h-6 w-6 cursor-default items-center justify-center rounded-lg",
+		],
 		title: "text-foreground text-[13px]",
 		details: "flex-row items-baseline gap-2",
 		host: "text-tertiary flex-1 text-xs",
@@ -36,6 +42,7 @@ export const listedSessionClasses = tv({
 	},
 	variants: {
 		withoutProject: { true: { project: "text-tertiary" } },
+		folds: { true: { details: "pl-[22px]" } },
 		showsButton: { true: { age: "opacity-0", marks: "opacity-0" } },
 		// The session went to another group, or the person deleted it, and what is left tells that.
 		left: { true: { project: "text-tertiary", title: "text-tertiary", age: "mr-6 opacity-100" } },

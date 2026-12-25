@@ -9,3 +9,34 @@ started:
   # In the place of the title.
   gone: a deleted session
   open: Open the session
+  # What stands under the row of the session that started them, at any level.
+  finished: Finished
+  fold: Hide the sessions under it
+  unfold: Show the sessions under it
+  stop: Stop this session
+  # In the row of the session that they are under, in the place of its host, such as "2 waiting for you · 8 working".
+  summary:
+    oneWaiting: 1 waiting for you
+    waiting: "%{count} waiting for you"
+    working: "%{count} working"
+    oneFinished: 1 finished
+    finished: "%{count} finished"
+  # What a screen reader says of the mark of a row. One that rests goes on when a session that it started reports.
+  state:
+    waiting: Waiting for you
+    working: Working
+    resting: Waiting for its sessions
+    finished: Finished
+  # What the tooltip of a row says after its title, and a screen reader too. The title is that of the session above it.
+  under: "Under %{title}"
+  size: "%{count} under it"
+  holdsOpen: The open session is under it
+  stopAll: Stop all
+  stopAllHint: "Stops this session and the %{count} under it that go on"
+  # Under the last message of a session that waits for those under it. The number is how many go on.
+  rests: "%{agent} continues when a session reports"
+  # The same after the person stopped the session. What they report waits until the person goes on.
+  goOn: "The %{count} sessions under it go on. Their reports wait for you."
+  oneGoesOn: The session under it goes on. Its report waits for you.
+  stopAllCount: "Stop all %{count}"
+  stopOther: Stop the other one

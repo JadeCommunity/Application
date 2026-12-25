@@ -4,6 +4,7 @@ import { host, mount, signal } from "nsh";
 import { Window } from "nsh/desktop";
 
 import { SessionList } from "../../src/components/organisms/session-list";
+import { createFolds } from "../../src/navigation/folds";
 import { sessions as data, requests } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
 import { createSessions } from "../../src/sessions/state";
@@ -23,6 +24,8 @@ const events = {
 
 for (const [name, happen] of Object.entries(events)) host.on<string>(name, happen);
 
+const folds = createFolds();
+
 mount(() => (
 	<Window id="main" title="Jade">
 		<DuringPress events={events}>
@@ -40,6 +43,8 @@ mount(() => (
 				search={sessions.search()}
 				onSearch={(text) => sessions.search.set(text)}
 				onSelect={(identifier) => selected.set(identifier)}
+				folds={folds}
+				onStop={() => {}}
 				settledOpen={settledOpen()}
 				onSettledOpenChange={(open) => settledOpen.set(open)}
 				onSettling={(identifier, settling) =>

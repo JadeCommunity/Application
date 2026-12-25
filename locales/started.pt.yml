@@ -9,3 +9,34 @@ started:
   # In the place of the title.
   gone: uma sessão excluída
   open: Abrir a sessão
+  # What stands under the row of the session that started them, at any level.
+  finished: Concluídas
+  fold: Ocultar as sessões abaixo dela
+  unfold: Mostrar as sessões abaixo dela
+  stop: Parar esta sessão
+  # In the row of the session that they are under, in the place of its host, such as "2 waiting for you · 8 working".
+  summary:
+    oneWaiting: 1 aguarda você
+    waiting: "%{count} aguardam você"
+    working: "%{count} em andamento"
+    oneFinished: 1 concluída
+    finished: "%{count} concluídas"
+  # What a screen reader says of the mark of a row. One that rests goes on when a session that it started reports.
+  state:
+    waiting: Aguardando você
+    working: Em andamento
+    resting: Aguardando as sessões dela
+    finished: Concluída
+  # What the tooltip of a row says after its title, and a screen reader too. The title is that of the session above it.
+  under: "Abaixo de %{title}"
+  size: "%{count} abaixo dela"
+  holdsOpen: A sessão aberta está abaixo dela
+  stopAll: Parar todas
+  stopAllHint: "Para esta sessão e as %{count} abaixo dela que continuam"
+  # Under the last message of a session that waits for those under it. The number is how many go on.
+  rests: "%{agent} continua quando uma sessão relatar"
+  # The same after the person stopped the session. What they report waits until the person goes on.
+  goOn: "As %{count} sessões abaixo dela continuam. Os relatos aguardam você."
+  oneGoesOn: A sessão abaixo dela continua. O relato aguarda você.
+  stopAllCount: "Parar todas as %{count}"
+  stopOther: Parar a outra

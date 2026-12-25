@@ -21,6 +21,7 @@ import { ImageDropArea } from "../../molecules/image-drop-area";
 import { Message } from "../../molecules/message";
 import { MessageImages } from "../../molecules/message-images";
 import { ReportLine } from "../../molecules/report-line";
+import { RestLine } from "../../molecules/rest-line";
 import { SessionMessage } from "../../molecules/session-message";
 import { StepRun } from "../../molecules/step-run";
 import { TurnStatus } from "../../molecules/turn-status";
@@ -110,6 +111,12 @@ type ConversationProperties = {
 
 	/** Ends the turn of the session, while one runs. */
 	onStop?: () => void;
+
+	/** How many sessions under it did not end, at any level. */
+	liveUnder: number;
+
+	/** Ends their turns, and that of the session when one runs. */
+	onStopAll: () => void;
 };
 
 /** The screen of an open session. The layout that shows it draws the title above it and the surface under it. */
@@ -297,6 +304,13 @@ export function Conversation(properties: ConversationProperties) {
 		);
 	};
 
+	/** Whether the queue is paused with nothing in it, so that its card is not there to go on with it. */
+	const isPausedAlone = () => {
+		const { paused, prompts, reports } = properties.queue;
+
+		return paused !== undefined && prompts.length + reports.length === 0;
+	};
+
 	/** Why the host stopped following the session, in the place of a transcript that it never brought. */
 	const failureText = () => {
 		const { status, failure } = properties.opened;
@@ -338,6 +352,16 @@ export function Conversation(properties: ConversationProperties) {
 												refresh={properties.refreshAgents}
 											/>
 										)}
+									</If>
+									<If when={properties.liveUnder > 0 && properties.opened.turn?.state === "idle"}>
+										<RestLine
+											agent={properties.session.agent}
+											count={properties.liveUnder}
+											isPaused={properties.queue.paused !== undefined}
+											onContinue={isPausedAlone() ? () => void properties.queue.goOn() : undefined}
+											disabled={properties.sendDisabled}
+											onStopAll={properties.onStopAll}
+										/>
 									</If>
 									{/* The room of the composer, so that the last message ends above it. */}
 									<View style={{ height: room.height() }} />
@@ -407,6 +431,8 @@ export function Conversation(properties: ConversationProperties) {
 						onDraftChange={properties.onDraftChange}
 						onSend={send}
 						onStop={properties.onStop}
+						liveUnder={properties.liveUnder}
+						onStopAll={properties.onStopAll}
 					/>
 				</View>
 			</View>

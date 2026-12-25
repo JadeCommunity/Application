@@ -1,0 +1,140 @@
+import type { Session, SessionState } from "../../src/sessions/session";
+
+import { describe, expect, test } from "nsh/test";
+
+import { ageOf, countLive, readFamilies, sizeOf, standingOf, wayUp } from "../../src/sessions/family";
+import { groupSessions } from "../../src/sessions/groups";
+
+const session = (identifier: string, parent?: string, state: SessionState = "active", ageMinutes = 0): Session => ({
+	identifier,
+	parent,
+	state,
+	ageMinutes,
+	title: identifier,
+	host: "MacBook Pro",
+	agent: "pi",
+	linesAdded: 0,
+	linesRemoved: 0,
+});
+
+const names = (sessions: readonly Session[] = []) => sessions.map(({ identifier }) => identifier);
+
+/** The rows under a session, by how they stand. */
+function rowsUnder(sessions: Session[], parent: string) {
+	const family = readFamilies(sessions).under.get(parent);
+
+	return { waiting: names(family?.waiting), working: names(family?.working), finished: names(family?.finished) };
+}
+
+/** A session under another, five levels deep, whose last one has that state. */
+const deep = (state: SessionState) => [
+	session("one"),
+	session("two", "one"),
+	session("three", "two"),
+	session("four", "three"),
+	session("five", "four"),
+	session("six", "five", state, 7),
+];
+
+describe("the sessions under another one", () => {
+	test("are those that wait, those that work and those that ended", () => {
+		const sessions = [
+			session("top", undefined, "working"),
+			session("second", "top", "working", 1),
+			session("ended long ago", "top", "active", 50),
+			session("asks", "top", "waiting", 2),
+			session("asks longer", "top", "waiting", 9),
+			session("first", "top", "working", 30),
+			session("ended", "top", "active", 5),
+		];
+
+		expect(rowsUnder(sessions, "top")).toEqual({
+			waiting: ["asks longer", "asks"],
+			working: ["second", "first"],
+			finished: ["ended", "ended long ago"],
+		});
+	});
+
+	test("bring one that waits to the top from any depth", () => {
+		const { under } = readFamilies(deep("waiting"));
+
+		for (const parent of ["one", "two", "three", "four", "five"])
+			expect(names(under.get(parent)?.waiting)).toEqual(["six"]);
+
+		expect(rowsUnder(deep("waiting"), "one").working).toEqual(["two"]);
+	});
+
+	test("go on while something under them works, and end with the last of it", () => {
+		expect(rowsUnder(deep("working"), "one")).toEqual({ waiting: [], working: ["two"], finished: [] });
+		expect(rowsUnder(deep("active"), "one")).toEqual({ waiting: [], working: [], finished: ["two"] });
+	});
+
+	test("are counted at every level", () => {
+		const { under } = readFamilies([...deep("waiting"), session("other", "three", "working"), session("done", "one")]);
+		const family = under.get("one");
+
+		expect(family?.counts).toEqual({ waiting: 1, working: 5, finished: 1 });
+		expect([sizeOf(family), countLive(family), sizeOf(under.get("six"))]).toEqual([7, 6, 0]);
+	});
+
+	test("stand on their own when the person settled only one of both", () => {
+		const { parents } = readFamilies([
+			session("top"),
+			session("settled", "top", "settled"),
+			session("old", undefined, "settled"),
+			session("goes on", "old", "working"),
+			session("went with it", "old", "settled"),
+		]);
+
+		expect([...parents]).toEqual([["went with it", "old"]]);
+	});
+
+	test("stand on their own without the one that started them, as in a search", () => {
+		expect(names(groupSessions([session("two", "one", "working")])[0]?.sessions)).toEqual(["two"]);
+	});
+
+	test("know what they are under", () => {
+		expect(wayUp(readFamilies(deep("active")), "four")).toEqual(["three", "two", "one"]);
+		expect(wayUp(readFamilies(deep("active")), "one")).toEqual([]);
+	});
+});
+
+describe("the group of a session with others under it", () => {
+	test("is that of what needs the person most", () => {
+		const groups = (state: SessionState) =>
+			groupSessions([...deep(state), session("alone")]).map((group) => [group.state, names(group.sessions)]);
+
+		expect(groups("waiting")).toEqual([
+			["waiting", ["one"]],
+			["active", ["alone"]],
+		]);
+
+		expect(groups("working")).toEqual([
+			["active", ["alone"]],
+			["working", ["one"]],
+		]);
+	});
+
+	test("puts it where the longest wait under it belongs", () => {
+		const sessions = [
+			...deep("waiting"),
+			session("asks", undefined, "waiting", 3),
+			session("older", undefined, "waiting", 8),
+		];
+
+		expect(names(groupSessions(sessions)[0]?.sessions)).toEqual(["older", "one", "asks"]);
+	});
+
+	test("is the settled one once the person settled it, with those under it", () => {
+		const settled = [session("top", undefined, "settled"), session("under", "top", "settled")];
+
+		expect(standingOf(settled[0], readFamilies(settled).under.get("top"))).toBe("settled");
+		expect(groupSessions(settled).map((group) => [group.state, group.count])).toEqual([["settled", 1]]);
+	});
+
+	test("has its own age while nothing waits", () => {
+		const sessions = [session("top", undefined, "active", 4), session("under", "top", "active", 90)];
+
+		expect(ageOf(sessions[0], readFamilies(sessions).under.get("top"))).toBe(4);
+	});
+});

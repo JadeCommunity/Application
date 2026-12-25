@@ -59,6 +59,7 @@ import { newSessionChoices, sessionChoices } from "./sessions/choices";
 import { createDraftRows } from "./sessions/draft-rows";
 import { createDrafts } from "./sessions/drafts";
 import { explainFailure, isAboutQueue } from "./sessions/failures";
+import { countLive, readFamilies } from "./sessions/family";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
 import { createComposerImages } from "./sessions/images";
@@ -148,6 +149,7 @@ export function Application(properties: ApplicationProperties) {
 	sessions.onGone(drafts.forgetGone);
 
 	const session = computed(() => sessions.find(navigation.session()));
+	const families = computed(() => readFamilies(sessions.all()));
 
 	// The host tells what waits together with the rest of the session, so an answer to anything else has nowhere to go.
 	effect(() => {
@@ -603,6 +605,12 @@ export function Application(properties: ApplicationProperties) {
 							returnCaret();
 						}}
 						onForgetDeleted={drafts.forgetDeleted}
+						folds={navigation.folds}
+						onStop={(identifier) => {
+							actions.stopOf(identifier)?.();
+
+							returnCaret();
+						}}
 						settledOpen={navigation.settledOpen()}
 						onSettledOpenChange={(open) => {
 							navigation.setSettledOpen(open);
@@ -776,6 +784,8 @@ export function Application(properties: ApplicationProperties) {
 														sendDisabled={isAway()}
 														onSend={(text) => void actions.send(shown().identifier, text)}
 														onStop={actions.stopOf(shown().identifier)}
+														liveUnder={countLive(families().under.get(shown().identifier))}
+														onStopAll={() => void actions.stopAll(shown().identifier)}
 													/>
 												);
 											}}

@@ -34,6 +34,10 @@ The sidebar lists the sessions of the profile in four groups, under one with the
 - `sessions-search-empty` names what was searched when nothing is found.
 - `sessions-search-clear` empties the search and keeps the caret in it.
 - `sessions-less-motion` draws a closed ring that stands still for a working session.
+- `sessions-started` has the sessions that an agent started under the row of its own, one line each and one level deep, with the number of those under each. One that waits for the person has a line there from any level. The finished ones are behind a line.
+- `sessions-started-fold` folds them with the arrow in the row of the session, or with the left arrow key, and that row then has the mark of whatever needs the person most among them. The right arrow key shows them again. The row says how many wait, work and are finished in both forms.
+- `sessions-started-stop` ends the turn of one with the button of its row, under the pointer and with the right arrow key.
+- `sessions-started-open` marks the nearest row in sight when the open session is further down and has none.
 
 ## How to get to it (user POV)
 
@@ -372,6 +376,28 @@ Preconditions: the sidebar is open.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/sessions-less-motion" --less-motion <<<'await shot("ring");'
+  ```
+
+- `sessions-started`, `sessions-started-fold` and `sessions-started-open`. Run it again with `--size 720x480`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/started" --everywhere --entry application/test/sessions/levels.tsx <<'STEPS'
+  const go = async (title) => {
+    await application.press(`text:${title} >> nth=0`);
+    await application.hover(label("sessionList.search.label"));
+    await application.wait(800);
+  };
+  await go("Round 6 of Jade");
+  await shot("one-level");
+  await go("The tests of CON and NUL");
+  expect(application.shows("id:request")).toBe(true);
+  await shot("five-levels");
+  await go("Port to Windows");
+  expect(application.shows("id:restLine")).toBe(true);
+  await application.press("id:foldStarted >> nth=2");
+  await application.wait(800);
+  await shot("folded");
+  STEPS
   ```
 
 ## Gotchas

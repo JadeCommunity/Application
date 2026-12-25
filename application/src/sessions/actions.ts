@@ -57,6 +57,9 @@ export type SessionActions = {
 	/** Ends the turn of a session, which runs also while it waits for the person. Without one there is nothing to end. */
 	stopOf: (session: string) => (() => void) | undefined;
 
+	/** Ends the turn of every session under this one, at any level, and its own one when that runs. */
+	stopAll: (session: string) => Promise<void>;
+
 	chooseOption: (session: string, option: string, value: string) => Promise<void>;
 	changeSettling: (session: string, settling: Settling) => Promise<void>;
 
@@ -310,6 +313,15 @@ export function createActions(
 			tell("continueQueue", await sessions.continueQueue(session), session);
 		},
 		stopOf: (session) => (hasTurn(session) ? () => void stop(session) : undefined),
+		stopAll: async (session) => {
+			failure.set(undefined);
+			forgetSentNow(session);
+
+			// Its own turn could start others until it ends, so it goes first.
+			if (hasTurn(session)) tell("stop", await sessions.cancelTurn(session), session);
+
+			tell("stop", await sessions.cancelStarted(session), session);
+		},
 		chooseOption: async (session, option, value) => {
 			const chosen = sessions.opened(session).options.find(({ identifier }) => identifier === option);
 

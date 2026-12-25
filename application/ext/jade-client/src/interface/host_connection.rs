@@ -77,6 +77,7 @@ use jade_protocol::method::QueueRemove;
 use jade_protocol::method::QueueSendNow;
 use jade_protocol::method::SessionBringBack;
 use jade_protocol::method::SessionCancel;
+use jade_protocol::method::SessionCancelStarted;
 use jade_protocol::method::SessionCreate;
 use jade_protocol::method::SessionParameters;
 use jade_protocol::method::SessionPrompt;
@@ -311,6 +312,13 @@ impl HostConnection {
 	/// at once. Without a turn it does nothing.
 	pub async fn cancel_turn(this: Instance<Self>, session: String) -> RequestOutcome {
 		return request::<SessionCancel>(this, SessionParameters { session: SessionIdentifier::new(session) }).await;
+	}
+
+	/// Asks the agent of every session under this one, at any level, to stop its turn. The queue of this one pauses, so that
+	/// what they report does not wake its agent, and its own turn goes on.
+	pub async fn cancel_started(this: Instance<Self>, session: String) -> RequestOutcome {
+		return request::<SessionCancelStarted>(this, SessionParameters { session: SessionIdentifier::new(session) })
+			.await;
 	}
 
 	/// Gives an option of a session, such as its model or its effort, another of its values. The agent starts first when

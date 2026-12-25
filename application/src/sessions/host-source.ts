@@ -157,6 +157,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		createSession: (start) => connection.createSession(start),
 		sendPrompt: (session, text, images) => connection.sendPrompt(session, text, images),
 		cancelTurn: (session) => connection.cancelTurn(session),
+		cancelStarted: (session) => connection.cancelStarted(session),
 		editQueuedPrompt: (session, prompt, text, images) => connection.editQueuedPrompt(session, prompt, text, images),
 		removeQueuedPrompt: (session, prompt) => connection.removeQueuedPrompt(session, prompt),
 		moveQueuedPrompt: (session, prompt, before) => connection.moveQueuedPrompt(session, prompt, before),

@@ -13,6 +13,7 @@ import { t } from "nsh/i18n";
 import { nameAgent } from "../../../sessions/agents";
 import { nameProject } from "../../../sessions/state";
 import { AgentMark } from "../../atoms/agent-mark";
+import { OpeningArrow } from "../../atoms/opening-arrow";
 import { ProjectMark } from "../../atoms/project-mark";
 import { listedSessionClasses } from "./classes";
 
@@ -41,6 +42,12 @@ type ListedSessionProperties = RowStop & {
 
 	/** What its marks mean, for screen readers and in the tooltip. */
 	notes: readonly string[];
+
+	/** What stands in the place of the host, for a session with others under it. */
+	summary?: string;
+
+	/** Whether those under it show, and what shows them or puts them away. */
+	fold?: { isOpen: boolean; onChange: (isOpen: boolean) => void };
 
 	/** What stands after the name of the project, with the classes for what the button takes the place of. */
 	marks: (look: Accessor<Look>) => JSX.Element;
@@ -87,6 +94,7 @@ export function ListedSession(properties: ListedSessionProperties) {
 		listedSessionClasses({
 			withoutProject: properties.session.project === undefined,
 			left: properties.left,
+			folds: properties.fold !== undefined,
 			showsButton: shownAction() !== undefined,
 		});
 
@@ -136,7 +144,11 @@ export function ListedSession(properties: ListedSessionProperties) {
 			</View>
 			<SingleLine text={properties.session.title} class={look().title()} onCutChange={(isCut) => cutTitle.set(isCut)} />
 			<View class={look().details()}>
-				<SingleLine text={properties.session.host} class={look().host()} onCutChange={(isCut) => cutHost.set(isCut)} />
+				<SingleLine
+					text={properties.summary ?? properties.session.host}
+					class={look().host()}
+					onCutChange={(isCut) => cutHost.set(isCut)}
+				/>
 				{properties.changes}
 				<AgentMark agent={properties.session.agent} />
 			</View>
@@ -159,6 +171,27 @@ export function ListedSession(properties: ListedSessionProperties) {
 			onMouseLeave={() => hasPointer.set(false)}
 		>
 			{properties.around ? properties.around(session) : session()}
+			<If when={properties.fold}>
+				{(fold) => {
+					const foldLabel = () => t(fold().isOpen ? "started.fold" : "started.unfold");
+					const foldTooltip = <Tooltip placement="right" label={foldLabel()} />;
+
+					return (
+						<Button
+							testID="foldStarted"
+							// The arrows to the right and to the left do the same from the row.
+							focusable={false}
+							expanded={fold().isOpen}
+							accessibilityLabel={foldLabel()}
+							tooltip={foldTooltip}
+							class={look().fold()}
+							onPress={() => fold().onChange(!fold().isOpen)}
+						>
+							<OpeningArrow isOpen={fold().isOpen} />
+						</Button>
+					);
+				}}
+			</If>
 			<If when={shownAction()}>
 				{(shown) => {
 					const buttonTooltip = <Tooltip placement="right" label={shown().label} />;
