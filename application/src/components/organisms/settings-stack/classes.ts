@@ -1,11 +1,13 @@
 import { focusRing } from "@jade/components/focus-ring";
 import { tv } from "tailwind-variants/lite";
 
+import { textSelection } from "../../text-selection";
+
 export const settingsStackClasses = tv({
 	slots: {
 		base: "bg-background flex-1",
 		header: "bg-background text-foreground tint-primary",
-		screen: "bg-background flex-1",
+		screen: [textSelection, "bg-background flex-1"],
 		content: "flex-1",
 		// On an iPhone Duo the system floats the buttons of the header over the right side, and reports it as an inset.
 		contentInside:

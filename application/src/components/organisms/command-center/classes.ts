@@ -2,12 +2,16 @@ import { listRow } from "@jade/components/list-row";
 import { tv } from "tailwind-variants/lite";
 
 import { rowCorners } from "../../row-look";
+import { textSelection } from "../../text-selection";
 
 export const commandCenterClasses = tv({
 	slots: {
 		// Its top stays while the list grows and shrinks, so that the search never moves. Its corners share their center with
 		// those of the rows: their 12 points, the padding and the border.
-		base: "bg-card border-border corner-squircle mx-auto mt-20 mb-6 w-[600px] shrink overflow-hidden rounded-[21px] border shadow-2xl",
+		base: [
+			textSelection,
+			"bg-card border-border corner-squircle mx-auto mt-20 mb-6 w-[600px] shrink overflow-hidden rounded-[21px] border shadow-2xl",
+		],
 		backdrop: "bg-black/10 dark:bg-black/30",
 		list: "min-h-0 shrink",
 		searchBar: "border-border h-12 flex-row items-center gap-3 border-b px-4",
