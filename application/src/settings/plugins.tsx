@@ -5,11 +5,12 @@ import type { HostAgent, HostPlugin, HostSetting } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { Icon } from "@jade/components/icon";
-import { puzzleIcon } from "@jade/icons";
+import { puzzleIcon, triangleAlertIcon } from "@jade/icons";
 import { computed, signal } from "nsh";
 import { t } from "nsh/i18n";
 
 import { AgentMark } from "../components/atoms/agent-mark";
+import { SettingNote } from "../components/atoms/setting-note";
 import { AgentStatus } from "../components/molecules/agent-status";
 import { isWideControl, PluginSetting } from "../components/molecules/plugin-setting";
 import { RefreshAgents } from "../components/molecules/refresh-agents";
@@ -86,9 +87,14 @@ function pluginLink(plugin: HostPlugin, options: PluginPagesOptions): SettingsLi
 			</If>
 		),
 		details: () => (
-			<Each of={agents()} key={(agent) => agent.identifier}>
-				{(agent) => <AgentStatus agent={agent()} named={agents().length > 1} inButton />}
-			</Each>
+			<>
+				<Each of={agents()} key={(agent) => agent.identifier}>
+					{(agent) => <AgentStatus agent={agent()} named={agents().length > 1} inButton />}
+				</Each>
+				<If when={options.plugins.drafts.hasProblem(plugin.identifier)}>
+					<SettingNote attention icon={triangleAlertIcon} text={t("settings.plugins.unsent")} />
+				</If>
+			</>
 		),
 	};
 }
@@ -191,6 +197,7 @@ function pluginSetting(plugin: string, setting: HostSetting, source: PluginSourc
 					label={properties.label}
 					describedBy={properties.describedBy}
 					setting={current()}
+					takeDraft={(saved) => source.drafts.take(plugin, `${key} ${control.kind}`, saved)}
 					onProblem={properties.onProblem}
 					onChange={(value) => source.changeSetting(plugin, key, value)}
 				/>

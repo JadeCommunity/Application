@@ -301,8 +301,6 @@ test("keeps what the person writes while the last change is on its way", async (
 test("sends no variable without a name, with a name that cannot be one, or with one that is there already", async () => {
 	const application = await openPlugins("Claude Code");
 	const names = (index: number) => `label:Name >> nth=${index}`;
-	const leave = () => application.press("role:tab[Plugins]");
-
 	await application.press("role:button[Add a variable]");
 	await application.type("label:Value of the variable without a name", "made-up");
 	await application.keyboard.press("enter");
@@ -321,9 +319,62 @@ test("sends no variable without a name, with a name that cannot be one, or with 
 	await application.keyboard.press("enter");
 	expect(application.shows("text:/^There is already a variable “REGION”/")).toBe(true);
 
-	await leave();
+	// Both are still there after the person left, with what is wrong. The host has only the first one.
+	await openAgain(application, "Claude Code");
+	expect([application.count("label:Name"), application.shows("text:/^There is already a variable “REGION”/")]).toEqual([
+		2,
+		true,
+	]);
+
+	await replace(application, names(1), "ZONE");
+	await openAgain(application, "Claude Code");
+	expect([application.count("label:Name"), application.count("text:/^There is already a variable/")]).toEqual([2, 0]);
+});
+
+test("keeps what the host refused after the person left the page, and says so on the page in front", async () => {
+	const application = await openPlugins("Claude Code");
+	const refused = "text:/The host says: no such program$/";
+	const unsent = "text:A change was not saved. Open the plugin to see why.";
+	await application.host.send("fail", { kind: "settingValueInvalid", problem: "no such program" });
+
+	// The answer comes after the page went away.
+	await application.host.send("delay", 200);
+	await replace(application, "label:Program", "claude-next");
+	await application.press(BACK);
+	expect(application.count(unsent)).toBe(0);
+	await application.waitFor(unsent);
+
 	await application.press("text:Claude Code");
-	expect(application.count("label:Name")).toBe(1);
+	expect([application.value("label:Program"), application.shows(refused)]).toEqual(["claude-next", true]);
+
+	// The answer comes while the page is there again.
+	await replace(application, "label:Program", "claude-other");
+	await openAgain(application, "Claude Code");
+	expect([application.value("label:Program"), application.count(refused)]).toEqual(["claude-other", 0]);
+	await application.waitFor(refused);
+
+	await application.host.send("fail", undefined);
+	await application.press("label:Program");
+	await application.keyboard.press("enter");
+	await application.waitFor("label:/^Restore the default of Program:/");
+	await openAgain(application, "Claude Code");
+	expect([application.value("label:Program"), application.count(refused)]).toEqual(["claude-other", 0]);
+	await application.press(BACK);
+	expect(application.count(unsent)).toBe(0);
+});
+
+test("keeps a variable without a name, and its value out of what screen readers hear", async () => {
+	const application = await openPlugins("Claude Code");
+
+	await application.press("role:button[Add a variable]");
+	await application.type("label:Value of the variable without a name", "made-up-token");
+	await application.press(BACK);
+	expect(application.shows("text:A change was not saved. Open the plugin to see why.")).toBe(true);
+
+	await application.press("text:Claude Code");
+	expect(application.shows("text:Give the variable a name.")).toBe(true);
+	expect(application.value("label:Value of the variable without a name")).toBe("made-up-token");
+	expect(heard(application)).not.toContain("made-up-token");
 });
 
 test("shows what the configuration file sets, where it is, and no way to change it", async () => {

@@ -10,6 +10,8 @@ import type {
 
 import { signal } from "nsh";
 
+import { createDraftMemory } from "./draft-memory";
+
 /** What the plugins of the samples are at the start. */
 export type SamplePlugins = {
 	all: HostPlugin[];
@@ -39,6 +41,7 @@ export function createSamplePlugins(
 		all,
 		isLoaded: () => true,
 		failed: () => initial.failed,
+		drafts: createDraftMemory(),
 		changeSetting: (plugin, key, value) => request(() => change(plugin, key, value)),
 	};
 }

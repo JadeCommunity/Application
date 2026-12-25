@@ -138,6 +138,7 @@ export function ArgumentsControl(properties: ControlProperties<"arguments">) {
 
 	const draft = createDraft<ArgumentRow[]>({
 		saved,
+		take: properties.takeDraft,
 		fallback: () => [],
 		equals: sameArguments,
 		send: (rows) => properties.onChange(rows && { kind: "arguments", value: argumentsOf(rows) }),
@@ -223,6 +224,7 @@ export function VariablesControl(properties: ControlProperties<"variables">) {
 
 	const draft = createDraft<VariableRow[]>({
 		saved,
+		take: properties.takeDraft,
 		fallback: () => [],
 		equals: sameVariables,
 		check: (rows) => rows.map((row) => variableProblem(row, rows)).find((problem) => problem !== undefined),
