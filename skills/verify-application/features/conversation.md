@@ -13,6 +13,8 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 - `conversation-status` says under the last message that the agent works, or why it stopped and what to do. It says nothing after an answer, or while a request says that the agent waits.
 - `conversation-follow` keeps the end of an answer in sight while it comes.
 - `conversation-stay` leaves a person who scrolled up where they are, and has a button that goes to the end.
+- `conversation-images` shows the images of a message in a row over its text, each in the room that its size reserves. Only those in sight come from the host. One that did not come says so, and a press or the return of the host brings it.
+- `conversation-image-large` opens an image as large as the window lets it be. The arrows and two buttons go to the others of its message. Escape, a press beside it and a button close it, and the keyboard is back where it was. It can be copied and saved from there, and from the menu of the small one.
 - `conversation-context` has a ring at the right end of the header, before the button that shows the panel, which fills with the context of the session. A press opens a card with the percentage, the tokens and the cost, which follows them, and the pointer alone opens nothing. A second press, Escape and a press elsewhere close it. From 80 percent on the ring has the attention color, and the card says that the context is almost full. It is dashed when the agent leaves out one of the two numbers, and is not there when the agent says nothing.
 
 ## How to get to it (user POV)
@@ -21,6 +23,7 @@ The panel shows what the person and the agent wrote, what the agent did on the w
 - Press the line of a step, or go to it with Shift+Tab from the composer and press Space or Return.
 - Press the round button over the composer, or scroll, to go to the end.
 - Rest the pointer on the ring in the header.
+- Press an image, or go to it with Shift+Tab from the composer and press Space or Return. Its menu opens with the secondary button.
 
 ## Driving it with verify.ts
 
@@ -45,6 +48,21 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await application.press("role:button[cat host.log]");
   expect(application.layout("id:output").height).toBe(320);
   await shot("output");
+  STEPS
+  ```
+
+- `conversation-images` and `conversation-image-large`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/conversation-images" --everywhere --entry application/test/sessions/images.tsx <<'STEPS'
+  await application.press("text:Compare the pictures");
+  await shot("several");
+  await application.press("id:messageImage >> nth=1");
+  await application.keyboard.press("right");
+  await application.waitFor("id:largeImage");
+  await shot("large");
+  await application.keyboard.press("escape");
+  expect(application.shows("id:imageViewer")).toBe(false);
   STEPS
   ```
 
