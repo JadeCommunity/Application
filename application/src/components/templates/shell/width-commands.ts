@@ -4,7 +4,7 @@ import { foldHorizontalIcon, unfoldHorizontalIcon } from "@jade/icons";
 import { announce, cleanup, platform } from "nsh";
 import { t } from "nsh/i18n";
 
-import { commandRegistry } from "../../../commands/registry";
+import { registerCommands } from "../../../commands/registry";
 import { formatCount } from "../../../sessions/format";
 
 /** How much a command changes the width of a side, in points. */
@@ -34,21 +34,22 @@ export function registerWidthCommands(side: Side) {
 
 	cleanup(() => clearTimeout(resting));
 
-	for (const { name, icon, keys, by } of [
+	const directions = [
 		{ name: "widen", icon: unfoldHorizontalIcon, keys: shortcut(outwards), by: STEP },
 		{ name: "narrow", icon: foldHorizontalIcon, keys: shortcut(side.edge), by: -STEP },
-	] as const)
-		cleanup(
-			commandRegistry.register({
-				identifier: `${side.name}.${name}`,
-				icon,
-				label: () => t(`${side.name}.${name}`),
-				words: () => t(`${side.name}.widthWords`),
-				shortcut: keys,
-				// No field of macOS uses these arrows, and NSH keeps every arrow for the field without this.
-				binding: { when: "always", repeat: true },
-				exists: side.open,
-				run: () => change(by),
-			}),
-		);
+	] as const;
+
+	registerCommands(
+		directions.map(({ name, icon, keys, by }) => ({
+			identifier: `${side.name}.${name}`,
+			icon,
+			label: () => t(`${side.name}.${name}`),
+			words: () => t(`${side.name}.widthWords`),
+			shortcut: keys,
+			// No field of macOS uses these arrows, and NSH keeps every arrow for the field without this.
+			binding: { when: "always", repeat: true },
+			exists: side.open,
+			run: () => change(by),
+		})),
+	);
 }

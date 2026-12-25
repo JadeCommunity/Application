@@ -1,7 +1,10 @@
+import type { Registry } from "../registry";
 import type { Glyph } from "@jade/icons";
-import type { Accessor, KeyBindingOptions } from "nsh";
+import type { KeyBindingOptions } from "nsh";
 
-import { computed, keymap, signal, untracked } from "nsh";
+import { cleanup, computed, keymap, untracked } from "nsh";
+
+import { createRegistry } from "../registry";
 
 /** Something that the person can do from the command center and, when it has a shortcut, from the keyboard. */
 export type Command = {
@@ -41,25 +44,12 @@ export type Command = {
 	readonly run: () => void;
 };
 
-type CommandRegistry = {
-	/** The commands that exist now, in the order they came. */
-	entries: Accessor<readonly Command[]>;
-
-	/**
-	 * Adds a command, and returns the function that takes it away.
-	 *
-	 * Throws when another command has its identifier or its shortcut, also one that does not exist now, and when NSH refuses the shortcut, so that a row never
-	 * shows keys that run something else.
-	 */
-	register: (command: Command) => () => void;
-};
-
 /** The keys that open and close the command center. No command can have them. */
 export const COMMAND_CENTER_SHORTCUT = "mod+k";
 
-const commands = signal<readonly Command[]>([]);
+const commands = createRegistry<Command>();
 
-const existing = computed(() => commands().filter(({ exists }) => exists?.() ?? true), {
+const existing = computed(() => commands.entries().filter(({ exists }) => exists?.() ?? true), {
 	equals: (previous, next) => previous.length === next.length && next.every((command, at) => command === previous[at]),
 });
 
@@ -80,16 +70,25 @@ function refuseTaken(command: Command, others: readonly Command[]) {
 		throw new Error(`The keys ${keys} of ${command.identifier} already have a command.`);
 }
 
-/** Every command of the application. The command center lists them and gives them their keys. */
-export const commandRegistry: CommandRegistry = {
+/**
+ * Every command of the application. The command center lists those that exist now and gives them their keys. A command
+ * whose identifier or shortcut another one has is refused with an error, also when that one does not exist now, and so are
+ * keys that NSH refuses. A row then never shows keys that run something else.
+ */
+export const commandRegistry: Registry<Command> = {
+	...commands,
 	entries: existing,
 	register: (command) => {
-		refuseTaken(command, untracked(commands));
-		commands.update((others) => [...others, command]);
+		refuseTaken(command, untracked(commands.entries));
 
-		return () => commands.update((others) => others.filter((other) => other !== command));
+		return commands.register(command);
 	},
 };
+
+/** Registers the commands of a component, which go with it. The command center lists them in this order. */
+export function registerCommands(added: readonly Command[]) {
+	for (const command of added) cleanup(commandRegistry.register(command));
+}
 
 /**
  * The keys of a command as this system writes them, such as `⌘N`, for the tooltip of a button that does the same. This is
