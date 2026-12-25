@@ -54,11 +54,13 @@ macOS asks before a program reads the Desktop, Documents, Downloads or another d
 
 The application is signed without a certificate, so macOS takes each build for another application. After an update it asks again, and the switch of Jade in System Settings can show as on while it only counts for the build before. A project outside of those folders, as in `~/Developer`, never asks.
 
+The login item of Jade stayed on after a new build. Whether macOS keeps the permission for notifications was not seen. When they stop after an update, the page Notifications of the settings says so and opens the place to allow them.
+
 Signing every build with the same certificate would keep the answers. A self-signed one from Keychain Access is enough on the Mac that has it, and needs no developer account.
 
 ## Try a build before it is on main
 
-`--input trial=<folder>` installs a third application, Jade Trial, in that folder, from any commit. It has its own identifier and preferences, claims no links, and keeps its state directory in the folder. The path of the folder has to be short, because that of a socket has at most 104 bytes.
+`--input trial=<folder>` installs a third application, Jade Trial, in that folder, from any commit. It has its own identifier and preferences, claims no links, and keeps its state directory in the folder. The path of the folder has to be short, because that of a socket has at most 104 bytes. In a folder under `/tmp`, macOS shows no notifications of the application.
 
 ```sh
 devenv tasks run application:install --input trial=/tmp/jade-trial

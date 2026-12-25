@@ -51,11 +51,11 @@ Closing the window hides it, and the application goes on in the tray, which is t
   STEPS
   ```
 
-- The tray, the notifications of macOS and the login item need a package. Install one with `devenv tasks run application:install --input trial=/tmp/jade-trial` (`README.md`). It shows on the screen of the person, so do little with it, and end with what removes it:
+- The tray, the notifications of macOS and the login item need a package. Install one with `devenv tasks run application:install --input trial=$HOME/jade-trial` (`README.md`), because macOS refuses the notifications of an application under `/tmp`. It shows on the screen of the person, so do little with it, and end with what removes it:
 
   ```sh
-  "/tmp/jade-trial/Jade Trial.app/Contents/Helpers/jade" stop --state-directory /tmp/jade-trial/state
-  rm -r /tmp/jade-trial ~/Library/Application\ Support/community.jade.application.trial
+  "$HOME/jade-trial/Jade Trial.app/Contents/Helpers/jade" stop --state-directory ~/jade-trial/state
+  rm -r ~/jade-trial ~/Library/Application\ Support/community.jade.application.trial
   ```
 
   Turn "Open in the menu bar at login" off before that, because the login item belongs to the identifier and outlives the folder.
@@ -65,4 +65,6 @@ Closing the window hides it, and the application goes on in the tray, which is t
 - A window that is hidden still has a state. Ask for its `visible`.
 - An event waits a second for others before it shows, and the question of macOS half a second after the last window lost the keyboard.
 - The copy in development has the tray and no notifications, because macOS takes them only from a package. Its page in the settings says so.
+- An application that quit before the person answered the question of macOS had no permission afterwards, and macOS did not ask again.
+- While the screen is locked, `lifecycle()` is `background`, so events notify also with the window in front. The menu of the tray can still be read and pressed with `osascript` and System Events, and the windows cannot.
 - macOS gives an application the notifications of its identifier, so every "Jade Trial" shares one permission.
