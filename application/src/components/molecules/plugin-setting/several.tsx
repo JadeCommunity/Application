@@ -20,6 +20,7 @@ import {
 	sameVariables,
 	variableProblem,
 	variableRow,
+	variableRows,
 	variablesOf,
 	withoutRow,
 	withoutRows,
@@ -200,7 +201,7 @@ export function ArgumentsControl(properties: ControlProperties<"arguments">) {
 		fallback: () => [],
 		equals: sameArguments,
 		discard: withRemovedRows,
-		send: (rows) => properties.onChange(rows && { kind: "arguments", value: argumentsOf(rows) }),
+		send: (rows) => properties.onChange(rows && { type: "arguments", value: argumentsOf(rows) }),
 		onProblem: properties.onProblem,
 	});
 
@@ -282,7 +283,7 @@ export function Reveal(properties: RevealProperties) {
 /** The variables of an agent. A value can be a secret, so it stays hidden until the person asks to see it. */
 export function VariablesControl(properties: ControlProperties<"variables">) {
 	const classes = () => pluginSettingClasses({ touch: !platform.desktop });
-	const saved = computed(() => properties.setting.control.value.map(variableRow));
+	const saved = computed(() => variableRows(properties.setting.control.value));
 	const hasProblem = signal(false);
 
 	const draft = createDraft<VariableRow[]>({
@@ -292,7 +293,13 @@ export function VariablesControl(properties: ControlProperties<"variables">) {
 		equals: sameVariables,
 		discard: withRemovedRows,
 		check: (rows) => rows.map((row) => variableProblem(row, rows)).find((problem) => problem !== undefined),
-		send: (rows) => properties.onChange(rows && { kind: "variables", value: variablesOf(rows) }),
+		send: (rows) =>
+			properties.onChange(
+				rows && {
+					type: "variables",
+					value: Object.fromEntries(variablesOf(rows).map(({ name, value }) => [name, value])),
+				},
+			),
 		onProblem: (problem) => {
 			hasProblem.set(problem !== undefined);
 			properties.onProblem(problem);

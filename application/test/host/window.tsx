@@ -2,26 +2,26 @@
 import "./own-state";
 
 import type {
+	Agent,
 	FailedPluginsOutcome,
-	HostAgent,
 	HostAnswer,
 	HostAsk,
 	HostBlock,
 	HostClosedAsk,
 	HostConnection,
 	HostEntry,
-	HostNewSession,
-	HostPlugin,
-	HostProject,
-	HostSession,
-	HostSetting,
-	HostSettingValue,
+	Session as HostSession,
 	HostState,
 	ListState,
 	OpenSessionChanges,
+	PluginSettings,
+	Project,
 	ProjectOutcome,
 	RequestOutcome,
+	SessionCreateParameters,
 	SessionOutcome,
+	Setting,
+	SettingValue,
 } from "jade-client";
 
 import { Host } from "jade-client";
@@ -33,9 +33,9 @@ import { applySessionChanges, UNOPENED_SESSION } from "../../src/sessions/host-o
 
 const failure = signal<string>();
 const state = signal<HostState>({ kind: "connecting" });
-const agents = signal<ReadonlyMap<string, HostAgent>>(new Map());
-const plugins = signal<ReadonlyMap<string, HostPlugin>>(new Map());
-const projects = signal<ReadonlyMap<string, HostProject>>(new Map());
+const agents = signal<ReadonlyMap<string, Agent>>(new Map());
+const plugins = signal<ReadonlyMap<string, PluginSettings>>(new Map());
+const projects = signal<ReadonlyMap<string, Project>>(new Map());
 const sessions = signal<ReadonlyMap<string, HostSession>>(new Map());
 const status = signal<ListState>("loading");
 
@@ -65,23 +65,23 @@ function describe(session: HostSession): string {
 }
 
 /** The state of an agent, what the person can do about it, and its models with their efforts. */
-function describeAgent(agent: HostAgent): string {
-	const models = agent.models.map((model) =>
-		`${model.value} [${model.efforts.map((effort) => effort.value).join(" ")}] ${model.defaultEffort ?? ""}`.trim(),
+function describeAgent(agent: Agent): string {
+	const models = (agent.models ?? []).map((model) =>
+		`${model.value} [${(model.efforts ?? []).map((effort) => effort.value).join(" ")}] ${model.defaultEffort ?? ""}`.trim(),
 	);
 
 	// A mode in which the agent never asks ends with an exclamation mark, and the default one comes last.
-	const names = agent.modes.map((mode) => (mode.unrestricted ? `${mode.value}!` : mode.value));
+	const names = (agent.modes ?? []).map((mode) => (mode.unrestricted ? `${mode.value}!` : mode.value));
 	const modes = names.length > 0 ? `modes ${names.join(" ")}, ${agent.defaultMode ?? ""}` : "";
 
 	return [agent.identifier, agent.state, agent.version, agent.hint, ...models, modes].filter(Boolean).join(" | ");
 }
 
-/** A setting with its kind, its value, where that comes from and what is wrong with it. */
-function describeSetting({ key, source, control, problem }: HostSetting): string {
-	const value = control.kind === "unknown" ? undefined : JSON.stringify(control.value);
+/** A setting with its type, its value, where that comes from and what is wrong with it. */
+function describeSetting({ key, source, control, problem }: Setting): string {
+	const value = "value" in control ? JSON.stringify(control.value) : undefined;
 
-	return [key, control.kind, value, source, problem].filter(Boolean).join(" | ");
+	return [key, control.type, value, source, problem].filter(Boolean).join(" | ");
 }
 
 /** What the host said when it did not start. */
@@ -183,7 +183,7 @@ async function ask(request: (host: HostConnection) => Promise<Outcome>) {
 	if (connection) outcome.set(await request(connection));
 }
 
-host.on<HostNewSession>("create", (session) => ask((host) => host.createSession(session)));
+host.on<SessionCreateParameters>("create", (session) => ask((host) => host.createSession(session)));
 
 host.on<{ project: string; text: string; images?: string[] }>("prompt", ({ project, text, images = [] }) =>
 	ask((host) => host.sendPrompt(sessionOf(project), text, images)),
@@ -240,7 +240,7 @@ host.on<{ project: string }>("removeProject", ({ project }) => ask((host) => hos
 
 host.on("refresh", () => ask((host) => host.refreshAgents()));
 
-host.on<{ plugin: string; key: string; value?: HostSettingValue }>("changeSetting", ({ plugin, key, value }) =>
+host.on<{ plugin: string; key: string; value?: SettingValue }>("changeSetting", ({ plugin, key, value }) =>
 	ask((host) => host.changeSetting(plugin, key, value)),
 );
 
@@ -294,12 +294,12 @@ mount(() => (
 					</View>
 				)}
 			</Each>
-			<Each of={[...plugins().values()]} key={(plugin) => plugin.identifier}>
+			<Each of={[...plugins().values()]} key={(plugin) => plugin.plugin}>
 				{(plugin) => (
 					<>
-						<Text>{`plugin | ${plugin().identifier} | ${plugin().version} | ${plugin().builtIn}`}</Text>
+						<Text>{`plugin | ${plugin().plugin} | ${plugin().version} | ${plugin().builtIn}`}</Text>
 						<Each of={plugin().settings} key={(setting) => setting.key}>
-							{(setting) => <Text>{`${plugin().identifier}.${describeSetting(setting())}`}</Text>}
+							{(setting) => <Text>{`${plugin().plugin}.${describeSetting(setting())}`}</Text>}
 						</Each>
 					</>
 				)}

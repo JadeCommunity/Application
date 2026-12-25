@@ -1,4 +1,4 @@
-import type { HostAgent, HostEntry, HostSession, HostTurn, OpenSessionChanges } from "jade-client";
+import type { Agent, HostEntry, HostTurn, OpenSessionChanges, Session } from "jade-client";
 import type { App, OpenOptions } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -13,12 +13,12 @@ const LOG_FILE = "/state/jade/logs/host.log";
 
 const PROJECTS = [{ identifier: "p-1", name: "Application", folder: "/work/application", folderExists: true }];
 
-const AGENTS: HostAgent[] = [
+const AGENTS: Agent[] = [
 	{
 		identifier: "claude-code",
 		name: "Claude Code",
 		plugin: "claude-code",
-		state: "ready",
+		state: "installed",
 		models: [{ value: "opus", name: "Opus", efforts: [{ value: "high", name: "High" }], defaultEffort: "high" }],
 		modes: [
 			{ value: "default", name: "Ask" },
@@ -28,7 +28,7 @@ const AGENTS: HostAgent[] = [
 	},
 ];
 
-function session(identifier: string, changes: Partial<HostSession> = {}): HostSession {
+function session(identifier: string, changes: Partial<Session> = {}): Session {
 	return {
 		identifier,
 		agent: "claude-code",
@@ -37,6 +37,7 @@ function session(identifier: string, changes: Partial<HostSession> = {}): HostSe
 		state: "active",
 		waitingForPerson: false,
 		settlesAfterTurn: false,
+		createdAt: 0,
 		updatedAt: 0,
 		linesAdded: 0,
 		linesRemoved: 0,
@@ -316,7 +317,7 @@ const PNG_ONLY: OpenSessionChanges["options"] = [
 		category: "model",
 		name: "Model",
 		value: "opus",
-		choices: [{ value: "opus", name: "Opus", images: ["image/png"] }],
+		choices: [{ value: "opus", name: "Opus", images: { mediaTypes: ["image/png"] } }],
 	},
 ];
 
@@ -586,7 +587,7 @@ test("shows the plugins of the host in the settings once it is there, and sends 
 	const plugins = (program: string, source: "default" | "profile") => ({
 		plugins: [
 			{
-				identifier: "pi",
+				plugin: "pi",
 				version: "0.1.0",
 				builtIn: true,
 				settings: [
@@ -594,7 +595,7 @@ test("shows the plugins of the host in the settings once it is there, and sends 
 						key: "program",
 						title: "Program",
 						source,
-						control: { kind: "text", value: program, default: "pi", choices: [] },
+						control: { type: "text", value: program, default: "pi", choices: [] },
 					},
 				],
 			},
@@ -614,7 +615,7 @@ test("shows the plugins of the host in the settings once it is there, and sends 
 	await application.clear("label:Program");
 	await application.type("label:Program", "pi-next");
 	await application.keyboard.press("enter");
-	expect(asked(application)).toEqual(['change program of pi to {"kind":"text","value":"pi-next"}']);
+	expect(asked(application)).toEqual(['change program of pi to {"type":"text","value":"pi-next"}']);
 
 	// Return again while the host has not answered sends nothing more, and the answer can come before the change.
 	await application.keyboard.press("enter");

@@ -1,6 +1,6 @@
 import "@jade/icons/lucide.woff2";
 
-import type { HostAgent } from "jade-client";
+import type { Agent } from "jade-client";
 
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
@@ -16,7 +16,7 @@ const preferences = await openPreferences("Default");
 
 const [claudeCode, pi] = agents;
 
-const unable: HostAgent[] = [
+const unable: Agent[] = [
 	{
 		...claudeCode,
 		state: "missing",

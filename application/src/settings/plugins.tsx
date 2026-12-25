@@ -1,7 +1,7 @@
 import type { PluginSource } from "../plugins/source";
 import type { SessionSource } from "../sessions/source";
 import type { Setting, SettingControlProperties, SettingsLink, SettingsPage, SettingsSection } from "./pages";
-import type { HostAgent, HostPlugin, HostSetting } from "jade-client";
+import type { Agent, Setting as HostSetting, PluginSettings } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { Icon } from "@jade/components/icon";
@@ -29,7 +29,7 @@ export function pluginPages(options: PluginPagesOptions): Accessor<SettingsPage[
 
 function listPage(options: PluginPagesOptions): SettingsPage {
 	const { all, failed, isLoaded } = options.plugins;
-	const section = (title: () => string, plugins: HostPlugin[]): SettingsSection[] =>
+	const section = (title: () => string, plugins: PluginSettings[]): SettingsSection[] =>
 		plugins.length === 0 ? [] : [{ title, settings: plugins.map((plugin) => pluginLink(plugin, options)) }];
 
 	const sections: SettingsSection[] = [
@@ -71,19 +71,19 @@ function listPage(options: PluginPagesOptions): SettingsPage {
 	};
 }
 
-const pageOf = (plugin: HostPlugin) => `${PLUGINS_PAGE}/${plugin.identifier}`;
+const pageOf = (plugin: PluginSettings) => `${PLUGINS_PAGE}/${plugin.plugin}`;
 
 /** The row of a plugin: its mark, its name, its version and how its agents are. */
-function pluginLink(plugin: HostPlugin, options: PluginPagesOptions): SettingsLink {
-	const agents = () => agentsOf(plugin.identifier, options.agents());
+function pluginLink(plugin: PluginSettings, options: PluginPagesOptions): SettingsLink {
+	const agents = () => agentsOf(plugin.plugin, options.agents());
 
 	return {
 		page: pageOf(plugin),
-		title: () => namePlugin(plugin.identifier, options.agents()),
+		title: () => namePlugin(plugin.plugin, options.agents()),
 		description: () => t("settings.plugins.version", { version: plugin.version }),
 		mark: () => (
-			<If when={findAgent(plugin.identifier) !== "unknown"} else={<Icon glyph={puzzleIcon} />}>
-				<AgentMark agent={findAgent(plugin.identifier)} />
+			<If when={findAgent(plugin.plugin) !== "unknown"} else={<Icon glyph={puzzleIcon} />}>
+				<AgentMark agent={findAgent(plugin.plugin)} />
 			</If>
 		),
 		details: () => (
@@ -91,7 +91,7 @@ function pluginLink(plugin: HostPlugin, options: PluginPagesOptions): SettingsLi
 				<Each of={agents()} key={(agent) => agent.identifier}>
 					{(agent) => <AgentStatus agent={agent()} named={agents().length > 1} inButton />}
 				</Each>
-				<If when={options.plugins.drafts.hasProblem(plugin.identifier)}>
+				<If when={options.plugins.drafts.hasProblem(plugin.plugin)}>
 					<SettingNote attention icon={triangleAlertIcon} text={t("settings.plugins.unsent")} />
 				</If>
 			</>
@@ -99,8 +99,8 @@ function pluginLink(plugin: HostPlugin, options: PluginPagesOptions): SettingsLi
 	};
 }
 
-function pluginPage(plugin: HostPlugin, options: PluginPagesOptions): SettingsPage {
-	const agents = agentsOf(plugin.identifier, options.agents());
+function pluginPage(plugin: PluginSettings, options: PluginPagesOptions): SettingsPage {
+	const agents = agentsOf(plugin.plugin, options.agents());
 	const sections: SettingsSection[] = [];
 
 	if (agents.length > 0)
@@ -113,21 +113,21 @@ function pluginPage(plugin: HostPlugin, options: PluginPagesOptions): SettingsPa
 		title: () => t("settings.plugins.settings"),
 		description: () =>
 			t(plugin.settings.length > 0 ? "settings.plugins.nextStart" : "settings.plugins.withoutSettings"),
-		settings: plugin.settings.map((setting) => pluginSetting(plugin.identifier, setting, options.plugins)),
+		settings: plugin.settings.map((setting) => pluginSetting(plugin.plugin, setting, options.plugins)),
 	});
 
 	return {
 		identifier: pageOf(plugin),
 		parent: PLUGINS_PAGE,
 		icon: puzzleIcon,
-		title: () => namePlugin(plugin.identifier, options.agents()),
+		title: () => namePlugin(plugin.plugin, options.agents()),
 		words: () => t("settings.plugins.words"),
 		sections,
 	};
 }
 
 /** How an agent is, with the button that has the host look for its agents again. */
-function agentSetting(agent: HostAgent, options: PluginPagesOptions): Setting {
+function agentSetting(agent: Agent, options: PluginPagesOptions): Setting {
 	return {
 		key: agent.identifier,
 		title: () => agent.name,
@@ -177,19 +177,19 @@ function pluginSetting(plugin: string, setting: HostSetting, source: PluginSourc
 	};
 
 	return {
-		// Another kind, or a value that the file sets now, takes another control.
-		key: [key, control.kind, isInFile].join(" "),
+		// Another type, or a value that the file sets now, takes another control.
+		key: [key, control.type, isInFile].join(" "),
 		title: () => nameSetting(setting),
 		description: () => describeSetting(setting),
-		options: () => (control.kind === "text" ? control.choices.map((choice) => choice.label) : []),
-		wide: isWideControl(control.kind),
+		options: () => (control.type === "text" ? control.choices.map((choice) => choice.label) : []),
+		wide: isWideControl(control.type),
 		problem,
 		note: () => (isInFile ? t("settings.plugins.setInFile", { key: `plugins.${plugin}.settings.${key}` }) : undefined),
 		control: (properties) => {
 			const current = follow(() => {
-				const settings = source.all().find(({ identifier }) => identifier === plugin)?.settings;
+				const settings = source.all().find((candidate) => candidate.plugin === plugin)?.settings;
 
-				return settings?.find((candidate) => candidate.key === key && candidate.control.kind === control.kind);
+				return settings?.find((candidate) => candidate.key === key && candidate.control.type === control.type);
 			}, setting);
 
 			return (
@@ -197,7 +197,7 @@ function pluginSetting(plugin: string, setting: HostSetting, source: PluginSourc
 					label={properties.label}
 					describedBy={properties.describedBy}
 					setting={current()}
-					takeDraft={(saved) => source.drafts.take(plugin, `${key} ${control.kind}`, saved)}
+					takeDraft={(saved) => source.drafts.take(plugin, `${key} ${control.type}`, saved)}
 					onProblem={properties.onProblem}
 					onChange={(value) => source.changeSetting(plugin, key, value)}
 				/>

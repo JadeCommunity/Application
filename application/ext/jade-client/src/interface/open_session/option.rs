@@ -1,6 +1,7 @@
-use crate::interface::HostChoice;
+use crate::interface::plain::Plain;
 use jade_protocol::ConfigurationOption;
 use jade_protocol::ConfigurationOptionCategory;
+use jade_protocol::ConfigurationOptionChoice;
 use jade_protocol::ConfigurationOptionControl;
 use nsh_core::prelude::JsObject;
 use nsh_core::prelude::PropEnum;
@@ -18,7 +19,7 @@ pub struct HostOption {
 	/// The `value` of the choice that holds now.
 	pub value: String,
 
-	pub choices: Vec<HostChoice>,
+	pub choices: Vec<Plain<ConfigurationOptionChoice>>,
 }
 
 /// What an option is about.
@@ -49,7 +50,7 @@ impl HostOption {
 			name: option.name.clone(),
 			description: option.description.clone(),
 			value: select.current_value.clone(),
-			choices: select.choices.iter().map(HostChoice::from).collect(),
+			choices: select.choices.iter().cloned().map(Plain).collect(),
 		});
 	}
 }

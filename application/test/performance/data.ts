@@ -1,4 +1,4 @@
-import type { HostAgent, HostEntry, HostProject, HostSession, OpenSessionChanges } from "jade-client";
+import type { Agent, HostEntry, Session as HostSession, OpenSessionChanges, Project } from "jade-client";
 
 import { agents as sampleAgents } from "../../src/sessions/fixtures";
 
@@ -7,14 +7,14 @@ export const LENGTHS = { short: 20, medium: 1000, long: 10_000 } as const;
 
 export type Length = keyof typeof LENGTHS;
 
-export const projects: HostProject[] = ["Application", "Host", "Plugins", "Database"].map((name) => ({
+export const projects: Project[] = ["Application", "Host", "Plugins", "Database"].map((name) => ({
 	identifier: name.toLowerCase(),
 	name,
 	folder: `/projects/${name}`,
 	folderExists: true,
 }));
 
-export const agents: HostAgent[] = sampleAgents;
+export const agents: Agent[] = sampleAgents;
 
 /** As many sessions as a person has after some months. The three with a transcript changed last, so they come first. */
 export function createSessionList(count: number, settled: number): HostSession[] {
@@ -29,6 +29,7 @@ export function createSessionList(count: number, settled: number): HostSession[]
 		state: index >= count - settled ? "settled" : "active",
 		waitingForPerson: false,
 		settlesAfterTurn: false,
+		createdAt: now - index * 600_000,
 		updatedAt: now - index * 600_000,
 		linesAdded: index % 5,
 		linesRemoved: index % 3,

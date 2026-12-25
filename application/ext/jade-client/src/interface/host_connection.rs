@@ -1,4 +1,3 @@
-use super::agent::AgentChanges;
 use super::connection::Connection;
 use super::draft::HostDraft;
 use super::draft::bring;
@@ -11,27 +10,22 @@ use super::image::copy;
 use super::image::save;
 use super::open_session::OpenSessionChanges;
 use super::plain::Plain;
-use super::plugin::FailedPluginsOutcome;
-use super::plugin::HostSettingValue;
-use super::plugin::PluginChanges;
+use super::request::FailedPluginsOutcome;
 use super::request::HostAnswer;
-use super::request::HostNewSession;
 use super::request::LocalFailure;
 use super::request::ProjectOutcome;
 use super::request::RequestFailure;
 use super::request::RequestOutcome;
 use super::request::SessionOutcome;
 use super::request::send;
-use super::values::HostProject;
-use super::values::HostSession;
+use super::share::ListChanges;
 use super::values::HostState;
-use super::values::ProjectChanges;
-use super::values::SessionChanges;
 use crate::Client;
 use crate::drafts::DraftKeeper;
 use crate::images::ImageFiles;
 use crate::images::MessageImage;
 use crate::local_host::log_path;
+use jade_protocol::Agent;
 use jade_protocol::ConfigurationOptionIdentifier;
 use jade_protocol::ConfigurationOptionValue;
 use jade_protocol::ImageIdentifier;
@@ -41,6 +35,8 @@ use jade_protocol::PermissionAnswerParameters;
 use jade_protocol::PermissionOptionIdentifier;
 use jade_protocol::PermissionRequestIdentifier;
 use jade_protocol::PluginIdentifier;
+use jade_protocol::PluginSettings;
+use jade_protocol::Project;
 use jade_protocol::ProjectAddParameters;
 use jade_protocol::ProjectIdentifier;
 use jade_protocol::ProjectRemoveParameters;
@@ -49,12 +45,15 @@ use jade_protocol::PromptContent;
 use jade_protocol::QuestionAnswerParameters;
 use jade_protocol::QuestionIdentifier;
 use jade_protocol::SelectValue;
+use jade_protocol::Session;
+use jade_protocol::SessionCreateParameters;
 use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionPromptError;
 use jade_protocol::SessionPromptParameters;
 use jade_protocol::SessionReadImageParameters;
 use jade_protocol::SessionSetConfigurationOptionParameters;
 use jade_protocol::SettingSetParameters;
+use jade_protocol::SettingValue;
 use jade_protocol::TextContent;
 use jade_protocol::method::AgentRefresh;
 use jade_protocol::method::Empty;
@@ -105,27 +104,27 @@ impl HostConnection {
 	/// Follows the agents of the host with their models. The first call brings all of them, and the next ones only what
 	/// changed.
 	#[must_use]
-	pub fn on_agents(&self, listener: Callback<AgentChanges>) -> Stop {
+	pub fn on_agents(&self, listener: Callback<Plain<ListChanges<Agent>>>) -> Stop {
 		return self.connection.agents().follow(listener);
 	}
 
 	/// Follows the plugins that the host loaded, with their settings. The first call brings all of them, and the next ones
 	/// only what changed.
 	#[must_use]
-	pub fn on_plugins(&self, listener: Callback<PluginChanges>) -> Stop {
+	pub fn on_plugins(&self, listener: Callback<Plain<ListChanges<PluginSettings>>>) -> Stop {
 		return self.connection.plugins().follow(listener);
 	}
 
 	/// Follows the projects of the host. The first call brings all of them, and the next ones only what changed.
 	#[must_use]
-	pub fn on_projects(&self, listener: Callback<ProjectChanges>) -> Stop {
+	pub fn on_projects(&self, listener: Callback<Plain<ListChanges<Project>>>) -> Stop {
 		return self.connection.projects().follow(listener);
 	}
 
 	/// Follows the sessions of the host, without their transcripts. The first call brings all of them, and the next ones
 	/// only what changed.
 	#[must_use]
-	pub fn on_sessions(&self, listener: Callback<SessionChanges>) -> Stop {
+	pub fn on_sessions(&self, listener: Callback<Plain<ListChanges<Session>>>) -> Stop {
 		return self.connection.sessions().follow(listener);
 	}
 
@@ -137,11 +136,8 @@ impl HostConnection {
 	}
 
 	/// Starts a session. Its agent runs when this resolves, and says what it offers a moment later.
-	pub async fn create_session(this: Instance<Self>, session: HostNewSession) -> SessionOutcome {
-		return send::<SessionCreate>(&client(&this), &session.into())
-			.await
-			.map(|session| return HostSession::from(&session))
-			.into();
+	pub async fn create_session(this: Instance<Self>, session: Plain<SessionCreateParameters>) -> SessionOutcome {
+		return send::<SessionCreate>(&client(&this), &session.0).await.into();
 	}
 
 	/// Sends a prompt, which starts a turn. A settled session is active again. The agent starts first when none runs the
@@ -314,10 +310,13 @@ impl HostConnection {
 		this: Instance<Self>,
 		plugin: String,
 		key: String,
-		value: Option<HostSettingValue>,
+		value: Option<Plain<SettingValue>>,
 	) -> RequestOutcome {
-		let parameters =
-			SettingSetParameters { plugin: PluginIdentifier::new(plugin), key, value: value.map(Into::into) };
+		let parameters = SettingSetParameters {
+			plugin: PluginIdentifier::new(plugin),
+			key,
+			value: value.map(|value| return value.0),
+		};
 
 		return send::<SettingSet>(&client(&this), &parameters).await.map(drop).into();
 	}
@@ -332,7 +331,6 @@ impl HostConnection {
 	pub async fn add_project(this: Instance<Self>, folder: String, name: Option<String>) -> ProjectOutcome {
 		return send::<ProjectAdd>(&client(&this), &ProjectAddParameters { folder, name })
 			.await
-			.map(|project| return HostProject::from(&project))
 			.into();
 	}
 

@@ -1,5 +1,5 @@
 import type { ModeChoice } from "../../../sessions/choices";
-import type { HostChoice } from "jade-client";
+import type { ConfigurationOptionChoice } from "jade-client";
 
 import { Icon } from "@jade/components/icon";
 import { checkIcon, shieldIcon, triangleAlertIcon } from "@jade/icons";
@@ -89,7 +89,7 @@ export function ModePicker(properties: ModePickerProperties) {
 }
 
 /** What a mode does, in the words of its agent, and that the agent never asks in it. */
-function describe({ description, unrestricted }: HostChoice): string | undefined {
+function describe({ description, unrestricted }: ConfigurationOptionChoice): string | undefined {
 	const texts = [description, unrestricted ? t("modePicker.unrestricted") : undefined].filter(Boolean);
 
 	return texts.length > 0 ? texts.join(" ") : undefined;

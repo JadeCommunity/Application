@@ -1,4 +1,4 @@
-import type { HostState, HostVersions } from "jade-client";
+import type { HostState, VersionRange } from "jade-client";
 
 import { appInfo } from "nsh";
 import { t } from "nsh/i18n";
@@ -29,6 +29,6 @@ export function explainHost(
 }
 
 /** The versions from the first to the last, such as `1` or `1–2`. */
-function formatVersions({ minimum, maximum }: HostVersions): string {
+function formatVersions({ minimum, maximum }: VersionRange): string {
 	return minimum === maximum ? String(minimum) : `${minimum}–${maximum}`;
 }

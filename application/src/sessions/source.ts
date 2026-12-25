@@ -4,14 +4,14 @@ import type { DraftStore } from "./draft-store";
 import type { OpenHostSession } from "./host-open-session";
 import type { Session } from "./session";
 import type {
-	HostAgent,
+	Agent,
 	HostConnection,
-	HostNewSession,
-	HostProject,
-	HostSession,
+	Session as HostSession,
+	Project,
 	ProjectOutcome,
 	RequestFailure,
 	RequestOutcome,
+	SessionCreateParameters,
 } from "jade-client";
 import type { Accessor } from "nsh";
 
@@ -72,7 +72,7 @@ export type SessionSource = SessionRequests & {
 	hostName: Accessor<string>;
 
 	/** The agents of the host with their models, whether they can start a session or not. */
-	agents: Accessor<HostAgent[]>;
+	agents: Accessor<Agent[]>;
 
 	/** Whether the agents are there. Before that, an empty list does not mean that the host has none. */
 	areAgentsLoaded: Accessor<boolean>;
@@ -80,7 +80,7 @@ export type SessionSource = SessionRequests & {
 	/** The plugins of the host, with their settings. */
 	plugins: PluginSource;
 
-	projects: Accessor<HostProject[]>;
+	projects: Accessor<Project[]>;
 
 	/** Follows a session with its transcript, in the place of the last one. The one that it follows already goes on. */
 	open: (session: string) => void;
@@ -89,7 +89,7 @@ export type SessionSource = SessionRequests & {
 	opened: (session: string) => OpenHostSession;
 
 	/** Starts a session, which has no message yet. */
-	createSession: (start: HostNewSession) => Promise<StartOutcome>;
+	createSession: (start: SessionCreateParameters) => Promise<StartOutcome>;
 
 	/** Lets the person pick a folder and adds it as a project. It gives nothing when they pick none. */
 	newProject: () => Promise<ProjectOutcome | undefined>;

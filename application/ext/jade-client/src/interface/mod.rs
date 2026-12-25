@@ -9,11 +9,6 @@
 //! What the person asks for is a function such as `sendPrompt`. It resolves with what came of it, and a failure has a
 //! reason that the application writes a text for ([`RequestFailure`]). None of them runs twice on the host.
 
-pub use self::agent::AgentChanges;
-pub use self::agent::HostAgent;
-pub use self::agent::HostAgentState;
-pub use self::agent::HostChoice;
-pub use self::agent::HostModel;
 pub use self::draft::HostAnswerDraft;
 pub use self::draft::HostDraft;
 pub use self::draft::HostDraftImage;
@@ -55,32 +50,16 @@ pub use self::open_session::HostUsage;
 pub use self::open_session::OpenSessionChanges;
 pub use self::open_session::TranscriptChanges;
 pub use self::plain::Plain;
-pub use self::plugin::FailedPluginsOutcome;
-pub use self::plugin::HostFailedPlugin;
-pub use self::plugin::HostPlugin;
-pub use self::plugin::HostSetting;
-pub use self::plugin::HostSettingChoice;
-pub use self::plugin::HostSettingControl;
-pub use self::plugin::HostSettingSource;
-pub use self::plugin::HostSettingValue;
-pub use self::plugin::HostVariable;
-pub use self::plugin::PluginChanges;
+pub use self::request::FailedPluginsOutcome;
 pub use self::request::HostAnswer;
-pub use self::request::HostModelChoice;
-pub use self::request::HostNewSession;
 pub use self::request::LocalFailure;
 pub use self::request::ProjectOutcome;
 pub use self::request::RequestFailure;
 pub use self::request::RequestOutcome;
 pub use self::request::SessionOutcome;
-pub use self::values::HostProject;
-pub use self::values::HostSession;
-pub use self::values::HostSessionState;
+pub use self::share::ListChanges;
 pub use self::values::HostState;
-pub use self::values::HostVersions;
 pub use self::values::ListState;
-pub use self::values::ProjectChanges;
-pub use self::values::SessionChanges;
 
 use self::claim::Claim;
 use self::connection::Connection;
@@ -95,7 +74,6 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-mod agent;
 mod claim;
 mod connection;
 mod draft;
@@ -104,7 +82,6 @@ mod host_connection;
 mod image;
 mod open_session;
 mod plain;
-mod plugin;
 mod request;
 mod share;
 mod values;

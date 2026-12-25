@@ -1,4 +1,4 @@
-import type { HostAgent, HostSetting } from "jade-client";
+import type { Agent, Setting } from "jade-client";
 
 import { t } from "nsh/i18n";
 
@@ -8,12 +8,12 @@ import { findAgent, nameAgent } from "../sessions/agents";
 const STANDARD_SETTINGS = { program: "text", arguments: "arguments", environment: "variables" } as const;
 
 /** The agents of a plugin, in the order of the host. */
-export function agentsOf(plugin: string, agents: readonly HostAgent[]): HostAgent[] {
+export function agentsOf(plugin: string, agents: readonly Agent[]): Agent[] {
 	return agents.filter((agent) => agent.plugin === plugin);
 }
 
 /** The name of a plugin. A host gives only its identifier, so a plugin with one agent has the name of that. */
-export function namePlugin(plugin: string, agents: readonly HostAgent[] = []): string {
+export function namePlugin(plugin: string, agents: readonly Agent[] = []): string {
 	const [agent, ...others] = agentsOf(plugin, agents);
 
 	if (agent && others.length === 0) return agent.name;
@@ -23,25 +23,25 @@ export function namePlugin(plugin: string, agents: readonly HostAgent[] = []): s
 	return known === "unknown" ? plugin : nameAgent(known);
 }
 
-function standardKey({ key, control }: HostSetting): keyof typeof STANDARD_SETTINGS | undefined {
-	return Object.entries(STANDARD_SETTINGS).some(([name, kind]) => name === key && kind === control.kind)
+function standardKey({ key, control }: Setting): keyof typeof STANDARD_SETTINGS | undefined {
+	return Object.entries(STANDARD_SETTINGS).some(([name, type]) => name === key && type === control.type)
 		? (key as keyof typeof STANDARD_SETTINGS)
 		: undefined;
 }
 
 /** Whether a setting is the program of an agent, which cannot be empty. */
-export function isProgram(setting: HostSetting): boolean {
+export function isProgram(setting: Setting): boolean {
 	return standardKey(setting) === "program";
 }
 
 /** The title of a setting. That of a plugin is in the words of the plugin. */
-export function nameSetting(setting: HostSetting): string {
+export function nameSetting(setting: Setting): string {
 	const key = standardKey(setting);
 
 	return key ? t(`settings.plugins.standard.${key}.label`) : setting.title;
 }
 
-export function describeSetting(setting: HostSetting): string {
+export function describeSetting(setting: Setting): string {
 	const key = standardKey(setting);
 
 	return key ? t(`settings.plugins.standard.${key}.description`) : (setting.description ?? "");

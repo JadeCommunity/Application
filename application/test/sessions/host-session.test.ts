@@ -1,4 +1,4 @@
-import type { HostSession } from "jade-client";
+import type { Session as HostSession, Unknown } from "jade-client";
 
 import { setLocale } from "nsh/i18n";
 import { describe, expect, test } from "nsh/test";
@@ -25,6 +25,7 @@ const SESSION: HostSession = {
 	state: "active",
 	waitingForPerson: false,
 	settlesAfterTurn: false,
+	createdAt: NOW - 90 * MINUTE,
 	updatedAt: NOW - 90 * MINUTE,
 	linesAdded: 312,
 	linesRemoved: 18,
@@ -65,15 +66,18 @@ for (const [locale, one, several] of [
 		setLocale("en");
 	});
 
+/** The state of a newer host. */
+const PAUSED = "paused" as Unknown;
+
 describe("the state of a session", () => {
 	for (const { state, waitingForPerson, shown } of [
 		{ state: "working", waitingForPerson: false, shown: "working" },
 		{ state: "active", waitingForPerson: false, shown: "active" },
 		{ state: "settled", waitingForPerson: false, shown: "settled" },
-		{ state: "unknown", waitingForPerson: false, shown: "active" },
+		{ state: PAUSED, waitingForPerson: false, shown: "active" },
 		{ state: "working", waitingForPerson: true, shown: "waiting" },
 		{ state: "active", waitingForPerson: true, shown: "waiting" },
-		{ state: "unknown", waitingForPerson: true, shown: "waiting" },
+		{ state: PAUSED, waitingForPerson: true, shown: "waiting" },
 		{ state: "settled", waitingForPerson: true, shown: "settled" },
 	] as const)
 		test(`is ${shown} for ${state}${waitingForPerson ? " that waits for the person" : ""}`, () => {
@@ -81,9 +85,8 @@ describe("the state of a session", () => {
 		});
 });
 
-test("names a session without a title, and one whose title is gone", () => {
+test("names a session without a title", () => {
 	expect(map({ title: undefined }).title).toBe("New session");
-	expect(map({ title: null }).title).toBe("New session");
 });
 
 test("keeps the identifier of a project that the host no longer lists", () => {
@@ -92,7 +95,6 @@ test("keeps the identifier of a project that the host no longer lists", () => {
 
 test("names no project for a session without one", () => {
 	expect(map({ project: undefined }).project).toBeUndefined();
-	expect(map({ project: null }).project).toBeUndefined();
 });
 
 test("does not take an agent of another plugin for one that it knows", () => {

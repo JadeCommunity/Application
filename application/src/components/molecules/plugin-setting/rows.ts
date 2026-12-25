@@ -1,5 +1,3 @@
-import type { HostVariable } from "jade-client";
-
 import { t } from "nsh/i18n";
 
 /** One of several values that the person edits, which keeps its field while its text changes. */
@@ -17,7 +15,10 @@ export type ArgumentRow = Row & {
 	readonly isKept?: boolean;
 };
 
-export type VariableRow = Row & HostVariable;
+/** A variable of an agent. Its value can be a secret. */
+export type Variable = { name: string; value: string };
+
+export type VariableRow = Row & Variable;
 
 let rows = 0;
 
@@ -38,15 +39,15 @@ const isUnfilled = ({ text, isKept }: ArgumentRow) => text === "" && !isKept;
 export const argumentsOf = (edited: readonly ArgumentRow[]): string[] =>
 	edited.flatMap((row) => (row.isRemoved || isUnfilled(row) ? [] : [row.text]));
 
-export const variableRow = (variable: HostVariable = { name: "", value: "" }): VariableRow => ({
-	identifier: nextIdentifier(),
-	...variable,
-});
+export const variableRow = (name = "", value = ""): VariableRow => ({ identifier: nextIdentifier(), name, value });
 
-const isBlank = ({ name, value }: HostVariable) => name.trim() === "" && value === "";
+export const variableRows = (variables: Readonly<Record<string, string>>): VariableRow[] =>
+	Object.entries(variables).map(([name, value]) => variableRow(name, value));
+
+const isBlank = ({ name, value }: Variable) => name.trim() === "" && value === "";
 
 /** The variables in the rows by name, as the host keeps them, without those that nobody filled or that went away. */
-export const variablesOf = (edited: readonly VariableRow[]): HostVariable[] =>
+export const variablesOf = (edited: readonly VariableRow[]): Variable[] =>
 	edited
 		.flatMap((row) => (row.isRemoved || isBlank(row) ? [] : [{ name: row.name.trim(), value: row.value }]))
 		.toSorted((one, other) => (one.name < other.name ? -1 : 1));

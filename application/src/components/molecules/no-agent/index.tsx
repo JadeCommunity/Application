@@ -1,5 +1,5 @@
 import type { AgentRefresh } from "../../../sessions/choices";
-import type { HostAgent } from "jade-client";
+import type { Agent } from "jade-client";
 
 import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
@@ -15,7 +15,7 @@ import { noAgentClasses } from "./classes";
 
 type NoAgentProperties = {
 	/** The agents of the host, none of which can start. A host whose plugins brought none has an empty list. */
-	agents: readonly HostAgent[];
+	agents: readonly Agent[];
 
 	refresh: AgentRefresh;
 	onOpenPlugins: () => void;

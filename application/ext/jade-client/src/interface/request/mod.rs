@@ -3,11 +3,10 @@
 pub use self::answer::HostAnswer;
 pub use self::failure::LocalFailure;
 pub use self::failure::RequestFailure;
+pub use self::outcome::FailedPluginsOutcome;
 pub use self::outcome::ProjectOutcome;
 pub use self::outcome::RequestOutcome;
 pub use self::outcome::SessionOutcome;
-pub use self::session::HostModelChoice;
-pub use self::session::HostNewSession;
 
 use crate::Client;
 use crate::ConnectionState;
@@ -17,7 +16,6 @@ use jade_protocol::method::Method;
 mod answer;
 mod failure;
 mod outcome;
-mod session;
 
 /// Sends a request of the person to the host, and never twice.
 ///

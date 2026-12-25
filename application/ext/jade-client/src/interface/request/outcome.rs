@@ -1,7 +1,9 @@
 use super::RequestFailure;
-use crate::interface::HostProject;
-use crate::interface::HostSession;
 use crate::interface::plain::Plain;
+use jade_protocol::HostStatusResult;
+use jade_protocol::Project;
+use jade_protocol::Session;
+use jade_protocol::method::FailedPlugin;
 use nsh_core::prelude::JsObject;
 
 /// What came of a request.
@@ -22,7 +24,7 @@ pub enum RequestOutcome {
 pub enum SessionOutcome {
 	/// The session is there. It can come here before it comes to `onSessions`.
 	Done {
-		session: HostSession,
+		session: Plain<Session>,
 	},
 
 	Failed {
@@ -36,7 +38,7 @@ pub enum SessionOutcome {
 pub enum ProjectOutcome {
 	/// The project is there. A folder that was a project already gives that one, with its old name.
 	Done {
-		project: HostProject,
+		project: Plain<Project>,
 	},
 
 	Failed {
@@ -44,26 +46,47 @@ pub enum ProjectOutcome {
 	},
 }
 
+/// What came of asking for the plugins that did not load.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+#[prop(tag = "kind")]
+pub enum FailedPluginsOutcome {
+	Done { plugins: Vec<Plain<FailedPlugin>> },
+
+	Failed { failure: Plain<RequestFailure> },
+}
+
 impl From<Result<(), RequestFailure>> for RequestOutcome {
 	fn from(result: Result<(), RequestFailure>) -> Self {
-		return result.map_or_else(|failure| return Self::Failed { failure: Plain(failure) }, |()| return Self::Done);
+		return match result {
+			Ok(()) => Self::Done,
+			Err(failure) => Self::Failed { failure: Plain(failure) },
+		};
 	}
 }
 
-impl From<Result<HostProject, RequestFailure>> for ProjectOutcome {
-	fn from(result: Result<HostProject, RequestFailure>) -> Self {
-		return result.map_or_else(
-			|failure| return Self::Failed { failure: Plain(failure) },
-			|project| return Self::Done { project },
-		);
+impl From<Result<Project, RequestFailure>> for ProjectOutcome {
+	fn from(result: Result<Project, RequestFailure>) -> Self {
+		return match result {
+			Ok(project) => Self::Done { project: Plain(project) },
+			Err(failure) => Self::Failed { failure: Plain(failure) },
+		};
 	}
 }
 
-impl From<Result<HostSession, RequestFailure>> for SessionOutcome {
-	fn from(result: Result<HostSession, RequestFailure>) -> Self {
-		return result.map_or_else(
-			|failure| return Self::Failed { failure: Plain(failure) },
-			|session| return Self::Done { session },
-		);
+impl From<Result<Session, RequestFailure>> for SessionOutcome {
+	fn from(result: Result<Session, RequestFailure>) -> Self {
+		return match result {
+			Ok(session) => Self::Done { session: Plain(session) },
+			Err(failure) => Self::Failed { failure: Plain(failure) },
+		};
+	}
+}
+
+impl From<Result<HostStatusResult, RequestFailure>> for FailedPluginsOutcome {
+	fn from(result: Result<HostStatusResult, RequestFailure>) -> Self {
+		return match result {
+			Ok(status) => Self::Done { plugins: status.failed_plugins.into_iter().map(Plain).collect() },
+			Err(failure) => Self::Failed { failure: Plain(failure) },
+		};
 	}
 }

@@ -250,10 +250,10 @@ function fromStore({ identifier, text, images, answers, newSession }: HostDraft)
 			? {
 					identifier,
 					settings: {
-						project: newSession.project,
+						project: newSession.project ?? undefined,
 						agent: newSession.agent ?? undefined,
-						model: newSession.model,
-						mode: newSession.mode,
+						model: newSession.model ?? undefined,
+						mode: newSession.mode ?? undefined,
 					},
 					projectName: newSession.projectName ?? undefined,
 					linkPrompt: newSession.linkPrompt ?? undefined,

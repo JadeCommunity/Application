@@ -1,12 +1,5 @@
 import type { PluginSource } from "./source";
-import type {
-	HostFailedPlugin,
-	HostPlugin,
-	HostSetting,
-	HostSettingControl,
-	HostSettingValue,
-	RequestOutcome,
-} from "jade-client";
+import type { FailedPlugin, PluginSettings, RequestOutcome, Setting, SettingControl, SettingValue } from "jade-client";
 
 import { signal } from "nsh";
 
@@ -14,8 +7,8 @@ import { createDraftMemory } from "./draft-memory";
 
 /** What the plugins of the samples are at the start. */
 export type SamplePlugins = {
-	all: HostPlugin[];
-	failed: HostFailedPlugin[];
+	all: PluginSettings[];
+	failed: FailedPlugin[];
 };
 
 /** Plugins that live in the application alone. `request` takes the time of a request and fails as the samples do. */
@@ -25,10 +18,10 @@ export function createSamplePlugins(
 ): PluginSource {
 	const all = signal(initial.all);
 
-	const change = (plugin: string, key: string, value: HostSettingValue | undefined) =>
+	const change = (plugin: string, key: string, value: SettingValue | undefined) =>
 		all.update((plugins) =>
 			plugins.map((candidate) =>
-				candidate.identifier === plugin
+				candidate.plugin === plugin
 					? {
 							...candidate,
 							settings: candidate.settings.map((setting) => (setting.key === key ? changed(setting, value) : setting)),
@@ -46,18 +39,18 @@ export function createSamplePlugins(
 	};
 }
 
-function changed(setting: HostSetting, value: HostSettingValue | undefined): HostSetting {
+function changed(setting: Setting, value: SettingValue | undefined): Setting {
 	return {
 		...setting,
 		source: value ? "profile" : "default",
 		problem: undefined,
-		// The value has the kind of the control, as a host checks.
-		control: { ...setting.control, value: value ? value.value : defaultOf(setting.control) } as HostSettingControl,
+		// The value has the type of the control, as a host checks.
+		control: { ...setting.control, ...(value ?? { value: defaultOf(setting.control) }) } as SettingControl,
 	};
 }
 
-function defaultOf(control: HostSettingControl) {
-	if (control.kind === "arguments" || control.kind === "variables") return [];
+function defaultOf(control: SettingControl) {
+	if (control.type === "arguments") return [];
 
-	return control.kind === "unknown" ? undefined : control.default;
+	return "default" in control ? control.default : {};
 }

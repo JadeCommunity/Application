@@ -1,25 +1,24 @@
-import type { HostAgent } from "jade-client";
+import type { Agent } from "jade-client";
 
 import { Text, View } from "nsh";
 import { TextView } from "nsh/base";
-import { t } from "nsh/i18n";
 
+import { nameNeed } from "../../../sessions/agents";
 import { agentNeedClasses } from "./classes";
 
 type AgentNeedProperties = {
 	/** An agent that cannot start. */
-	agent: HostAgent;
+	agent: Agent;
 	class?: string;
 };
 
 /** Why an agent cannot start, and what the person can do about it, in the words of its plugin. */
 export function AgentNeed(properties: AgentNeedProperties) {
 	const classes = () => agentNeedClasses();
-	const state = () => (properties.agent.state === "ready" ? "unknown" : properties.agent.state);
 
 	return (
 		<View class={classes().base({ class: properties.class })}>
-			<Text class={classes().state()}>{t(`agent.states.${state()}`)}</Text>
+			<Text class={classes().state()}>{nameNeed(properties.agent)}</Text>
 			<If when={properties.agent.hint}>
 				{(hint) => (
 					// The commands in it are for a terminal, so the person can copy them.

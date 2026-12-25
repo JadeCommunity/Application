@@ -1,11 +1,8 @@
 use super::claim::Claim;
 use super::feed::Feed;
 use super::open_session::OpenSession;
-use super::share::AgentShare;
-use super::share::PluginShare;
-use super::share::ProjectShare;
+use super::share::ListShare;
 use super::share::SavedShare;
-use super::share::SessionShare;
 use super::share::StateShare;
 use crate::Client;
 use crate::ClientConfiguration;
@@ -16,6 +13,10 @@ use crate::local_host::HostProcess;
 use crate::local_host::LocalHost;
 use crate::local_host::LocalHostState;
 use crate::local_host::host_program;
+use jade_protocol::Agent;
+use jade_protocol::PluginSettings;
+use jade_protocol::Project;
+use jade_protocol::Session;
 use nsh_core::element::Spawned;
 use nsh_core::prelude::Owner;
 use nsh_core::prelude::spawn;
@@ -54,10 +55,10 @@ pub struct Folders {
 /// The parts of the host that functions of TSX follow.
 struct Feeds {
 	state: Rc<Feed<StateShare>>,
-	agents: Rc<Feed<AgentShare>>,
-	plugins: Rc<Feed<PluginShare>>,
-	projects: Rc<Feed<ProjectShare>>,
-	sessions: Rc<Feed<SessionShare>>,
+	agents: Rc<Feed<ListShare<Agent>>>,
+	plugins: Rc<Feed<ListShare<PluginSettings>>>,
+	projects: Rc<Feed<ListShare<Project>>>,
+	sessions: Rc<Feed<ListShare<Session>>>,
 }
 
 /// The tasks that tell TSX what changes, one for each feed and one for the open session.
@@ -121,19 +122,19 @@ impl Connection {
 		return &self.feeds.state;
 	}
 
-	pub const fn agents(&self) -> &Rc<Feed<AgentShare>> {
+	pub const fn agents(&self) -> &Rc<Feed<ListShare<Agent>>> {
 		return &self.feeds.agents;
 	}
 
-	pub const fn plugins(&self) -> &Rc<Feed<PluginShare>> {
+	pub const fn plugins(&self) -> &Rc<Feed<ListShare<PluginSettings>>> {
 		return &self.feeds.plugins;
 	}
 
-	pub const fn projects(&self) -> &Rc<Feed<ProjectShare>> {
+	pub const fn projects(&self) -> &Rc<Feed<ListShare<Project>>> {
 		return &self.feeds.projects;
 	}
 
-	pub const fn sessions(&self) -> &Rc<Feed<SessionShare>> {
+	pub const fn sessions(&self) -> &Rc<Feed<ListShare<Session>>> {
 		return &self.feeds.sessions;
 	}
 

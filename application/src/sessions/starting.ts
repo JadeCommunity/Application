@@ -1,6 +1,6 @@
 import type { Session, UnstartedSession } from "./session";
 import type { SessionSource } from "./source";
-import type { HostAgent, HostModel, HostNewSession } from "jade-client";
+import type { Agent, AgentModel, SessionCreateParameters } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { t } from "nsh/i18n";
@@ -8,10 +8,10 @@ import { t } from "nsh/i18n";
 import { agentIdentifier, findAgent } from "./agents";
 
 /** What a new session starts with so far. It has no agent while the host has none that can start. */
-export type NewSessionSettings = Partial<HostNewSession>;
+export type NewSessionSettings = Partial<SessionCreateParameters>;
 
 /** An agent that a session ran, with the model and its effort. */
-export type UsedModel = Pick<HostNewSession, "agent" | "model">;
+export type UsedModel = Pick<SessionCreateParameters, "agent" | "model">;
 
 /** Where the model that was used last is kept (D-0101). */
 export type ModelMemory = {
@@ -41,18 +41,18 @@ export type Starting = {
 };
 
 /** Whether an agent can start a session now. */
-export function isReady(agent: HostAgent): boolean {
-	return agent.state === "ready";
+export function isReady(agent: Agent): boolean {
+	return agent.state === "installed";
 }
 
 /** The settings with another model, or with the default one of the agent. The effort stays when that model takes it. */
 export function withModel(
 	settings: NewSessionSettings,
-	agent: HostAgent,
-	model: HostModel | undefined = agent.models.at(0),
+	agent: Agent,
+	model: AgentModel | undefined = agent.models?.at(0),
 ): NewSessionSettings {
 	const effort = settings.model?.effort;
-	const keepsEffort = model?.efforts.some((candidate) => candidate.value === effort) === true;
+	const keepsEffort = model?.efforts?.some((candidate) => candidate.value === effort) === true;
 	const keepsMode = settings.agent === agent.identifier && settings.mode !== undefined;
 
 	return {
@@ -60,7 +60,7 @@ export function withModel(
 		agent: agent.identifier,
 		model: model && {
 			model: model.value,
-			effort: keepsEffort ? effort : (model.defaultEffort ?? model.efforts.at(0)?.value),
+			effort: keepsEffort ? effort : (model.defaultEffort ?? model.efforts?.at(0)?.value),
 		},
 
 		// The session starts in the mode that the person sees here, also where the settings of a project name another.
@@ -96,7 +96,7 @@ export function createStarting({ all, agents, projects, hostName }: SessionSourc
 			if (!agent) return settings;
 
 			const used = agent.identifier === last?.agent ? last : undefined;
-			const model = agent.models.find((candidate) => candidate.value === used?.model?.model);
+			const model = agent.models?.find((candidate) => candidate.value === used?.model?.model);
 
 			return withModel({ ...settings, model: used?.model }, agent, model);
 		},
@@ -106,8 +106,7 @@ export function createStarting({ all, agents, projects, hostName }: SessionSourc
 
 		describe: ({ project, agent }, projectName) => ({
 			// A project that went away keeps its identifier as its name, as in a session.
-			project:
-				projects().find((candidate) => candidate.identifier === project)?.name ?? projectName ?? project ?? undefined,
+			project: projects().find((candidate) => candidate.identifier === project)?.name ?? projectName ?? project,
 			title: t("newSession.title"),
 			host: hostName(),
 			agent: findAgent(agent),
