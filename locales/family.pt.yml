@@ -1,0 +1,66 @@
+# A session and those that its agent started, which the interface calls sessions like any other.
+family:
+  # In the row of the session, in the place of its host, such as "2 aguardam você · 8 em andamento".
+  summary:
+    oneWaiting: 1 aguarda você
+    waiting: "%{count} aguardam você"
+    oneWorking: 1 em andamento
+    working: "%{count} em andamento"
+    oneStopped: 1 parada
+    stopped: "%{count} paradas"
+    oneFinished: 1 concluída
+    finished: "%{count} concluídas"
+    joined: "%{first} · %{second}"
+  # What the card and the panel are, for screen readers, and the title of the panel.
+  title: Sessões
+  label: "Sessões que “%{title}” iniciou"
+  open: Mostrar as sessões dela
+  fold: Ocultar as sessões dela
+  finished: Concluídas
+  waiting: Aguardando você
+  working: Em andamento
+  stopped: Parada
+  # What a screen reader says of a row. The second part is what the session does now.
+  row: "%{title}, %{state}, %{doing}"
+  parent: "Voltar para “%{title}”"
+  # Another name for the command, in both languages.
+  parentCommand: Voltar para a sessão que iniciou esta
+  parentWords: supervisor parent voltar sessão back up
+  stop: Parar esta sessão
+  stopAll: Parar todas
+  # The same when only one works.
+  stopOther: Parar a outra
+  # Under the conversation of the session that started them. The number is how many work.
+  stopAllCount: "Parar todas as %{count}"
+  stopAllHint: "Para esta sessão e as %{count} que ela iniciou"
+  stopAllCommand: Parar esta sessão e as que ela iniciou
+  stopAllWords: parar todas encerrar cancelar stop all cancel
+  # The session waits for those that it started. A report comes at the end of each of their turns.
+  rests: "%{agent} continua quando uma sessão relatar"
+  # The person stopped it, and those that it started work on.
+  goOn: "As outras %{count} continuam. O que elas relatarem espera na fila."
+  oneGoesOn: A outra continua. O que ela relatar espera na fila.
+  # The first line of a report. The names are those of sessions, and the time is such as "34 min".
+  reported: "%{title} relatou após %{duration}, %{cost}"
+  # The first line of what the session hears of one that the person stopped, and what stands under it.
+  wasStopped: "Você parou “%{title}”"
+  wasStoppedDetail: O turno dela não terminou.
+  openReport: Abrir a sessão
+  # Over a request in the conversation of the session that started the one that asks.
+  asks: "“%{title}” pede. Abrir a sessão"
+  panel:
+    none: Esta sessão não iniciou outras.
+    # Shows what a session asks, in the place of the request of another one.
+    answer: Responder
+    back: Voltar para as sessões
+    expand: Abrir no lugar desta conversa
+    # The lines at the end of the panel and of the card with the cost.
+    ofFamily: "%{count} sessões que ela iniciou"
+    ofOne: 1 sessão que ela iniciou
+    all: Tudo junto
+  settings:
+    # The page has the name of the host.
+    words: host limit agents sessions computer limite agentes sessões computador
+    section: Sessões que agentes iniciam
+    limit: Sessões ao mesmo tempo
+    limitDescription: Quantas delas trabalham juntas neste host. As que aguardam você não contam. Um agente que quer mais uma espera até outra terminar.

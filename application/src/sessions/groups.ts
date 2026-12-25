@@ -1,5 +1,6 @@
 import type { Session, SessionState } from "./session";
 
+import { readFamilies, standingOf } from "./family";
 import { settlingOf } from "./session";
 
 /** Sessions of one state, in the order that the list shows them. */
@@ -27,9 +28,17 @@ export function groupSessions(
 	sessions: Session[],
 	movedFrom: ReadonlyMap<string, SessionState> = new Map(),
 ): SessionGroup[] {
+	const families = readFamilies(sessions);
+
+	// One that a session started stands with that, unless the search found it alone.
+	const identifiers = new Set(families.size === 0 ? [] : sessions.map(({ identifier }) => identifier));
+	const heads = sessions.filter(({ started }) => !started || !identifiers.has(started.by));
+
 	return STATES.flatMap((state) => {
-		const members = sessions.filter(
-			(session) => session.state === state || (movedFrom.get(session.identifier) === state && canComeBack(session)),
+		const members = heads.filter(
+			(session) =>
+				standingOf(session, families) === state ||
+				(movedFrom.get(session.identifier) === state && canComeBack(session)),
 		);
 
 		if (members.length === 0) return [];
@@ -37,7 +46,9 @@ export function groupSessions(
 		const direction = state === "waiting" ? -1 : 1;
 		members.sort((first, second) => direction * (first.ageMinutes - second.ageMinutes));
 
-		return [{ state, sessions: members, count: members.filter((session) => session.state === state).length }];
+		return [
+			{ state, sessions: members, count: members.filter((session) => standingOf(session, families) === state).length },
+		];
 	});
 }
 

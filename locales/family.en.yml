@@ -1,0 +1,66 @@
+# A session and those that its agent started, which the interface calls sessions like any other.
+family:
+  # In the row of the session, in the place of its host, such as "2 waiting for you · 8 working".
+  summary:
+    oneWaiting: 1 waiting for you
+    waiting: "%{count} waiting for you"
+    oneWorking: 1 working
+    working: "%{count} working"
+    oneStopped: 1 stopped
+    stopped: "%{count} stopped"
+    oneFinished: 1 finished
+    finished: "%{count} finished"
+    joined: "%{first} · %{second}"
+  # What the card and the panel are, for screen readers, and the title of the panel.
+  title: Sessions
+  label: "Sessions that “%{title}” started"
+  open: Show its sessions
+  fold: Hide its sessions
+  finished: Finished
+  waiting: Waiting for you
+  working: Working
+  stopped: Stopped
+  # What a screen reader says of a row. The second part is what the session does now.
+  row: "%{title}, %{state}, %{doing}"
+  parent: "Go back to “%{title}”"
+  # Another name for the command, in both languages.
+  parentCommand: Go back to the session that started this one
+  parentWords: supervisor parent voltar sessão back up
+  stop: Stop this session
+  stopAll: Stop all
+  # The same when only one works.
+  stopOther: Stop the other one
+  # Under the conversation of the session that started them. The number is how many work.
+  stopAllCount: "Stop all %{count}"
+  stopAllHint: "Stops this session and the %{count} that it started"
+  stopAllCommand: Stop this session and those that it started
+  stopAllWords: parar todas encerrar cancelar stop all cancel
+  # The session waits for those that it started. A report comes at the end of each of their turns.
+  rests: "%{agent} goes on when a session reports"
+  # The person stopped it, and those that it started work on.
+  goOn: "The other %{count} go on. What they report waits in the queue."
+  oneGoesOn: The other one goes on. What it reports waits in the queue.
+  # The first line of a report. The names are those of sessions, and the time is such as "34 min".
+  reported: "%{title} reported after %{duration}, %{cost}"
+  # The first line of what the session hears of one that the person stopped, and what stands under it.
+  wasStopped: "“%{title}” was stopped by you"
+  wasStoppedDetail: Its turn did not end.
+  openReport: Open the session
+  # Over a request in the conversation of the session that started the one that asks.
+  asks: "“%{title}” asks. Open the session"
+  panel:
+    none: This session started no others.
+    # Shows what a session asks, in the place of the request of another one.
+    answer: Answer
+    back: Back to the sessions
+    expand: Open it in the place of this conversation
+    # The lines at the end of the panel and of the card with the cost.
+    ofFamily: "%{count} sessions that it started"
+    ofOne: 1 session that it started
+    all: All of it
+  settings:
+    # The page has the name of the host.
+    words: host limit agents sessions computer limite agentes sessões computador
+    section: Sessions that agents start
+    limit: Sessions at the same time
+    limitDescription: How many of them work together on this host. Those that wait for you do not count. An agent that wants one more waits until another one ends.

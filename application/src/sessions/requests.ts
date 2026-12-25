@@ -1,4 +1,5 @@
 import type { AnswerDraft, Drafts } from "./drafts";
+import type { Session } from "./session";
 import type { SessionSource } from "./source";
 import type { Ask, PermissionRequest, Question, QuestionAnswer, RequestFailure, RequestOutcome } from "jade-client";
 
@@ -9,6 +10,9 @@ export type SessionRequests = {
 
 	/** The last one that another client answered. */
 	answeredElsewhere?: Ask;
+
+	/** The session that asks, when it is another one than the open one. */
+	askerOf?: (request: Ask) => Session | undefined;
 
 	/** What the person picked or wrote for a question and did not send. It stays while another session is open. */
 	draftOf: (question: Question) => AnswerDraft;
@@ -59,6 +63,26 @@ export function createRequests(source: SessionSource, drafts: Drafts): (session:
 			},
 		};
 	};
+}
+
+/**
+ * The requests of a session, and after them those of the sessions that it started, in the order in which they are given. Each
+ * answer goes to the session that asked.
+ */
+export function joinRequests(own: SessionRequests, others: readonly { asker: Session; requests: SessionRequests }[]) {
+	const holderOf = (identifier: string) =>
+		others.find(({ requests }) => requests.pending.some((ask) => ask.identifier === identifier));
+	const requestsOf = ({ identifier }: { identifier: string }) => holderOf(identifier)?.requests ?? own;
+
+	return {
+		pending: [...own.pending, ...others.flatMap(({ requests }) => requests.pending)],
+		answeredElsewhere: own.answeredElsewhere,
+		askerOf: ({ identifier }) => holderOf(identifier)?.asker,
+		draftOf: (question) => requestsOf(question).draftOf(question),
+		setDraft: (question, draft) => requestsOf(question).setDraft(question, draft),
+		answerPermission: (request, option) => requestsOf(request).answerPermission(request, option),
+		answerQuestion: (question, answer) => requestsOf(question).answerQuestion(question, answer),
+	} satisfies SessionRequests;
 }
 
 function emptyDraft({ input }: Question): AnswerDraft {

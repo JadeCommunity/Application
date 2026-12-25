@@ -98,6 +98,15 @@ export type SampleSessions = SessionSource & {
 	/** Another client changed the queue of a session, or the host paused it. */
 	setQueue: (identifier: string, change: (queue: PromptQueue) => PromptQueue) => void;
 
+	/** Adds a session, or puts it in the place of the one with its identifier. */
+	putSession: (session: SampleSession, requests?: readonly Ask[]) => void;
+
+	/** Changes what the list shows of a session. */
+	changeSession: (identifier: string, update: (session: Session) => Session) => void;
+
+	/** Adds entries to the transcript of a session, and starts the turn that answers them. */
+	beginTurn: (identifier: string, entries: readonly TranscriptEntry[]) => void;
+
 	/** The agent of a session asks for one thing more. */
 	ask: (session: string, request: Ask) => void;
 
@@ -581,6 +590,34 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		},
 		changeTranscript: (identifier, update) =>
 			changeDetails(identifier, ({ transcript }) => ({ transcript: update(transcript) })),
+		putSession: ({ transcript, turn, usage, ...session }, asked = []) =>
+			batch(() => {
+				const { identifier, agent, project } = session;
+				const kept = { ...session, folder: folderOf(project) };
+
+				all.update((sessions) =>
+					sessions.some((other) => other.identifier === identifier)
+						? sessions.map((other) => (other.identifier === identifier ? kept : other))
+						: [...sessions, kept],
+				);
+				details.update((current) =>
+					new Map(current).set(identifier, {
+						transcript,
+						turn,
+						usage,
+						queue: { prompts: [] },
+						start: starts[identifier] ?? { agent: agentIdentifier(agent) ?? "" },
+						waiting: [...asked],
+						closed: [],
+					}),
+				);
+			}),
+		changeSession: change,
+		beginTurn: (identifier, entries) =>
+			batch(() => {
+				changeDetails(identifier, ({ transcript }) => ({ transcript: [...transcript, ...entries], turn: undefined }));
+				change(identifier, (session) => ({ ...session, state: "working", ageMinutes: 0 }));
+			}),
 		setUsage: (identifier, usage) => changeDetails(identifier, () => ({ usage })),
 		ask: (session, asked) =>
 			batch(() => {

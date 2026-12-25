@@ -28,8 +28,26 @@ export function settlingName(
 	return session?.state === "settled" ? "bringBack" : "settle";
 }
 
+/** What the list says of a session that an agent started. */
+export type StartedWork = {
+	/** The session whose agent started it. */
+	by: string;
+
+	/** What it does now, or what it waits for, in a few words. */
+	doing: string;
+
+	/** What it cost until now, in dollars, as its agent says it. */
+	cost: number;
+
+	/** The person ended its last turn, so it goes on only when somebody writes to it. */
+	isStopped?: boolean;
+};
+
 export type Session = {
 	identifier: string;
+
+	/** Another session started it. */
+	started?: StartedWork;
 
 	/** The name of its project. A session without one runs in a temporary folder of its own (D-0143). */
 	project?: string;
