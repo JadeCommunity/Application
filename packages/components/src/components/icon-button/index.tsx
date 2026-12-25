@@ -8,11 +8,11 @@ import { Tooltip } from "../tooltip";
 import { iconButtonClasses } from "./classes";
 
 type IconButtonProperties = IconButtonContent & {
-	/** What the button does, for screen readers and in its tooltip. */
+	/** What the button does, for screen readers and in its tooltip, unless that has a `hint` of its own. */
 	label: string;
 
-	/** Leaves the tooltip out, for a button whose press shows the same. */
-	withoutTooltip?: boolean;
+	/** What its tooltip says, for a button whose label says more than a glance wants. */
+	hint?: string;
 
 	/** The keys that do the same, for its tooltip, as in `Tooltip`. */
 	keys?: string;
@@ -23,7 +23,7 @@ type IconButtonProperties = IconButtonContent & {
 	/** Whether Tab stops at it. Without that, the keyboard needs another way to do the same. */
 	focusable?: boolean;
 
-	/** Whether the menu that it opens is open. Its tooltip would cover that. */
+	/** Whether the menu or the card that it opens is open. Its tooltip would cover that. */
 	expanded?: boolean;
 
 	/** Takes the element of the button, such as to focus it. */
@@ -49,22 +49,24 @@ type IconButtonContent = { icon: Glyph; children?: undefined } | { icon?: undefi
 export function IconButton(properties: IconButtonProperties) {
 	const classes = () => iconButtonClasses({ variant: properties.variant });
 
+	// Made once. In the properties of the button, a change of its label would make another one, and the one that shows
+	// would go.
+	const tooltip = (
+		<Tooltip
+			label={properties.hint ?? properties.label}
+			keys={properties.keys}
+			placement={properties.tooltipPlacement}
+			align={properties.tooltipAlign}
+			disabled={properties.expanded}
+		/>
+	);
+
 	return (
 		<Button
 			ref={properties.ref}
 			testID={properties.testID}
 			accessibilityLabel={properties.label}
-			tooltip={
-				properties.withoutTooltip ? undefined : (
-					<Tooltip
-						label={properties.label}
-						keys={properties.keys}
-						placement={properties.tooltipPlacement}
-						align={properties.tooltipAlign}
-						disabled={properties.expanded}
-					/>
-				)
-			}
+			tooltip={tooltip}
 			disabled={properties.disabled}
 			focusable={properties.focusable}
 			class={classes().base({ class: properties.class })}

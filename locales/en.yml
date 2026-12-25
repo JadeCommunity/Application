@@ -127,6 +127,7 @@ context:
   almostFull: "Context almost full, %{percentage}"
   tokens: "Tokens: %{used} of %{window}"
   # The agent does not say how many tokens the context holds, or how many are in it.
+  unknown: Context size not known
   used: "Tokens in the context: %{used}"
   window: "Tokens that the context holds: %{window}"
   cost: "Session cost: %{cost}"

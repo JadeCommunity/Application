@@ -9,6 +9,10 @@ import { ALMOST_FULL_PART, contextParts, describeEstimate, filledPart, isAlmostF
 const WINDOW: OpenOptions = { platform: "macos", width: 1200, height: 780 };
 
 const RING = "id:contextRing";
+const CARD = "id:contextCard";
+
+/** A tooltip that comes under the pointer is there after this. */
+const REST = 1200;
 
 const openWindow = (options: OpenOptions = {}) => open("./usages.tsx", { ...WINDOW, ...options });
 
@@ -33,7 +37,7 @@ function part(kind: ContextPart["kind"], tokens: number, more: Partial<ContextPa
 
 /** What screen readers hear of the card, line by line. */
 function heard(application: App): (string | undefined)[] {
-	const lines = application.accessibility("id:contextCard")?.children ?? [];
+	const lines = application.accessibility(CARD)?.children ?? [];
 
 	return lines.map(({ label }) => label?.replaceAll(/\s/g, " "));
 }
@@ -178,14 +182,52 @@ test("writes the numbers as Portuguese does", async () => {
 	]);
 });
 
+test("says under the pointer how full the context is, and never over the card or as that closes", async () => {
+	const application = await openWindow();
+	const hints = () => application.texts().filter((text) => /^Context (\d+% full|almost full, |size)/.test(text));
+	const change = (usedTokens: number) => application.host.send("usage", { usedTokens, contextWindow: 200_000 });
+
+	await application.hover(RING);
+	await application.wait(REST);
+	expect(hints()).toEqual(["Context 5% full"]);
+
+	// The numbers change all through a turn, and the tooltip stays and follows them.
+	await change(190_000);
+	await application.wait(REST);
+	expect(hints()).toEqual(["Context almost full, 95%"]);
+
+	for (const close of [() => application.press(RING), () => application.keyboard.press("escape")]) {
+		await application.press(RING);
+		await application.wait(REST);
+		expect([application.count(CARD), hints()]).toEqual([1, []]);
+
+		// The pointer goes over the card and back, which is no reason to say it again.
+		await application.hover(CARD);
+		await application.hover(RING);
+		await change(188_000);
+		await application.wait(REST);
+		expect(hints()).toEqual([]);
+
+		await close();
+		await change(190_000);
+		await application.wait(REST);
+		expect([application.count(CARD), hints()]).toEqual([0, []]);
+	}
+
+	await application.hover("label:Prompt");
+	await application.wait(REST);
+	await application.hover(RING);
+	await application.wait(REST);
+	expect(hints()).toEqual(["Context almost full, 95%"]);
+});
+
 test("opens a card with a press and never under the pointer, and the card follows the numbers", async () => {
 	const application = await openWindow();
 	const button = () => application.accessibility(RING);
-	const closed = application.texts();
 
 	await application.hover(RING);
-	await application.wait(2000);
-	expect(application.texts()).toEqual(closed);
+	await application.wait(REST);
+	expect([application.count(CARD), application.shows("Tokens: 10K of 200K")]).toEqual([0, false]);
 	expect(button()).toMatchObject({ role: "button", expanded: false });
 	expect(button()?.label).toMatch(/^Show the context and the cost\. Context 5% full/);
 
@@ -312,6 +354,9 @@ test("says what it knows when the agent does not say all, and shows nothing when
 	] as const) {
 		await application.press(`text:${title} >> nth=0`);
 		expect([title, said(application)]).toEqual([title, text]);
+
+		await application.hover(RING);
+		await application.waitFor("text:Context size not known");
 
 		await application.press(RING);
 		expect([title, card(application)]).toEqual([title, lines]);
