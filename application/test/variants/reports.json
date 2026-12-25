@@ -1,0 +1,260 @@
+[
+	{
+		"title": "T-0132 Larger settings with a search",
+		"minutes": 15,
+		"cost": 3.67,
+		"report": "**Pull request:** https://github.com/JadeCommunity/Application/pull/20, head `fdc1ef7`. It has four commits on top of main at `33f6972`, is ready for review, and is not merged.\n\n## What it does\n- **Size:** the modal takes 80% of the window in both directions. Below 900 points of width it takes up to 90%, capped at 720 points, so it doesn't jump at 900. Rows are at most 720 points wide, centred in the page.\n- **Smallest window:** at 720 by 480 the modal is 648 by 384 and starts 48 points from the top, below the window's buttons.\n- **Search:** it works as the brief asks, using `findPages` in `src/settings/search.ts`. The page list is now `organisms/settings-navigation`.\n- **Finding 1:** no word breaks in Portuguese at widths of 720, 800, 899 and 901.\n- **Finding 5:** the open page has the 8% mint of the open session, also under the pointer.\n- **Advice 3:** the search already did what it asks. I added Portuguese words to the English texts, so \"tema\" and \"idioma\" work in both languages. The title \"Settings\" stays."
+	},
+	{
+		"title": "T-0133 Color scheme cards",
+		"minutes": 26,
+		"cost": 5.98,
+		"report": "The mode is now picked from three small pictures of the window. Pull request 21 of Application is open and ready for review, with 8 commits on main at 2a97f8f: https://github.com/JadeCommunity/Application/pull/21, head `32676e237bffe4ef07f9174b86b22a5a8b127e85`.\n\n## What is there\n\n- **Pictures:** `atoms/window-picture` draws the window once from a theme. System uses it twice, cut by one vertical line. The colors come from the themes the person picked.\n- **Cards:** `molecules/appearance-mode-picker` is one `RadioGroup`. Nothing moves when the choice changes, and a test compares the places before and after.\n- **Row (finding 1):** `wide` in `src/settings/pages.ts` puts a control under its texts at any size. Every other control goes there in a card narrower than 448 points.\n- **Sentences (finding 6):** both languages have the new texts.\n- **Single theme (D-0136):** its name shows as text, and the list comes back with a second theme. A test covers both cases.\n- **T-0132:** `words` and `options` are kept, and the search still finds the page.\n- **`SegmentedControl`** is deleted. It had no tests.\n\n## Choices"
+	},
+	{
+		"title": "T-0131 One taller header",
+		"minutes": 33,
+		"cost": 2.84,
+		"report": "**Pull request:** https://github.com/JadeCommunity/Application/pull/22, head `ef6599b`, on top of main at 0281d66. It has two commits: the shared header at the old height, then the change to 44 points.\n\n## What it does\n- **One number:** `PANEL_HEADER_HEIGHT = 44` is in `application/src/components/molecules/panel-header/measures.ts`. The window buttons, both side title bars, the header and the settings title all follow it. With the number at 48, the new header test passes with no other edit.\n- **One component:** `PanelHeader` draws the header for both the shell and the settings.\n- **For T-0141:** use `WINDOW_BUTTONS_OFFSET` for the window's `controlsOffset`, `SIDE_TITLE_BAR_HEIGHT` for the bar over the 200-point column, and `<PanelHeader movesWindow>`. I have not tried them in a second window."
+	},
+	{
+		"title": "T-0138 Session list choices",
+		"minutes": 26,
+		"cost": 4.39,
+		"report": "All six points of the brief are built, and pull request 24 is open, ready for review and rebased on main at 313e506. It has five commits: https://github.com/JadeCommunity/Application/pull/24, head `c5616cd1af9b1cffcf916019d05c83f75e4f935b`.\n\nI saw findings 3 to 6 of review 12, finding 9 of review 8 and finding 3 of review 4 in the real window before changing anything."
+	},
+	{
+		"title": "T-0136 Command center review fixes",
+		"minutes": 38,
+		"cost": 3.8,
+		"report": "**Pull request:** https://github.com/JadeCommunity/Application/pull/23, head `05665afebec4fb403d86d568293f3c857d94098f`. It is six commits on main at bf9a6d9 (after T-0138), ready for review, mergeable and not merged.\n\nAll eight findings and the settings row held in the window at 33f6972, so I dropped none. They are fixed, and the longest wait comes first (D-0136).\n\n## Choices and reasons\n- **Half row (finding 1):** the space under the rows stays outside what scrolls. With the sketch's padding, the last row touched the edge of the dialog after a key.\n- **Host (finding 6):** it is its own text beside the project. In one text, a long project name would cut the host away.\n- **Hidden words of New session:** I used \"start create begin\" as the report says, without the sketch's \"chat conversation\".\n- **Settings row:** Command+comma with the list open over the settings now leaves the list open. Before, it closed the list.\n- **Plugin names:** as finding 3 says, only the name of a command puts commands first. The name of its plugin does not.\n\n## Checks"
+	},
+	{
+		"title": "T-0137 Link review fixes",
+		"minutes": 45,
+		"cost": 6.36,
+		"report": "The pull request is https://github.com/JadeCommunity/Application/pull/25, head 608c29b. It's rebased on 5da61ab, ready for review and not merged.\n\n**Findings**\n\nI reproduced findings 1, 2, 3, 4, 6 and 8 in the window before fixing them, and saw 11 and 12 in the text and classes. Finding 7 came from the source. None was dropped.\n\n| Finding | Now |\n| --- | --- |\n| 1, 11 | The message stands at the top of the panel, above what is open. It's a new `Banner` in `@jade/components`, and I deleted `Toast`. |\n| 2 | The caret stays in sight in a long text, and Page Up and Page Down turn its pages. A second link's text shows from its start. |\n| 3 | The bin asks first when the person changed the link's text. |\n| 4, 12 | The three refusals say what to do next, and the notice says that only the button sends. |\n| 6 | After the bin or the X, the caret is in the composer. |\n| 7 | A screen reader hears the notice when the link opens, and again as the description of the prompt. |\n| 8 | Escape in the composer leaves a new session, and the text waits. |\n| 13 | The notice's icon has the attention color (D-0136). |"
+	},
+	{
+		"title": "T-0141 Settings window",
+		"minutes": 52,
+		"cost": 10.64,
+		"report": "On a desktop the settings now open in a window of their own beside the main one, and the column of the pages has no title. The pull request is https://github.com/JadeCommunity/Application/pull/26, head 8134fdf. It is ready for review, mergeable, and rebased on 7867481. It has three commits.\n\n## Choices and reasons"
+	},
+	{
+		"title": "T-0142 New session motion",
+		"minutes": 50,
+		"cost": 7.33,
+		"report": "A new session now starts with its composer in the middle, and the first message carries it down to its place in the conversation. Pull request 29 is open and ready for review, on top of main at 2a0e5ca, head ccfe43a. No new capability in `nsh.json` was needed.\n\n## Choices and reasons"
+	},
+	{
+		"title": "T-0139 Right panel and keys in tooltips",
+		"minutes": 74,
+		"cost": 11.1,
+		"report": "**Pull request:** https://github.com/JadeCommunity/Application/pull/30, head `850d594`, ready for review and mergeable. It has ten commits and is rebased on `2a0e5ca`. No capability was added to `nsh.json`.\n\nAll six points of the brief are built, plus the command order from T-0136's report.\n\n## Held Return\n- **The bug was real.** I held Return in the AppKit window with a small library that posts the press and its repeats as macOS does. From the command center, the waiting text was sent. A single press kept it.\n- **After the fix**, the text stays from the command center, from a row of the list and from the + button. It also stays with a repeat every 3 ms.\n- Shift+Return still repeats. The whole change is in `Field`.\n\n## Choices and reasons\n- **Width that the conversation keeps:** 498 points, which is what a new 1200-point window leaves it between both sides. A drag of the edge can leave it less, and a smaller window then keeps that width.\n\n| Window | Panel at the right | Conversation |\n| --- | --- | --- |\n| 1200 | 440 | 498 |\n| 1100 | 340 | 498 |\n| 1000 | 320 | 418 |\n| 720, sidebar closed | 320 | 398 |"
+	},
+	{
+		"title": "T-0124 Settle sessions",
+		"minutes": 74,
+		"cost": 16.05,
+		"report": "Settling works on the sample sessions, and the session list is one stop of Tab. Pull request 32 is open, ready for review and not merged.\n\n## Choices\n\n**The five points of the brief**\n1. **Settling by pointer:** a check takes the place of the age when the pointer is on the row. I also tried it in place of the agent's mark, in place of the project's mark, and as an archive icon; those pictures are in `button/`. On the keyboard, the right arrow goes to the button and Return presses it. Screen readers get it as an action of the row.\n2. **The way back:** the settled row stays in its place, in gray with an arrow, while the pointer or the keyboard is in the list. The same press undoes it, and no other row slides under the pointer.\n3. **The open session:** it stays open. Its mint goes to its new row, or to the folded heading.\n4. **The folded group:** it keeps its state while the application runs, also while the sidebar is hidden. Each start folds it again, and nothing is stored.\n5. **`Tree`:** I tried it and left it out.\n   - Its rows have no description or action for screen readers.\n   - Screen readers would hear the row under the arrows as the selected one, instead of the open one.\n   - Space opens nothing.\n   - `revealItem` stopped 220 points short of the row."
+	},
+	{
+		"title": "Five composers to choose from",
+		"minutes": 77,
+		"cost": 13.7,
+		"report": "The five structures run in the real application behind the picker. The Mac's screen stayed locked throughout, so I haven't seen the real glass or the motion at full speed. Look at those first when you open the window.\n\n**Pull requests:** none, as the brief asks. The branch `variants-composer` is pushed at `bdd62c4`, on top of `ad02598`.\n\n## Open the window\nFrom `~/Developer/Jade/Worktrees/Application/variants-composer`, with its devenv active:\n\n```\nnsh run application/test/variants/window.tsx --port 8931 -- -AppleLanguages \"(pt-BR)\"\n```\n\n- **Flip:** ⌥⌘→ and ⌥⌘← change the structure, ⌥⌘↓ and ⌥⌘↑ the state.\n- **Hide the picker:** ⇧⌘H. macOS keeps ⌥⌘H for hiding other applications, and NSH refuses to bind it.\n\n## Para o dono"
+	},
+	{
+		"title": "T-0104 Host connection",
+		"minutes": 115,
+		"cost": 26.12,
+		"report": "Done, except that the checks of pull requests 33 and 34 are still running. **Merge 34 first:** `devenv` fails in the Jade workspace until it is in.\n\n## Pull requests\n| | Head | State |\n|---|---|---|\n| [31](https://github.com/JadeCommunity/Application/pull/31): the client library and its bridge | 1648eb6 | merged; its run on main (Linux and macOS) is still going |\n| [34](https://github.com/JadeCommunity/Application/pull/34): fix for the workspace shell | a98982d | check pending |\n| [33](https://github.com/JadeCommunity/Application/pull/33): the application on the real host, on top of 34 | 71a1b54 | check pending; the first run failed on the bug that 34 fixes |\n\n## Two mistakes of mine\n- **The workspace shell:** pull request 31 left `JADE_HOST_PROGRAM` without a value where its condition is false. I evaluated the fix in a worktree, a plain clone and a copy of the workspace.\n- **The owner's state directory:** I ran one test without a state directory of its own, so it looked in `~/.local/state/jade`. No host started and no file changed. The windows that claim a real host now refuse to open without a folder under `/tmp`."
+	},
+	{
+		"title": "T-0148 Segmented lists",
+		"minutes": 22,
+		"cost": 5.14,
+		"report": "The segmented list and the settings made of it are in one pull request, open and not merged: https://github.com/JadeCommunity/Application/pull/36, head 278aa3e. The check on Linux was still running when I last looked.\n\n- `b634b95` adds the component and its tests. I pushed it first, so T-0149 can start from it.\n- `278aa3e` turns the settings into segmented lists.\n\n## Material 3 numbers\n\nThese come from the source of Compose Material 3 (androidx-main, tokens version 41.1.19). The page m3.material.io/components/lists/specs gave no numbers without its scripts.\n\n| What | Value | Where |\n| --- | --- | --- |\n| Gap | 2 | `ListTokens.SegmentedGap`, which is `MeasurementTokens.Space25` |\n| Corners at rest | 4 | `ItemContainerExpressiveShape`, `CornerExtraSmall` |\n| Hovered | 12 | `ItemHoveredContainerExpressiveShape`, `CornerMedium` |\n| Pressed, focused, selected | 16 | the matching tokens, `CornerLarge` |\n| Ends of the list | 16 | `ListTokens.ContainerShape`, applied by `segmentedShapes` in `ListItemDefaults.kt` |\n\nA selected item keeps 16 under the pointer, as in `shapeForInteraction`.\n\n## For T-0149"
+	},
+	{
+		"title": "T-0147 Sessions without a project",
+		"minutes": 28,
+		"cost": 4.88,
+		"report": "Done: both pull requests are open and neither is merged. #92 is stacked on #91, so merge #91 first. CI was still running on both when I last looked.\n\n## Pull requests\n- T-0147: https://github.com/JadeCommunity/Host/pull/91, head `5341ea7927a97bb617159346960aceddb242a7d6`, base `main`.\n- T-0146: https://github.com/JadeCommunity/Host/pull/92, head `44d586b171ef0bdadcaab2bb16f672d113c08751`, base `T-0147-session-without-project`. Its worktree is `Worktrees/Host/T-0146-bring-back`."
+	},
+	{
+		"title": "T-0126 Live session bridge",
+		"minutes": 59,
+		"cost": 15.3,
+		"report": "The bridge is in four stacked pull requests, each on top of the last. All check tasks pass locally at the tips of #38 and #39. #35 and #37 passed before I rebased them onto 4d66750, and CI on Linux was still running for all four when I finished.\n\n| PR | Content | Head |\n| --- | --- | --- |\n| [#35](https://github.com/JadeCommunity/Application/pull/35) | Requests and their failures | 95d82b3 |\n| [#37](https://github.com/JadeCommunity/Application/pull/37) | Agents, projects, folder dialog | 62f42b8 |\n| [#38](https://github.com/JadeCommunity/Application/pull/38) | The open session with its transcript | 5d54b8a |\n| [#39](https://github.com/JadeCommunity/Application/pull/39) | Host 3eb8d3b: no project, bring back | 93c5460 |\n\n## Two things to know first"
+	},
+	{
+		"title": "T-0149 Composer",
+		"minutes": 96,
+		"cost": 19.15,
+		"report": "The composer is built in pull request 40, ready for review and not merged. One thing needs your decision: a new session on a real host will have no permission mode control (see below).\n\n**Pull request:** https://github.com/JadeCommunity/Application/pull/40, head `4d4d3b1864a6620415d7b4a2c29b0b2d8c444cf6`. It has 11 commits on main after T-0148 and T-0126, and GitHub says it can be merged. I linked it to this thread. After the rebase I pushed with `--force-with-lease`, to my own branch only.\n\n## What you asked me to tell you\n- **Permission mode:** the protocol gives modes only once a session runs, as an option of category `mode`. Claude Code has them and Pi has none.\n  - The control shows only when the source has modes. In a new session only the samples fill them, through the optional `Agent.modes`.\n  - For a new session on a real host, the protocol would have to list the modes before the session starts, and take one in `session/create`.\n- **\"New project\":** the samples add a fixed project. T-0126's `pickFolder` can take its place in `newProject()`.\n\n## For connecting T-0126\n`ControlSource` is in `src/sessions/control-source.ts`. It differs from the bridge in these points:"
+	},
+	{
+		"title": "T-0152 Mode of a new session, T-0151 long transcripts",
+		"minutes": 73,
+		"cost": 11.32,
+		"report": "Both pull requests are open and not merged. T-0152 is green on CI. T-0151 passes the full suite here, and its Linux check was still running at my last look.\n\n## Pull requests\n\n| Task | Pull request | Head | Linux check |\n| --- | --- | --- | --- |\n| T-0152 (a new session starts in the picked mode) | https://github.com/JadeCommunity/Host/pull/93 | `8f2aa4540d431e9ac06ab234d53ab9f993f4bbea` | passes |\n| T-0151 (a very long transcript opens) | https://github.com/JadeCommunity/Host/pull/94 | `01e43ddd98614b3aed8287e1c9e4fb3a2cae67a5` | pending |\n\n#94 is stacked on #93, with that branch as its base. After #93 is merged with a rebase, #94 may need `git rebase --onto main 8f2aa45`.\n\n## T-0152: choices"
+	},
+	{
+		"title": "T-0153 Session titles",
+		"minutes": 12,
+		"cost": 2.02,
+		"report": "**Pull request:** https://github.com/JadeCommunity/Host/pull/95, head `2c231b601227ec7dc16dcba59371e83875337290`, two commits. It is not merged.\n\nAn untitled session now takes its title from its first prompt, for every agent. A title from the agent replaces it whenever it comes. The rules are in `crates/jade-host/src/agent/title.rs`."
+	},
+	{
+		"title": "T-0126 Real conversations",
+		"minutes": 148,
+		"cost": 25.59,
+		"report": "The composer now works with the real host in all seven points of the brief. Nothing could run with Claude Code, because it is not installed on this computer.\n\n## Pull requests\n\n| Pull request | Head | State |\n| --- | --- | --- |\n| https://github.com/JadeCommunity/Application/pull/42 | 0fcb651 | merged by you |\n| https://github.com/JadeCommunity/Application/pull/43 | 82f98ed | open, Linux check passed, waits for your review |\n| https://github.com/JadeCommunity/Application/pull/44 | 5a37a6d | open, Linux check still running, waits for your review |\n\n- **43** moves Host to 4a42324 and adds the permission modes, \"Look again\" for agents, and your two small fixes: tools without a title and backquotes in errors.\n- **44** adds settling during a turn (T-0146), the last model after a restart, and the empty states.\n- 44 has the branch of 43 as its base, so it needs a rebase on main once 43 is merged.\n\n## Choices and reasons"
+	},
+	{
+		"title": "T-0156 Own answers, T-0154 effort of Pi",
+		"minutes": 47,
+		"cost": 7.63,
+		"report": "Done: both Host pull requests are open. The Application part waits for the Host revision you send.\n\n| Task | Pull request | Head | Local checks | CI at last look |\n| --- | --- | --- | --- | --- |\n| T-0156 (own answers) | https://github.com/JadeCommunity/Host/pull/96 | `51ca621` | `host:format`, `host:lint`, `host:test` pass, 1053 tests | \"Check on Linux\" running |\n| T-0154 (effort of Pi) | https://github.com/JadeCommunity/Host/pull/97 | `112526c` | the same three pass, 1054 tests | \"Check on Linux\" queued |\n\nBoth start from main at 4a42324 and merge with each other without conflict.\n\n## T-0156\n**Protocol:** `ChoiceInput.takesText` is left out when it is false, and `ChoiceAnswer.text` is optional."
+	},
+	{
+		"title": "T-0098 Plugins in JavaScript",
+		"minutes": 65,
+		"cost": 12.13,
+		"report": "The host now loads plugins that have a `server.js`: T-0099 is open as pull request 99, on main at 5da6f5d.\n\n## Pull requests\n- T-0098: https://github.com/JadeCommunity/Host/pull/98, merged. On main, Linux passed and macOS was still running.\n- T-0099: https://github.com/JadeCommunity/Host/pull/99, head `0aa7a68038dd18c1627e1a1903d1eb567eba924c`, three commits. Its CI has not run yet.\n\n## What `devenv.nix` of Application needs\nChange it together with the revision of Host.\n\n1. **The compiler.** Without it the build downloads the WASI SDK, about 110 MB. Add this in `let`, as Host has it:\n   ```nix\n   wasiCompiler = pkgs.runCommand \"wasi-compiler\" { } ''\n     mkdir -p $out/bin $out/share/wasi-sysroot/include\n     ln -s ${lib.getExe' pkgs.llvmPackages.clang-unwrapped \"clang\"} $out/bin/clang\n     ln -s ${lib.getExe' pkgs.llvmPackages.llvm \"llvm-ar\"} $out/bin/ar\n     ln -s ${pkgs.pkgsCross.wasi32.wasilibc.dev}/include/wasm32-wasip1 $out/share/wasi-sysroot/include/wasm32-wasip2\n   '';\n   ```\n   Then add `WASI_SDK = \"${wasiCompiler}\";` to the first set of `env`.\n2. **The runner.** In `application:host`, the first `cargo build` becomes `… --target wasm32-wasip2 --package jade-runner $packages`. Without it the build of `jade` stops and names the missing file."
+	},
+	{
+		"title": "T-0155 Stable copy of Jade",
+		"minutes": 68,
+		"cost": 13.21,
+		"report": "**Pull request:** https://github.com/JadeCommunity/Application/pull/46, head `68ffa6998cf2b58c8e57635d280d1da2972960c4`, four commits. I did not merge it.\n\n**There are no pictures of the installed copy**, because the Mac's screen stayed locked for the whole run. Its proof is processes, sockets, the state of its sessions and command output.\n\n## Before the owner takes it over\nAfter the merge and a pull in the main checkout, his window on 8790 moves to an empty state directory and new preferences. His sessions stay in `~/.local/state/jade`. So:\n1. Close that window.\n2. `git pull` in the main checkout.\n3. `devenv tasks run application:install`\n4. Open `~/Applications/Jade.app`.\n\n## What `nsh package` made at 0ca2ba9\n- **Size and time:** 34 MB in 8m52s, almost all of it linking the release runner.\n- **Missing:** `jade`, an icon and a valid signature. It only had the linker's ad hoc one, and `codesign --verify` failed.\n- **Nix library:** it linked `libiconv` from `/nix/store`, so a Nix garbage collection would have broken it. The task now uses the one of macOS.\n- **Now:** 60 MB with `jade` inside. A first build took 8m50s, a build after a change of Rust 3m57s, and any other about 4 s."
+	},
+	{
+		"title": "T-0100 SDK of plugins",
+		"minutes": 71,
+		"cost": 26.45,
+		"report": "The server side of the SDK is in three stacked pull requests. All checks pass on their heads, there are no reviews yet, and nothing is merged.\n\n## Pull requests\n\nMerge them in this order. After a merge with rebase, the next one needs a rebase on `main`.\n\n| Pull request | Base | Head | Content |\n| --- | --- | --- | --- |\n| https://github.com/JadeCommunity/Plugins/pull/4 | `main` | c541d52b5a4dd3e54872d3dfec732ee5c0f13609 | Package, generated types, oxfmt, oxlint, CI |\n| https://github.com/JadeCommunity/Plugins/pull/5 | #4 | 9500e956fde41d896478d0336b8ab4541aca5b10 | Interface for authors, and the build |\n| https://github.com/JadeCommunity/Plugins/pull/6 | #5 | 62820f908444d7897c9b3c487712f4d420831978 | Test host, and the start of the Pi plugin in `plugins/pi` |\n\nHost is pinned at 1ba7fde.\n\n## Choices and reasons"
+	},
+	{
+		"title": "T-0158 Commands that do not end work",
+		"minutes": 26,
+		"cost": 5.16,
+		"report": "[Pull request 100 of Host](https://github.com/JadeCommunity/Host/pull/100) is open and not merged, head `71232116c32f7ae8c2bd43e8ad4e1bbe932e235f`. It has five commits on top of 1ba7fde. \"Check on Linux\" was still pending when I last looked.\n\n## What it does\n- **State directory:** every `jade` command takes `--state-directory`, then `JADE_STATE_DIRECTORY`, then the default. `stop` and `restart` say which directory they mean, and what named it, before they ask its host to stop.\n- **Status:** `jade status` has a `Work:` line. `jade status --json` prints `sessions` with `working`, `waitingForPerson` and `starting`.\n- **Stop and restart:** the new method `host/stop` lets the host decide. It looks at its sessions and closes itself to new work under one lock. A prompt whose agent is still starting counts as work, and a later one fails with `hostStopping`.\n- **Login shell:** it starts from a clean environment, in the home folder."
+	},
+	{
+		"title": "T-0102 Claude Code plugin in TypeScript",
+		"minutes": 80,
+		"cost": 26.06,
+		"report": "The Claude Code plugin now runs from TypeScript in `plugins/claude-code`, in the shape of the Pi plugin, and does what the Rust plugin does.\n\n## Pull request\n\nhttps://github.com/JadeCommunity/Plugins/pull/9, head `d6ac1b1138c03f593f743f14dc5fb99c358b0974`, on main at acfeb31. It has three commits: the recordings, the plugin, and the other tests. It needed no change to the SDK.\n\n## Choices and reasons\n\n- **SDK log:** it cannot carry a value today. Effect 4 leaves the input out of schema errors, so a warning has only the place and the expected type. A test sends fifteen strange answers with a token, in Bun and in the runner, and finds no trace of it. The key of a `Schema.Record` can still appear in the path, which this plugin's `get_settings` schema does not use.\n- **Tool calls left open** end in alphabetical order of their identifiers, as in Rust.\n- **Results of tools** are read one by one, so a strange block does not lose the end of another call.\n- **State by identifier** is in a plain `Map`. Effect's `HashMap` made the bundle 18 KB larger.\n\n## Checks"
+	},
+	{
+		"title": "T-0159 Application on the new host",
+		"minutes": 26,
+		"cost": 2.81,
+		"report": "The application now builds with Host 3e8d13d, and `application:install` lets the host decide whether it can restart. The pull request is open and not merged, and its Linux CI was still running when I finished.\n\n**Pull request:** https://github.com/JadeCommunity/Application/pull/48, head `6be6da18704f78405aa2dc066626444e9f7e60a6`, three commits.\n\n## Choices and reasons\n- **A host that is too old:** the script recognises it because `jade status --json` has no `sessions` field, so it does not depend on the wording of a message. Only then does it ask today's question about the sessions, and it uses `--force` only when none works. If the status cannot be read, it never forces.\n- **Where that code is:** in `older-host.ts` with its tests. A comment in `host.ts` says it can go after the first update of `~/Applications/Jade.app`.\n- **`WASI_SDK`:** it is inside the existing condition for this repository, because the workspace already gets it from Host.\n- **`jade-client`:** Host's copy is identical at 5c2787c and 3e8d13d. Only `HostStopping` was needed here.\n- **The text of `hostStopping`:** it says \"Send it again\", as the brief asks. It also shows when a change of model or effort is refused, where \"try again\" would fit better."
+	},
+	{
+		"title": "T-0165 Context ring in the header",
+		"minutes": 69,
+		"cost": 10.11,
+		"report": "The ring is in the header of the session. The thoughts and the tool calls show from end to end with the real Pi, after one fix. The pull request is https://github.com/JadeCommunity/Application/pull/51, head `be77e8d468065aa470c3544933a0b2d5da59f1ad`, with four commits. I did not merge it.\n\n## The ring\n\n- **Drawing:** NSH's `Progress` is a straight bar, so the ring is a small `ProgressRing` in `@jade/components`, drawn with `Canvas`. `molecules/context-ring` adds the words.\n- **Size, after the owner's remark:** 14 points with a stroke of 1.5. In the 2x pixels of the real window, the ring and the icon are both 14.0 points high on the same center line. The ring's stroke is 1.5, and the icon's is 1.48 in light and 1.67 in dark. I also tried 14.5 and 15, and both were taller than the icon. The mark at 5 percent is still readable.\n- **T-0176 (a press on the ring shows what fills the context):** the room is 28 by 28, the same as an `IconButton`, so the ring can become a button in its place.\n\n## Choices"
+	},
+	{
+		"title": "T-0022 Images in Host and the plugins",
+		"minutes": 72,
+		"cost": 20.55,
+		"report": "A prompt now carries images through the host and both plugins, and the real Pi names what is in each picture. Nothing real ran with Claude Code, because it is not installed.\n\n## Pull requests\n\n- **Host:** https://github.com/JadeCommunity/Host/pull/103, head `df58ea2`. CI passes.\n- **Plugins:** https://github.com/JadeCommunity/Plugins/pull/11, head `67d5208`. CI passes. It includes T-0170 in commit `4204e68`.\n- **After the release:** branch `T-0022-plugins-release` of Host, head `007fb83`, pushed without a pull request. It already has version 0.2.0 and the hashes I expect.\n\nOrder for you:\n1. Merge Host 103.\n2. Set `revision` in `packages/plugin-sdk/host.json` to the commit on `main`. The generated files should not change.\n3. Merge Plugins 11 and release v0.2.0.\n4. Compare `SHA256SUMS` with `default-plugins.toml` on the third branch, then open its pull request.\n\n## Choices and reasons"
+	},
+	{
+		"title": "T-0162 Plugins in the settings, and sidebars of 300",
+		"minutes": 85,
+		"cost": 14.19,
+		"report": "I built both parts: the 300 point sidebars (merged) and the page for the plugins in the settings (open for review).\n\n## One mistake of mine\nI ran `git stash drop` and dropped another agent's entry, because all worktrees of a repository share one stash. It was uncommitted work of T-0179 (`e73bb7f`, 37 files). I put the same commit back on top within minutes. That work is now in the tree of `T-0179-less-code`, where only 7 of those files differ, by later edits. Tell that agent, in case it saw the entry missing. My own entry is gone.\n\n## Pull requests\n- **T-0178:** https://github.com/JadeCommunity/Application/pull/50, head `8725b38`, merged\n- **T-0162:** https://github.com/JadeCommunity/Application/pull/54, head `599779d`, rebased on main at `3e4c5af`\n\n## Choices\n**Widths**\n- **Settings at 576 by 384:** 300 was too much, because \"Sistema\" broke into two lines. The column now narrows to 200 in a window under 676, so the page keeps 376.\n- **Conversation at 1200:** with both sides open it has 458 points instead of 498. The panel at the right was out of scope."
+	},
+	{
+		"title": "T-0179 NSH 0.11 in Application",
+		"minutes": 109,
+		"cost": 16.09,
+		"report": "#53, the move to NSH 0.11.0, is merged. #56, the second pull request, is open on `main` (`c37f40e`) with its CI run still pending. I had already moved it with that rebase: no conflicts, same tree as before.\n\n- **#53:** https://github.com/JadeCommunity/Application/pull/53, head `8fc3b54`, merged as `b360daa`. Its Linux check passed.\n- **#56:** https://github.com/JadeCommunity/Application/pull/56, 5 commits. #54 was still open at my last look, so #56 needs another rebase if #54 merges first.\n\n## Before and after\nRelease builds, the median of 6 starts each, run in turn:\n\n| | 0.10.1 | 0.11.0 |\n| --- | --- | --- |\n| Start until the composer's field is there | 258 ms | 262 ms |\n| The same with 10,000 messages in the open session | 247 ms | 268 ms |\n| Memory 5 s after the start | 36.0 MB | 36.8 MB |\n| The same with 10,000 messages | 75.2 MB | 70.0 MB |\n| Processor over 20 s when nothing happens | 0.04 % | 0.04 % |\n\nSingle starts vary by more than these differences.\n\n**Lines:** #53 is +38/−29. #56 is +225/−359. Together, the code (TypeScript, Rust, Swift and `devenv.nix`) goes from 41,019 to 40,895 lines."
+	},
+	{
+		"title": "T-0176 Parts of the context, levels and nested tools",
+		"minutes": 266,
+		"cost": 43.93,
+		"report": "All three tasks are built and open as two pull requests. The Host branch for the 0.3.0 release is ready. The protocol stays at version 2 and the host API at 0.6.0, because both only grow.\n\n## Pull requests\n\n| Repository | Pull request | Head | CI |\n| --- | --- | --- | --- |\n| Host | https://github.com/JadeCommunity/Host/pull/105 | `776c25b` | passes |\n| Plugins, 0.3.0 | https://github.com/JadeCommunity/Plugins/pull/12 | `81ce182` | passes |\n| Host, for after the release: branch `T-0176-plugins-release`, no pull request yet | | `b9b3468` | cannot pass before v0.3.0 exists |\n\n**Order:**\n1. Merge Host 105.\n2. In Plugins, point `host.json` at the commit on `main`, then merge.\n3. Tag v0.3.0.\n4. Rebase the release branch. It has the hashes `79560ca5…` (claude-code) and `fd04480d…` (pi); compare them with `SHA256SUMS`.\n\n## For Application"
+	},
+	{
+		"title": "T-0182 Ring as a button, and the line of the sidebar",
+		"minutes": 388,
+		"cost": 37.91,
+		"report": "The line of the sidebar is fixed and merged. The ring as a button is open for your review, on top of d964c9f.\n\n## Pull requests\n| Part | Pull request | State |\n| --- | --- | --- |\n| Line | https://github.com/JadeCommunity/Application/pull/55, head d9dd176 | Merged as 336c417. The run on main passed on Linux; macOS was still running when I looked. |\n| Ring | https://github.com/JadeCommunity/Application/pull/57, head 3ee2702 | Open and mergeable. No result from CI on this head yet. |"
+	},
+	{
+		"title": "T-0172 Review of the interface",
+		"minutes": 170,
+		"cost": 22.79,
+		"report": "Both verdicts are Block. Eight findings are HIGH, and six of those came with the range `f971313..d964c9f`. I changed nothing. The report is at `/tmp/jade-evidence/T-0172/report.md`, with the pictures beside it in `pictures/`.\n\n- **First part, the whole interface: Block.** 15 findings: 8 HIGH, 4 MEDIUM and 3 LOW. All seven domains were inspected.\n- **Second part, the change: Block.** 13 of the 15 belong to the range, 12 introduced and one regression. HIGH findings 3 and 6 are older than it.\n\n**HIGH findings**"
+	},
+	{
+		"title": "T-0169 Images in the composer and the conversation",
+		"minutes": 223,
+		"cost": 37.19,
+		"report": "The screen for images is in pull request 58 of Application, and a session of the real Pi used it end to end. The check on Linux was still running when I last looked.\n\n## Pull requests\n\n- Application: https://github.com/JadeCommunity/Application/pull/58, head `bf6c336307e007ef0674cd2fc87c91f9c43240d6`. It has five commits on main d964c9f, with Host at c4dd6b5.\n\n## Choices and reasons"
+	},
+	{
+		"title": "T-0174 Less code in Host",
+		"minutes": 110,
+		"cost": 18.33,
+		"report": "Host does the same with less code. The pull request is open, CI on Linux passes, and it is not merged. **It conflicts with T-0173**, which has 3 local commits and no pull request yet.\n\n## Pull request\nhttps://github.com/JadeCommunity/Host/pull/108, head `efe0f21ce8d3b3a9047911414256a6a784239bd2`. It has 31 commits on `main` (86ccf43), one idea each.\n\nA trial merge with T-0173 conflicts in six files:\n- `agent/mod.rs` and `agent/sessions.rs`\n- `socket/connection.rs`, `socket/mod.rs` and `socket/tests.rs`\n- `command_line/serve.rs`\n\nI'd merge this one first: most of my conflicting lines are removals, so T-0173 can apply its changes on top.\n\n## Lines of code\n\nWithout comments and blank lines:\n\n| Crate | Code before | Code after | Tests before | Tests after |\n| --- | --- | --- | --- | --- |\n| jade | 1,032 | 1,010 | 2,327 | 2,320 |\n| jade-default-plugins | 190 | 190 | 132 | 132 |\n| jade-host | 10,025 | 9,464 | 9,433 | 9,388 |\n| jade-protocol | 3,731 | 3,638 | 2,212 | 2,212 |\n| jade-runner | 1,172 | 1,172 | 848 | 848 |\n| test-plugins | 0 | 0 | 748 | 748 |\n| Total | 16,150 | 15,474 | 15,700 | 15,648 |\n\nMy count puts test helpers and the tests inside `src` under tests, but three small test modules inside code files count as code."
+	},
+	{
+		"title": "T-0171 Effect, tsdown and less code in Plugins",
+		"minutes": 110,
+		"cost": 11.22,
+		"report": "All three pull requests are open and stacked, and CI passes on each head. I merged, tagged and released nothing.\n\n## Pull requests\n\n| Pull request | Head | Content |\n| --- | --- | --- |\n| https://github.com/JadeCommunity/Plugins/pull/13 (base `main`) | `2e3d6265` | the text of the skill in `AGENTS.md`, and what is particular to Jade in `plugins-development` |\n| https://github.com/JadeCommunity/Plugins/pull/14 (base #13) | `b6128918` | tsdown with `serverConfiguration()` of the SDK |\n| https://github.com/JadeCommunity/Plugins/pull/15 (base #14) | `8388ae75` | services, schemas, less code, your text change, version 0.3.1 |\n\n## Results\n\n- **Behaviour:** the plugins of 0.3.0 and the new ones gave the same answers and logs on 24,000 changed recordings in Bun and 4,000 in the runner. The only difference is the text you asked for, \"then look for agents again\".\n- **Checks:** format, types, lint and tests pass, with 362 tests at the end. The hashes of the archives are the same on Linux in CI and on this Mac.\n- **Real session:** Pi 1.10.0 ran two prompts on Haiku 5.5 through `jade serve` with `host:local-plugins`, in its own state directory. A script with tools inside, thoughts and usage all showed, and the transcript was the same after a restart of the host."
+	},
+	{
+		"title": "T-0186 A permission shows what it approves",
+		"minutes": 248,
+		"cost": 34.84,
+		"report": "Done for Host and Plugins. Both pull requests are open and every check passes here, but CI (\"Check on Linux\") was still running on both when I last looked. I have not started Application.\n\n## Pull requests\n- **Host:** https://github.com/JadeCommunity/Host/pull/110, head `b968e545c70bb323ffb3fb85e96a321a63e7a482`. Three commits, based on main with the plugins 0.3.1.\n- **Plugins:** https://github.com/JadeCommunity/Plugins/pull/16, head `0612dffcfc918c9384451ae37013d5c31f55dc5a`. Two commits. Host 110 has to merge first. `host.json` points to the head of 110, so set it to the commit on Host's `main` before the release."
+	},
+	{
+		"title": "T-0173 Speed of the application, 5x",
+		"minutes": 486,
+		"cost": 44.46,
+		"report": "Both pull requests are open and not merged, and CI was still pending when I stopped. **5x holds only for the host's own start and for counts of work, not for any wait in the window.** The best wait in the window is the start without a host, at 3.7x, and that needs both pull requests.\n\n## Pull requests\n- Host: https://github.com/JadeCommunity/Host/pull/112, head `dea5891`, on `db82915`.\n- Application: https://github.com/JadeCommunity/Application/pull/69, head `35d66fa`, on `ff83fd5`.\n\nMerge Host first. Application gets the faster start and the faster decoding only once it takes the new Host revision. Its current pin still works with this pull request.\n\n## Numbers\nMedians, with the load between 2 and 6. In each comparison only my commits differ, but some ran on a slightly older main than the final heads. The full table with p95 is in `/tmp/jade-evidence/T-0173/after.md`."
+	},
+	{
+		"title": "T-0175 Less code in Application",
+		"minutes": 224,
+		"cost": 37.19,
+		"report": "**The bridge of D-0151 is open for review as pull request 73. I stopped there, so the rest of T-0175 has not started.**\n\n## Trial\nThe new way is as fast as today's and needs less code, so I built it. These are medians of 25 rounds in the engine of NSH, release build, in ms:\n\n| What crosses | Today | New: field by field | Through a JSON value | Through a JSON text |\n| --- | --- | --- | --- | --- |\n| 10,000 entries (8.2 MB) | 11.42 | 11.35 | 19.71 | 31.13 |\n| One piece of an answer | 0.00069 | 0.00078 | 0.00125 | 0.00132 |\n| 1,000 sessions | 1.21 | 0.85 | 1.78 | 2.00 |\n\nI then ran the whole application against a real scripted host, with the load under 10:\n\n| Measure | Before | After |\n| --- | --- | --- |\n| Stream beside 10,000 entries, million instructions per second | 670 | 671 |\n| Opening 10,000 entries, short session in front, ms | 80 | 79 |\n| Opening 10,000 entries, long session in front, ms | 92 | 94 |\n| Memory after a start with 10,000 entries, MB | 124.9 | 124.6 |"
+	},
+	{
+		"title": "T-0198 Design of agents that start agents",
+		"minutes": 2,
+		"cost": 2.19,
+		"report": "The design for T-0198 is ready to discuss with the owner. There is no pull request, no product code, and nothing written to Database.\n\n**Files in `/tmp/jade-evidence/T-0198/`**\n- `options.md` (258 lines): how other programs do it, the options with their costs, a recommendation for each, and the first step.\n- `questions.md`: six questions for the owner, each with a recommendation.\n- `way-1-list.png`, `way-2-composer.png` and `way-3-panel.png`: one sheet per way, dark and light, at 1200 by 780. They show eight sessions working and two asking.\n- `sources/`: the counting scripts, the Pi probe, and `drawings.patch`, which makes the drawings."
+	},
+	{
+		"title": "T-0021 The queue in the host",
+		"minutes": 66,
+		"cost": 14.41,
+		"report": "The host now queues a prompt that arrives during a turn, and a Pi session without a first prompt starts again after a host restart. Both pull requests are open and mergeable, with checks passing.\n\n## Pull requests\n\n- Host: https://github.com/JadeCommunity/Host/pull/113, head `b794e61`, four commits.\n- Plugins: https://github.com/JadeCommunity/Plugins/pull/18, head `b8505a7`, three commits. The version stays at 0.4.0, so Host gets the fix only with the next plugin release.\n\n## What a client gets"
+	},
+	{
+		"title": "T-0195 The queue in the composer",
+		"minutes": 232,
+		"cost": 42.24,
+		"report": "Done: the queue in the composer is in [Application pull request 78](https://github.com/JadeCommunity/Application/pull/78), rebased on `6ea13d1`. All local checks pass, and CI was still running on Linux when I last looked. **Merge [Host 115](https://github.com/JadeCommunity/Host/pull/115) first** (head `d64d57854fc16e01b80dd7538a4f3e95b1a97dfc`, checks passed, no review). Application pins that commit, so then move the revision in `Cargo.toml` to the merged one."
+	},
+	{
+		"title": "T-0030 Notifications",
+		"minutes": 262,
+		"cost": 15.47,
+		"report": "Done, with one gap: no real macOS notification was ever seen or pressed. The Mac's screen was locked the whole time, so nobody could press \"Allow\".\n\n**Pull request:** https://github.com/JadeCommunity/Application/pull/80, head `a2d598f36288fdd4f5d0abc0885658d901ad6051`. The evidence sheet is `/tmp/jade-evidence/T-0030/sheet.png`, and the recipe is `skills/verify-application/features/notifications.md`.\n\n## What happens in each case\n- **Closing the window:** it used to end the application. Now it hides the window, and everything in it is as it was when it comes back.\n- **Two sessions need him at once:** each gets its own notification, with one sound. Three or more that need him, or that end, within a second share one (so ten that end make one), and a press opens the one that failed first.\n- **Another client answers, or the session is deleted, settled or working again:** the notification goes. If that happens within the first second, it never shows.\n- **A queue:** nothing between two messages. A failure that pauses it notifies once and says that messages wait."
+	}
+]
