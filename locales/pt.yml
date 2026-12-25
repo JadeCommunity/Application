@@ -177,11 +177,18 @@ code:
   copied: Copiado
 table:
   label: Tabela
+# How long something took, inside a sentence. A minute and its seconds stand one after the other, as in "2 min 5 s".
+duration:
+  short: menos de um segundo
+  seconds: "%{seconds} s"
+  minutes: "%{minutes} min"
 # Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".
 step:
   # The agent writes the thought now, and then it is over.
   thinking: Pensando
   thought: Pensamento
+  # The duration is one of those above, such as "6 s".
+  thoughtFor: "Pensou por %{duration}"
   change: "Alterar %{path}"
   # A tool that the agent does not describe. The tool and its server are names, such as web_search and github.
   tool: "Usar a ferramenta %{tool}"

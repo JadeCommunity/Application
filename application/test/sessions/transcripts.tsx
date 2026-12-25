@@ -43,9 +43,9 @@ function change(toolCall: string, path: string, oldText: string | undefined, new
 	return { kind: "diff", identifier: `${toolCall}/${path}`, toolCall, path: `${FOLDER}/${path}`, oldText, newText };
 }
 
-function thought(identifier: string, text: string, answer = ""): HostEntry {
+function thought(identifier: string, text: string, answer = "", thoughtMilliseconds?: number): HostEntry {
 	const blocks = [
-		{ kind: "thinking", text } as const,
+		{ kind: "thinking", text, thoughtMilliseconds } as const,
 		...(answer === "" ? [] : [{ kind: "text", text: answer } as const]),
 	];
 
@@ -77,6 +77,25 @@ const run: HostEntry[] = [
 		FILE.replace("4: const value = read();", "4: const value = readOnce();\n5: keep(value);"),
 	),
 	agentMessage("4", "The room of the composer changed one frame before the content. Both change together now."),
+];
+
+/** Scripts that call tools, as Pi runs them, and an agent that starts another one, as Claude Code does. */
+const scripts: HostEntry[] = [
+	personMessage("1", "Count the lines of the lists."),
+	thought("2", "Both files are small, so one script can read them.", "", 6200),
+	call("script", "Run a script", { category: "runTools" }),
+	call("script/1", "Read list.ts", { parent: "script" }),
+	call("script/2", "Read room.ts", { parent: "script" }),
+	agentMessage("3", "I count them now."),
+	thought("4", "A search is faster.", "", 480),
+	call("broken", "Run a script", { category: "runTools", status: "failed" }),
+	call("broken/1", "Search for every line", { category: "search", parent: "broken" }),
+	call("sum", "Run a script", { category: "runTools", blocks: [{ kind: "text", text: "412" }] }),
+	agentMessage("5", "There are 412. I let another agent check it."),
+	thought("6", "It has to read both files again.", "", 125_000),
+	call("agent", "Check the count", { category: "other" }),
+	call("agent/1", "Read stops.ts", { parent: "agent" }),
+	agentMessage("7", "Both counts are the same."),
 ];
 
 const failing: Omit<HostTurn, "state"> = {
@@ -137,6 +156,7 @@ const sessions: SampleSession[] = [
 			call("four", "ls", { category: "execute" }),
 		],
 	},
+	{ ...base, identifier: "scripts", title: "Scripts", transcript: scripts },
 	{ ...base, identifier: "empty", title: "Growing", state: "working", transcript: [personMessage("1", "Explain it.")] },
 ];
 
@@ -189,6 +209,19 @@ host.on<number>("call", (count) =>
 			call(`${transcript.length + index}`, `Step ${transcript.length + index}`),
 		),
 	]),
+);
+
+/** The agent starts a tool call, or a call goes on. */
+host.on<Partial<ToolCall> & { identifier: string }>("change", (changes) =>
+	samples.changeTranscript("empty", (transcript) => {
+		const index = transcript.findIndex((entry) => entry.kind === "toolCall" && entry.identifier === changes.identifier);
+
+		const held = transcript.at(index);
+
+		return index === -1 || held?.kind !== "toolCall"
+			? [...transcript, call(changes.identifier, "", { blocks: [], ...changes })]
+			: transcript.with(index, { ...held, ...changes });
+	}),
 );
 
 host.on<number>("fill", (count) => samples.changeTranscript("empty", () => fill(count)));
