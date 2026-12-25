@@ -29,10 +29,10 @@ It builds the commit that is checked out, which has to be on `main`, and puts it
 
 An update never stops work. The command says what is left to do:
 
-- When Jade is open, the window stays as it was. Close it and open it again to get the new version.
+- When Jade is open, it stays as it was until you quit it and open it again. Closing the window does not quit it, because Jade goes on in the menu bar: choose "Quit Jade" in its menu there, or press Command+Q. The agents go on meanwhile.
 - The host restarts at once when no session works or waits for you. When one does, the host goes on in the old version, and the command says why. Run it again once the sessions are done, and it restarts the host without building anything.
 
-Until then the new window can meet the old host. That works while both speak the same version of the protocol. When they do not, the window says so, and what to do.
+Until then the new application can meet the old host. That works while both speak the same version of the protocol. When they do not, the window says so, and what to do.
 
 "About Jade" in the menu shows the commit after the version, as in `0.1.0+0ca2ba9`. The whole commit is in `Info.plist`:
 
@@ -65,7 +65,7 @@ devenv tasks run application:install --input trial=/tmp/jade-trial
 open "/tmp/jade-trial/Jade Trial.app"
 ```
 
-To remove it, close it, stop its host and delete the folder:
+To remove it, turn "Open in the menu bar at login" off in its settings, quit it, stop its host and delete the folder:
 
 ```sh
 "/tmp/jade-trial/Jade Trial.app/Contents/Helpers/jade" stop --state-directory /tmp/jade-trial/state
