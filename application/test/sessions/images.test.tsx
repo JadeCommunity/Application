@@ -310,10 +310,19 @@ describe("seeing", () => {
 		await application.press("text:Many pictures");
 		await application.press("text:Compare the pictures");
 		await application.host.send("failing", false);
+
+		// Only an icon stands in the place of the image, so the pointer gets the reason.
+		await application.hover("label:Image 1 of 4 did not load. Press to try again.");
+		await application.waitFor("text:Image 1 of 4 did not load. Press to try again.");
 		await application.press("label:Image 1 of 4 did not load. Press to try again.");
 
 		expect(application.shows("label:Image 1 of 4")).toBe(true);
 		expect(application.shows("label:Image 2 of 4 did not load. Press to try again.")).toBe(true);
+		expect(application.count("text:/did not load/")).toBe(0);
+
+		await application.hover("label:Image 1 of 4");
+		await application.wait(1200);
+		expect(application.count("text:Image 1 of 4")).toBe(0);
 	});
 
 	test("copies and saves an image from its menu", async () => {
