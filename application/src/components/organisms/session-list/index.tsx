@@ -15,6 +15,7 @@ import { groupSessions } from "../../../sessions/groups";
 import { sessionText } from "../../../sessions/state";
 import { DraftRow } from "../../molecules/draft-row";
 import { FoldingGroup } from "../../molecules/folding-group";
+import { ROW_BUTTON } from "../../molecules/listed-session";
 import { SessionRow } from "../../molecules/session-row";
 import { fadeWithLessMotion } from "../../motion";
 import { createPressHold } from "../../press-hold";
@@ -159,7 +160,7 @@ export function SessionList(properties: SessionListProperties) {
 
 	const stops = createStops({
 		order,
-		buttons: ["button"],
+		buttons: [ROW_BUTTON],
 		start: openStop,
 		opened: () => [properties.openDraft, properties.selected],
 		onReach: showAround,
@@ -260,22 +261,16 @@ export function SessionList(properties: SessionListProperties) {
 			{(session) => {
 				// The key of its group, which stays while the sessions in the group change.
 				const { state } = untracked(group);
-				const row = rowOf(state, session().identifier);
 				const left = () => session().state !== state;
-
-				// Its own value, so that a move of the keyboard draws again only the rows that it leaves and reaches.
-				const isStop = computed(() => stops.isCurrent(row));
 
 				return (
 					<SessionRow
-						ref={(element) => stops.keep(row, element)}
-						buttonRef={(element) => stops.keep(row, element, "button")}
+						stop={rowOf(state, session().identifier)}
+						stops={stops}
 						session={session()}
 						left={left()}
 						selected={session().identifier === properties.selected && !left()}
 						hasDraft={properties.hasDraft(session().identifier)}
-						focusable={isStop()}
-						buttonFocusable={stops.isCurrent(row, "button")}
 						onPress={() => select(properties.onSelect, session().identifier)}
 						onSettling={(settling) => changeSettling(session(), state, settling)}
 					/>
@@ -348,18 +343,14 @@ export function SessionList(properties: SessionListProperties) {
 						<Each of={drafts()} key={(draft) => draft.identifier}>
 							{(draft) => {
 								const { identifier } = draft();
-								const row = rowOf(DRAFTS, identifier);
-								const isStop = computed(() => stops.isCurrent(row));
 
 								return (
 									<DraftRow
-										ref={(element) => stops.keep(row, element)}
-										buttonRef={(element) => stops.keep(row, element, "button")}
+										stop={rowOf(DRAFTS, identifier)}
+										stops={stops}
 										draft={draft()}
 										selected={identifier === properties.openDraft}
 										isStarting={properties.isStarting(identifier)}
-										focusable={isStop()}
-										buttonFocusable={stops.isCurrent(row, "button")}
 										onPress={() => select(properties.onSelectDraft, identifier)}
 										onDelete={() => deleteDraft(identifier)}
 										onRestore={() => {
