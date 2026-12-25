@@ -50,7 +50,6 @@ export function ModePicker(properties: ModePickerProperties) {
 					open={isOpen()}
 					placement={properties.placement}
 					align="end"
-					narrow
 					class="shrink-0"
 				>
 					<Icon glyph={isUnrestricted() ? triangleAlertIcon : shieldIcon} class={classes().icon()} />

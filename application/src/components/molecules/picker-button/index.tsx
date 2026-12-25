@@ -20,9 +20,6 @@ type PickerButtonProperties = {
 	/** The edge of the button that its tooltip lines up with, which is the outer one: macOS would let it hang outside. */
 	align: "start" | "end";
 
-	/** Hides the chevron in the narrowest composer. */
-	narrow?: boolean;
-
 	/** The name that tests find the button by. */
 	testID: string;
 
@@ -34,7 +31,7 @@ type PickerButtonProperties = {
 
 /** The button of a list under the composer, which shows what is picked. It is neutral whatever that is (D-0142). */
 export function PickerButton(properties: PickerButtonProperties) {
-	const classes = () => pickerButtonClasses({ narrow: properties.narrow });
+	const classes = () => pickerButtonClasses();
 
 	return (
 		<Button
