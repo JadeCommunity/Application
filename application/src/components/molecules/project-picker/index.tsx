@@ -3,7 +3,7 @@ import type { HostProject } from "jade-client";
 import type { CommandItem, CommandRef } from "nsh/base";
 
 import { Icon } from "@jade/components/icon";
-import { checkIcon, plusIcon, searchIcon } from "@jade/icons";
+import { plusIcon, searchIcon } from "@jade/icons";
 import { announce, computed, effect, signal, Text, untracked, View } from "nsh";
 import { Command, Popover } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -13,6 +13,7 @@ import { nameProject } from "../../../sessions/state";
 import { ProjectMark } from "../../atoms/project-mark";
 import { createPickerRoom, PICKER_MARGIN } from "../../picker-room";
 import { PickerButton } from "../picker-button";
+import { ProjectOption } from "../project-option";
 import { projectPickerClasses } from "./classes";
 import { listHeight } from "./height";
 
@@ -36,6 +37,10 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 
 	const isOpen = signal(false);
 	const query = signal("");
+
+	/** The row that Return chooses. */
+	const marked = signal<string>();
+	const listEnd = signal(0);
 	const { room, place } = createPickerRoom();
 	const classes = () => projectPickerClasses();
 	const label = () => t("projectPicker.label", { project: nameProject(properties.choice.name) });
@@ -126,7 +131,10 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 				isOpen.set(open);
 			}}
 			onOpen={() => list?.highlight(items().find((item) => item.checked)?.id ?? NEW)}
-			onPosition={place}
+			onPosition={(position) => {
+				place(position);
+				listEnd.set(position.bounds.origin.x + position.bounds.size.width);
+			}}
 			trigger={
 				<PickerButton
 					testID="projectPicker"
@@ -163,29 +171,35 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 				searchPrefix={<Icon glyph={searchIcon} size={14} class={classes().searchIcon()} />}
 				renderItem={({ id }) => {
 					const project = () => properties.choice.projects.find(({ identifier }) => PROJECT + identifier === id);
+					const detail = () => {
+						const shown = project();
+
+						return shown ? detailOf(shown) : t("projectPicker.none");
+					};
 
 					return (
 						<View class={classes().option()}>
-							<If when={id !== NEW} else={<Icon glyph={plusIcon} class={classes().mark()} />}>
-								<ProjectMark project={project()?.name} />
+							<If
+								when={id !== NEW}
+								else={
+									<>
+										<Icon glyph={plusIcon} class={classes().mark()} />
+										<Text class={classes().title()}>{t("projectPicker.create")}</Text>
+									</>
+								}
+							>
+								<ProjectOption
+									project={project()?.name}
+									title={nameProject(project()?.name)}
+									detail={detail()}
+									marked={isOpen() && marked() === id}
+									listEnd={listEnd()}
+								/>
 							</If>
-							<View class={classes().texts()}>
-								<If when={id !== NEW} else={<Text class={classes().title()}>{t("projectPicker.create")}</Text>}>
-									<Text class={classes().title()}>{nameProject(project()?.name)}</Text>
-									<If when={project()} else={<Text class={classes().detail()}>{t("projectPicker.none")}</Text>}>
-										{(shown) => (
-											// The end of a path tells it from the others.
-											<Text class={classes().detail()} style={{ textOverflow: "ellipsis-start" }}>
-												{detailOf(shown())}
-											</Text>
-										)}
-									</If>
-								</If>
-							</View>
-							<Icon glyph={checkIcon} size={14} class={classes().check()} />
 						</View>
 					);
 				}}
+				onHighlightChange={({ highlighted }) => marked.set(highlighted ?? undefined)}
 				onQueryChange={(change) => query.set(change.query)}
 				onCancel={() => isOpen.set(false)}
 				onSelect={({ id }) => choose(id)}

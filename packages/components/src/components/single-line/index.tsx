@@ -5,10 +5,13 @@ import { singleLineClasses } from "./classes";
 type SingleLineProperties = {
 	text: string;
 
+	/** Cuts the start, for a text whose end tells it from others, such as a path. */
+	cutsStart?: boolean;
+
 	/** The look of the text and its place in the parent, as classes. */
 	class?: string;
 
-	/** Tells after each layout whether the end of the text is cut, so that a tooltip can show the whole. */
+	/** Tells after each layout whether the text is cut, so that a tooltip can show the whole. */
 	onCutChange: (isCut: boolean) => void;
 };
 
@@ -19,6 +22,7 @@ export function SingleLine(properties: SingleLineProperties) {
 	return (
 		<Text
 			class={classes().base({ class: properties.class })}
+			style={properties.cutsStart ? { textOverflow: "ellipsis-start" } : undefined}
 			// NSH gives the part of the text that it draws. A test without a window always gets the whole of it.
 			onTextLayout={({ lines: [line] }) => properties.onCutChange(line.text.trimEnd() !== properties.text.trimEnd())}
 		>

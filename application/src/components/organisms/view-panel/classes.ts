@@ -14,9 +14,9 @@ export const viewPanelClasses = tv({
 			// The choices touch, so the ring goes inside.
 			"focus-visible:-outline-offset-2",
 			pointedRow,
-			"corner-squircle h-8 flex-row items-center gap-2 rounded-md px-2",
+			"corner-squircle min-h-8 flex-row items-center gap-2 rounded-md px-2 py-1.5",
 		],
-		choiceTitle: "text-foreground min-w-0 shrink truncate text-[13px]",
+		choiceTitle: "text-foreground min-w-0 shrink text-[13px]/5",
 	},
 	variants: {
 		shown: { false: { base: "hidden" } },

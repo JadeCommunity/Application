@@ -1,7 +1,6 @@
-import { listRowDetail } from "@jade/components/list-row";
 import { tv } from "tailwind-variants/lite";
 
-import { pickerCheck, pickerItem, pickerPopup, pickerPopupEnding } from "../../picker-look";
+import { pickerItem, pickerPopup, pickerPopupEnding } from "../../picker-look";
 
 export const projectPickerClasses = tv({
 	slots: {
@@ -21,9 +20,6 @@ export const projectPickerClasses = tv({
 		item: [...pickerItem, "min-h-8 py-1 disabled:opacity-50"],
 		option: "min-w-0 flex-1 flex-row items-center gap-2",
 		mark: "text-muted-foreground",
-		texts: "min-w-0 flex-1",
-		title: "text-foreground min-w-0 truncate text-[13px]/5",
-		detail: [listRowDetail, "min-w-0 truncate text-xs/4"],
-		check: pickerCheck,
+		title: "text-foreground min-w-0 flex-1 text-[13px]/5",
 	},
 });
