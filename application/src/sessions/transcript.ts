@@ -1,9 +1,11 @@
+import type { FromSession } from "./from-session";
 import type { ContentBlock, Diff, ImageContent, ThinkingContent, ToolCall, TranscriptEntry } from "jade-client";
 import type { Signal } from "nsh";
 
 import { signal } from "nsh";
 
 import { isWritten } from "./drafts";
+import { readFromSession } from "./from-session";
 
 /** Something that the agent did on the way to its answer. */
 export type Step = { key: string } &
@@ -25,6 +27,7 @@ export type TranscriptRow = {
 	/** The images stand over the text, which is empty in a message that has only images. */
 	(
 		| { kind: "message"; isOfPerson: boolean; text: string; images: readonly ImageContent[] }
+		| ({ kind: "fromSession" } & FromSession)
 		/** What the agent did between two messages, in one row, so that screen readers read the steps in their order. */
 		| { kind: "steps"; steps: readonly Step[] }
 	);
@@ -217,8 +220,15 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 				continue;
 			}
 
+			const sender = entry.senders?.[position];
+
 			endRun();
-			rows.push({ kind: "message", key, entry: index, isOfPerson, text, images });
+			rows.push(
+				sender
+					? { kind: "fromSession", key, entry: index, ...readFromSession(sender, text) }
+					: { kind: "message", key, entry: index, isOfPerson, text, images },
+			);
+
 			images = [];
 		}
 

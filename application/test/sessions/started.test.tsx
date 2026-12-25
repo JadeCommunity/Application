@@ -1,0 +1,71 @@
+import type { App } from "nsh/test";
+
+import { describe, expect, open, test } from "nsh/test";
+
+const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
+const PLUGINS = "T-0171 Effect, tsdown and less code in Plugins";
+
+/** The queue is in its place after this. */
+const REST = 600;
+
+async function openSession(title: string, locale?: string): Promise<App> {
+	const application = await open("./started.tsx", { ...WINDOW, clock: {}, locale });
+
+	await application.press(`text:${title} >> nth=0`);
+	await application.wait(REST);
+
+	return application;
+}
+
+describe("what another session wrote", () => {
+	test("is a line for a report, which opens to the words of the session", async () => {
+		const application = await openSession("Round 6");
+		const line = "role:button[Report from T-0021 The queue in the host]";
+
+		expect([application.count("id:report"), application.shows("text:/^The host now queues/")]).toEqual([2, false]);
+
+		await application.press(line);
+		expect(application.shows("text:/^The host now queues/")).toBe(true);
+		expect(application.shows("The line of the host about a report.")).toBe(true);
+
+		await application.press(line);
+		expect(application.shows("text:/^The host now queues/")).toBe(false);
+	});
+
+	test("stays open while another session shows, and opens the session that reported", async () => {
+		const application = await openSession("Round 6");
+
+		await application.press("role:button[Report from T-0021 The queue in the host]");
+		await application.press("role:button[Open the session]");
+		expect(application.shows("id:report")).toBe(false);
+
+		await application.press("text:Round 6 >> nth=0");
+		await application.wait(REST);
+		expect(application.shows("text:/^The host now queues/")).toBe(true);
+	});
+
+	test("has no way to a session that was deleted", async () => {
+		const application = await openSession("Round 6");
+
+		await application.press("role:button[Report from a deleted session]");
+		expect(application.shows("It wrote nothing.")).toBe(true);
+		expect(application.count("role:button[Open the session]")).toBe(0);
+	});
+
+	test("is a brief or a message under the name of its writer, which opens that session", async () => {
+		const application = await openSession(PLUGINS);
+
+		expect(application.count("id:sessionMessage")).toBe(2);
+		expect(application.shows("role:button[Message from Round 6]")).toBe(true);
+
+		await application.press("role:button[Brief from Round 6]");
+		await application.wait(REST);
+		expect(application.shows(`role:button[Message from ${PLUGINS}]`)).toBe(true);
+	});
+
+	test("speaks Portuguese", async () => {
+		const application = await openSession("Round 6", "pt-BR");
+
+		expect(application.shows("role:button[Relato de T-0021 The queue in the host]")).toBe(true);
+	});
+});

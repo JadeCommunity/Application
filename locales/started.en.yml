@@ -1,0 +1,11 @@
+# What the agents of sessions write to each other. The title is always that of the other session, as the list shows it, and
+# nothing here is a message of the person. What it is comes first, because the end of a long title is cut.
+started:
+  # Over the first message of a session that an agent started, and over a later one.
+  brief: "Brief from %{title}"
+  message: "Message from %{title}"
+  # What a session told the one that started it as its turn ended.
+  report: "Report from %{title}"
+  # In the place of the title.
+  gone: a deleted session
+  open: Open the session
