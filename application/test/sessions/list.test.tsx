@@ -19,7 +19,8 @@ function readable(node: AccessibilityNode | null): AccessibilityNode[] {
 /** The headings of the groups and the rows, as screen readers read them. */
 function rows(application: App): string[] {
 	return readable(application.accessibility()).flatMap((view) => {
-		if (view.role === "header") return [`# ${view.name}`];
+		// The title of the open session is a heading of its own.
+		if (view.role === "header") return view.current ? [] : [`# ${view.name}`];
 
 		// Only a row is a sentence, besides the ring of the context, which has a card to expand.
 		const isRow = view.role === "button" && view.name.includes(". ") && view.expanded === undefined;
@@ -545,20 +546,21 @@ test("follows the second language of a person whose first one the application la
 	expect([application.shows("Aguardando você"), application.shows("+12.480")]).toEqual([true, true]);
 });
 
-test("leaves half of the header to the title beside a long project, in the smallest window", async () => {
+test("leaves the header to the title in the smallest window, with a long project in the list of its path", async () => {
 	const application = await open("./crowded.tsx", { platform: "macos", width: 720, height: 480 });
 
 	await application.press("text:/^Corrigir a sessão/ >> nth=0");
 	await application.drag("label:Resize the sidebar", { x: 200 });
 
-	const project = application.layout("text:customer-identity-and-access-management >> nth=1");
 	const title = application.layout(
 		"text:Corrigir a sessão que expira enquanto a pessoa ainda escreve uma mensagem longa >> nth=1",
 	);
 
 	expect(title).toMatchObject({ clipped: false });
-	expect(title?.width).toBeGreaterThan(100);
-	expect(project?.width).toBeLessThan(160);
+	expect(title?.width).toBeGreaterThan(160);
+
+	await application.press("label:Show the rest of the path");
+	expect(application.count("role:menuitem[customer-identity-and-access-management]")).toBe(1);
 });
 
 for (const colorScheme of ["light", "dark"] as const)

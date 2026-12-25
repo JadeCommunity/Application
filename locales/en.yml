@@ -16,6 +16,11 @@ sidebar:
   width: "Sidebar: %{width} points"
   # The command center also finds the command by these. Nobody reads them.
   words: toggle hide show left panel
+# The path in the header of a panel, such as "Application / Draw the shell". Screen readers read the label.
+breadcrumb:
+  label: Path
+  # The button in the place of the parts that a narrow window has no room for. It lists them.
+  more: Show the rest of the path
 sessionList:
   newSession: New session
   # The command center also finds the command by these. Nobody reads them.
