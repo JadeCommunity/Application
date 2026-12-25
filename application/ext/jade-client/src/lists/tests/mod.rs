@@ -7,11 +7,14 @@ use crate::Status;
 use crate::topic::Followed;
 use jade_protocol::Agent;
 use jade_protocol::AgentState;
+use jade_protocol::HOST_SETTINGS;
 use jade_protocol::PluginSettings;
 use jade_protocol::Project;
 use jade_protocol::Session;
 use jade_protocol::SessionState;
 use jade_protocol::SettingControl;
+use serde_json::Value;
+use serde_json::json;
 use std::error::Error;
 
 type TestResult = Result<(), Box<dyn Error>>;
@@ -144,6 +147,29 @@ fn the_projects_follow_what_is_added_and_removed() -> TestResult {
 
 	assert_eq!(projects.entries.len(), 1);
 	assert_eq!(projects.entries[0].name, "rune");
+
+	return Ok(());
+}
+
+#[test]
+fn the_settings_of_the_host_come_after_those_of_the_plugins() -> TestResult {
+	let host = |version: &str| {
+		return json!({ "plugin": HOST_SETTINGS, "version": version, "builtIn": true, "settings": [] });
+	};
+
+	let mut snapshot: Value = serde_json::from_str(SETTINGS_SNAPSHOT)?;
+	snapshot["host"] = host("1");
+
+	let mut settings = listing::<PluginSettings>(&snapshot.to_string())?;
+	assert_eq!(settings.entries.len(), 3);
+	assert_eq!(settings.entries[2].plugin.as_str(), HOST_SETTINGS);
+
+	let mut changed = host("2");
+	changed["kind"] = json!("settings/host");
+
+	assert!(apply(&mut settings, &changed.to_string())?);
+	assert_eq!(settings.entries.len(), 3);
+	assert_eq!(settings.entries[2].version, "2");
 
 	return Ok(());
 }

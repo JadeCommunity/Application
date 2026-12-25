@@ -17,6 +17,7 @@ A person picks the appearance, a theme for each appearance and the language, and
 - `settings-plugin-bring-back` leaves a removed variable or argument in its place in gray, and brings it back with the button that removed it, until the person leaves the page. The button that restores a default does the same.
 - `settings-kept` opens the application in the look and the language that were picked, from the first frame.
 - `settings-phone` shows the list of the pages, a page over it and the way back.
+- `settings-host` has the page Host, with how many of the sessions that agents start work at the same time. The file of the configuration can hold the number, and then it says so.
 
 ## How to get to it (user POV)
 

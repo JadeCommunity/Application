@@ -309,6 +309,18 @@ settings:
   open: Abrir as configurações
   words: preferências opções ajustes aparência modo claro escuro tema idioma língua plugins agentes
   close: Fechar as configurações
+  # The page of the host of this computer, until there can be several (D-0019).
+  host:
+    title: Host
+    words: host computer limit agents sessions started brake computador limite agentes sessões freio
+    started: Sessões que agentes iniciam
+    startedAtOnce:
+      label: Sessões ao mesmo tempo
+      description: Quantas delas trabalham juntas. Uma que aguarda você não conta. Com 0, nenhum agente inicia outra.
+    # A session that another one started wakes it with each report. This many in a row, without a message of the person.
+    wakesInARow:
+      label: Vezes seguidas que acorda
+      description: Quantas vezes as sessões acordam um agente sem uma mensagem sua, antes que ele pause e pergunte a você.
   search:
     label: Buscar configurações
     placeholder: Buscar

@@ -164,7 +164,28 @@ function AgentControl(properties: AgentControlProperties) {
 	return <RefreshAgents refresh={{ isRunning: isRunning(), run: () => void refresh() }} />;
 }
 
+/** What the row of a setting shows besides its control. */
+type SettingTexts = Pick<Setting, "title" | "description"> & {
+	/** Where the file of the configuration has it. */
+	place: string;
+};
+
 function pluginSetting(plugin: string, setting: HostSetting, source: PluginSource): Setting {
+	return hostSetting(plugin, setting, source, () => source.all().find((candidate) => candidate.plugin === plugin), {
+		title: () => nameSetting(setting),
+		description: () => describeSetting(setting),
+		place: `plugins.${plugin}.settings.${setting.key}`,
+	});
+}
+
+/** A setting that the host gives as data, of a plugin or its own. `find` gives those that it is among, as they are now. */
+export function hostSetting(
+	plugin: string,
+	setting: HostSetting,
+	source: PluginSource,
+	find: () => PluginSettings | undefined,
+	{ title, description, place }: SettingTexts,
+): Setting {
 	const { key, control } = setting;
 	const isInFile = setting.source === "file";
 
@@ -179,18 +200,17 @@ function pluginSetting(plugin: string, setting: HostSetting, source: PluginSourc
 	return {
 		// Another type, or a value that the file sets now, takes another control.
 		key: [key, control.type, isInFile].join(" "),
-		title: () => nameSetting(setting),
-		description: () => describeSetting(setting),
+		title,
+		description,
 		options: () => (control.type === "text" ? control.choices.map((choice) => choice.label) : []),
 		wide: isWideControl(control.type),
 		problem,
-		note: () => (isInFile ? t("settings.plugins.setInFile", { key: `plugins.${plugin}.settings.${key}` }) : undefined),
+		note: () => (isInFile ? t("settings.plugins.setInFile", { key: place }) : undefined),
 		control: (properties) => {
-			const current = follow(() => {
-				const settings = source.all().find((candidate) => candidate.plugin === plugin)?.settings;
-
-				return settings?.find((candidate) => candidate.key === key && candidate.control.type === control.type);
-			}, setting);
+			const current = follow(
+				() => find()?.settings.find((candidate) => candidate.key === key && candidate.control.type === control.type),
+				setting,
+			);
 
 			return (
 				<PluginSetting

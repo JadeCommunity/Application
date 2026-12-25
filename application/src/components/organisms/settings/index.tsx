@@ -9,6 +9,7 @@ import { currentWindow, Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { appearancePage } from "../../../settings/appearance";
+import { hostPages } from "../../../settings/host";
 import { languagePage } from "../../../settings/language";
 import { notificationsPage } from "../../../settings/notifications";
 import { pathTo, settingsPageRegistry } from "../../../settings/pages";
@@ -64,7 +65,8 @@ export function Settings(properties: SettingsProperties) {
 	];
 
 	const plugins = pluginPages(properties.sessions);
-	const pages = computed(() => [...ownPages, ...plugins(), ...settingsPageRegistry.entries()]);
+	const host = hostPages(properties.sessions);
+	const pages = computed(() => [...ownPages, ...plugins(), ...host(), ...settingsPageRegistry.entries()]);
 	const Form = platform.desktop ? SettingsWindow : SettingsDialog;
 
 	return (

@@ -208,12 +208,29 @@ export function standardSettings(program: string): PluginSettings["settings"] {
 }
 
 /** The plugins that come with Jade. */
+/** The settings of the host itself. */
+const hostSettings: PluginSettings = {
+	plugin: "host",
+	version: "0.1.0",
+	builtIn: true,
+	settings: [
+		{
+			key: "sessions.started_at_once",
+			title: "Sessions that agents start",
+			description: "How many of them work at the same time.",
+			source: "default",
+			control: { type: "integer", value: 8, default: 8, minimum: 0, maximum: 64 },
+		},
+	],
+};
+
 export const plugins: SamplePlugins = {
 	all: [
 		{ plugin: "claude-code", version: "0.1.0", builtIn: true, settings: standardSettings("claude") },
 		{ plugin: "pi", version: "0.1.0", builtIn: true, settings: standardSettings("pi") },
 	],
 	failed: [],
+	host: hostSettings,
 };
 
 /** What "New project" brings, one each time. */

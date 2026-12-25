@@ -111,8 +111,11 @@ impl Entry for PluginSettings {
 
 	fn change(update: Update) -> Change<Self> {
 		return match update {
-			Update::SettingsPlugin(settings) => Change::Upsert(settings),
-			Update::SettingsSnapshot(snapshot) => Change::Replace(snapshot.plugins),
+			// Those of the host itself have the identifier `HOST_SETTINGS`, which no plugin has.
+			Update::SettingsPlugin(settings) | Update::SettingsHost(settings) => Change::Upsert(settings),
+			Update::SettingsSnapshot(snapshot) => {
+				Change::Replace(snapshot.plugins.into_iter().chain(snapshot.host).collect())
+			}
 			_ => Change::Nothing,
 		};
 	}
