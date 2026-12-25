@@ -23,18 +23,17 @@ export type ParameterOwner =
 	| ESTree.TSCallSignatureDeclaration
 	| ESTree.TSConstructSignatureDeclaration;
 
+/** The owners of slopblock's `typescript-loop-body`. */
+const loopTypes = new Set(["ForStatement", "ForInStatement", "ForOfStatement", "WhileStatement", "DoWhileStatement"]);
+
+/** The statements that hold others and decide whether or how often these run. */
+export const controlFlowTypes = new Set([...loopTypes, "IfStatement", "SwitchStatement", "TryStatement"]);
+
 /** The statements of slopblock's `typescript-statement` utility. */
 const statementTypes = new Set([
+	...controlFlowTypes,
 	"ExpressionStatement",
 	"VariableDeclaration",
-	"IfStatement",
-	"ForStatement",
-	"ForInStatement",
-	"ForOfStatement",
-	"WhileStatement",
-	"DoWhileStatement",
-	"SwitchStatement",
-	"TryStatement",
 	"ReturnStatement",
 	"ThrowStatement",
 	"BreakStatement",
@@ -43,9 +42,6 @@ const statementTypes = new Set([
 
 /** Functions with a body, the owners of slopblock's `typescript-function-body`. */
 const functionTypes = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
-
-/** The owners of slopblock's `typescript-loop-body`. */
-const loopTypes = new Set(["ForStatement", "ForInStatement", "ForOfStatement", "WhileStatement", "DoWhileStatement"]);
 
 /** Every node with a list of parameters, including signatures and function types. */
 export const parameterOwnerTypes = new Set([
