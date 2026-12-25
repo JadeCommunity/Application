@@ -5,7 +5,7 @@ type Changes<Item> = {
 };
 
 /** A list of the host with what changed in it. A new item goes last, and one that changed keeps its place. */
-export function applyChanges<Item extends { identifier: string }>(
+export function applyChanges<Item extends { identifier: string } | { plugin: string }>(
 	list: ReadonlyMap<string, Item>,
 	changes: Changes<Item>,
 ): ReadonlyMap<string, Item> {
@@ -13,7 +13,8 @@ export function applyChanges<Item extends { identifier: string }>(
 
 	for (const identifier of changes.removed) next.delete(identifier);
 
-	for (const item of changes.changed) next.set(item.identifier, item);
+	// The settings of a plugin name it with `plugin`.
+	for (const item of changes.changed) next.set("identifier" in item ? item.identifier : item.plugin, item);
 
 	return next;
 }

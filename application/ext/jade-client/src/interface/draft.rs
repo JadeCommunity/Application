@@ -1,10 +1,11 @@
-use super::request::HostModelChoice;
+use super::plain::Plain;
 use crate::drafts::AnswerDraft;
 use crate::drafts::Draft;
 use crate::drafts::DraftImage;
 use crate::drafts::NewSessionDraft;
 use crate::images::ImageFiles;
 use jade_protocol::ImageMediaType;
+use jade_protocol::ModelChoice;
 use nsh_core::prelude::JsObject;
 use std::path::PathBuf;
 
@@ -40,7 +41,7 @@ pub struct HostNewSessionDraft {
 	pub agent: Option<String>,
 
 	#[prop(skip_none)]
-	pub model: Option<HostModelChoice>,
+	pub model: Option<Plain<ModelChoice>>,
 
 	#[prop(skip_none)]
 	pub mode: Option<String>,
@@ -134,7 +135,7 @@ impl From<NewSessionDraft> for HostNewSessionDraft {
 			project: session.project,
 			project_name: session.project_name,
 			agent: session.agent,
-			model: session.model.map(|model| return HostModelChoice { model, effort }),
+			model: session.model.map(|model| return Plain(ModelChoice { model, effort })),
 			mode: session.mode,
 			link_prompt: session.link_prompt,
 		};
@@ -145,7 +146,7 @@ impl From<HostNewSessionDraft> for NewSessionDraft {
 	fn from(session: HostNewSessionDraft) -> Self {
 		let (model, effort) = session
 			.model
-			.map_or((None, None), |choice| return (Some(choice.model), choice.effort));
+			.map_or((None, None), |choice| return (Some(choice.0.model), choice.0.effort));
 
 		return Self {
 			begun_at: session.begun_at,

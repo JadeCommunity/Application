@@ -4,7 +4,7 @@ import type { Failure } from "./failures";
 import type { DraftImage } from "./images";
 import type { Settling } from "./session";
 import type { Sessions } from "./state";
-import type { HostNewSession, HostProject, RequestFailure } from "jade-client";
+import type { Project, RequestFailure, SessionCreateParameters } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { batch, computed, signal } from "nsh";
@@ -19,7 +19,7 @@ export type SessionActions = {
 	 * Starts a new session with its first message. Its text stays until the host took it, and the person can open another
 	 * session meanwhile.
 	 */
-	start: (newSession: string, settings: HostNewSession, text: string) => Promise<void>;
+	start: (newSession: string, settings: SessionCreateParameters, text: string) => Promise<void>;
 
 	/** Whether that new session starts now. */
 	isStarting: (newSession: string) => boolean;
@@ -53,7 +53,7 @@ export type SessionActions = {
 	isRefreshingAgents: Accessor<boolean>;
 
 	/** Gives the project that the person added, if they did. */
-	createProject: () => Promise<HostProject | undefined>;
+	createProject: () => Promise<Project | undefined>;
 };
 
 /** What came of a request, whatever it gives when it was done. */
@@ -80,7 +80,7 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 	const endStart = (newSession: string) =>
 		startings.update((current) => new Map([...current].filter(([starting]) => starting !== newSession)));
 
-	const start = async (newSession: string, settings: HostNewSession, text: string) => {
+	const start = async (newSession: string, settings: SessionCreateParameters, text: string) => {
 		if (startings().has(newSession)) return;
 
 		const draft = drafts.read(newSession);

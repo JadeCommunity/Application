@@ -1,7 +1,7 @@
 import type { OpenHostSession } from "./host-open-session";
 import type { Session } from "./session";
 import type { SessionSource } from "./source";
-import type { HostAgent, HostConnection, HostProject, HostSession, RequestFailure } from "jade-client";
+import type { Agent, HostConnection, Session as HostSession, Project, RequestFailure } from "jade-client";
 
 import { cleanup, computed, effect, signal, untracked } from "nsh";
 import { FileDialog } from "nsh/desktop";
@@ -29,9 +29,9 @@ function failWith(cause: unknown): { kind: "failed"; failure: RequestFailure } {
 /** The sessions of the host of this computer, as they change. */
 export function createHostSessions(connection: HostConnection): SessionSource {
 	const host = createHostLink(connection);
-	const agents = signal<ReadonlyMap<string, HostAgent>>(new Map());
+	const agents = signal<ReadonlyMap<string, Agent>>(new Map());
 	const areAgentsLoaded = signal(false);
-	const projects = signal<ReadonlyMap<string, HostProject>>(new Map());
+	const projects = signal<ReadonlyMap<string, Project>>(new Map());
 	const sessions = signal<ReadonlyMap<string, HostSession>>(new Map());
 	const now = signal(Date.now());
 

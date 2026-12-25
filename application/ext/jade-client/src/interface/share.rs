@@ -1,22 +1,15 @@
-use super::agent::AgentChanges;
-use super::agent::HostAgent;
-use super::plugin::HostPlugin;
-use super::plugin::PluginChanges;
-use super::values::HostProject;
-use super::values::HostSession;
+use super::plain::Plain;
 use super::values::HostState;
 use super::values::ListState;
-use super::values::ProjectChanges;
-use super::values::SessionChanges;
 use crate::Entry;
 use crate::ListStatus;
 use crate::Listing;
 use crate::local_host::LocalHostState;
-use jade_protocol::Agent;
-use jade_protocol::PluginSettings;
-use jade_protocol::Project;
-use jade_protocol::Session;
 use nsh_core::element::CallbackArgs;
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fmt::Debug;
@@ -68,7 +61,7 @@ impl Share for SavedShare {
 
 /// The entries of a list that a function has, and the status that it knows.
 #[derive(Debug)]
-struct ListShare<Item>
+pub struct ListShare<Item>
 where
 	Item: Entry,
 {
@@ -76,13 +69,20 @@ where
 	status: Option<ListStatus>,
 }
 
-/// The entries that are new or different, and the keys of those that are gone.
-struct Difference<Item>
-where
-	Item: Entry,
-{
-	changed: Vec<Item>,
-	removed: Vec<Item::Key>,
+/// What changed in a list since the last call.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[schemars(rename = "{Item}Changes")]
+pub struct ListChanges<Item> {
+	/// The entries that are new or different.
+	pub changed: Vec<Item>,
+
+	/// The identifiers of the entries that are gone.
+	pub removed: Vec<String>,
+
+	pub status: ListState,
+
+	/// Why the list stopped, when its status is `failed`.
+	pub error: Option<String>,
 }
 
 impl<Item> Default for ListShare<Item>
@@ -94,23 +94,26 @@ where
 	}
 }
 
-impl<Item> ListShare<Item>
+impl<Item> Share for ListShare<Item>
 where
-	Item: Entry + Clone + PartialEq,
-	Item::Key: Clone + Eq + Hash,
+	Item: Entry + Debug + DeserializeOwned + JsonSchema + Serialize,
+	Item::Key: Clone + Debug + Eq + Hash + ToString,
 {
-	fn update(&mut self, listing: &Listing<Item>) -> Option<Difference<Item>> {
-		let present: HashSet<&Item::Key> = listing.entries.iter().map(Entry::key).collect();
+	type Source = Listing<Item>;
+	type Change = Plain<ListChanges<Item>>;
+
+	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
+		let present: HashSet<&Item::Key> = source.entries.iter().map(Entry::key).collect();
 		let removed: Vec<Item::Key> = self.entries.keys().filter(|key| !present.contains(key)).cloned().collect();
 
-		let changed: Vec<Item> = listing
+		let changed: Vec<Item> = source
 			.entries
 			.iter()
 			.filter(|entry| return self.entries.get(entry.key()) != Some(entry))
 			.cloned()
 			.collect();
 
-		if changed.is_empty() && removed.is_empty() && self.status.as_ref() == Some(&listing.status) {
+		if changed.is_empty() && removed.is_empty() && self.status.as_ref() == Some(&source.status) {
 			return None;
 		}
 
@@ -120,99 +123,24 @@ where
 
 		self.entries
 			.extend(changed.iter().map(|entry| return (entry.key().clone(), entry.clone())));
-		self.status = Some(listing.status.clone());
+		self.status = Some(source.status.clone());
 
-		return Some(Difference { changed, removed });
-	}
-}
-
-/// The agents that a function has.
-#[derive(Debug, Default)]
-pub struct AgentShare(ListShare<Agent>);
-
-impl Share for AgentShare {
-	type Source = Listing<Agent>;
-	type Change = AgentChanges;
-
-	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
-		let difference = self.0.update(source)?;
 		let (status, error) = ListState::of(&source.status);
 
-		return Some(AgentChanges {
-			changed: difference.changed.iter().map(HostAgent::from).collect(),
-			removed: difference.removed.iter().map(ToString::to_string).collect(),
+		return Some(Plain(ListChanges {
+			changed,
+			removed: removed.iter().map(ToString::to_string).collect(),
 			status,
 			error,
-		});
-	}
-}
-
-/// The plugins that a function has, with their settings.
-#[derive(Debug, Default)]
-pub struct PluginShare(ListShare<PluginSettings>);
-
-impl Share for PluginShare {
-	type Source = Listing<PluginSettings>;
-	type Change = PluginChanges;
-
-	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
-		let difference = self.0.update(source)?;
-		let (status, error) = ListState::of(&source.status);
-
-		return Some(PluginChanges {
-			changed: difference.changed.iter().map(HostPlugin::from).collect(),
-			removed: difference.removed.iter().map(ToString::to_string).collect(),
-			status,
-			error,
-		});
-	}
-}
-
-/// The projects that a function has.
-#[derive(Debug, Default)]
-pub struct ProjectShare(ListShare<Project>);
-
-impl Share for ProjectShare {
-	type Source = Listing<Project>;
-	type Change = ProjectChanges;
-
-	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
-		let difference = self.0.update(source)?;
-		let (status, error) = ListState::of(&source.status);
-
-		return Some(ProjectChanges {
-			changed: difference.changed.iter().map(HostProject::from).collect(),
-			removed: difference.removed.iter().map(ToString::to_string).collect(),
-			status,
-			error,
-		});
-	}
-}
-
-/// The sessions that a function has.
-#[derive(Debug, Default)]
-pub struct SessionShare(ListShare<Session>);
-
-impl Share for SessionShare {
-	type Source = Listing<Session>;
-	type Change = SessionChanges;
-
-	fn update(&mut self, source: &Self::Source) -> Option<Self::Change> {
-		let difference = self.0.update(source)?;
-		let (status, error) = ListState::of(&source.status);
-
-		return Some(SessionChanges {
-			changed: difference.changed.iter().map(HostSession::from).collect(),
-			removed: difference.removed.iter().map(ToString::to_string).collect(),
-			status,
-			error,
-		});
+		}));
 	}
 }
 
 #[cfg(test)]
 mod tests {
-	use super::SessionShare;
+	use super::ListChanges;
+	use super::ListShare;
+	use super::Plain;
 	use super::Share;
 	use super::StateShare;
 	use crate::ListError;
@@ -220,7 +148,6 @@ mod tests {
 	use crate::Listing;
 	use crate::interface::HostState;
 	use crate::interface::ListState;
-	use crate::interface::SessionChanges;
 	use crate::local_host::LocalHostState;
 	use jade_protocol::AgentIdentifier;
 	use jade_protocol::ProjectIdentifier;
@@ -251,18 +178,18 @@ mod tests {
 		return Listing { entries: (0..count).map(session).collect(), status: ListStatus::Ready };
 	}
 
-	fn identifiers(changes: &SessionChanges) -> Vec<&str> {
+	fn identifiers(changes: &ListChanges<Session>) -> Vec<String> {
 		return changes
 			.changed
 			.iter()
-			.map(|session| return session.identifier.as_str())
+			.map(|session| return session.identifier.to_string())
 			.collect();
 	}
 
 	#[test]
 	fn the_first_share_is_the_whole_list() {
-		let mut share = SessionShare::default();
-		let changes = share.update(&listing(3)).expect("a new follower has nothing");
+		let mut share = ListShare::default();
+		let Plain(changes) = share.update(&listing(3)).expect("a new follower has nothing");
 
 		assert_eq!(identifiers(&changes), ["0", "1", "2"]);
 		assert_eq!(changes.status, ListState::Ready);
@@ -271,13 +198,13 @@ mod tests {
 
 	#[test]
 	fn a_change_of_one_session_carries_that_session_alone() {
-		let mut share = SessionShare::default();
+		let mut share = ListShare::default();
 		let mut sessions = listing(1000);
 		share.update(&sessions);
 
 		sessions.entries[500].waiting_for_person = true;
 
-		let changes = share.update(&sessions).expect("a session changed");
+		let Plain(changes) = share.update(&sessions).expect("a session changed");
 
 		assert_eq!(identifiers(&changes), ["500"]);
 		assert!(changes.changed[0].waiting_for_person);
@@ -286,28 +213,28 @@ mod tests {
 
 	#[test]
 	fn a_session_that_went_is_named_once() {
-		let mut share = SessionShare::default();
+		let mut share = ListShare::default();
 		let mut sessions = listing(2);
 		share.update(&sessions);
 
 		sessions.entries.remove(0);
 
-		let changes = share.update(&sessions).expect("a session went");
+		let Plain(changes) = share.update(&sessions).expect("a session went");
 
 		assert_eq!(changes.removed, ["0"]);
-		assert_eq!(identifiers(&changes), Vec::<&str>::new());
+		assert_eq!(identifiers(&changes), Vec::<String>::new());
 		assert_eq!(share.update(&sessions), None);
 	}
 
 	#[test]
 	fn an_empty_list_tells_when_it_is_ready_and_why_it_stopped() {
-		let mut share = SessionShare::default();
-		let ready = share.update(&listing(0)).expect("the list is ready");
+		let mut share = ListShare::default();
+		let Plain(ready) = share.update(&listing(0)).expect("the list is ready");
 
 		assert_eq!((ready.status, ready.error), (ListState::Ready, None));
 
 		let failed = Listing { entries: Vec::new(), status: ListStatus::Failed(ListError::Request("no".to_owned())) };
-		let failed = share.update(&failed).expect("the list stopped");
+		let Plain(failed) = share.update(&failed).expect("the list stopped");
 
 		assert_eq!(failed.status, ListState::Failed);
 		assert_eq!(failed.error.as_deref(), Some("the host did not return the list: no"));

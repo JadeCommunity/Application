@@ -1,5 +1,5 @@
 import type { SampleSession } from "../../src/sessions/samples";
-import type { HostAgent } from "jade-client";
+import type { Agent } from "jade-client";
 
 import { expect, test } from "nsh/test";
 
@@ -10,7 +10,7 @@ import { createSessions } from "../../src/sessions/state";
 
 const [claudeCode, pi, codex] = agents;
 
-function startingWith(initial: SampleSession[], offered: HostAgent[] = agents) {
+function startingWith(initial: SampleSession[], offered: Agent[] = agents) {
 	return createSessions(createSamples(initial, { agents: offered })).starting;
 }
 
@@ -52,7 +52,7 @@ test("starts with the model used last, and with the effort and the mode that go 
 });
 
 test("starts with an agent that can start, and with none when no agent can", () => {
-	const missing: HostAgent[] = [{ ...claudeCode, state: "missing" }, codex];
+	const missing: Agent[] = [{ ...claudeCode, state: "missing" }, codex];
 
 	expect(startingWith(sessions, [...missing, pi]).complete({})).toMatchObject({
 		agent: "pi",
@@ -71,25 +71,25 @@ test("keeps the effort where the other model has it, and the mode with the same 
 		mode: "plan",
 	};
 
-	const [, sonnet, haiku] = claudeCode.models;
+	const [, sonnet, haiku] = claudeCode.models ?? [];
 
 	expect(withModel(settings, claudeCode, sonnet)).toEqual({ ...settings, model: { model: "sonnet", effort: "low" } });
 
 	const most = { ...settings, model: { model: "opus", effort: "max" } };
 
 	expect(withModel(most, claudeCode, haiku)).toEqual({ ...settings, model: { model: "haiku", effort: undefined } });
-	expect(withModel(settings, pi, pi.models[1])).toMatchObject({
+	expect(withModel(settings, pi, pi.models?.[1])).toMatchObject({
 		agent: "pi",
 		model: { effort: "low" },
 		mode: undefined,
 	});
 
-	expect(withModel(most, pi, pi.models[0])).toMatchObject({ model: { effort: "medium" } });
+	expect(withModel(most, pi, pi.models?.[0])).toMatchObject({ model: { effort: "medium" } });
 });
 
 test("gives a model to an agent whose models come after it", () => {
 	const settings = { project: "Host", agent: "pi" };
-	const withoutModels = { ...pi, models: [] };
+	const withoutModels = { ...pi, models: undefined };
 
 	expect(startingWith(sessions, [claudeCode, withoutModels]).complete(settings)).toMatchObject({
 		agent: "pi",

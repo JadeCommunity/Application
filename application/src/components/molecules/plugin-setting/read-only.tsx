@@ -1,5 +1,5 @@
 import type { ControlProperties } from "./properties";
-import type { HostVariable } from "jade-client";
+import type { Variable } from "./rows";
 
 import { platform, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -20,7 +20,7 @@ export function ReadOnlyValue(properties: Pick<ControlProperties, "setting">) {
 	const single = () => {
 		const current = control();
 
-		switch (current.kind) {
+		switch (current.type) {
 			case "text":
 				return current.choices.find((choice) => choice.value === current.value)?.label ?? current.value;
 			case "number":
@@ -36,13 +36,15 @@ export function ReadOnlyValue(properties: Pick<ControlProperties, "setting">) {
 	const values = () => {
 		const current = control();
 
-		return current.kind === "arguments" ? current.value : undefined;
+		return current.type === "arguments" ? current.value : undefined;
 	};
 
 	const variables = () => {
 		const current = control();
 
-		return current.kind === "variables" ? current.value : undefined;
+		return current.type === "variables"
+			? Object.entries(current.value).map(([name, value]) => ({ name, value }))
+			: undefined;
 	};
 
 	const isEmpty = () => single() === "" || values()?.length === 0 || variables()?.length === 0;
@@ -72,7 +74,7 @@ export function ReadOnlyValue(properties: Pick<ControlProperties, "setting">) {
 }
 
 type ReadOnlyVariableProperties = {
-	variable: HostVariable;
+	variable: Variable;
 };
 
 function ReadOnlyVariable(properties: ReadOnlyVariableProperties) {

@@ -85,7 +85,7 @@ export function TextControl(properties: ControlProperties<"text">) {
 		fallback: () => control().default,
 		check: (value) =>
 			isProgram(properties.setting) && value.trim() === "" ? t("settings.plugins.problems.programEmpty") : undefined,
-		send: (value) => properties.onChange(value === undefined ? undefined : { kind: "text", value }),
+		send: (value) => properties.onChange(value === undefined ? undefined : { type: "text", value }),
 		onProblem: (problem) => {
 			hasProblem.set(problem !== undefined);
 			properties.onProblem(problem);
@@ -136,17 +136,17 @@ export function TextControl(properties: ControlProperties<"text">) {
 	);
 }
 
-/** A number, which a setting of the kind `integer` takes only when it is whole. */
+/** A number, which a setting of the type `integer` takes only when it is whole. */
 export function NumberControl(properties: ControlProperties<"number" | "integer">) {
 	const classes = () => pluginSettingClasses({ touch: !platform.desktop });
 	const control = () => properties.setting.control;
-	const { kind } = control();
+	const { type } = control();
 	const hasProblem = signal(false);
 
 	const check = (value: number | null) => {
 		if (value === null) return t("settings.plugins.problems.notNumber");
 
-		return kind === "integer" && !Number.isSafeInteger(value) ? t("settings.plugins.problems.notWhole") : undefined;
+		return type === "integer" && !Number.isSafeInteger(value) ? t("settings.plugins.problems.notWhole") : undefined;
 	};
 
 	/** A step of one is the whole range of a number between 0 and 1, so a small range has smaller steps. */
@@ -154,7 +154,7 @@ export function NumberControl(properties: ControlProperties<"number" | "integer"
 		const { minimum, maximum } = control();
 		const range = (maximum ?? Infinity) - (minimum ?? -Infinity);
 
-		return kind === "number" && range <= 10 ? 0.1 : 1;
+		return type === "number" && range <= 10 ? 0.1 : 1;
 	};
 
 	const draft = createDraft<number | null>({
@@ -162,7 +162,7 @@ export function NumberControl(properties: ControlProperties<"number" | "integer"
 		take: properties.takeDraft,
 		fallback: () => control().default,
 		check,
-		send: (value) => properties.onChange(value === undefined || value === null ? undefined : { kind, value }),
+		send: (value) => properties.onChange(value === undefined || value === null ? undefined : { type, value }),
 		onProblem: (problem) => {
 			hasProblem.set(problem !== undefined);
 			properties.onProblem(problem);
@@ -188,8 +188,8 @@ export function NumberControl(properties: ControlProperties<"number" | "integer"
 				label={properties.label}
 				describedBy={properties.describedBy}
 				value={draft.value()}
-				minimum={control().minimum ?? undefined}
-				maximum={control().maximum ?? undefined}
+				minimum={control().minimum}
+				maximum={control().maximum}
 				step={step()}
 				invalid={hasProblem()}
 				class={classes().number()}
@@ -209,7 +209,7 @@ export function BooleanControl(properties: ControlProperties<"boolean">) {
 		saved: () => control().value,
 		take: properties.takeDraft,
 		fallback: () => control().default,
-		send: (value) => properties.onChange(value === undefined ? undefined : { kind: "boolean", value }),
+		send: (value) => properties.onChange(value === undefined ? undefined : { type: "boolean", value }),
 		onProblem: properties.onProblem,
 	});
 

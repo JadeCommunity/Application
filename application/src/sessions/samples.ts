@@ -3,21 +3,22 @@ import type { DraftStore } from "./draft-store";
 import type { Session, SessionState } from "./session";
 import type { SessionSource } from "./source";
 import type {
-	HostAgent,
+	Agent,
+	ConfigurationOptionChoice,
 	HostAsk,
 	HostClosedAsk,
 	HostEntry,
 	HostImage,
 	HostMessageImage,
-	HostNewSession,
 	HostOption,
-	HostProject,
 	HostStopReason,
 	HostTurn,
 	HostUsage,
 	ImageOutcome,
+	Project,
 	RequestFailure,
 	RequestOutcome,
+	SessionCreateParameters,
 } from "jade-client";
 
 import { batch, Image, signal } from "nsh";
@@ -48,15 +49,15 @@ export type SampleSession = Session & {
 
 /** What the samples offer to choose from, and what their agents ask. */
 export type SampleData = {
-	agents: HostAgent[];
-	projects: HostProject[];
+	agents: Agent[];
+	projects: Project[];
 	plugins: SamplePlugins;
 
 	/** What the agents are after the person had the host look for them again. */
-	refreshedAgents: HostAgent[];
+	refreshedAgents: Agent[];
 
 	/** What "New project" brings, one each time, in the place of a folder that the person picks. */
-	newProjects: HostProject[];
+	newProjects: Project[];
 
 	/** What the agents wait for, by the identifier of the session. */
 	requests: Readonly<Record<string, HostAsk[]>>;
@@ -69,7 +70,7 @@ export type SampleData = {
 	images: HostImage[];
 
 	/** What sessions started with. One that is not here has the first model of its agent. */
-	starts: Readonly<Record<string, HostNewSession>>;
+	starts: Readonly<Record<string, SessionCreateParameters>>;
 };
 
 /** Sessions that live in the application alone. They stand in for a host in the tests and in `verify-application`. */
@@ -104,7 +105,7 @@ export type SampleSessions = SessionSource & {
 
 /** What a session has besides what the list shows of it. */
 type Details = Pick<SampleSession, "transcript" | "turn" | "usage"> & {
-	start: HostNewSession;
+	start: SessionCreateParameters;
 	waiting: HostAsk[];
 	closed: HostClosedAsk[];
 };
@@ -209,25 +210,26 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 	const optionsOf = ({ start }: Details): HostOption[] => {
 		const agent = agents().find((candidate) => candidate.identifier === start.agent);
-		const model = agent?.models.find((candidate) => candidate.value === start.model?.model) ?? agent?.models.at(0);
-		const effort = start.model?.effort ?? model?.defaultEffort ?? model?.efforts.at(0)?.value;
+		const model = agent?.models?.find((candidate) => candidate.value === start.model?.model) ?? agent?.models?.at(0);
+		const effort = start.model?.effort ?? model?.defaultEffort ?? model?.efforts?.at(0)?.value;
 		const mode = start.mode ?? agent?.defaultMode;
-		const option = (category: "model" | "effort" | "mode", value: string, choices: HostOption["choices"]) => ({
-			identifier: category,
-			category,
-			name: category,
-			value,
-			choices,
-		});
+		const option = (
+			category: "model" | "effort" | "mode",
+			value: string | undefined,
+			choices: ConfigurationOptionChoice[] = [],
+		): HostOption[] =>
+			value === undefined || choices.length === 0
+				? []
+				: [{ identifier: category, category, name: category, value, choices }];
 
 		return [
-			...(agent && model ? [option("model", model.value, agent.models)] : []),
-			...(model && effort && model.efforts.length > 0 ? [option("effort", effort, model.efforts)] : []),
-			...(agent && mode ? [option("mode", mode, agent.modes)] : []),
+			...option("model", model?.value, agent?.models),
+			...option("effort", effort, model?.efforts),
+			...option("mode", mode, agent?.modes),
 		];
 	};
 
-	const choose = (start: HostNewSession, option: string, value: string): HostNewSession => {
+	const choose = (start: SessionCreateParameters, option: string, value: string): SessionCreateParameters => {
 		if (option === "mode") return { ...start, mode: value };
 
 		const models = agents().find((candidate) => candidate.identifier === start.agent)?.models ?? [];
@@ -238,7 +240,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		// The effort stays when the other model takes it too.
 		const effort = start.model?.effort ?? models.find((candidate) => candidate.value === model)?.defaultEffort;
 		const next = models.find((candidate) => candidate.value === value);
-		const keepsEffort = next?.efforts.some((candidate) => candidate.value === effort) === true;
+		const keepsEffort = next?.efforts?.some((candidate) => candidate.value === effort) === true;
 
 		return { ...start, model: { model: value, effort: keepsEffort ? effort : undefined } };
 	};
@@ -436,7 +438,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	};
 }
 
-function projectsOf(sessions: Session[]): HostProject[] {
+function projectsOf(sessions: Session[]): Project[] {
 	const names = new Set(sessions.flatMap(({ project }) => (project === undefined ? [] : [project])));
 
 	return [...names].map((name) => ({

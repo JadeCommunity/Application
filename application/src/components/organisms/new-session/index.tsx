@@ -2,7 +2,7 @@ import type { AgentRefresh, ComposerChoices } from "../../../sessions/choices";
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
 import type { ComposerImages } from "../../../sessions/images";
 import type { ShownImage } from "../../../sessions/shown-images";
-import type { HostAgent } from "jade-client";
+import type { Agent } from "jade-client";
 import type { InputRef, ScrollRef, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
@@ -32,7 +32,7 @@ type NewSessionProperties = {
 	onOpenImages: (images: readonly ShownImage[], index: number) => void;
 
 	/** The agents of the host, once it said which it has. Without one that can start, a notice says what to do. */
-	agents?: readonly HostAgent[];
+	agents?: readonly Agent[];
 
 	refreshAgents: AgentRefresh;
 

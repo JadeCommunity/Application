@@ -1,7 +1,7 @@
 import "@jade/icons/lucide.woff2";
 
 import type { SessionSource } from "../../src/sessions/source";
-import type { HostAsk, HostProject, RequestFailure } from "jade-client";
+import type { HostAsk, Project, RequestFailure } from "jade-client";
 
 import { host, mount, Overlay, signal, Text } from "nsh";
 import { Window } from "nsh/desktop";
@@ -17,14 +17,14 @@ const preferences = await openPreferences("Default");
 
 const names = ["Application", "Host", "Plugins", "Documentation"];
 
-const projects: HostProject[] = names.map((name) => ({
+const projects: Project[] = names.map((name) => ({
 	identifier: name,
 	name,
 	folder: `/Users/person/Developer/${name}`,
 	folderExists: true,
 }));
 
-const gone: HostProject = {
+const gone: Project = {
 	identifier: "gone",
 	name: "Prototype",
 	folder: "/Users/person/Developer/Prototype",
@@ -35,7 +35,7 @@ const samples = createSamples(sessions, {
 	projects: [...projects, gone],
 	newProjects,
 	// The person signed in to the last one meanwhile.
-	refreshedAgents: agents.map((agent) => ({ ...agent, state: "ready", hint: undefined })),
+	refreshedAgents: agents.map((agent) => ({ ...agent, state: "installed", hint: undefined })),
 });
 
 const answers = signal<string[]>([]);

@@ -1,6 +1,6 @@
 import type { SamplePlugins } from "../plugins/samples";
 import type { SampleSession } from "./samples";
-import type { HostAgent, HostAsk, HostChoice, HostPlugin, HostProject } from "jade-client";
+import type { Agent, ConfigurationOptionChoice, HostAsk, ImageSupport, PluginSettings, Project } from "jade-client";
 
 import { agentMessage, personMessage } from "./messages";
 
@@ -119,7 +119,7 @@ export const sessions: SampleSession[] = [
 	},
 ];
 
-const [low, medium, high, maximum]: HostChoice[] = [
+const [low, medium, high, maximum]: ConfigurationOptionChoice[] = [
 	{ value: "low", name: "Low" },
 	{ value: "medium", name: "Medium" },
 	{ value: "high", name: "High" },
@@ -127,20 +127,20 @@ const [low, medium, high, maximum]: HostChoice[] = [
 ];
 
 /** What the models that see take. The smallest one of Claude Code takes no images here. */
-const images = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+const images: ImageSupport = { mediaTypes: ["image/png", "image/jpeg", "image/gif", "image/webp"] };
 
 /** The agents of a host as their plugins describe them, one of which needs the person to sign in. */
-export const agents: HostAgent[] = [
+export const agents: Agent[] = [
 	{
 		identifier: "claude-code",
 		name: "Claude Code",
 		plugin: "claude-code",
-		state: "ready",
+		state: "installed",
 		version: "2.1.211",
 		models: [
 			{ value: "opus", name: "Opus 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high", images },
 			{ value: "sonnet", name: "Sonnet 5.5", efforts: [low, medium, high, maximum], defaultEffort: "high", images },
-			{ value: "haiku", name: "Haiku 5.5", efforts: [] },
+			{ value: "haiku", name: "Haiku 5.5" },
 		],
 		modes: [
 			{ value: "default", name: "Ask", description: "Asks before it edits a file or runs a command." },
@@ -163,13 +163,12 @@ export const agents: HostAgent[] = [
 		identifier: "pi",
 		name: "Pi",
 		plugin: "pi",
-		state: "ready",
+		state: "installed",
 		version: "0.81.0",
 		models: [
 			{ value: "openai/gpt-5.5", name: "GPT-5.5", efforts: [low, medium, high], defaultEffort: "medium", images },
 			{ value: "google/gemini-3.5-pro", name: "Gemini 3.5 Pro", efforts: [low, high] },
 		],
-		modes: [],
 	},
 	{
 		identifier: "codex",
@@ -178,33 +177,32 @@ export const agents: HostAgent[] = [
 		state: "signInRequired",
 		hint: "Run `codex login` in a terminal to sign in.",
 		models: [{ value: "gpt-5.5-codex", name: "GPT-5.5 Codex", efforts: [low, medium, high] }],
-		modes: [],
 	},
 ];
 
 /** The settings of a plugin with one agent, as a host gives them while nobody changed one. */
-export function standardSettings(program: string): HostPlugin["settings"] {
+export function standardSettings(program: string): PluginSettings["settings"] {
 	return [
 		{
 			key: "program",
 			title: "Program",
 			description: "The program that starts the agent. A name without a slash is searched on the host's PATH.",
 			source: "default",
-			control: { kind: "text", value: program, default: program, choices: [] },
+			control: { type: "text", value: program, default: program, choices: [] },
 		},
 		{
 			key: "arguments",
 			title: "Arguments",
 			description: "Arguments that go after the ones of the plugin.",
 			source: "default",
-			control: { kind: "arguments", value: [] },
+			control: { type: "arguments", value: [] },
 		},
 		{
 			key: "environment",
 			title: "Variables",
 			description: "Variables for this agent only. They win over the ones of the plugin.",
 			source: "default",
-			control: { kind: "variables", value: [] },
+			control: { type: "variables", value: {} },
 		},
 	];
 }
@@ -212,14 +210,14 @@ export function standardSettings(program: string): HostPlugin["settings"] {
 /** The plugins that come with Jade. */
 export const plugins: SamplePlugins = {
 	all: [
-		{ identifier: "claude-code", version: "0.1.0", builtIn: true, settings: standardSettings("claude") },
-		{ identifier: "pi", version: "0.1.0", builtIn: true, settings: standardSettings("pi") },
+		{ plugin: "claude-code", version: "0.1.0", builtIn: true, settings: standardSettings("claude") },
+		{ plugin: "pi", version: "0.1.0", builtIn: true, settings: standardSettings("pi") },
 	],
 	failed: [],
 };
 
 /** What "New project" brings, one each time. */
-export const newProjects: HostProject[] = ["Notes", "Website"].map((name) => ({
+export const newProjects: Project[] = ["Notes", "Website"].map((name) => ({
 	identifier: name,
 	name,
 	folder: `/Users/person/Documents/${name}`,

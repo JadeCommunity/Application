@@ -1,5 +1,5 @@
 import type { Length } from "./data";
-import type { HostConnection, HostEntry, HostSession, OpenSessionChanges } from "jade-client";
+import type { HostConnection, HostEntry, Session as HostSession, OpenSessionChanges } from "jade-client";
 
 import { host, mount, Text } from "nsh";
 import { Window } from "nsh/desktop";

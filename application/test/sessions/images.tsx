@@ -2,7 +2,7 @@ import "@jade/icons/lucide.woff2";
 
 import type { SampleSession } from "../../src/sessions/samples";
 import type { SessionSource } from "../../src/sessions/source";
-import type { HostMessageImage, HostModel, RequestFailure } from "jade-client";
+import type { AgentModel, HostMessageImage, RequestFailure } from "jade-client";
 
 import { host, mount, Overlay, signal, Text } from "nsh";
 import { Window } from "nsh/desktop";
@@ -68,10 +68,10 @@ const sessions: SampleSession[] = [
 const [claudeCode, ...others] = agents;
 
 /** A model that takes only one type. */
-const narrow: HostModel = { value: "narrow", name: "Narrow 1", efforts: [], images: ["image/jpeg"] };
+const narrow: AgentModel = { value: "narrow", name: "Narrow 1", images: { mediaTypes: ["image/jpeg"] } };
 
 const samples = createSamples(sessions, {
-	agents: [{ ...claudeCode, models: [...claudeCode.models, narrow] }, ...others],
+	agents: [{ ...claudeCode, models: [...(claudeCode.models ?? []), narrow] }, ...others],
 	pickedImages: ["Screenshot.png", "Chart.png", "Hills.jpg"],
 	starts: { blind: { agent: "claude-code", model: { model: "haiku" } } },
 });

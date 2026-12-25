@@ -63,7 +63,7 @@ const data = {
 		{
 			...claudeCode,
 			models: [
-				...claudeCode.models,
+				...(claudeCode.models ?? []),
 				{ value: "million", name: "Claude Opus 5.5 with a million tokens of context", efforts: [effort] },
 			],
 		},

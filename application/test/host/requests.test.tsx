@@ -1,4 +1,4 @@
-import type { HostAnswer, HostModelChoice, ImageOutcome, RequestOutcome, SessionOutcome } from "jade-client";
+import type { HostAnswer, ImageOutcome, ModelChoice, RequestOutcome, SessionOutcome } from "jade-client";
 import type { App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -27,7 +27,7 @@ async function openWindow(): Promise<App> {
 type Values = {
 	project?: string;
 	agent?: string;
-	model?: HostModelChoice;
+	model?: ModelChoice;
 	mode?: string;
 	text?: string;
 	request?: string;

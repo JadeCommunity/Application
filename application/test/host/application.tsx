@@ -1,16 +1,16 @@
 import "@jade/icons/lucide.woff2";
 
 import type {
-	HostAgent,
+	Agent,
+	FailedPlugin,
 	HostConnection,
-	HostFailedPlugin,
 	HostImage,
-	HostPlugin,
-	HostProject,
-	HostSession,
+	Session as HostSession,
 	HostState,
 	ListState,
 	OpenSessionChanges,
+	PluginSettings,
+	Project,
 	RequestFailure,
 	RequestOutcome,
 	SessionOutcome,
@@ -27,8 +27,8 @@ import { createHostSessions } from "../../src/sessions/host-source";
 
 /** What the test sends as the event `lists`. */
 type Lists = {
-	agents?: HostAgent[];
-	projects: HostProject[];
+	agents?: Agent[];
+	projects: Project[];
 	sessions: HostSession[];
 	removed?: string[];
 	status?: ListState;
@@ -55,7 +55,7 @@ const call = (name: string) => {
 const unanswered: ((outcome: { kind: "done" } | { kind: "failed"; failure: RequestFailure }) => void)[] = [];
 
 /** The plugins that the host did not load. */
-let failedPlugins: HostFailedPlugin[] = [];
+let failedPlugins: FailedPlugin[] = [];
 
 /** The session that the host gives for a new one. */
 let created: HostSession | undefined;
@@ -203,7 +203,7 @@ host.on<Lists>("lists", ({ agents = [], projects, sessions, removed = [], status
 	listeners.sessions({ changed: sessions, removed, status });
 });
 
-host.on<{ plugins: HostPlugin[]; failed?: HostFailedPlugin[] }>("plugins", ({ plugins, failed = [] }) => {
+host.on<{ plugins: PluginSettings[]; failed?: FailedPlugin[] }>("plugins", ({ plugins, failed = [] }) => {
 	failedPlugins = failed;
 	listeners.plugins({ changed: plugins, removed: [], status: "ready" });
 });

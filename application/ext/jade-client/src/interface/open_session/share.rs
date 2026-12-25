@@ -27,7 +27,7 @@ use nsh_core::prelude::JsObject;
 /// What changed in the session that is open since the last call. A part that is not there did not change.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct OpenSessionChanges {
-	pub status: ListState,
+	pub status: Plain<ListState>,
 
 	/// Why the session stopped, when its status is `failed`.
 	#[prop(skip_none)]
@@ -81,7 +81,7 @@ impl Share for OpenSessionShare {
 		let (status, failure) = status_of(&source.status);
 
 		let mut change = OpenSessionChanges {
-			status,
+			status: Plain(status),
 			failure,
 			transcript: None,
 			turn: None,

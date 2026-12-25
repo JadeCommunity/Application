@@ -1,4 +1,4 @@
-import type { FailedPluginsOutcome, HostSettingValue, ProjectOutcome, RequestOutcome } from "jade-client";
+import type { FailedPluginsOutcome, ProjectOutcome, RequestOutcome, SettingValue } from "jade-client";
 import type { App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -38,7 +38,7 @@ type Values = {
 	project?: string;
 	plugin?: string;
 	key?: string;
-	value?: HostSettingValue;
+	value?: SettingValue;
 };
 
 /** Sends the request `name` of the window, and gives what came of it. */
@@ -65,8 +65,8 @@ test("lists the agents with their models and modes, and what the ones that are n
 	const models = "small [low high] low | large []";
 
 	// The host asks an agent what it offers once it is there, so that comes after it. In the second mode it never asks.
-	await application.waitFor(`text:claude-code | ready | 1.0.0 | ${models} | modes ask everything!, ask`, STARTED);
-	await application.waitFor(`text:pi | ready | 1.0.0 | ${models}`, STARTED);
+	await application.waitFor(`text:claude-code | installed | 1.0.0 | ${models} | modes ask everything!, ask`, STARTED);
+	await application.waitFor(`text:pi | installed | 1.0.0 | ${models}`, STARTED);
 
 	expect(application.shows("text:old | versionUnsupported | 0.1.0 | Update the agent to 1.0.0 or later.")).toBe(true);
 	expect(application.shows("text:signed-out | signInRequired | 1.0.0 | Sign in with `scripted login`.")).toBe(true);
@@ -94,11 +94,11 @@ test("says why it does not add or change a project", async () => {
 	const application = await openWindow();
 	const failed = (reason: string, details = {}) => ({ kind: "failed", failure: { reason, ...details } });
 
-	expect(await ask(application, "addProject", { folder: "/nothing-here" })).toMatchObject(
+	expect(await ask(application, "addProject", { folder: "/nothing-here" })).toEqual(
 		failed("folderNotFound", { folder: "/nothing-here" }),
 	);
 
-	expect(await ask(application, "renameProject", { project: "host", name: " " })).toMatchObject(failed("nameEmpty"));
+	expect(await ask(application, "renameProject", { project: "host", name: " " })).toEqual(failed("nameEmpty"));
 	expect(await ask(application, "renameProject", { project: "nothing", name: "A" })).toMatchObject(
 		failed("projectNotFound"),
 	);
@@ -134,7 +134,7 @@ test("lists the plugins with their settings, and says which one did not load", a
 	expect(settings(application, "single")).toEqual([
 		'program | text | "no-single-agent" | default',
 		"arguments | arguments | [] | default",
-		"environment | variables | [] | default",
+		"environment | variables | {} | default",
 	]);
 
 	// Its manifest has no name, so the host says where it is.
@@ -146,30 +146,30 @@ test("changes a setting of each kind, and takes each back to its default", async
 	const application = await openWindow();
 	await application.waitFor("text:plugin | single | 0.2.0 | false", STARTED);
 
-	const changes: [string, string, HostSettingValue, string, string][] = [
-		["scripted", "tone", { kind: "text", value: "loud" }, 'text | "loud"', 'text | "calm"'],
-		["scripted", "speed", { kind: "number", value: 0.75 }, "number | 0.75", "number | 0.5"],
-		["scripted", "verbose", { kind: "boolean", value: true }, "boolean | true", "boolean | false"],
+	const changes: [string, string, SettingValue, string, string][] = [
+		["scripted", "tone", { type: "text", value: "loud" }, 'text | "loud"', 'text | "calm"'],
+		["scripted", "speed", { type: "number", value: 0.75 }, "number | 0.75", "number | 0.5"],
+		["scripted", "verbose", { type: "boolean", value: true }, "boolean | true", "boolean | false"],
 		[
 			"single",
 			"program",
-			{ kind: "text", value: "/usr/bin/true" },
+			{ type: "text", value: "/usr/bin/true" },
 			'text | "/usr/bin/true"',
 			'text | "no-single-agent"',
 		],
 		[
 			"single",
 			"arguments",
-			{ kind: "arguments", value: ["--a", "b c"] },
+			{ type: "arguments", value: ["--a", "b c"] },
 			'arguments | ["--a","b c"]',
 			"arguments | []",
 		],
 		[
 			"single",
 			"environment",
-			{ kind: "variables", value: [{ name: "REGION", value: "south" }] },
-			'variables | [{"name":"REGION","value":"south"}]',
-			"variables | []",
+			{ type: "variables", value: { REGION: "south" } },
+			'variables | {"REGION":"south"}',
+			"variables | {}",
 		],
 	];
 
@@ -184,16 +184,16 @@ test("changes a setting of each kind, and takes each back to its default", async
 
 test("says why it does not change a setting", async () => {
 	const application = await openWindow();
-	const change = (plugin: string, key: string, value: HostSettingValue) =>
+	const change = (plugin: string, key: string, value: SettingValue) =>
 		ask(application, "changeSetting", { plugin, key, value });
 
 	const failed = (reason: string, details = {}) => ({ kind: "failed", failure: { reason, ...details } });
-	const loud: HostSettingValue = { kind: "text", value: "loud" };
+	const loud: SettingValue = { type: "text", value: "loud" };
 
 	expect(await change("nothing", "tone", loud)).toMatchObject(failed("pluginNotFound"));
 	expect(await change("scripted", "nothing", loud)).toMatchObject(failed("settingNotFound"));
 	expect(await change("scripted", "greeting", loud)).toMatchObject(failed("settingSetInFile"));
-	expect(await change("single", "program", { kind: "text", value: " " })).toMatchObject(
+	expect(await change("single", "program", { type: "text", value: " " })).toMatchObject(
 		failed("settingValueInvalid", { problem: "the program cannot be empty" }),
 	);
 });

@@ -1,6 +1,6 @@
 import type { HostLink } from "../host/link";
 import type { PluginSource } from "./source";
-import type { HostConnection, HostFailedPlugin, HostPlugin } from "jade-client";
+import type { FailedPlugin, HostConnection, PluginSettings } from "jade-client";
 
 import { effect, signal } from "nsh";
 
@@ -9,9 +9,9 @@ import { createDraftMemory } from "./draft-memory";
 
 /** The plugins of the host of this computer, as they change. */
 export function createHostPlugins(connection: HostConnection, host: HostLink): PluginSource {
-	const plugins = signal<ReadonlyMap<string, HostPlugin>>(new Map());
+	const plugins = signal<ReadonlyMap<string, PluginSettings>>(new Map());
 	const isLoaded = signal(false);
-	const failed = signal<HostFailedPlugin[]>([]);
+	const failed = signal<FailedPlugin[]>([]);
 
 	connection.onPlugins((changes) => {
 		plugins.update((current) => applyChanges(current, changes));

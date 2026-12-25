@@ -1,17 +1,17 @@
-import type { HostModel, HostProject } from "jade-client";
+import type { AgentModel, Project } from "jade-client";
 
 import { agents, sessions } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
 import { openWindow } from "../../src/window";
 
-const project = (folder: string): HostProject => ({
+const project = (folder: string): Project => ({
 	identifier: folder,
 	name: "application",
 	folder: `/Users/person/Developer/${folder}/customer-identity/services/session-gateway/packages/application`,
 	folderExists: true,
 });
 
-const model = (region: string): HostModel => ({
+const model = (region: string): AgentModel => ({
 	value: region,
 	name: `Opus 5.5 with a million tokens of context (preview, ${region})`,
 	efforts: [],

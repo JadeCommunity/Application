@@ -114,7 +114,7 @@ fn the_first_changes_are_the_whole_session() -> TestResult {
 		.update(&topic.reading)
 		.ok_or("a new follower has nothing")?;
 
-	assert_eq!((changes.status, changes.failure), (ListState::Ready, None));
+	assert_eq!((changes.status, changes.failure), (Plain(ListState::Ready), None));
 
 	let transcript = changes.transcript.ok_or("no transcript")?;
 	assert_eq!((transcript.length, places(&transcript)), (4, vec![0, 1, 2, 3]));
@@ -136,7 +136,7 @@ fn a_session_without_a_snapshot_says_only_that_it_loads() {
 	assert_eq!(
 		changes,
 		Some(OpenSessionChanges {
-			status: ListState::Loading,
+			status: Plain(ListState::Loading),
 			failure: None,
 			transcript: None,
 			turn: None,
@@ -463,7 +463,7 @@ fn a_session_that_is_gone_says_so() {
 
 	assert_eq!(
 		changes.map(|changes| return (changes.status, changes.failure)),
-		Some((ListState::Failed, Some(Plain(LocalFailure::SessionNotFound.into()))))
+		Some((Plain(ListState::Failed), Some(Plain(LocalFailure::SessionNotFound.into()))))
 	);
 }
 
