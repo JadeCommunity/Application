@@ -8,6 +8,9 @@ import { progressRingClasses } from "./classes";
 const SIZE = 14;
 const STROKE_WIDTH = 1.5;
 
+/** The least that a part is drawn with, in points along the ring. A small one would be a hair that nobody sees. */
+const LEAST_LENGTH = 1.25;
+
 /** How strong the ring is under the part that is filled. */
 const TRACK_OPACITY = 0.15;
 
@@ -20,7 +23,10 @@ const TOP = -Math.PI / 2;
 const FILL_MILLISECONDS = 400;
 
 type ProgressRingProperties = {
-	/** The part that is filled, from 0 to 1. Without it the ring is dashed, because nobody knows the part. */
+	/**
+	 * The part that is filled, from 0 to 1. A very small one still has a mark that shows. Without it the ring is dashed,
+	 * because nobody knows the part.
+	 */
 	part?: number;
 
 	/** Fills it in the attention color. The view around it has to say the same in words. */
@@ -40,13 +46,20 @@ type ProgressRingProperties = {
 export function ProgressRing(properties: ProgressRingProperties) {
 	const classes = () => progressRingClasses();
 	const size = () => properties.size ?? SIZE;
-	const part = () => properties.part ?? 0;
 
-	let filled = untracked(part);
+	/** The part as the ring draws it. One that is there has a mark, and an empty one has none. */
+	const drawnPart = () => {
+		const { part = 0 } = properties;
+		const length = Math.PI * (size() - STROKE_WIDTH);
+
+		return part > 0 ? Math.max(part, LEAST_LENGTH / length) : 0;
+	};
+
+	let filled = untracked(drawnPart);
 	const fill = createAnimatedValue(filled);
 
 	effect(() => {
-		const next = part();
+		const next = drawnPart();
 
 		if (next === filled) return;
 

@@ -11,7 +11,8 @@ const MILLISECONDS_PER_MINUTE = 60_000;
 
 const CURRENCY_CODE = /^[A-Z]{3}$/i;
 
-/** The smallest part that a percentage with one decimal can write. */
+/** The smallest part that a whole percentage can write, and one with a decimal. */
+const SMALLEST_PERCENTAGE = 0.01;
 const SMALLEST_SHARE = 0.001;
 
 /** A count with the separators of the language that shows. */
@@ -37,9 +38,16 @@ export function formatShare(part: number): string {
 	return part > 0 && part < SMALLEST_SHARE ? `<${format(SMALLEST_SHARE)}` : format(part);
 }
 
-/** A part from 0 to 1 as a whole percentage. It rounds down, so that only the whole is `100%`. */
+/**
+ * A part from 0 to 1 as a whole percentage. It rounds down, so that only the whole is `100%`, and one that is there and would
+ * be `0%` is `<1%`.
+ */
 export function formatPercentage(part: number): string {
-	return (Math.floor(part * 100) / 100).toLocaleString(shownLocale(), { style: "percent" });
+	const format = (shown: number) => shown.toLocaleString(shownLocale(), { style: "percent" });
+
+	return part > 0 && part < SMALLEST_PERCENTAGE
+		? `<${format(SMALLEST_PERCENTAGE)}`
+		: format(Math.floor(part * 100) / 100);
 }
 
 /** An amount of money, such as `$0.31`. One under a cent keeps its first digit that is not zero. */
