@@ -12,6 +12,7 @@ What the person sends while the agent works waits over the composer, in the orde
 - `queue-kept-back` keeps a change that nobody can save yet. After a start, and each time that another session was open, the host has to bring the session before anyone knows whether the message still waits. The button is off until then, and Return does nothing.
 - `queue-remove` removes a message at once. Its row stays in gray until the pointer and the keyboard leave the list, and the same button puts the text and all of its images back in the field, also while the host is away. The row stays when the person keeps a change that is in the field, and an image that the host has lost is named.
 - `queue-move` moves a row with the pointer, from anywhere on it, or with Option and the arrows. Escape ends the move of the pointer.
+- `queue-press-held` keeps the rows where they are while a press is on them. A message that the agent gets meanwhile leaves its row empty until the press ends, and is in the transcript at once.
 - `queue-send-now` sends a message before the others. A turn that runs ends for it, and a ring shows in the row until then. The second press of a double one sends no other message.
 - `queue-paused` says over the rows why the queue waits for the person, with one button to continue: the agent did not finish, the host stopped, the model does not take the images, the host cannot read the message, or a reason that only a newer host has.
 - `queue-paused-list` marks the session in the list with an amber pause sign.
@@ -110,6 +111,21 @@ Preconditions: the entry `application/test/sessions/queues.tsx` has a session fo
   await application.wait(600);
   expect(asked()).toBe("asked: change first to Run the tests of the host too.k with 0");
   await shot("saved");
+  STEPS
+  ```
+
+- `queue-press-held`, in a queue that scrolls, whose rows go up as the first one leaves. [Sessions](sessions.md) says why it takes `longPress`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/queue-press-held" --entry application/test/sessions/queues.tsx <<'STEPS'
+  const field = label("queue.edit.title");
+  await application.press("text:Twenty messages >> nth=0");
+  await application.wait(900);
+  await application.host.send("duringPress", { event: "endTurn", value: "many" });
+  await application.longPress("text:/^2[.] /");
+  await application.wait(600);
+  expect([application.value(field).slice(0, 2), application.count("id:queuedPrompt")]).toEqual(["2.", 19]);
+  await shot("held");
   STEPS
   ```
 

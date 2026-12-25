@@ -12,10 +12,11 @@ import { isOneOf } from "../../../host/known";
 import { formatCount } from "../../../sessions/format";
 import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
 import { spring } from "../../motion";
+import { createPressHold } from "../../press-hold";
 import { createStops } from "../../stops";
 import { announceQueue } from "./announcements";
 import { GAP, promptQueueClasses } from "./classes";
-import { createQueueHeight } from "./height";
+import { areSame, createQueueHeight } from "./height";
 import { QueueLine } from "./line";
 import { createRemovedPrompts } from "./removed";
 import { createReorder, SWAP } from "./reorder";
@@ -82,9 +83,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	const prompts = computed(() => properties.queue.prompts);
 	const paused = computed(() => properties.queue.paused);
 
-	const waiting = computed(() => prompts().map(({ identifier }) => identifier), {
-		equals: (previous, next) => previous.length === next.length && next.every((key, at) => key === previous[at]),
-	});
+	const waiting = computed(() => prompts().map(({ identifier }) => identifier), { equals: areSame });
 
 	const isSent = (prompt: string) => properties.queue.isSent(prompt);
 	const removed = createRemovedPrompts({ waiting, isSent });
@@ -103,23 +102,35 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		return properties.queue.move(key, next);
 	};
 
-	const reorder = createReorder({ keys, gap: GAP, onMove: moveBefore, onRelease: () => properties.onLeave() });
+	const reorder = createReorder({
+		keys,
+		gap: GAP,
+		onTake: () => press.release(),
+		onMove: moveBefore,
+		onRelease: () => properties.onLeave(),
+	});
 
-	/** The rows as they show, which the pointer may be moving. */
-	const rows = computed(() =>
+	const currentRows = computed(() =>
 		reorder.order().flatMap((key) => prompts().find(({ identifier }) => identifier === key) ?? removed.find(key) ?? []),
 	);
+
+	// As the first prompt goes, the rows of a queue that scrolls all go up.
+	const press = createPressHold(currentRows);
+
+	/** The rows as they show, which the pointer may be moving. */
+	const rows = computed(press.shown);
+	const shownKeys = computed(() => rows().map(({ identifier }) => identifier), { equals: areSame });
 
 	/** The person opened the rows under the card of a request. */
 	const isOpened = signal(false);
 	const isFolded = computed(() => properties.isBehind && !isOpened());
-	const showsRows = computed(() => keys().length > 0 && !isFolded());
+	const showsRows = computed(() => shownKeys().length > 0 && !isFolded());
 	const hasHead = computed(() => prompts().length > 0 && (paused() !== undefined || properties.isBehind));
 	const lines = computed(() => [...(properties.problem === undefined ? [] : [PROBLEM]), ...(hasHead() ? [HEAD] : [])]);
 
 	const height = createQueueHeight({
 		lines,
-		rows: () => (showsRows() ? keys() : []),
+		rows: () => (showsRows() ? shownKeys() : []),
 		isLoaded: () => properties.isLoaded,
 		maximum: () => properties.maxHeight,
 		hasStarted: isSent,
@@ -133,7 +144,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	let wasHeld = false;
 
 	effect(() => {
-		const [now, held] = [keys(), reorder.held()];
+		const [now, held] = [shownKeys(), reorder.held()];
 		const isMoved = now.length === order.length && now.some((key, at) => key !== order[at]);
 
 		if (isMoved && held === undefined && !wasHeld && !reduceMotion()) list?.animateLayout(SWAP);
@@ -275,6 +286,10 @@ export function PromptQueue(properties: PromptQueueProperties) {
 			testID="queue"
 			class={classes().base()}
 			style={{ height: height.card() }}
+			// The rows fold under a request, also during a press.
+			onTouchStart={press.hold}
+			onTouchEnd={press.end}
+			onTouchCancel={press.end}
 			accessibilityElementsHidden={lines().length === 0 && keys().length === 0}
 		>
 			<View class={classes().surface()} />
@@ -357,6 +372,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 								<Each of={rows()} key={(prompt) => prompt.identifier}>
 									{(prompt, index) => {
 										const { identifier } = prompt();
+										const isGone = () => !keys().includes(identifier);
 
 										return (
 											<QueuedPrompt
@@ -367,6 +383,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 												isEdited={properties.queue.edit?.identifier === identifier}
 												isSending={properties.queue.sending === identifier}
 												isRemoved={removed.find(identifier) !== undefined}
+												isGone={isGone()}
 												stopsTurn={properties.isRunning}
 												disabled={properties.disabled}
 												stops={stops}
@@ -378,7 +395,8 @@ export function PromptQueue(properties: PromptQueueProperties) {
 													height.measure(identifier, bounds.size.height);
 												}}
 												onChange={() => {
-													if (!isSecondPress()) void properties.queue.change(identifier).then(properties.onLeave);
+													if (!isSecondPress() && !isGone())
+														void properties.queue.change(identifier).then(properties.onLeave);
 												}}
 												onRemove={() => act(() => void remove(prompt()))}
 												onRestore={() => act(() => void restore(prompt()))}

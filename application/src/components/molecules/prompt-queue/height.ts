@@ -49,7 +49,7 @@ type QueueHeightOptions = {
 	onMove: (growth: number, transition?: LayoutAnimationAnimation) => void;
 };
 
-function areSame(previous: readonly string[], next: readonly string[]): boolean {
+export function areSame(previous: readonly string[], next: readonly string[]): boolean {
 	return previous.length === next.length && next.every((part, at) => part === previous[at]);
 }
 

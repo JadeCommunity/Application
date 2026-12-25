@@ -30,6 +30,13 @@ function asked(application: App): string[] {
 	return told.slice("asked: ".length).split(" | ").filter(Boolean);
 }
 
+/** How many of the views that `selector` finds can be seen. */
+function visible(application: App, selector: string): number {
+	return Array.from({ length: application.count(selector) }).filter(
+		(_, index) => application.viewStyle(`${selector} >> nth=${index}`)?.effectiveOpacity !== 0,
+	).length;
+}
+
 async function press(application: App, ...keys: string[]) {
 	for (const key of keys) await application.keyboard.press(key);
 }
@@ -328,6 +335,43 @@ describe("a message that waits", () => {
 		await application.drop();
 		await application.wait(REST);
 		expect([asked(application), waiting(application)]).toEqual([[], ["Then", "images"]]);
+	});
+
+	test("stays under the pointer when a turn ends during a press, and shows no message twice", async () => {
+		const application = await openSession("Twenty messages");
+		const second = `${ROW} >> text:/^2[.] /`;
+		const place = application.layout(second)?.y;
+
+		await application.host.send("duringPress", { event: "endTurn", value: "many" });
+		await application.dragAndHold(second, { x: 0, y: 0 });
+		await application.wait(300);
+		expect([application.layout(second)?.y, visible(application, "text:/^1[.] /")]).toEqual([place, 1]);
+
+		await application.drop();
+		await application.wait(REST);
+		expect(application.count(ROW)).toBe(19);
+		expect(application.layout(second)?.y).toBeLessThan(place ?? 0);
+
+		await application.host.send("duringPress", { event: "endTurn", value: "many" });
+		await application.press(`${ROW} >> text:/^3[.] /`);
+		await application.wait(REST);
+		expect(application.value(EDIT)?.slice(0, 2)).toBe("3.");
+	});
+
+	test("follows the queue again after a request folded it during a press", async () => {
+		const application = await openSession("Three messages");
+
+		await application.host.send("duringPress", { event: "ask", value: "three" });
+		await application.dragAndHold(`text:${FIRST}`, { x: 0, y: 0 });
+		await application.wait(REST);
+		await application.drop();
+		await application.wait(REST);
+		expect(application.count(ROW)).toBe(0);
+
+		await application.host.send("leave", { session: "three", message: "second" });
+		await application.press("role:button[Allow]");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["Run", "images"]);
 	});
 
 	test("goes at once, which ends the turn and leaves the others waiting", async () => {
