@@ -17,7 +17,7 @@ import {
 } from "@jade/icons";
 import { t } from "nsh/i18n";
 
-import { shortenPaths } from "../../../sessions/format";
+import { formatDuration, shortenPaths } from "../../../sessions/format";
 
 /** One word, which describes nothing. */
 const TOOL_NAME = /^[\w.:-]+$/;
@@ -49,7 +49,7 @@ export function iconOf(step: Step): Glyph {
  * the agent writes the thought now.
  */
 export function titleOf(step: Step, folder: string | undefined, isWritten: boolean): string {
-	if (step.kind === "thinking") return t(isWritten ? "step.thinking" : "step.thought");
+	if (step.kind === "thinking") return isWritten ? t("step.thinking") : nameThought(step.milliseconds);
 
 	const title =
 		step.kind === "toolCall" ? nameCall(step.call) : t("step.change", { path: step.changes.at(0)?.path ?? "" });
@@ -67,6 +67,13 @@ export function wholeTitleOf(step: Step, folder: string | undefined, isCut: bool
 	if (step.kind === "toolCall" && step.call.category === "execute") return step.call.title;
 
 	return isCut ? titleOf(step, folder, false) : undefined;
+}
+
+/** A thought with the time that it took, or without it when the host does not know that. */
+function nameThought(milliseconds: number | undefined): string {
+	if (milliseconds === undefined) return t("step.thought");
+
+	return t("step.thoughtFor", { duration: formatDuration(milliseconds) });
 }
 
 /** What an agent did with a tool. One that it does not describe has the name of the tool alone, such as `web_search`. */

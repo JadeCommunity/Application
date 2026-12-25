@@ -3,6 +3,7 @@ import type { App, OpenOptions } from "nsh/test";
 import { describe, expect, open, test } from "nsh/test";
 
 import { createParagraphReader } from "../../src/components/molecules/thought-excerpt/paragraphs";
+import { formatDuration } from "../../src/sessions/format";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 const EXCERPT = "id:thoughtExcerpt";
@@ -39,6 +40,31 @@ test("shows the last lines of a thought while the agent writes it, and one line 
 	await application.waitFor(EXCERPT, { state: "gone" });
 	expect(isExpanded(application, "Thought")).toBe(false);
 	expect(application.count("role:button[Thinking]")).toBe(0);
+});
+
+for (const [locale, titles] of [
+	["en-US", ["Thought for 6 s", "Thought for less than a second", "Thought for 2 min 5 s"]],
+	["pt-BR", ["Pensou por 6 s", "Pensou por menos de um segundo", "Pensou por 2 min 5 s"]],
+] as const)
+	test(`says how long a thought took, in ${locale}`, async () => {
+		const application = await open("./transcripts.tsx", { ...WINDOW, locale });
+		await application.press("text:Scripts >> nth=0");
+
+		for (const title of titles) expect([title, isExpanded(application, title)]).toEqual([title, false]);
+	});
+
+test("writes a duration as a person says it", () => {
+	expect([0, 999, 1000, 1499, 59_400, 59_600, 60_000, 125_000, 4_503_000].map(formatDuration)).toEqual([
+		"less than a second",
+		"less than a second",
+		"1 s",
+		"1 s",
+		"59 s",
+		"1 min",
+		"1 min",
+		"2 min 5 s",
+		"75 min 3 s",
+	]);
 });
 
 test("opens and closes at once for a person who asks for less motion", async () => {

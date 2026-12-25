@@ -7,12 +7,14 @@ export type ToolCall = Extract<HostEntry, { kind: "toolCall" }>;
 export type FileChange = Extract<HostEntry, { kind: "diff" }>;
 
 /** Something that the agent did on the way to its answer. */
-export type Step = { key: string } & (
-	| { kind: "thinking"; text: string }
-	| { kind: "toolCall"; call: ToolCall; changes: readonly FileChange[] }
-	/** A change of a file whose tool call the agent did not name. */
-	| { kind: "change"; changes: readonly FileChange[] }
-);
+export type Step = { key: string } &
+	/** `milliseconds` is how long the agent thought, when the host knows it. */
+	(
+		| { kind: "thinking"; text: string; milliseconds?: number }
+		| { kind: "toolCall"; call: ToolCall; changes: readonly FileChange[] }
+		/** A change of a file whose tool call the agent did not name. */
+		| { kind: "change"; changes: readonly FileChange[] }
+	);
 
 /** A row of the transcript. */
 export type TranscriptRow = {
@@ -177,7 +179,7 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 		const isOfPerson = entry.role === "person";
 		let images: HostMessageImage[] = [];
 
-		for (const [position, { kind, text, image }] of entry.blocks.entries()) {
+		for (const [position, { kind, text, image, thoughtMilliseconds }] of entry.blocks.entries()) {
 			const key = `message/${entry.identifier}/${position}`;
 
 			if (image) images.push(image);
@@ -185,7 +187,7 @@ function readRows(transcript: readonly HostEntry[], start: number): TranscriptRo
 			if (!isWritten(text)) continue;
 
 			if (kind === "thinking") {
-				addStep({ kind: "thinking", key, text }, index);
+				addStep({ kind: "thinking", key, text, milliseconds: thoughtMilliseconds ?? undefined }, index);
 
 				continue;
 			}
