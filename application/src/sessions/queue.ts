@@ -2,13 +2,13 @@ import type { SessionActions } from "./actions";
 import type { ImagesTaken } from "./choices";
 import type { Drafts, EditDraft } from "./drafts";
 import type { OpenHostSession } from "./host-open-session";
-import type { ComposerImages, ImagesProblem } from "./images";
+import type { ComposerImages, DraftImages, ImagesProblem } from "./images";
 import type { ShownImage } from "./shown-images";
 import type { SessionSource } from "./source";
 import type { ContentBlock, QueuedPrompt, QueuePause } from "jade-client";
 import type { Accessor } from "nsh";
 
-import { computed, effect, signal, untracked } from "nsh";
+import { batch, computed, effect, signal, untracked } from "nsh";
 
 import { isWritten } from "./drafts";
 import { showMessageImage } from "./shown-images";
@@ -45,6 +45,12 @@ export type PromptEdit = {
 	 */
 	ending?: "sent" | "removed";
 
+	/**
+	 * Whether the host has said if the prompt still waits. Before that nothing can be saved, because the text could go as
+	 * another message beside the prompt.
+	 */
+	isKnown: boolean;
+
 	/** The change is on its way to the host. */
 	isSaving: boolean;
 
@@ -79,24 +85,35 @@ export type SessionQueue = {
 
 	/**
 	 * Puts a prompt that was removed into the composer, after what is there. The host has no place for it: one that comes
-	 * while no turn runs would go at once.
+	 * while no turn runs would go at once. It says whether the person let go of a change that was there.
 	 */
-	restore: (prompt: WaitingPrompt) => Promise<void>;
+	restore: (prompt: WaitingPrompt) => Promise<boolean>;
 
 	sendNow: (prompt: string) => Promise<void>;
 
-	/** Moves a prompt before another one, or to the end. It resolves once the host did it, or did not. */
-	move: (prompt: string, before: string | undefined) => Promise<void>;
+	/** Moves a prompt before another one, or to the end, and says whether the host did it. */
+	move: (prompt: string, before: string | undefined) => Promise<boolean>;
 
 	goOn: () => Promise<void>;
 };
 
 type QueueOptions = {
-	source: Pick<SessionSource, "opened" | "readImage" | "addImageFiles">;
+	source: Pick<SessionSource, "opened" | "readImage">;
 	drafts: Drafts;
+
+	/** The images of the draft of the session, which the prompt that is put back brings its own to. */
+	images: Accessor<Pick<DraftImages, "addAgain">>;
+
 	actions: Pick<
 		SessionActions,
-		"changeQueued" | "removeQueued" | "moveQueued" | "sendQueued" | "sendingQueued" | "continueQueue" | "sendAnother"
+		| "changeQueued"
+		| "removeQueued"
+		| "moveQueued"
+		| "sendQueued"
+		| "sendingQueued"
+		| "continueQueue"
+		| "sendAnother"
+		| "isSending"
 	>;
 
 	/** Asks before a change that the person wrote is lost. */
@@ -141,7 +158,7 @@ function findProblem(
 
 /** The queue of the session `session`. `taken` is what its model takes of images. */
 export function createQueue(
-	{ source, drafts, actions, confirmDiscard }: QueueOptions,
+	{ source, drafts, images: draftImages, actions, confirmDiscard }: QueueOptions,
 	session: string,
 	taken: Accessor<ImagesTaken | undefined>,
 ): Accessor<SessionQueue> {
@@ -165,7 +182,7 @@ export function createQueue(
 
 		if (prompt) return { draft, prompt };
 
-		// Nobody knows whether it still waits before the host brought the session.
+		// Nobody knows whether it still waits before the host brought the session, as after each time that another was open.
 		if (!isLoaded()) return { draft };
 
 		const sent = sentText(source.opened(session), draft.message);
@@ -181,14 +198,19 @@ export function createQueue(
 			.flatMap((block) => (block.type === "image" && block.image === image ? [block.mediaType] : []))
 			.at(0);
 
-	const isChanged = () => {
+	/** Whether the person changed the prompt, and the host does not have it so already. */
+	const isChanged = (draft: EditDraft, prompt: WaitingPrompt | undefined) => {
+		const { text, images, originalText, originalImages } = draft;
+		const isOriginal = text === originalText && images.length === originalImages.length;
+
+		return !isOriginal && !(prompt && text === prompt.text && images.length === prompt.images.length);
+	};
+
+	/** Whether the field has the only copy of something. The text of a prompt that left is nowhere else. */
+	const wouldLose = () => {
 		const change = begun();
 
-		if (!change) return false;
-
-		const { draft, prompt } = change;
-
-		return !prompt || draft.text !== prompt.text || draft.images.length < prompt.images.length;
+		return change !== undefined && (change.ending !== undefined || isChanged(change.draft, change.prompt));
 	};
 
 	const write = (change: Partial<EditDraft>) => {
@@ -209,21 +231,28 @@ export function createQueue(
 
 	/** Leaves the change that is there, and says whether the person let it go. */
 	const leave = async () => {
-		if (isChanged() && !(await confirmDiscard())) return false;
+		if (wouldLose() && !(await confirmDiscard())) return false;
 
 		end();
 
 		return true;
 	};
 
+	/** Whether the change is on its way. As another message it is so also after another session was open meanwhile. */
+	const isOnItsWay = (ending: PromptEdit["ending"]) =>
+		isSaving() || (ending !== undefined && actions.isSending(session));
+
 	const save = async () => {
 		const change = begun();
 
-		if (!change || isSaving()) return;
+		if (!change || isOnItsWay(change.ending)) return;
 
-		const { draft, prompt } = change;
+		const { draft, prompt, ending } = change;
 
-		if (!isChanged()) return end();
+		// It goes to the host once that has said where.
+		if (!prompt && !ending) return;
+
+		if (!ending && !isChanged(draft, prompt)) return end();
 
 		isSaving.set(true);
 
@@ -234,23 +263,30 @@ export function createQueue(
 
 		isSaving.set(false);
 
-		// What the person wrote meanwhile stays, as another change.
-		if (isDone && drafts.readEdit(session)?.text === draft.text) end();
+		// What the person changed meanwhile stays, as another change.
+		if (isDone && drafts.readEdit(session) === draft) end();
+	};
+
+	const remove = async (identifier: string) => {
+		const images = prompts().find((prompt) => prompt.identifier === identifier)?.images ?? [];
+
+		// The host forgets them with the prompt, and the row reads only the ones that it shows.
+		await Promise.all(images.map((image) => source.readImage(session, image.identifier)));
+
+		return actions.removeQueued(session, identifier);
 	};
 
 	const restore = async ({ text, images }: WaitingPrompt) => {
-		if (!(await leave())) return;
+		if (!(await leave())) return false;
 
-		drafts.write(session, [drafts.read(session), text].filter(isWritten).join("\n\n"));
+		// Together, so that the text cannot go without them.
+		batch(() => {
+			drafts.write(session, [drafts.read(session), text].filter(isWritten).join("\n\n"));
 
-		// The host forgot the images with the prompt, and their files are still here because the row showed them.
-		const files = await Promise.all(images.map(({ identifier }) => source.readImage(session, identifier)));
-		const added = await source.addImageFiles(files.flatMap((read) => (read.kind === "done" ? [read.file] : [])));
+			if (images.length > 0) draftImages().addAgain(images);
+		});
 
-		drafts.writeImages(session, [
-			...drafts.readImages(session),
-			...added.flatMap((outcome) => (outcome.kind === "added" ? [outcome.image] : [])),
-		]);
+		return true;
 	};
 
 	const edit = computed((): PromptEdit | undefined => {
@@ -279,7 +315,8 @@ export function createQueue(
 				closeRefused: () => wantedImages.set(false),
 			},
 			ending,
-			isSaving: isSaving(),
+			isKnown: prompt !== undefined || ending !== undefined,
+			isSaving: isOnItsWay(ending),
 			save: () => void save(),
 			cancel: async () => {
 				await leave();
@@ -299,14 +336,19 @@ export function createQueue(
 			// It can go to the agent during the question.
 			const prompt = prompts().find((candidate) => candidate.identifier === identifier);
 
-			if (prompt)
-				drafts.writeEdit(session, {
-					message: identifier,
-					text: prompt.text,
-					images: prompt.images.map((image) => image.identifier),
-				});
+			if (!prompt) return;
+
+			const images = prompt.images.map((image) => image.identifier);
+
+			drafts.writeEdit(session, {
+				message: identifier,
+				text: prompt.text,
+				images,
+				originalText: prompt.text,
+				originalImages: images,
+			});
 		},
-		remove: (prompt) => actions.removeQueued(session, prompt),
+		remove,
 		restore,
 		sendNow: (prompt) => actions.sendQueued(session, prompt),
 		move: (prompt, before) => actions.moveQueued(session, prompt, before),

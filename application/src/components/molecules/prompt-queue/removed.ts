@@ -54,7 +54,10 @@ export function createRemovedPrompts({ waiting, isSent }: RemovedPromptsOptions)
 		keep: (prompt) => {
 			const place = rows().indexOf(prompt.identifier);
 
-			kept.update((current) => [...current, { prompt, place }]);
+			kept.update((current) => [
+				...current.filter((other) => other.prompt.identifier !== prompt.identifier),
+				{ prompt, place },
+			]);
 		},
 		forget: (key) => {
 			if (kept().length > 0)

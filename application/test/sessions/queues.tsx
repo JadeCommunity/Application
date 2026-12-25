@@ -12,6 +12,7 @@ import { WINDOW_BUTTONS_OFFSET } from "../../src/components/molecules/panel-head
 import { listenToLinks } from "../../src/links/system";
 import { openPreferences } from "../../src/preferences/state";
 import { requests } from "../../src/sessions/fixtures";
+import { UNOPENED_SESSION } from "../../src/sessions/host-open-session";
 import { agentMessage, personContent, personMessage } from "../../src/sessions/messages";
 import { copyPicture, pictures } from "../../src/sessions/pictures";
 import { createSamples } from "../../src/sessions/samples";
@@ -126,9 +127,40 @@ const calls = signal<string[]>([]);
 
 const call = (text: string) => calls.update((current) => [...current, text]);
 
+/** The host has not brought the open session yet, as after each start and each time that another one was open. */
+const isKeptBack = signal(false);
+
+/** The host does not have the images that a message names. */
+const isLosing = signal(false);
+
+/** The images that were read, whose files stay on this device. */
+const heldImages = new Set<string>();
+
+/** Whether a message of a session has an image. A host forgets those of a prompt that the person removed. */
+function namesImage(identifier: string, image: string): boolean {
+	const { transcript: entries, queue } = samples.opened(identifier);
+	const messages = entries.flatMap((entry) => (entry.type === "message" ? [entry] : []));
+
+	return [...messages, ...queue.prompts].some(({ content }) =>
+		content.some((block) => block.type === "image" && block.image === image),
+	);
+}
+
 /** The samples, with what the window asks of the queues for the test to read. */
 const source: SessionSource = {
 	...samples,
+	opened: (identifier) => (isKeptBack() ? UNOPENED_SESSION : samples.opened(identifier)),
+	readImage: async (identifier, image) => {
+		if (heldImages.has(image)) return { kind: "done", file: image };
+
+		if (isLosing() || !namesImage(identifier, image)) return { kind: "failed", failure: { reason: "imageNotFound" } };
+
+		const read = await samples.readImage(identifier, image);
+
+		if (read.kind === "done") heldImages.add(image);
+
+		return read;
+	},
 	sendPrompt: (identifier, text, images) => {
 		call(`send ${text}`);
 
@@ -180,6 +212,8 @@ host.on<{ session: string; message: string }>("leave", ({ session: identifier, m
 host.on<string>("ask", (identifier) => samples.ask(identifier, requests.shell[0]));
 host.on<RequestFailure | false>("failing", (failure) => samples.setFailure(failure || undefined));
 host.on<boolean>("hold", samples.setHeld);
+host.on<boolean>("losing", (loses) => isLosing.set(loses));
+host.on<boolean>("keepBack", (isBack) => isKeptBack.set(isBack));
 
 // Sessions whose messages wait, in each state of a queue.
 mount(() => (

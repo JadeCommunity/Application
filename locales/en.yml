@@ -480,6 +480,8 @@ images:
     tooLarge: "%{name} is too large. Add a smaller one."
     link: That is a link to an image. Save the image, and add its file.
     queued: A queued message takes no new images. Send them with another message.
+    # An image of a removed message that the person put back in the field. The name is its place, such as Image 2.
+    notBack: "The host does not have %{name} of the message any more. Add it again."
     more: "%{count} more were not added."
   # Why the message cannot go with its images. The model is its name, such as Haiku 5.5.
   problems:

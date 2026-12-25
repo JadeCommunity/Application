@@ -172,6 +172,12 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	let hasPointer = false;
 	let actedAt = 0;
 
+	/** The person took the keyboard out of the list since it came in last, so nothing brings it back there. */
+	let hasLeft = false;
+
+	/** A removed prompt goes back to the field, which can ask the person first. */
+	let isRestoring = false;
+
 	// The rows come under the pointer that answered a request.
 	let wasBehind = untracked(() => properties.isBehind);
 
@@ -196,7 +202,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	};
 
 	const forgetRemoved = () => {
-		if (!hasPointer && !stops.hasKeyboard()) removed.forget();
+		if (!hasPointer && !stops.hasKeyboard() && !isRestoring) removed.forget();
 	};
 
 	const remove = async (prompt: WaitingPrompt) => {
@@ -205,14 +211,23 @@ export function PromptQueue(properties: PromptQueueProperties) {
 
 		if (hasPointer || stops.hasKeyboard()) removed.keep(prompt);
 
-		if (!(await properties.queue.remove(prompt.identifier))) return removed.forget(prompt.identifier);
-
-		announce(t("queue.removed"));
+		// Without an answer it can be gone all the same, and then its row has the only copy of it.
+		if (await properties.queue.remove(prompt.identifier)) announce(t("queue.removed"));
 	};
 
-	const restore = (prompt: WaitingPrompt) => {
+	const restore = async (prompt: WaitingPrompt) => {
+		isRestoring = true;
+
+		const isBack = await properties.queue.restore(prompt);
+
+		isRestoring = false;
+
+		// The person kept the change that the field has, so the row still has the only copy of the prompt.
+		if (!isBack) return;
+
 		removed.forget(prompt.identifier);
-		void properties.queue.restore(prompt).then(properties.onLeave);
+		properties.onLeave();
+		forgetRemoved();
 	};
 
 	/** Sends a prompt now. The keyboard goes on with the next one, which is no reason to leave the list. */
@@ -224,7 +239,8 @@ export function PromptQueue(properties: PromptQueueProperties) {
 
 		await properties.queue.sendNow(key);
 
-		if (!isKeyboard) return;
+		// The host can take long, and the person writes somewhere else by then.
+		if (!isKeyboard || hasLeft) return;
 
 		const others = waiting().filter((other) => other !== key);
 
@@ -239,7 +255,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 
 		if (index < 0 || index >= keys().length) return;
 
-		await moveBefore(key, keys().at(by === 1 ? index + 1 : index));
+		if (!(await moveBefore(key, keys().at(by === 1 ? index + 1 : index))) || !keys().includes(key)) return;
 
 		announce(t("queue.moved", { position: formatCount(keys().indexOf(key) + 1), count: formatCount(keys().length) }));
 	};
@@ -323,9 +339,12 @@ export function PromptQueue(properties: PromptQueueProperties) {
 							class={classes().rows()}
 							style={{ height: height.rows(), maxHeight: properties.maxHeight }}
 							onScroll={({ offset }) => reorder.scrolled(offset.y)}
-							onFocusIn={stops.enter}
+							onFocusIn={() => {
+								hasLeft = false;
+								stops.enter();
+							}}
 							onFocusOut={() => {
-								stops.leave();
+								hasLeft = stops.leave();
 								forgetRemoved();
 							}}
 							onMouseEnter={() => (hasPointer = true)}
@@ -362,7 +381,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 													if (!isSecondPress()) void properties.queue.change(identifier).then(properties.onLeave);
 												}}
 												onRemove={() => act(() => void remove(prompt()))}
-												onRestore={() => act(() => restore(prompt()))}
+												onRestore={() => act(() => void restore(prompt()))}
 												onSendNow={() => act(() => void sendNow(identifier))}
 												onStep={(by) => void step(identifier, by)}
 											/>

@@ -93,6 +93,10 @@ pub struct HostEditDraft {
 
 	/// The identifiers of the images that it keeps.
 	pub images: Vec<String>,
+
+	/// What the prompt had when the person began, which tells what they changed also before the host brings the prompt.
+	pub original_text: String,
+	pub original_images: Vec<String>,
 }
 
 /// Gives a draft of the disk to TSX. Its images become ones of this process, as those that the person adds now. One whose
@@ -194,12 +198,24 @@ impl From<HostAnswerDraft> for AnswerDraft {
 
 impl From<EditDraft> for HostEditDraft {
 	fn from(edit: EditDraft) -> Self {
-		return Self { message: edit.message, text: edit.text, images: edit.images };
+		return Self {
+			message: edit.message,
+			text: edit.text,
+			images: edit.images,
+			original_text: edit.original_text,
+			original_images: edit.original_images,
+		};
 	}
 }
 
 impl From<HostEditDraft> for EditDraft {
 	fn from(edit: HostEditDraft) -> Self {
-		return Self { message: edit.message, text: edit.text, images: edit.images };
+		return Self {
+			message: edit.message,
+			text: edit.text,
+			images: edit.images,
+			original_text: edit.original_text,
+			original_images: edit.original_images,
+		};
 	}
 }

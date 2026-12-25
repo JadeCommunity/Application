@@ -499,6 +499,8 @@ images:
     tooLarge: "%{name} é grande demais. Adicione uma imagem menor."
     link: Isso é um link para uma imagem. Salve a imagem e adicione o arquivo.
     queued: Uma mensagem na fila não recebe novas imagens. Envie as imagens em outra mensagem.
+    # An image of a removed message that the person put back in the field. The name is its place, such as Imagem 2.
+    notBack: "O host não tem mais a %{name} da mensagem. Adicione de novo."
     more: "Outras %{count} não foram adicionadas."
   # Why the message cannot go with its images. The model is its name, such as Haiku 5.5.
   problems:

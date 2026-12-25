@@ -188,6 +188,7 @@ export function Composer(properties: ComposerProperties) {
 			properties.sendDisabled === true ||
 			isBusy() ||
 			images().isAdding ||
+			edit()?.isKnown === false ||
 			// A prompt that waits can keep them, because the person can pick another model until it goes.
 			(edit() === undefined && images().problem !== undefined) ||
 			// An image needs no text beside it.

@@ -6,6 +6,9 @@ import type { HostImage, HostImageRefusal, ImageOutcome } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { batch, computed, effect, signal, untracked } from "nsh";
+import { t } from "nsh/i18n";
+
+import { formatCount } from "./format";
 
 /** The extensions of the files that Jade adds as images. It converts those that no host takes. */
 export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "avif", "tif", "tiff", "bmp"];
@@ -18,10 +21,10 @@ export type DraftImage = HostImage & {
 
 /**
  * Something that the person added and that is no image for a prompt. A link of a web page brings no file, and a prompt that
- * waits in the queue takes no other image.
+ * waits in the queue takes no other image. One of a prompt that left the queue can be gone from the host.
  */
 export type RefusedImage = {
-	reason: HostImageRefusal | "link" | "queued";
+	reason: HostImageRefusal | "link" | "queued" | "notBack";
 	name?: string | null;
 };
 
@@ -59,6 +62,15 @@ export type ComposerImages = {
 	closeRefused: () => void;
 };
 
+/** What came of an image that was to be added. */
+type Added = Extract<ImageOutcome, { kind: "added" }> | ({ kind: "refused" } & RefusedImage);
+
+/** The images of a draft, which can take those of a prompt that left the queue. */
+export type DraftImages = ComposerImages & {
+	/** Adds images of a message that the host had, and says which ones are gone. */
+	addAgain: (images: readonly ShownImage[]) => void;
+};
+
 /** What a draft has besides its images. */
 type Adding = {
 	/** How many times images are on their way. */
@@ -77,7 +89,7 @@ function showDraftImage({ file, name, width, height }: DraftImage): ShownImage {
 
 const NOTHING: Adding = { count: 0, refused: [], fit: true };
 
-type ImageSource = Pick<SessionSource, "addImage" | "addImageFiles" | "fitImages" | "forgetImages"> & {
+type ImageSource = Pick<SessionSource, "addImage" | "addImageFiles" | "fitImages" | "forgetImages" | "readImage"> & {
 	/** Lets the person pick files. It gives none when they pick none. */
 	pickImages: () => Promise<readonly string[]>;
 };
@@ -89,7 +101,7 @@ type ImageSource = Pick<SessionSource, "addImage" | "addImageFiles" | "fitImages
 export function createComposerImages(
 	source: ImageSource,
 	drafts: Drafts,
-): (draft: string, taken: Accessor<ImagesTaken | undefined>) => Accessor<ComposerImages> {
+): (draft: string, taken: Accessor<ImagesTaken | undefined>) => Accessor<DraftImages> {
 	const adding = signal<ReadonlyMap<string, Adding>>(new Map());
 
 	const change = (draft: string, update: (current: Adding) => Partial<Adding>) =>
@@ -100,7 +112,7 @@ export function createComposerImages(
 		});
 
 	/** Runs what brings images, and adds them to the draft in their order. */
-	const add = async (draft: string, bring: () => Promise<readonly ImageOutcome[]>) => {
+	const add = async (draft: string, bring: () => Promise<readonly Added[]>) => {
 		change(draft, ({ count }) => ({ count: count + 1, refused: [] }));
 
 		const outcomes = await bring();
@@ -154,6 +166,17 @@ export function createComposerImages(
 
 	const addFiles = (draft: string, files: readonly string[]) => add(draft, () => source.addImageFiles([...files]));
 
+	/** Adds an image of a message of the session that has the draft. It gets a file of its own. */
+	const bringBack = async (session: string, image: ShownImage, index: number): Promise<Added> => {
+		const read = await source.readImage(session, image.identifier);
+		const [added] = read.kind === "done" ? await source.addImageFiles([read.file]) : [];
+
+		// Its file has a name that nobody gave it.
+		if (added?.kind === "added") return { kind: "added", image: added.image };
+
+		return { kind: "refused", reason: "notBack", name: t("images.name", { number: formatCount(index + 1) }) };
+	};
+
 	const pick = async (draft: string) => {
 		const files = await source.pickImages();
 
@@ -201,6 +224,8 @@ export function createComposerImages(
 					void add(draft, () =>
 						Promise.all(files.map(async (file) => source.addImage(new Uint8Array(await file.arrayBuffer())))),
 					),
+				addAgain: (again) =>
+					void add(draft, () => Promise.all(again.map((image, index) => bringBack(draft, image, index)))),
 				refuseLink: () => change(draft, () => ({ refused: [{ reason: "link" }] })),
 				pick: () => void pick(draft),
 				remove: ({ identifier: file }) => {

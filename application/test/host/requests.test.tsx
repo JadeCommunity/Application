@@ -302,9 +302,31 @@ test("sends an image to a model that takes it, and reads it back from the host",
 	);
 
 	await application.waitFor("text:Plugins, pi: waits");
+
+	// The host forgets the image of a prompt that leaves the queue, and one that was read before is still here.
+	const waiting = () => application.texts("id:queued");
+
+	for (const count of [1, 2]) {
+		expect(await ask(application, "prompt", prompt)).toEqual(DONE);
+		await application.waitUntil(() => waiting().length === count, STARTED);
+	}
+
+	const [held, unread] = waiting().map((text) => text.split(" ")[1]);
+	const readQueued = (image: string) => askForImage(application, "readImage", { project: "plugins", image });
+	const before = await readQueued(held);
+	expect(before).toMatchObject({ kind: "done" });
+
+	for (const count of [1, 0]) {
+		expect(await ask(application, "removeQueued", { project: "plugins" })).toEqual(DONE);
+		await application.waitUntil(() => waiting().length === count, STARTED);
+	}
+
+	expect(await readQueued(held)).toEqual(before);
+	expect(await readQueued(unread)).toMatchObject(failed("imageNotFound"));
+
 	expect(await ask(application, "cancel", { project: "plugins" })).toEqual(DONE);
 	await application.waitFor("text:Plugins, pi: active");
-});
+}, 60_000);
 
 test("changes the model of a session", async () => {
 	const application = await openWindow();

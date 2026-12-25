@@ -47,6 +47,10 @@ export type EditDraft = {
 
 	/** The identifiers of the images that it keeps. */
 	images: readonly string[];
+
+	/** What the prompt had when the person began, which tells what they changed also before the host brings the prompt. */
+	originalText: string;
+	originalImages: readonly string[];
 };
 
 /** What the person wrote and did not send. Each change goes to the store, from which the next start brings it (D-0154). */
@@ -289,7 +293,7 @@ function toStore(identifier: string, { text, images, answers, edit, newSession }
 		text,
 		images: images.map(({ file, mediaType, width, height, name }) => ({ file, mediaType, width, height, name })),
 		answers: [...answers].map(([question, answer]) => ({ question, ...answer })),
-		edit: edit && { ...edit, images: [...edit.images] },
+		edit: edit && { ...edit, images: [...edit.images], originalImages: [...edit.originalImages] },
 		newSession: newSession && {
 			begunAt: newSession.begunAt,
 			projectName: newSession.projectName,

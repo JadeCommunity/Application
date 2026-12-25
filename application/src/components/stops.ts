@@ -26,9 +26,11 @@ export type Stops = {
 
 	hasKeyboard: Accessor<boolean>;
 
-	/** The keyboard came into the list, or left it. */
+	/** The keyboard came into the list. */
 	enter: () => void;
-	leave: () => void;
+
+	/** The keyboard left the list. It says whether the person took it out, and it did not go with the stop that had it. */
+	leave: () => boolean;
 };
 
 type StopsOptions = {
@@ -143,17 +145,21 @@ export function createStops({
 		hasKeyboard.set(false);
 		unbind();
 
-		if (!left) return;
+		if (!left) return true;
 
-		// The button of a row goes with the keyboard.
-		if (order().includes(left.stop)) return place.set({ ...left, part: WHOLE });
+		if (order().includes(left.stop)) {
+			// The button of a row goes with the keyboard.
+			place.set({ ...left, part: WHOLE });
+
+			return true;
+		}
 
 		// The keyboard went with the row that had it, and would be nowhere.
 		const next = follow(left.stop);
 
-		if (next !== undefined && order().includes(next)) return focusOn({ stop: next, part: WHOLE });
+		focus(next !== undefined && order().includes(next) ? next : undefined);
 
-		focus();
+		return false;
 	};
 
 	return {

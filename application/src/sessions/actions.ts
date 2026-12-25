@@ -42,8 +42,8 @@ export type SessionActions = {
 	/** Takes a prompt out of the queue, and says whether the host did it. */
 	removeQueued: (session: string, prompt: string) => Promise<boolean>;
 
-	/** Moves a prompt of the queue before another one, or to its end. */
-	moveQueued: (session: string, prompt: string, before: string | undefined) => Promise<void>;
+	/** Moves a prompt of the queue before another one, or to its end. It says whether the host did it. */
+	moveQueued: (session: string, prompt: string, before: string | undefined) => Promise<boolean>;
 
 	/** Sends a prompt of the queue now. The turn that runs ends for it. */
 	sendQueued: (session: string, prompt: string) => Promise<void>;
@@ -166,17 +166,24 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		void sessions.forgetImages(files);
 	};
 
+	const beginSending = (session: string) => {
+		failure.set(undefined);
+		sendingTo.update((current) => new Set(current).add(session));
+	};
+
+	const endSending = (session: string) =>
+		sendingTo.update((current) => new Set([...current].filter((other) => other !== session)));
+
 	const send = async (session: string, text: string) => {
 		const draft = drafts.read(session);
 		const images = drafts.readImages(session);
 
-		failure.set(undefined);
-		sendingTo.update((current) => new Set(current).add(session));
+		beginSending(session);
 
 		const outcome = await sessions.sendPrompt(session, text, filesOf(images));
 
 		batch(() => {
-			sendingTo.update((current) => new Set([...current].filter((other) => other !== session)));
+			endSending(session);
 			tell("send", outcome, session);
 
 			if (outcome.kind === "failed") return;
@@ -235,11 +242,14 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		send,
 		isSending: (session) => sendingTo().has(session),
 		sendAnother: async (session, text) => {
-			failure.set(undefined);
+			beginSending(session);
 
 			const outcome = await sessions.sendPrompt(session, text, []);
 
-			tell("send", outcome, session);
+			batch(() => {
+				endSending(session);
+				tell("send", outcome, session);
+			});
 
 			return outcome.kind === "done";
 		},
@@ -263,7 +273,12 @@ export function createActions(sessions: Sessions, drafts: Drafts, navigation: Na
 		},
 		moveQueued: async (session, prompt, before) => {
 			failure.set(undefined);
-			tellQueued("moveQueued", await sessions.moveQueuedPrompt(session, prompt, before), session, prompt);
+
+			const outcome = await sessions.moveQueuedPrompt(session, prompt, before);
+
+			tellQueued("moveQueued", outcome, session, prompt);
+
+			return outcome.kind === "done";
 		},
 		sendQueued: async (session, prompt) => {
 			failure.set(undefined);

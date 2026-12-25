@@ -62,7 +62,7 @@ type ReorderOptions = {
 	gap: number;
 
 	/** The person put a row before another one, or at the end. It resolves once the keys follow, or do not. */
-	onMove: (key: string, before: string | undefined) => Promise<void>;
+	onMove: (key: string, before: string | undefined) => Promise<unknown>;
 
 	/** The pointer let go of a row, whose press took the caret from where the person writes. */
 	onRelease: () => void;
@@ -83,6 +83,9 @@ export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions):
 	let unbind = () => {};
 	let releasedAt = 0;
 
+	/** The pointer moves a row now. After that the row still goes to its place, and the host can take long to answer. */
+	let isHolding = false;
+
 	const offsetOf = (key: string) => {
 		const held = offsets.get(key) ?? createAnimatedValue(0);
 		offsets.set(key, held);
@@ -90,14 +93,18 @@ export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions):
 		return held;
 	};
 
-	// A row that comes or goes meanwhile, as when a turn ends, ends the drag, because no place is what it was.
-	const current = computed(() => {
-		const held = drag();
+	const hasSameRows = ({ order }: Drag) => keys().length === order.length && order.every((key) => keys().includes(key));
 
-		return held && keys().length === held.order.length && held.order.every((key) => keys().includes(key))
-			? held
-			: undefined;
+	// A row that comes or goes meanwhile, as when a turn ends, ends the drag, because no place is what it was. It stays
+	// ended when the same rows are back, as those of a session that the host brings again.
+	const taken = computed((previous?: { held?: Drag; isOver: boolean }) => {
+		const held = drag();
+		const wasOver = previous !== undefined && previous.held === held && previous.isOver;
+
+		return { held, isOver: held === undefined || wasOver || !hasSameRows(held) };
 	});
+
+	const current = computed(() => (taken().isOver ? undefined : taken().held));
 
 	const goTo = (key: string, place: number) => {
 		const value = offsetOf(key);
@@ -115,6 +122,7 @@ export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions):
 	};
 
 	const end = () => {
+		isHolding = false;
 		stopScrolling();
 		unbind();
 		shifts = new Map();
@@ -131,7 +139,7 @@ export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions):
 
 	/** Puts the row under the pointer, and has the others make room for it. */
 	const follow = () => {
-		const held = untracked(current);
+		const held = isHolding ? untracked(current) : undefined;
 		const own = held?.places.get(held.key);
 		const last = held?.places.get(held.order.at(-1) ?? "");
 
@@ -179,9 +187,10 @@ export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions):
 		}, STEP_MILLISECONDS);
 	};
 
-	const settle = async (place: number, isDone?: Promise<void>) => {
+	const settle = async (place: number, isDone?: Promise<unknown>) => {
 		const held = untracked(current);
 
+		isHolding = false;
 		stopScrolling();
 		unbind();
 
@@ -200,7 +209,7 @@ export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions):
 	};
 
 	const release = () => {
-		const held = untracked(current);
+		const held = isHolding ? untracked(current) : undefined;
 
 		releasedAt = Date.now();
 		onRelease();
@@ -226,8 +235,9 @@ export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions):
 		place: (key, { origin, size }) => places.set(key, { top: origin.y, height: size.height }),
 
 		take: (key, event) => {
-			if (untracked(drag) || untracked(keys).length < 2) return;
+			if (untracked(current) || untracked(keys).length < 2) return;
 
+			isHolding = true;
 			pointer = event.pageY;
 			edges = undefined;
 			drag.set({
@@ -249,13 +259,15 @@ export function createReorder({ keys, gap, onMove, onRelease }: ReorderOptions):
 			});
 		},
 		move: (event) => {
+			if (!isHolding) return;
+
 			pointer = event.pageY;
 			follow();
 			followEdges();
 		},
 		release,
 		letGo,
-		hasMoved: () => untracked(drag) !== undefined || Date.now() - releasedAt < PRESS_MILLISECONDS,
+		hasMoved: () => isHolding || Date.now() - releasedAt < PRESS_MILLISECONDS,
 		setScroll: (element) => (region = element),
 		scrolled: (next) => {
 			offset = next;

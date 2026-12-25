@@ -37,7 +37,13 @@ fn image(file: PathBuf) -> DraftImage {
 }
 
 fn edit(text: &str) -> EditDraft {
-	return EditDraft { message: "message".to_owned(), text: text.to_owned(), images: vec!["image".to_owned()] };
+	return EditDraft {
+		message: "message".to_owned(),
+		text: text.to_owned(),
+		images: vec!["image".to_owned()],
+		original_text: "before".to_owned(),
+		original_images: vec!["image".to_owned(), "other".to_owned()],
+	};
 }
 
 fn sorted(mut drafts: Vec<Draft>) -> Vec<Draft> {

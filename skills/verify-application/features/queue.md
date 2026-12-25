@@ -9,7 +9,8 @@ What the person sends while the agent works waits over the composer, in the orde
 - `queue-row` shows a message on one or two lines, with up to three of its images small. Its buttons show under the pointer and with the keyboard, over the end of its text.
 - `queue-change` brings a message into the field with its images, and marks its row in gray. The draft waits behind it, and is back after the change is saved or cancelled. Images can be removed and not added. Escape and the cross ask only when something would be lost.
 - `queue-change-late` keeps the changed text when the agent gets the message meanwhile, or somebody removes it, and sends it as another message. Without a change the draft is back by itself. A press that was meant for the text before sends nothing.
-- `queue-remove` removes a message at once. Its row stays in gray until the pointer and the keyboard leave the list, and the same button puts the text and the images back in the field.
+- `queue-kept-back` keeps a change that nobody can save yet. After a start, and each time that another session was open, the host has to bring the session before anyone knows whether the message still waits. The button is off until then, and Return does nothing.
+- `queue-remove` removes a message at once. Its row stays in gray until the pointer and the keyboard leave the list, and the same button puts the text and all of its images back in the field, also while the host is away. The row stays when the person keeps a change that is in the field, and an image that the host has lost is named.
 - `queue-move` moves a row with the pointer, from anywhere on it, or with Option and the arrows. Escape ends the move of the pointer.
 - `queue-send-now` sends a message before the others. A turn that runs ends for it, and a ring shows in the row until then. The second press of a double one sends no other message.
 - `queue-paused` says over the rows why the queue waits for the person, with one button to continue: the agent did not finish, the host stopped, the model does not take the images, the host cannot read the message, or a reason that only a newer host has.
@@ -89,6 +90,29 @@ Preconditions: the entry `application/test/sessions/queues.tsx` has a session fo
   STEPS
   ```
 
+- `queue-kept-back`. The event `keepBack` takes the open session away until it is `false`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/queue-kept-back" --everywhere --entry application/test/sessions/queues.tsx <<'STEPS'
+  const asked = () => application.texts("id:calls").join();
+  await application.press("text:Three messages >> nth=0");
+  await application.press("text:Run the tests of the host too.");
+  await application.wait(600);
+  await application.keyboard.press("k");
+  await application.host.send("keepBack", true);
+  await application.wait(600);
+  await application.keyboard.press("enter");
+  expect([asked(), application.enabled("id:send")]).toEqual(["asked: ", false]);
+  await shot("kept-back");
+  await application.host.send("keepBack", false);
+  await application.wait(600);
+  await application.keyboard.press("enter");
+  await application.wait(600);
+  expect(asked()).toBe("asked: change first to Run the tests of the host too.k with 0");
+  await shot("saved");
+  STEPS
+  ```
+
 - `queue-keyboard` and `queue-move`.
 
   ```sh
@@ -148,6 +172,7 @@ Preconditions: the entry `application/test/sessions/queues.tsx` has a session fo
 
 ## Gotchas
 
+- `hold` keeps the answers of the host back, `losing` lets it have no image, and `failing` lets every request fail.
 - The samples pause a queue only through `failTurn` and the button that stops. The other reasons are in the sessions of the entry.
 - While a message is in the field, the label of the field is "Changing a queued message", and `composer.prompt.label` finds nothing.
 - The fields take no text of the queue for 500 ms after they got another one, so wait before you send.
