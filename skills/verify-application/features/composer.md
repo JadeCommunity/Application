@@ -19,7 +19,10 @@ The composer under the transcript takes a message and adds it to the open sessio
 - `composer-without-agents` says over the composer that no agent can start, what each one needs, and looks for them again. The person can write meanwhile.
 - `composer-choices-fail` says over the conversation that a change did not happen, until the person closes that.
 - `composer-width` has the text, the code, the tables and the composer between the same two edges, 720 points apart or as far as the panel lets them.
-- `composer-empty` keeps Send disabled while the field has only spaces.
+- `composer-empty` keeps Send disabled while the field has only spaces and no image waits.
+- `composer-images` adds images to a message: pasted from the clipboard, as files that were copied in the Finder, dropped anywhere on the conversation or on a new session, or picked with the button at the left of the row. They wait over the text, and stay with the draft of their session. An image alone can be sent.
+- `composer-images-remove` takes an image away with the button on it, or with Delete while the keyboard is on it. The keyboard goes on with the next one.
+- `composer-images-refused` says beside the images what cannot be sent and what to do, before the person sends: the model takes no images or not their type, they are too large together, or a file is no image. On macOS another type becomes a PNG or a JPEG, and a large image gets smaller.
 
 ## How to get to it (user POV)
 
@@ -138,7 +141,7 @@ Preconditions: a session is open. The first one of the samples has a request ove
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-project" --everywhere <<'STEPS'
   const press = async (...keys) => { for (const key of keys) await application.keyboard.press(key); };
-  const list = async () => { await press("tab", "space"); await application.waitFor(label("projectPicker.search")); await application.wait(300); };
+  const list = async () => { await press("tab", "tab", "space"); await application.waitFor(label("projectPicker.search")); await application.wait(300); };
   await application.press(label("sessionList.newSession"));
   await list();
   await shot("projects");
@@ -251,7 +254,33 @@ Preconditions: a session is open. The first one of the samples has a request ove
   STEPS
   ```
 
+- `composer-images`, `composer-images-remove` and `composer-images-refused`. In the entry the button brings three drawings in the place of files that a person picks, and "Haiku 5.5" takes no images. Run it with `--size 720x480` too.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-images" --everywhere --entry application/test/sessions/images.tsx <<'STEPS'
+  const desktop = "file:///Users/person/Desktop";
+  await application.press("text:Compare the pictures");
+  await application.press(label("images.add"));
+  await application.paste(label("composer.prompt.label"), { text: "Chart.png", uris: [`${desktop}/Chart.png`] });
+  expect([application.count("id:draftImage"), application.value(label("composer.prompt.label"))]).toEqual([4, ""]);
+  await shot("waiting");
+  await application.press("text:A model without images");
+  await application.dropFiles("id:transcript", [`${desktop}/Hills.jpg`, `${desktop}/notes.txt`]);
+  expect(application.enabled(label("composer.send"))).toBe(false);
+  await shot("not-taken");
+  await application.press("id:modelPicker");
+  await application.press("role:radio[Opus 5.5]");
+  await application.keyboard.press("escape");
+  await application.press(label("composer.send"));
+  await application.waitFor("id:messageImage");
+  await shot("sent");
+  STEPS
+  ```
+
 ## Gotchas
+
+- With the samples only the drawings of `application/src/sessions/pictures.ts` can be added, by their names, and nothing is converted. For the real files, drive `main.tsx` with a host, as [the page of the host](host.md) says.
+- No step can press the dialog of the system, nor drag a file over the window: `dropFiles` drops it at once, so the sign over the conversation shows in no picture.
 
 - "New project" adds one of two samples without asking for a folder. With a host it opens the dialog of the system, which no step can press.
 - A press within half a second of a message does not stop its turn. Wait before you press Stop.

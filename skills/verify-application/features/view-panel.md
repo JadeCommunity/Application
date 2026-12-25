@@ -83,7 +83,7 @@ Preconditions: `--entry application/test/views/window.tsx`, which registers thre
     await shot(name);
   };
   await application.press(label("composer.prompt.label"));
-  await press("choice", "mod+alt+b", "tab", "tab", "tab", "tab", "tab", "tab");
+  await press("choice", "mod+alt+b", "tab", "tab", "tab", "tab", "tab", "tab", "tab");
   await press("tab", "enter");
   await press("second-tab", "tab", "space", "down", "enter");
   await press("closed", "backspace", "delete");
