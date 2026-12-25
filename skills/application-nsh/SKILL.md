@@ -12,6 +12,7 @@ description: How the Jade application and its packages are built on NSH, with th
 - Use the signals of NSH for what a view shows. Use Effect 4 for services, typed errors and work that can be cancelled.
 - An effect never writes a signal, because the graph then runs again from inside a run. Derive the value with `computed` or `linkedSignal`, or write it where the event happens. An effect is for what is outside of the graph, such as a timer, an element or a request. Never hide such a write in `untracked`. The tests fail on the warning of NSH.
 - A component's body runs once. A class or a value that depends on a signal is read in a function, so that it follows the signal.
+- What every row of a list reads, such as the open session or the index of the last row, is a `computed` of its own, so that a row runs again only when that value changes. A property is a getter: reading `properties.sessions` runs the expression that the parent wrote each time, so an expression that does work is a `computed` in the parent.
 - The design skills of Interfaces (D-0113) write their examples for the web. Check a prop or a class against the documentation of NSH before using it.
 
 ## Workspace

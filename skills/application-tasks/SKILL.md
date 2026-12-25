@@ -39,8 +39,16 @@ The Rust makes the first run of some commands slow in a new checkout. On the own
 
 - The application's tests are in `application/test/`, never in `src/`. A folder of `test/` has the name of the folder of `src/` that it covers. A component of `@jade/components` that needs a test has it in `test/components/`, because only `nsh test` can draw it. `nsh test` runs them headless.
 - `application/test/window.test.tsx` opens the real window, for what NSH does not tell without one, such as a text that is cut. Run it with `nsh test application/test/window.test.tsx --target macos --headless`. It writes its captures to `.nsh/` in the current folder, which must exist.
+- `application/test/performance/work.test.tsx` counts the operations that TSX asks of NSH for a piece of an answer, a key in the search and a turn that starts. They are the same on every machine, so the test fails when rows that did not change are drawn again.
 - A package's tests are in its `test/` folder, and `bun test` runs them.
 - The tests of `jade-client` are beside its modules, and `tests/scenarios.rs` starts real hosts as processes. A scripted host ends when its state directory goes, so a test that fails leaves none behind.
+
+## Measuring
+
+- `bun application/scripts/measure.ts [<rounds>]` takes the steps of a person in a release build with transcripts of up to 10,000 entries and 1,000 sessions, and prints the time of the engine and the operations of each step. One round takes about 40 s, and the first one also builds the release host of NSH.
+- `nsh test` makes every row of a list or of a `Scroll`, so that a selector finds it. For a person NSH makes only those near the window. With 1,000 sessions the first commit takes 331 ms in `nsh test` and 41 ms for a person, so take no time from `nsh test --trace`.
+- Measure two builds in turn, in the same minutes, and note the load. The operations hold on a busy Mac, and the times do not.
+- `NSH_FPS=1 RUST_LOG=info` before the program of a package writes the frames, the time of the engine, the memory and the number of views to its error output, once a second.
 
 ## Lint and format
 

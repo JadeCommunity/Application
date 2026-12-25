@@ -11,7 +11,8 @@ export async function openHost(): Promise<HostConnection> {
 	}
 }
 
-function createLostConnection(reason: string): HostConnection {
+/** A connection that never comes, and refuses whatever it is asked. */
+export function createLostConnection(reason: string): HostConnection {
 	const stop = () => {};
 	const nothing = () => Promise.resolve();
 	const refuse = () =>
