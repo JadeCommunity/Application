@@ -215,14 +215,76 @@ step:
   command: Comando
   commandCut: "O comando é longo demais para aparecer inteiro. Faltam aqui %{characters} caracteres."
   label: "%{title}, %{state}"
-  # Stands for the first steps of a long run, which are never fewer than 3. A step is a thought or a tool call.
-  earlier: "%{count} etapas anteriores"
-  earlierWithFailures: "%{count} etapas anteriores, %{failed} com falha"
   states:
-    pending: na espera
-    running: em andamento
     failed: falhou
     cancelled: não realizada
+    # The step needs the permission of the person.
+    asks: aguarda permissão
+  # How many steps ran in a script or a subagent, or are in a run.
+  count:
+    one: 1 etapa
+    several: "%{count} etapas"
+  # The name of the file follows each verb. The plain form is of a step that failed, waits or was not done.
+  read:
+    done: Leu
+    now: Lendo
+    plain: Ler
+  edit:
+    done: Editou
+    now: Editando
+    plain: Editar
+  write: Escreveu
+  delete:
+    done: Excluiu
+    now: Excluindo
+    plain: Excluir
+  # A call that only runs other tools.
+  script:
+    done: Rodou um script
+    now: Rodando um script
+    plain: Rodar um script
+# The line of what the agent did between two messages, which is a run of steps.
+stepRun:
+  # The parts of a sentence, which stand one after the other: "Rodou 6 comandos, leu 4 arquivos". The first letter becomes a
+  # capital.
+  did:
+    commands:
+      one: rodou 1 comando
+      several: "rodou %{count} comandos"
+    filesRead:
+      one: leu 1 arquivo
+      several: "leu %{count} arquivos"
+    filesChanged:
+      one: alterou 1 arquivo
+      several: "alterou %{count} arquivos"
+    searches:
+      one: fez 1 busca
+      several: "fez %{count} buscas"
+    tools:
+      one: usou 1 ferramenta
+      several: "usou %{count} ferramentas"
+    agents:
+      one: usou 1 subagente
+      several: "usou %{count} subagentes"
+  # In an open run: what the agent did, and what it does now.
+  soFar: "%{done} · %{now}"
+  now:
+    search: Buscando
+    execute: Rodando um comando
+    fetch: Abrindo uma página
+    other: Usando uma ferramenta
+  # Nothing runs for a moment, because the agent thinks about what to do next.
+  between: Trabalhando
+  failed:
+    one: 1 falhou
+    several: "%{count} falharam"
+  # The title of the step that waits follows.
+  asksPermission: Aguarda permissão
+  asksAnswer: Aguarda sua resposta
+  # Brings in the steps before those that show.
+  earlier:
+    one: 1 etapa anterior
+    several: "%{count} etapas anteriores"
 # What the agent does now, under the last message, and why it stopped. The agent is its name, such as Claude Code.
 turn:
   working: "%{agent} está trabalhando"

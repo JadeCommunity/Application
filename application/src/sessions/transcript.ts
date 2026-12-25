@@ -28,7 +28,10 @@ export type TranscriptRow = {
 	(
 		| { kind: "message"; isOfPerson: boolean; text: string; images: readonly ImageContent[] }
 		| ({ kind: "fromSession" } & FromSession)
-		/** What the agent did between two messages, in one row, so that screen readers read the steps in their order. */
+		/**
+		 * What the agent did between two messages, in one row, so that screen readers read the steps in their order. A step that
+		 * did not change is the same object as in the last reading.
+		 */
 		| { kind: "steps"; steps: readonly Step[] }
 	);
 
@@ -45,8 +48,11 @@ export type Reading = {
 	/** Where they left it. Without a place they were at its end. */
 	place?: ReadingPlace;
 
-	/** What they chose for steps, by the key of the step, and for runs whose first steps show, by that of the run. */
+	/** What they chose for steps, by the key of the step. */
 	chosen: Signal<Chosen>;
+
+	/** The runs that they opened, each with the key of the first step that shows. */
+	openRuns: Signal<OpenRuns>;
 };
 
 /**
@@ -58,42 +64,31 @@ export type StepForm = "closed" | "excerpt" | "whole";
 /** The forms that the person chose. What is not here has the form that it takes by itself. */
 export type Chosen = ReadonlyMap<string, StepForm>;
 
-/** A run of more steps than this shows only its last ones, so that it does not bury the answers around it. */
-const LONGEST_RUN = 5;
-const LAST_STEPS = 3;
+export type OpenRuns = ReadonlyMap<string, string>;
 
 export function createReading(): Reading {
-	return { chosen: signal<Chosen>(new Map()) };
+	return { chosen: signal<Chosen>(new Map()), openRuns: signal<OpenRuns>(new Map()) };
 }
 
-/** Keeps the form that the person chose for a step or a run. Without one it goes back to that which it takes by itself. */
+/** Keeps the form that the person chose for a step. Without one it goes back to that which it takes by itself. */
 export function choose({ chosen }: Reading, key: string, form: StepForm | undefined) {
-	chosen.update((current) => {
-		if (form !== undefined) return new Map(current).set(key, form);
-
-		return new Map([...current].filter(([other]) => other !== key));
-	});
+	chosen.update((current) => withEntry(current, key, form));
 }
 
-/** Whether the person opened a step or a run, and did not close it again. */
+/** Whether the person opened something, and did not close it again. */
 export function isOpened(chosen: Chosen, key: string): boolean {
 	return (chosen.get(key) ?? "closed") !== "closed";
 }
 
-/**
- * How many steps of a run are behind a press. One that the person opened stays in sight, with those after it, so that what
- * they read does not go away as the run grows.
- */
-export function countEarlier(steps: readonly Step[], chosen: Chosen): number {
-	if (steps.length <= LONGEST_RUN) return 0;
+/** Opens a run from the step `first` on, or closes it. */
+export function openRun({ openRuns }: Reading, run: string, first: string | undefined) {
+	openRuns.update((current) => withEntry(current, run, first));
+}
 
-	const earlier = steps.length - LAST_STEPS;
-	const firstOpened = steps.findIndex((step) => isOpened(chosen, step.key));
+function withEntry<Value>(map: ReadonlyMap<string, Value>, key: string, value: Value | undefined) {
+	if (value !== undefined) return new Map(map).set(key, value);
 
-	if (firstOpened === -1 || firstOpened >= earlier) return earlier;
-
-	// A line for one or two steps would take as much room as they do.
-	return firstOpened < LAST_STEPS ? 0 : firstOpened;
+	return new Map([...map].filter(([other]) => other !== key));
 }
 
 /** Gives the rows of a transcript. What did not change since the last call costs next to nothing. */
@@ -112,13 +107,42 @@ export function createTranscriptReader(): TranscriptReader {
 		// A copy of the first ones, which QuickJS makes faster than `slice` does.
 		const next = rows.toSpliced(rows.findLastIndex((row) => row.entry < start) + 1);
 
-		for (const row of readRows(transcript, start)) next.push(row);
+		for (const row of readRows(transcript, start)) next.push(keepSteps(row, rows.at(next.length)));
 
 		rows = next;
 		last = transcript;
 
 		return rows;
 	};
+}
+
+/** Takes from the last reading of a run the steps that did not change, so that a piece of a thought draws its line alone. */
+function keepSteps(row: TranscriptRow, previous: TranscriptRow | undefined): TranscriptRow {
+	if (row.kind !== "steps" || previous?.kind !== "steps") return row;
+
+	const held = new Map(previous.steps.map((step) => [step.key, step]));
+
+	return {
+		...row,
+		steps: row.steps.map((step) => {
+			const last = held.get(step.key);
+
+			return last && isSameStep(last, step) ? last : step;
+		}),
+	};
+}
+
+function isSameStep(one: Step, other: Step): boolean {
+	if (one.kind === "thinking")
+		return other.kind === "thinking" && one.text === other.text && one.milliseconds === other.milliseconds;
+
+	if (one.kind === "toolCall" && (other.kind !== "toolCall" || one.call !== other.call)) return false;
+
+	return (
+		other.kind !== "thinking" &&
+		one.changes.length === other.changes.length &&
+		one.changes.every((change, index) => change === other.changes[index])
+	);
 }
 
 /** The key of the row that shows the text at `place` of a message, or the images after its last text. */
@@ -159,9 +183,6 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 	let steps: Step[] = [];
 	let firstStep = start;
 
-	/** The tool calls that others of the run ran in. */
-	const parents = new Set<string>();
-
 	const addStep = (step: Step, entry: number) => {
 		if (steps.length === 0) firstStep = entry;
 
@@ -169,17 +190,9 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 	};
 
 	const endRun = () => {
-		// A step that loses its line still names the run, so that the row stays the same one.
-		if (steps.length > 0)
-			rows.push({
-				kind: "steps",
-				key: `steps/${steps[0].key}`,
-				entry: firstStep,
-				steps: steps.filter((step) => !isBehindOthers(step, parents)),
-			});
+		if (steps.length > 0) rows.push({ kind: "steps", key: `steps/${steps[0].key}`, entry: firstStep, steps });
 
 		steps = [];
-		parents.clear();
 	};
 
 	const addChange = (change: Diff, entry: number) => {
@@ -195,11 +208,8 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 	for (let index = start; index < transcript.length; index += 1) {
 		const entry = transcript[index];
 
-		if (entry.type === "toolCall") {
-			if (entry.parent) parents.add(entry.parent);
-
+		if (entry.type === "toolCall")
 			addStep({ kind: "toolCall", key: `call/${entry.identifier}`, call: entry, changes: [] }, index);
-		}
 
 		if (entry.type === "diff") addChange(entry, index);
 
@@ -246,18 +256,6 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 	endRun();
 
 	return rows;
-}
-
-/**
- * Whether a step has no line, because those that it ran say all of it (D-0152). A call that failed has one, and so does one
- * that changed a file itself or ran nothing.
- */
-function isBehindOthers(step: Step, parents: ReadonlySet<string>): boolean {
-	if (step.kind !== "toolCall" || step.changes.length > 0) return false;
-
-	const { category, status, identifier } = step.call;
-
-	return category === "runTools" && status !== "failed" && parents.has(identifier);
 }
 
 /** The index of the row of a place, or of the last one up to its entry. */

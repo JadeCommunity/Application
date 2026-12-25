@@ -4,7 +4,7 @@ import type { ContentBlock, MessageSender, ToolCall, TranscriptEntry, Unknown } 
 import { describe, expect, test } from "nsh/test";
 
 import { agentMessage, personMessage } from "../../src/sessions/messages";
-import { choose, countEarlier, createReading, createTranscriptReader, rowOf } from "../../src/sessions/transcript";
+import { choose, createReading, createTranscriptReader, openRun, rowOf } from "../../src/sessions/transcript";
 
 function call(identifier: string, changes: Partial<ToolCall> = {}): TranscriptEntry {
 	return {
@@ -143,52 +143,6 @@ describe("the rows", () => {
 
 		expect(read(transcript)).toEqual(["a", "agent: Done", "change one.ts, change two.ts"]);
 	});
-
-	test("have the first steps of a long run behind a press", () => {
-		const [short, long] = [5, 9].map((count) => createTranscriptReader()(calls(count))[0]);
-
-		expect(short.kind === "steps" && countEarlier(short.steps, new Map())).toBe(0);
-		expect(long.kind === "steps" && countEarlier(long.steps, new Map())).toBe(6);
-	});
-});
-
-describe("a call that only runs others", () => {
-	const script = (changes: Partial<ToolCall> = {}) => call("script", { category: "runTools", ...changes });
-	const inside = (identifier: string) => call(identifier, { parent: "script" });
-
-	test("has no line when one of those shows", () => {
-		expect(read([call("a"), script(), inside("b"), inside("c"), call("d")])).toEqual(["a, b, c, d"]);
-		expect(read([script({ status: "running" }), inside("a")])).toEqual(["a"]);
-		expect(read([script({ status: "cancelled" }), inside("a")])).toEqual(["a"]);
-	});
-
-	test("has one when it failed, ran nothing or changed a file itself", () => {
-		expect(read([script({ status: "failed" }), inside("a")])).toEqual(["script, a"]);
-		expect(read([script(), call("a")])).toEqual(["script, a"]);
-		expect(read([script(), inside("a"), change("one", "script")])).toEqual(["script one.ts, a"]);
-	});
-
-	test("counts neither in the steps before the last ones nor in the length of a run", () => {
-		const [row] = createTranscriptReader()([script(), ...["a", "b", "c", "d", "e"].map(inside)]);
-
-		expect(row.kind === "steps" && [row.steps.length, countEarlier(row.steps, new Map())]).toEqual([5, 0]);
-	});
-
-	test("gives its place to the first of them, in the same row, and takes it back when it fails", () => {
-		const reader = createTranscriptReader();
-		const start = [personMessage("m-1", "Go"), script({ status: "running" })];
-
-		const rows = [start, [...start, inside("a")], [start[0], script({ status: "failed" }), inside("a")]].map((next) =>
-			reader(next).at(-1),
-		);
-
-		expect(rows.map((row) => row && describeRow(row))).toEqual(["script", "a", "script, a"]);
-		expect(new Set(rows.map((row) => row?.key)).size).toBe(1);
-	});
-
-	test("leaves one that runs in any other call its line, and that call too", () => {
-		expect(read([call("agent"), call("a", { parent: "agent" })])).toEqual(["agent, a"]);
-	});
 });
 
 describe("a transcript that grows", () => {
@@ -215,6 +169,21 @@ describe("a transcript that grows", () => {
 
 			expect(rows.map(describeRow)).toEqual(read([...next]));
 		});
+
+	test("keeps the steps that did not change in a run that grows", () => {
+		const [before, after, changed] = follow(
+			start,
+			[...start, call("b")],
+			[...start, call("b", { status: "failed" }), change("one", "call-1")],
+		).map((rows) => {
+			const last = rows.at(-1);
+
+			return last?.kind === "steps" ? last.steps : [];
+		});
+
+		expect(before.map((step, index) => step === after[index])).toEqual([true, true, true, true]);
+		expect(after.map((step, index) => step === changed[index])).toEqual([true, false, true, true, false]);
+	});
 
 	test("keeps the rows of what did not change", () => {
 		const [before, after] = follow(start, [...start, agentMessage("m-3", "Two")]);
@@ -255,4 +224,14 @@ test("keeps what the person opened until they close it", () => {
 		["b", "whole"],
 		["c", "closed"],
 	]);
+});
+
+test("keeps where an open run begins until the person closes it", () => {
+	const reading = createReading();
+
+	openRun(reading, "a", "call/3");
+	openRun(reading, "b", "call/9");
+	openRun(reading, "a", "call/1");
+	openRun(reading, "b", undefined);
+	expect([...reading.openRuns()]).toEqual([["a", "call/1"]]);
 });

@@ -4,15 +4,13 @@ import type { ViewRef, ViewStyle } from "nsh";
 import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
 import { SingleLine } from "@jade/components/single-line";
-import { Tooltip } from "@jade/components/tooltip";
 import { messageSquareReplyIcon } from "@jade/icons";
 import { signal, Text, View } from "nsh";
-import { Button as BaseButton } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { OpeningArrow } from "../../atoms/opening-arrow";
 import { OtherSessionsContext } from "../../other-sessions";
 import { FormattedText } from "../formatted-text";
+import { OpeningLine } from "../opening-line";
 import { reportLineClasses } from "./classes";
 
 type ReportLineProperties = FromSession & {
@@ -27,32 +25,26 @@ type ReportLineProperties = FromSession & {
 
 /** What a session reported to the one that started it, on one line that opens. */
 export function ReportLine(properties: ReportLineProperties) {
-	let line: ViewRef | undefined;
-
 	const others = OtherSessionsContext();
 	const isCut = signal(false);
 	const classes = () => reportLineClasses();
 	const session = () => others.find(properties.sender.session);
 	const title = () => t("started.report", { title: session()?.title ?? t("started.gone") });
-	const tooltip = <Tooltip label={title()} align="start" disabled={!isCut()} class={classes().whole()} />;
 
 	return (
 		<View testID="report" class={classes().base()} style={properties.style}>
-			<BaseButton
-				ref={(element) => (line = element)}
-				expanded={properties.isOpen}
-				accessibilityLabel={title()}
-				tooltip={tooltip}
-				class={classes().line()}
-				onFocusIn={() => {
-					if (line) properties.onReach(line);
-				}}
+			<OpeningLine
+				label={title()}
+				hint={isCut() ? title() : undefined}
+				opens
+				isOpen={properties.isOpen}
 				onPress={() => properties.onOpenChange(!properties.isOpen)}
+				onReach={properties.onReach}
 			>
 				<Icon glyph={messageSquareReplyIcon} size={14} class={classes().icon()} />
 				<SingleLine text={title()} class={classes().title()} onCutChange={(cut) => isCut.set(cut)} />
-				<OpeningArrow isOpen={properties.isOpen} />
-			</BaseButton>
+				<View class={classes().room()} />
+			</OpeningLine>
 			<If when={properties.isOpen}>
 				<View class={classes().details()}>
 					<If when={properties.note !== ""}>

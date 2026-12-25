@@ -33,6 +33,25 @@ test("a piece of an answer draws only the message that grows", async () => {
 	expect(application.shows("text:/^and more and more/")).toBe(true);
 });
 
+test("a piece of a thought leaves the 40 steps before it alone, also in an open run", async () => {
+	const application = await openApplication(10);
+	const piece = () => application.press("id:thought goes on");
+
+	await application.press("id:run begins");
+	for (let count = 0; count < 20; count += 1) await piece();
+	await application.waitFor("id:thoughtExcerpt");
+	await application.wait(500);
+	const closed = await countWork(application, piece);
+
+	await application.press(`id:runLine >> nth=${application.count("id:runLine") - 1}`);
+	await application.wait(500);
+	await application.press("id:earlierSteps");
+	await application.wait(500);
+	expect(application.count("id:step")).toBe(41);
+
+	expect([closed, await countWork(application, piece)].map((operations) => operations < 40)).toEqual([true, true]);
+});
+
 test("a key in the search and a turn that starts leave the other rows alone", async () => {
 	const application = await openApplication(100);
 

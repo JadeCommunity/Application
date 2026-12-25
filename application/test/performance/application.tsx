@@ -83,8 +83,33 @@ function beginAnswer() {
 	});
 }
 
-function addPiece(text: string) {
-	const pieces = [{ index: length - 1, block: 0, content: { type: "text", text } } as const];
+/** The agent ran 40 commands, and begins to think. */
+function beginRun() {
+	const calls = Array.from({ length: 40 }, (_, step): TranscriptEntry => ({
+		type: "toolCall",
+		identifier: `step/${step}`,
+		title: `Run the tests of part ${step}`,
+		category: "execute",
+		status: "completed",
+		command: { text: `bun test part-${step}`, description: `Run the tests of part ${step}` },
+		content: [],
+		locations: [],
+	}));
+
+	const thought: TranscriptEntry = { type: "message", identifier: "thought", role: "assistant", content: [] };
+	const entries = [...calls, thought].map((entry, step) => ({ index: length + step, entry }));
+	length += entries.length;
+
+	follow?.({
+		status: "ready",
+		transcript: { length, entries, pieces: [] },
+		turn: { state: "running", startedAt: Date.now() },
+		closed: [],
+	});
+}
+
+function addPiece(text: string, type: "text" | "thinking" = "text") {
+	const pieces = [{ index: length - 1, block: 0, content: { type, text } } as const];
 
 	follow?.({ status: "ready", transcript: { length, entries: [], pieces }, closed: [] });
 }
@@ -115,6 +140,8 @@ const ACTIONS = {
 	"turn ends": () => changeSession("active"),
 	"answer begins": beginAnswer,
 	piece: () => addPiece("and more "),
+	"run begins": beginRun,
+	"thought goes on": () => addPiece("and more ", "thinking"),
 	stream,
 } satisfies Record<string, () => void>;
 

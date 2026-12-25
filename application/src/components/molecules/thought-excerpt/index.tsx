@@ -3,9 +3,9 @@ import type { ScrollEvent } from "nsh";
 import { computed, List, View } from "nsh";
 import { TextView } from "nsh/base";
 
+import { createReveal } from "../../reveal";
 import { thoughtExcerptClasses } from "./classes";
 import { createParagraphReader } from "./paragraphs";
-import { createReveal } from "./reveal";
 
 /** How many lines of a thought show while the agent writes it, and the height of one, in points. */
 const LINES = 5;

@@ -197,14 +197,76 @@ step:
   command: Command
   commandCut: "The command is too long to show all of it. %{characters} characters are missing here."
   label: "%{title}, %{state}"
-  # Stands for the first steps of a long run, which are never fewer than 3. A step is a thought or a tool call.
-  earlier: "%{count} earlier steps"
-  earlierWithFailures: "%{count} earlier steps, %{failed} failed"
   states:
-    pending: waiting
-    running: running
     failed: failed
     cancelled: not done
+    # The step needs the permission of the person.
+    asks: waiting for permission
+  # How many steps ran in a script or a subagent, or are in a run.
+  count:
+    one: 1 step
+    several: "%{count} steps"
+  # The name of the file follows each verb. The plain form is of a step that failed, waits or was not done.
+  read:
+    done: Read
+    now: Reading
+    plain: Read
+  edit:
+    done: Edited
+    now: Editing
+    plain: Edit
+  write: Wrote
+  delete:
+    done: Deleted
+    now: Deleting
+    plain: Delete
+  # A call that only runs other tools.
+  script:
+    done: Ran a script
+    now: Running a script
+    plain: Run a script
+# The line of what the agent did between two messages, which is a run of steps.
+stepRun:
+  # The parts of a sentence, which stand one after the other: "Ran 6 commands, read 4 files". The first letter becomes a
+  # capital.
+  did:
+    commands:
+      one: ran 1 command
+      several: "ran %{count} commands"
+    filesRead:
+      one: read 1 file
+      several: "read %{count} files"
+    filesChanged:
+      one: changed 1 file
+      several: "changed %{count} files"
+    searches:
+      one: searched once
+      several: "searched %{count} times"
+    tools:
+      one: used 1 tool
+      several: "used %{count} tools"
+    agents:
+      one: used 1 subagent
+      several: "used %{count} subagents"
+  # In an open run: what the agent did, and what it does now.
+  soFar: "%{done} · %{now}"
+  now:
+    search: Searching
+    execute: Running a command
+    fetch: Opening a page
+    other: Using a tool
+  # Nothing runs for a moment, because the agent thinks about what to do next.
+  between: Working
+  failed:
+    one: 1 failed
+    several: "%{count} failed"
+  # The title of the step that waits follows.
+  asksPermission: Waiting for permission
+  asksAnswer: Waiting for your answer
+  # Brings in the steps before those that show.
+  earlier:
+    one: 1 earlier step
+    several: "%{count} earlier steps"
 # What the agent does now, under the last message, and why it stopped. The agent is its name, such as Claude Code.
 turn:
   working: "%{agent} is working"
