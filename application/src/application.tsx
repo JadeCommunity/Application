@@ -210,6 +210,13 @@ export function Application(properties: ApplicationProperties) {
 		if (actions.failure()) closeImages();
 	};
 
+	const openSettings = (page?: string) => {
+		// The composer has the caret when the window of the settings closes.
+		if (pointerPressed()) composerInput?.focus();
+
+		navigation.openSettings(page);
+	};
+
 	/**
 	 * Shows the new session, which starts in the project of the open one or in the last one used. One with a text waits for
 	 * the person as it is.
@@ -414,12 +421,7 @@ export function Application(properties: ApplicationProperties) {
 
 							if (pointerPressed()) composerInput?.focus();
 						}}
-						onOpenSettings={() => {
-							// The composer has the caret when the window of the settings closes.
-							if (pointerPressed()) composerInput?.focus();
-
-							navigation.openSettings();
-						}}
+						onOpenSettings={() => openSettings()}
 						canStartSession={canStartSession()}
 						onNewSession={showNewSession}
 					/>
@@ -595,6 +597,9 @@ export function Application(properties: ApplicationProperties) {
 										onOpenImages={(shownImages, index) =>
 											imageView.set({ session: draft().identifier, images: shownImages, index })
 										}
+										agents={sessions.areAgentsLoaded() ? sessions.agents() : undefined}
+										refreshAgents={refreshAgents()}
+										onOpenPlugins={() => openSettings(PLUGINS_PAGE)}
 										autoFocus={navigation.focusesComposer()}
 										inputRef={(input) => (composerInput = input)}
 										isStarting={actions.isStarting(draft().identifier)}

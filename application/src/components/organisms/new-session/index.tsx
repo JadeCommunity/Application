@@ -1,7 +1,8 @@
-import type { ComposerChoices } from "../../../sessions/choices";
+import type { AgentRefresh, ComposerChoices } from "../../../sessions/choices";
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
 import type { ComposerImages } from "../../../sessions/images";
 import type { ShownImage } from "../../../sessions/shown-images";
+import type { HostAgent } from "jade-client";
 import type { InputRef, ScrollRef, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
@@ -25,6 +26,14 @@ type NewSessionProperties = {
 	/** The images that wait for the first message. */
 	images: ComposerImages;
 	onOpenImages: (images: readonly ShownImage[], index: number) => void;
+
+	/** The agents of the host, once it said which it has. Without one that can start, a notice says what to do. */
+	agents?: readonly HostAgent[];
+
+	refreshAgents: AgentRefresh;
+
+	/** Opens the settings on the plugins. */
+	onOpenPlugins: () => void;
 
 	/** The composer takes the focus as the screen shows. */
 	autoFocus?: boolean;
@@ -73,16 +82,11 @@ export function NewSession(properties: NewSessionProperties) {
 		untracked(() => announce(`${t("newSession.fromLink.title")}. ${t("newSession.fromLink.text")}`));
 	});
 
-	/** The agents, when the host has some and none of them can start. */
-	const withoutAgent = () => {
-		const { model } = properties.choices;
-
-		return model && model.agents.length > 0 && !model.agents.some(isReady) ? model : undefined;
-	};
+	const isWithoutAgent = computed(() => properties.agents !== undefined && !properties.agents.some(isReady));
 
 	// The button goes with the notice once an agent can start, and the caret would be nowhere.
 	effect(() => {
-		if (withoutAgent() || !hasRefreshed) return;
+		if (isWithoutAgent() || !hasRefreshed) return;
 
 		hasRefreshed = false;
 		input?.focus();
@@ -119,8 +123,18 @@ export function NewSession(properties: NewSessionProperties) {
 							<IconButton icon={trash2Icon} label={t("newSession.discard")} onPress={properties.onDiscard} />
 						</View>
 					</If>
-					<If when={withoutAgent()}>
-						{(choice) => <NoAgent choice={choice()} onRefresh={() => (hasRefreshed = true)} />}
+					<If when={isWithoutAgent()}>
+						<NoAgent
+							agents={properties.agents ?? []}
+							refresh={{
+								isRunning: properties.refreshAgents.isRunning,
+								run: () => {
+									hasRefreshed = true;
+									properties.refreshAgents.run();
+								},
+							}}
+							onOpenPlugins={properties.onOpenPlugins}
+						/>
 					</If>
 					<Composer
 						started={false}

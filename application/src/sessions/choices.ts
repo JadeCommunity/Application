@@ -89,17 +89,20 @@ export function newSessionChoices(
 			pick: (project) => onChange({ ...settings, project }),
 			create: onNewProject,
 		},
-		model: {
-			agents,
-			agent: agent?.identifier,
-			model,
-			efforts: model?.efforts ?? [],
-			effort: model?.efforts.find((candidate) => candidate.value === settings.model?.effort),
-			images: imagesTaken(model),
-			pickModel: (picked, pickedModel) => onChange(withModel(settings, picked, pickedModel)),
-			refresh,
-			pickEffort: (effort) => onChange({ ...settings, model: model && { model: model.value, effort } }),
-		},
+		model:
+			agents.length > 0
+				? {
+						agents,
+						agent: agent?.identifier,
+						model,
+						efforts: model?.efforts ?? [],
+						effort: model?.efforts.find((candidate) => candidate.value === settings.model?.effort),
+						images: imagesTaken(model),
+						pickModel: (picked, pickedModel) => onChange(withModel(settings, picked, pickedModel)),
+						refresh,
+						pickEffort: (effort) => onChange({ ...settings, model: model && { model: model.value, effort } }),
+					}
+				: undefined,
 		mode:
 			agent && agent.modes.length > 0
 				? {

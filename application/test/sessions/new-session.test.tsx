@@ -285,6 +285,19 @@ for (const { locale, prompt, title, look, needs } of [
 		expect([application.value(prompt), application.count("text:go")]).toEqual(["", 3]);
 	});
 
+test("leads to the plugins when the host has no agent at all", async () => {
+	const application = await open("./no-agents-at-all.tsx", WINDOW);
+
+	expect(application.shows("text:Jade has no agent to work with")).toBe(true);
+	expect([application.count("id:modelPicker"), application.count("role:button[Look for agents again]")]).toEqual([
+		0, 0,
+	]);
+
+	await application.press("role:button[Open the plugins]");
+	await application.waitFor("role:tabpanel[Plugins]");
+	expect(application.shows("text:weather")).toBe(true);
+});
+
 test("has a new session in front as long as there is no other, also after the text of a link is discarded", async () => {
 	const application = await open("../without-sessions.tsx", WINDOW);
 
