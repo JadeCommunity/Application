@@ -30,7 +30,6 @@
 //! [`tokio::sync::watch::Receiver`] from [`LiveSession::watch`].
 
 pub use self::ask::Ask;
-pub use self::ask::AskKey;
 pub use self::live::LiveSession;
 pub use self::marks::EntryChange;
 pub use self::marks::TranscriptMarks;

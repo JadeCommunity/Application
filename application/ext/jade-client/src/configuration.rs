@@ -1,14 +1,13 @@
 use crate::Backoff;
 use jade_protocol::SUPPORTED_VERSIONS;
 use jade_protocol::VersionRange;
-use jade_protocol::location::default_socket_path;
 use jade_protocol::location::socket_path_in;
 use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 
 /// How long the client waits for the host to answer `initialize`.
-pub const DEFAULT_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
+const DEFAULT_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// What a client needs to find and keep a connection to a host.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,13 +51,6 @@ impl ClientConfiguration {
 	#[must_use]
 	pub fn in_state_directory(state_directory: &Path) -> Self {
 		return Self::new(socket_path_in(state_directory));
-	}
-
-	/// A configuration for the host at the default location (D-0076). Returns
-	/// `None` when neither `XDG_STATE_HOME` nor `HOME` is usable.
-	#[must_use]
-	pub fn at_default_location() -> Option<Self> {
-		return default_socket_path().map(Self::new);
 	}
 }
 
