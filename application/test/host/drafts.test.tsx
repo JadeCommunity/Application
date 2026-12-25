@@ -27,7 +27,10 @@ const PICTURE = new URL("../sessions/pixel.png", import.meta.url).href;
 /** NSH ends only this entry with its last window, as `nsh.json` says. */
 async function openApplication(): Promise<App> {
 	const application = await open("../../src/main.tsx", WINDOW);
-	await application.waitFor(DATABASE, STARTED);
+
+	// The scripted host makes its sessions one after the other, and the settled one last. A press on a row that goes to
+	// another group meanwhile opens nothing.
+	await application.waitFor("text:Settled", STARTED);
 
 	return application;
 }
