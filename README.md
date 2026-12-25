@@ -50,13 +50,35 @@ To stop the host of Jade:
 
 ## Access to folders
 
-macOS asks before a program reads the Desktop, Documents, Downloads or another disk. The agents run under the host, so the question has the name of what started the host: Jade when its window did, and the terminal when `application:install` restarted it.
+macOS asks before a program reads the Desktop, Documents, Downloads or another disk. The agents run under the host, so the question has the name of what started the host: Jade when its window did, and the terminal when `application:install` restarted it. A project outside of those folders, as in `~/Developer`, never asks.
 
-The application is signed without a certificate, so macOS takes each build for another application. After an update it asks again, and the switch of Jade in System Settings can show as on while it only counts for the build before. A project outside of those folders, as in `~/Developer`, never asks.
+## A signature that stays
 
-The login item of Jade stayed on after a new build. Whether macOS keeps the permission for notifications was not seen. When they stop after an update, the page Notifications of the settings says so and opens the place to allow them.
+macOS keeps an answer, such as that for a folder or for the notifications, for an application with the same signature. Without a certificate every install has another one, so macOS can ask again after an update, and the switch of Jade in System Settings can show as on while it only counts for the build before.
 
-Signing every build with the same certificate would keep the answers. A self-signed one from Keychain Access is enough on the Mac that has it, and needs no developer account.
+A certificate of this Mac keeps the signature the same. It costs nothing and needs no developer account. Make it once, in the main checkout:
+
+```sh
+devenv tasks run application:signing-identity
+```
+
+It puts the certificate "Jade Local Code Signing" with its key in your login keychain, for 20 years. No password is asked for. When the certificate is there already, nothing changes. From then on `application:install` signs Jade with it, and the first install does that also when Jade is at the newest commit. Quit Jade and open it again after that one. macOS can then ask once more for what you had allowed. When the notifications stop, the page Notifications of the settings says so and opens the place to allow them.
+
+The key cannot be exported from the keychain, and `codesign` uses it without a question. So any program that you run can sign another application as Jade, which would get what you allowed to Jade. The certificate is not trusted, here or on another Mac, and macOS opens Jade because it was built on this one.
+
+To look at the signature, with the same line after every install:
+
+```sh
+codesign -d -r- ~/Applications/Jade.app
+```
+
+To remove the certificate and its key:
+
+```sh
+security delete-identity -c "Jade Local Code Signing" ~/Library/Keychains/login.keychain-db
+```
+
+Jade goes on as it is. The next build is signed without a certificate, and macOS asks again. A new certificate counts as another one, so that asks again too.
 
 ## Try a build before it is on main
 
