@@ -210,36 +210,54 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	const queueOf = (identifier: string) => details().get(identifier)?.queue ?? { prompts: [] };
 
 	/** An empty queue is never paused, as in a host. */
-	const setQueue = (identifier: string, { prompts, paused }: PromptQueue) =>
+	const setQueue = (identifier: string, { prompts, reports = [], paused }: PromptQueue) =>
 		batch(() => {
-			const isPaused = prompts.length > 0 && paused !== undefined;
+			const isPaused = prompts.length + reports.length > 0 && paused !== undefined;
 
-			changeDetails(identifier, () => ({ queue: { prompts, paused: isPaused ? paused : undefined } }));
+			changeDetails(identifier, () => ({ queue: { prompts, reports, paused: isPaused ? paused : undefined } }));
 			change(identifier, (session) => ({ ...session, queuePaused: isPaused }));
 		});
 
 	/** Takes a prompt out of the queue, adds its message to the transcript and starts its turn, all at the same time. */
-	const startPrompt = (identifier: string, { message, content }: QueuedPrompt) =>
+	const startPrompt = (identifier: string, { message, content, senders = [] }: QueuedPrompt) =>
 		batch(() => {
-			const { prompts, paused } = queueOf(identifier);
+			const { prompts, reports = [], paused } = queueOf(identifier);
+			const isReported = (session: string) =>
+				senders.some((sender) => sender.purpose === "report" && sender.session === session);
 
-			setQueue(identifier, { prompts: prompts.filter((prompt) => prompt.message !== message), paused });
+			setQueue(identifier, {
+				prompts: prompts.filter((prompt) => prompt.message !== message),
+				reports: reports.filter((session) => !isReported(session)),
+				paused,
+			});
 			changeDetails(identifier, ({ transcript }) => ({
-				transcript: [...transcript, { type: "message", identifier: message, role: "user", content }],
+				transcript: [...transcript, { type: "message", identifier: message, role: "user", content, senders }],
 			}));
 			change(identifier, (session) => ({ ...session, state: "working", ageMinutes: 0 }));
 		});
 
+	/** What an agent gets when nothing but reports waits: all of them, as one message. */
+	const reportsOf = (reports: readonly string[]): QueuedPrompt => ({
+		message: `reports-${(queuedCount += 1)}`,
+		content: reports.map((session) => ({
+			type: "text",
+			text: `Report of the session ${session}.
+
+I am done.`,
+		})),
+		senders: reports.map((session) => ({ session, purpose: "report" })),
+	});
+
 	const endTurn = (identifier: string, turn: Details["turn"] = { stopReason: "turnEnded" }) =>
 		batch(() => {
-			const { prompts, paused } = queueOf(identifier);
-			const [next] = prompts;
+			const { prompts, reports = [], paused } = queueOf(identifier);
+			const next = prompts.at(0) ?? (reports.length > 0 ? reportsOf(reports) : undefined);
 
 			changeDetails(identifier, () => ({ turn }));
 
 			if (next && paused === undefined && turn?.stopReason === "turnEnded") return startPrompt(identifier, next);
 
-			setQueue(identifier, { prompts, paused: paused ?? "turnNotFinished" });
+			setQueue(identifier, { prompts, reports, paused: paused ?? "turnNotFinished" });
 			change(identifier, (session) => ({
 				...session,
 				state: session.settlesAfterTurn ? "settled" : "active",
@@ -439,7 +457,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 
 			if (failure) return { kind: "failed", failure };
 
-			const { prompts, paused } = queueOf(identifier);
+			const { prompts, reports, paused } = queueOf(identifier);
 			const hasTurn = stateOf(identifier) === "working" || stateOf(identifier) === "waiting";
 
 			if (hasTurn && prompts.length >= MAXIMUM_QUEUED_PROMPTS)
@@ -455,7 +473,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 					content: personContent(text, images.map(describeImage)),
 				};
 
-				if (hasTurn) return setQueue(identifier, { prompts: [...prompts, prompt], paused });
+				if (hasTurn) return setQueue(identifier, { prompts: [...prompts, prompt], reports, paused });
 
 				startPrompt(identifier, prompt);
 
@@ -465,25 +483,25 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 			return DONE;
 		},
 		editQueuedPrompt: (session, message, text, images) =>
-			requestQueued(session, message, (prompt, { prompts, paused }) => {
+			requestQueued(session, message, (prompt, { prompts, ...others }) => {
 				const kept = prompt.content.filter((block) => block.type === "image" && images.includes(block.image));
 				const content = [...kept, ...personContent(text).filter(() => text !== "" || kept.length === 0)];
 
 				setQueue(session, {
+					...others,
 					prompts: prompts.map((candidate) => (candidate === prompt ? { message, content } : candidate)),
-					paused,
 				});
 			}),
 		removeQueuedPrompt: (session, message) =>
-			requestQueued(session, message, (prompt, { prompts, paused }) =>
-				setQueue(session, { prompts: prompts.filter((candidate) => candidate !== prompt), paused }),
+			requestQueued(session, message, (prompt, { prompts, ...others }) =>
+				setQueue(session, { ...others, prompts: prompts.filter((candidate) => candidate !== prompt) }),
 			),
 		moveQueuedPrompt: (session, message, before) =>
-			requestQueued(session, message, (prompt, { prompts, paused }) => {
-				const others = prompts.filter((candidate) => candidate !== prompt);
+			requestQueued(session, message, (prompt, queue) => {
+				const others = queue.prompts.filter((candidate) => candidate !== prompt);
 				const index = others.findIndex((candidate) => candidate.message === before);
 
-				setQueue(session, { prompts: others.toSpliced(index === -1 ? others.length : index, 0, prompt), paused });
+				setQueue(session, { ...queue, prompts: others.toSpliced(index === -1 ? others.length : index, 0, prompt) });
 			}),
 		sendQueuedPrompt: async (session, message) => {
 			const prompt = queueOf(session).prompts.find((candidate) => candidate.message === message);
@@ -497,16 +515,18 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 			});
 		},
 		continueQueue: async (session) => {
-			const { prompts } = queueOf(session);
+			const { prompts, reports = [] } = queueOf(session);
 			const hasTurn = stateOf(session) === "working" || stateOf(session) === "waiting";
 			const refusal = hasTurn || prompts.length === 0 ? undefined : refuse(session, prompts[0]);
 
 			if (refusal) return { kind: "failed", failure: refusal };
 
 			return request(() => {
-				setQueue(session, { prompts });
+				setQueue(session, { prompts, reports });
 
-				if (!hasTurn && prompts.length > 0) startPrompt(session, prompts[0]);
+				const next = prompts.at(0) ?? (reports.length > 0 ? reportsOf(reports) : undefined);
+
+				if (!hasTurn && next) startPrompt(session, next);
 			});
 		},
 		cancelTurn: (session) =>

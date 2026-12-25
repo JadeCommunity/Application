@@ -4,7 +4,15 @@ import type { LayoutAnimationAnimation, ViewRef } from "nsh";
 
 import { Button } from "@jade/components/button";
 import { IconButton } from "@jade/components/icon-button";
-import { chevronDownIcon, chevronUpIcon, clockIcon, pauseIcon, triangleAlertIcon, xIcon } from "@jade/icons";
+import {
+	chevronDownIcon,
+	chevronUpIcon,
+	clockIcon,
+	messageSquareReplyIcon,
+	pauseIcon,
+	triangleAlertIcon,
+	xIcon,
+} from "@jade/icons";
 import { announce, computed, effect, inputModality, reduceMotion, Scroll, signal, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
@@ -12,6 +20,7 @@ import { isOneOf } from "../../../host/known";
 import { formatCount } from "../../../sessions/format";
 import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
 import { spring } from "../../motion";
+import { OtherSessionsContext } from "../../other-sessions";
 import { createPressHold } from "../../press-hold";
 import { createStops } from "../../stops";
 import { announceQueue } from "./announcements";
@@ -28,6 +37,9 @@ const TOLD_PAUSES = ["turnNotFinished", "hostStopped", "imagesNotTaken", "notRea
 /** The lines over the rows. */
 const PROBLEM = "queueProblem";
 const HEAD = "queueHead";
+
+/** The line under them, for the reports, which the agent gets after the prompts. */
+const REPORTS = "queueReports";
 
 // better-motion: 0.3 s is its spring for a small swap, and a row is as high as two lines of a text. The card of a request
 // comes in 0.4 s and goes in 0.3 s, and no gap opens between the two.
@@ -80,7 +92,9 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	let list: ViewRef | undefined;
 
 	const prompts = computed(() => properties.queue.prompts);
+	const reports = computed(() => properties.queue.reports, { equals: areSame });
 	const paused = computed(() => properties.queue.paused);
+	const others = OtherSessionsContext();
 
 	const waiting = computed(() => prompts().map(({ identifier }) => identifier), { equals: areSame });
 
@@ -125,15 +139,19 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	const hasRoom = () => properties.maxHeight > 0;
 	const isFolded = computed(() => properties.isBehind && !(isOpened() && hasRoom()));
 	const showsRows = computed(() => shownKeys().length > 0 && !isFolded());
-	const hasHead = computed(() => prompts().length > 0 && (paused() !== undefined || properties.isBehind));
+	const showsReports = computed(() => reports().length > 0 && !isFolded());
+	const isEmpty = computed(() => prompts().length === 0 && reports().length === 0);
+	const hasHead = computed(() => !isEmpty() && (paused() !== undefined || properties.isBehind));
 	const lines = computed(() => [...(properties.problem === undefined ? [] : [PROBLEM]), ...(hasHead() ? [HEAD] : [])]);
 
 	const height = createQueueHeight({
 		lines,
 		rows: () => (showsRows() ? shownKeys() : []),
+		foot: () => (showsReports() ? [REPORTS] : []),
 		isLoaded: () => properties.isLoaded,
 		maximum: () => properties.maxHeight,
-		hasStarted: isSent,
+		// Nothing takes a report away but the agent that gets it.
+		hasStarted: (part) => (part === REPORTS ? !isFolded() : isSent(part)),
 		card: () => card,
 		transition: () => (properties.isBehind ? CARD_MOVE : ROW_MOVE),
 		onMove: (growth, transition) => properties.onMove(growth, transition),
@@ -159,8 +177,22 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		return reason && t(`queue.paused.${isOneOf(TOLD_PAUSES, reason) ? reason : "other"}`);
 	};
 
-	const countText = () =>
+	const reportsText = () => {
+		const [first] = reports();
+
+		if (reports().length > 1) return t("queue.reports", { count: formatCount(reports().length) });
+
+		return t("started.report", { title: others.find(first)?.title ?? t("started.gone") });
+	};
+
+	const promptsText = () =>
 		prompts().length === 1 ? t("queue.one") : t("queue.count", { count: formatCount(prompts().length) });
+
+	const countText = () => {
+		if (reports().length === 0) return promptsText();
+
+		return prompts().length === 0 ? reportsText() : t("queue.both", { prompts: promptsText(), reports: reportsText() });
+	};
 
 	announceQueue(() => (properties.isLoaded ? { prompts: waiting(), paused: pauseText() } : undefined));
 
@@ -272,7 +304,8 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	};
 
 	/** Whether nothing is over that part, which has the corners of the card then. */
-	const isFirst = (part: string) => !properties.isBehind && (lines().at(0) ?? rows().at(0)?.identifier) === part;
+	const isFirst = (part: string) =>
+		!properties.isBehind && (lines().at(0) ?? rows().at(0)?.identifier ?? REPORTS) === part;
 
 	const classes = () =>
 		promptQueueClasses({
@@ -290,7 +323,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 			onTouchStart={press.hold}
 			onTouchEnd={press.end}
 			onTouchCancel={press.release}
-			accessibilityElementsHidden={lines().length === 0 && keys().length === 0}
+			accessibilityElementsHidden={lines().length === 0 && keys().length === 0 && reports().length === 0}
 		>
 			<View class={classes().surface()} />
 			<View class={classes().content()}>
@@ -408,6 +441,16 @@ export function PromptQueue(properties: PromptQueueProperties) {
 								</Each>
 							</View>
 						</Scroll>
+					</If>
+					<If when={showsReports()}>
+						<QueueLine
+							name={REPORTS}
+							icon={messageSquareReplyIcon}
+							text={reportsText()}
+							attention={false}
+							isFirst={isFirst(REPORTS)}
+							height={height}
+						/>
 					</If>
 				</View>
 			</View>

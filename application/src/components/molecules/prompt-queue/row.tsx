@@ -7,7 +7,15 @@ import type { Bounds } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { Tooltip } from "@jade/components/tooltip";
-import { arrowUpIcon, clockIcon, gripVerticalIcon, pencilIcon, trash2Icon, undo2Icon } from "@jade/icons";
+import {
+	arrowUpIcon,
+	clockIcon,
+	gripVerticalIcon,
+	messageSquareIcon,
+	pencilIcon,
+	trash2Icon,
+	undo2Icon,
+} from "@jade/icons";
 import { cleanup, keymap, platform, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -15,6 +23,7 @@ import { t } from "nsh/i18n";
 import { formatCount } from "../../../sessions/format";
 import { nameImages } from "../../../sessions/shown-images";
 import { Picture } from "../../atoms/picture";
+import { OtherSessionsContext } from "../../other-sessions";
 import { queueActionClasses, queuedPromptClasses } from "./classes";
 
 /** The images that a row shows. The others are a number. */
@@ -75,12 +84,13 @@ type QueuedPromptProperties = {
 };
 
 /**
- * A prompt that waits. A press brings it into the composer, and the pointer moves it to another place. Its buttons show
+ * A prompt that waits. A press brings it into the composer, or opens the session that wrote it, and the pointer moves it to another place. Its buttons show
  * under the pointer and with the keyboard, over the end of its text. Screen readers have all of it as actions of the row.
  */
 export function QueuedPrompt(properties: QueuedPromptProperties) {
 	const { identifier } = properties.prompt;
 	const { stops, reorder } = properties;
+	const others = OtherSessionsContext();
 	const hasPointer = signal(false);
 	const hasKeyboard = signal(false);
 
@@ -103,13 +113,24 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 	const images = () => properties.prompt.images;
 	const text = () => properties.prompt.text || nameImages(images().length);
 
+	const writer = () => {
+		const { writer: session } = properties.prompt;
+
+		return session === undefined ? undefined : (others.find(session)?.title ?? t("started.gone"));
+	};
+
 	const label = () => {
 		const { prompt, index, count } = properties;
 		const named = prompt.text !== "" && images().length > 0 ? `${prompt.text}, ${nameImages(images().length)}` : text();
 
 		if (properties.isRemoved) return t("queue.removedRow", { text: named });
 
-		return t("queue.row", { text: named, position: formatCount(index + 1), count: formatCount(count) });
+		const title = writer();
+		const place = { position: formatCount(index + 1), count: formatCount(count) };
+
+		return title === undefined
+			? t("queue.row", { text: named, ...place })
+			: t("queue.rowOfSession", { title, text: named, ...place });
 	};
 
 	const sendNowLabel = () => t(properties.stopsTurn ? "queue.stopAndSend" : "queue.sendNow");
@@ -121,8 +142,19 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 				{ name: "remove", icon: undo2Icon, label: t("queue.restore"), keys: KEYS.change, run: properties.onRestore },
 			];
 
+		const sendNow = {
+			name: "sendNow",
+			icon: arrowUpIcon,
+			label: sendNowLabel(),
+			keys: KEYS.sendNow,
+			run: properties.onSendNow,
+		};
+
+		// The words are those of another session, and only a prompt of the person goes back to the field.
+		if (properties.prompt.writer !== undefined) return [sendNow];
+
 		return [
-			{ name: "sendNow", icon: arrowUpIcon, label: sendNowLabel(), keys: KEYS.sendNow, run: properties.onSendNow },
+			sendNow,
 			{ name: "change", icon: pencilIcon, label: t("queue.change"), keys: KEYS.change, run: properties.onChange },
 			{ name: "remove", icon: trash2Icon, label: t("queue.remove"), keys: KEYS.remove, run: properties.onRemove },
 		];
@@ -158,7 +190,9 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 		if (properties.isRemoved) return trash2Icon;
 
 		// The pointer can move it from anywhere, and nothing else says so.
-		return hasPointer() && canAct() && properties.count > 1 ? gripVerticalIcon : clockIcon;
+		if (hasPointer() && canAct() && properties.count > 1) return gripVerticalIcon;
+
+		return properties.prompt.writer === undefined ? clockIcon : messageSquareIcon;
 	};
 
 	// The keys belong to the row only while the keyboard is on it.
@@ -222,6 +256,8 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 
 					if (properties.isRemoved) return properties.onRestore();
 
+					if (properties.prompt.writer !== undefined) return others.open(properties.prompt.writer);
+
 					properties.onChange();
 				}}
 				onAccessibilityAction={({ actionName }) => run(actionName)}
@@ -251,7 +287,10 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 						</If>
 					</View>
 				</If>
-				<Text class={classes().text()}>{text()}</Text>
+				<Text class={classes().text()}>
+					<If when={writer()}>{(title) => <Text class={classes().writer()}>{`${title()}  `}</Text>}</If>
+					{text()}
+				</Text>
 			</Button>
 			<If when={showsActions()}>
 				<View class={classes().actions()}>
