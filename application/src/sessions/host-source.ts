@@ -1,4 +1,5 @@
 import type { OpenHostSession } from "./host-open-session";
+import type { Session } from "./session";
 import type { SessionSource } from "./source";
 import type { HostAgent, HostConnection, HostProject, HostSession, RequestFailure } from "jade-client";
 
@@ -11,7 +12,7 @@ import { createHostLink } from "../host/link";
 import { createHostPlugins } from "../plugins/host-source";
 import { createHostDrafts } from "./host-drafts";
 import { applySessionChanges, UNOPENED_SESSION } from "./host-open-session";
-import { toSession } from "./host-session";
+import { keepUnchanged, toSession } from "./host-session";
 import { IMAGE_EXTENSIONS } from "./images";
 
 /** How often the ages of the sessions go on without a change of the host. */
@@ -94,7 +95,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 	const timer = setInterval(() => now.set(Date.now()), AGE_INTERVAL_MILLISECONDS);
 	cleanup(() => clearInterval(timer));
 
-	const all = computed(() => {
+	const all = computed((previous: Session[] = []) => {
 		const context = {
 			projects: projects(),
 			isConnected: host.state().kind === "connected",
@@ -104,7 +105,9 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		};
 
 		// A session without the name of its project says less than none.
-		return isLoaded() ? [...sessions().values()].map((session) => toSession(session, context)) : [];
+		const next = isLoaded() ? [...sessions().values()].map((session) => toSession(session, context)) : [];
+
+		return keepUnchanged(previous, next);
 	});
 
 	// NSH ends what follows a host with the effect that began it, so this one alone does it, whoever opens a session.
