@@ -74,6 +74,21 @@ test("searches the projects, picks one and gives the caret to the composer, with
 	expect(names(application, "button")).toContain("go, Working. Plugins, Claude Code on MacBook Pro");
 });
 
+test("marks one row of a list, whether the pointer or the keys moved there", async () => {
+	const application = await openNewSession();
+	const marked = () =>
+		names(application, "menuitemradio").filter(
+			(mode) => application.viewStyle(`role:menuitemradio[${mode}]`)?.backgroundColor,
+		);
+
+	await application.press(MODE);
+	await application.hover("text:Plan");
+	expect(marked()).toEqual(["Plan"]);
+
+	await application.keyboard.press("up");
+	expect(marked()).toEqual(["Accept edits"]);
+});
+
 test("leaves the room of the chevrons to the names in the smallest window", async () => {
 	const application = await openNewSession();
 	const chevrons = () => application.texts().filter((text) => text === chevronDownIcon).length;

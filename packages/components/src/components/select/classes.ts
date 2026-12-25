@@ -1,6 +1,7 @@
 import { tv } from "tailwind-variants/lite";
 
 import { focusRing } from "../../focus-ring";
+import { listRow } from "../../list-row";
 import { pressScale } from "../../press-scale";
 
 export const selectClasses = tv({
@@ -23,7 +24,7 @@ export const selectClasses = tv({
 		starting: "opacity-0",
 		// better-motion: an exit runs shorter than its enter.
 		ending: "opacity-0 duration-100",
-		item: "group focus:bg-muted corner-squircle h-7 rounded-md px-2",
+		item: [listRow, "corner-squircle h-7 rounded-md px-2"],
 		itemContent: "h-full flex-row items-center justify-between gap-3",
 		title: "text-foreground min-w-0 shrink truncate text-[13px]",
 		itemIcon: "text-primary group-selected:opacity-100 opacity-0",

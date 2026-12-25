@@ -1,4 +1,5 @@
 import { focusRing } from "@jade/components/focus-ring";
+import { pointedRow } from "@jade/components/list-row";
 import { tv } from "tailwind-variants/lite";
 
 export const viewPanelClasses = tv({
@@ -12,7 +13,8 @@ export const viewPanelClasses = tv({
 			focusRing,
 			// The choices touch, so the ring goes inside.
 			"focus-visible:-outline-offset-2",
-			"hover:bg-muted active:bg-muted/70 corner-squircle h-8 flex-row items-center gap-2 rounded-md px-2",
+			pointedRow,
+			"corner-squircle h-8 flex-row items-center gap-2 rounded-md px-2",
 		],
 		choiceTitle: "text-foreground min-w-0 shrink truncate text-[13px]",
 	},

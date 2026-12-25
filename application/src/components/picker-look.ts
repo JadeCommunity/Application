@@ -1,3 +1,5 @@
+import { listRow } from "@jade/components/list-row";
+
 // What the lists that open from the row under the composer share, as classes.
 
 /**
@@ -9,8 +11,7 @@ export const pickerPopup =
 export const pickerPopupEnding = "opacity-0";
 
 /** An item that says more than its name, in two lines. */
-export const pickerItem =
-	"group focus:bg-muted hover:bg-muted active:bg-tertiary/25 corner-squircle cursor-default flex-row items-center gap-2 rounded-md px-2 outline-none disabled:bg-transparent";
+export const pickerItem = [listRow, "corner-squircle gap-2 rounded-md px-2"];
 
 /** Marks the item that is picked. */
 export const pickerCheck = "text-primary shrink-0 opacity-0 group-checked:opacity-100";

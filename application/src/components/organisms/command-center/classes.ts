@@ -1,3 +1,4 @@
+import { listRow } from "@jade/components/list-row";
 import { tv } from "tailwind-variants/lite";
 
 import { rowCorners } from "../../row-look";
@@ -16,9 +17,7 @@ export const commandCenterClasses = tv({
 		// height.ts repeats this space, the padding and the heights of a heading and of a row.
 		rows: "mb-2 shrink px-2 pt-2",
 		group: "text-tertiary px-2 pt-2 pb-1 text-xs",
-		// The fill alone says what Return chooses, for the pointer and for the keys. That of a hovered session row is half as
-		// strong, and hard to see on the card.
-		row: [rowCorners, "focus:bg-muted h-9 cursor-default flex-row items-center px-2 disabled:opacity-50"],
+		row: [listRow, rowCorners, "h-9 px-2 disabled:opacity-50"],
 		empty: "text-muted-foreground px-4 pt-6 pb-10 text-center text-[13px]",
 	},
 });

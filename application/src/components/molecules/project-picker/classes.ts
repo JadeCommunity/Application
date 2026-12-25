@@ -1,3 +1,4 @@
+import { listRowDetail } from "@jade/components/list-row";
 import { tv } from "tailwind-variants/lite";
 
 import { pickerCheck, pickerItem, pickerPopup, pickerPopupEnding } from "../../picker-look";
@@ -17,12 +18,12 @@ export const projectPickerClasses = tv({
 		// height.ts repeats the padding and the heights of what is in the list.
 		list: "p-1",
 		status: "text-muted-foreground h-7 px-2 pt-1.5 text-[13px]/5",
-		item: [pickerItem, "min-h-8 py-1 disabled:opacity-50"],
+		item: [...pickerItem, "min-h-8 py-1 disabled:opacity-50"],
 		option: "min-w-0 flex-1 flex-row items-center gap-2",
 		mark: "text-muted-foreground",
 		texts: "min-w-0 flex-1",
 		title: "text-foreground min-w-0 truncate text-[13px]/5",
-		detail: "text-tertiary min-w-0 truncate text-xs/4",
+		detail: [listRowDetail, "min-w-0 truncate text-xs/4"],
 		check: pickerCheck,
 	},
 });
