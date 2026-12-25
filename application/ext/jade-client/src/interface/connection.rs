@@ -32,13 +32,13 @@ const CLIENT_NAME: &str = "Jade";
 /// What the engine that claimed the host holds, for as long as the engine runs.
 pub struct Connection {
 	_claim: Claim,
-	state_directory: PathBuf,
+	pub state_directory: PathBuf,
 	host: RefCell<LocalHost>,
-	feeds: Feeds,
-	open_session: Rc<OpenSession>,
-	images: Rc<ImageFiles>,
-	drafts: Rc<DraftKeeper>,
-	drafts_saved: Rc<Feed<SavedShare>>,
+	pub feeds: Feeds,
+	pub open_session: Rc<OpenSession>,
+	pub images: Rc<ImageFiles>,
+	pub drafts: Rc<DraftKeeper>,
+	pub drafts_saved: Rc<Feed<SavedShare>>,
 	_drafts_task: Spawned<()>,
 	tasks: RefCell<Tasks>,
 }
@@ -53,12 +53,12 @@ pub struct Folders {
 }
 
 /// The parts of the host that functions of TSX follow.
-struct Feeds {
-	state: Rc<Feed<StateShare>>,
-	agents: Rc<Feed<ListShare<Agent>>>,
-	plugins: Rc<Feed<ListShare<PluginSettings>>>,
-	projects: Rc<Feed<ListShare<Project>>>,
-	sessions: Rc<Feed<ListShare<Session>>>,
+pub struct Feeds {
+	pub state: Rc<Feed<StateShare>>,
+	pub agents: Rc<Feed<ListShare<Agent>>>,
+	pub plugins: Rc<Feed<ListShare<PluginSettings>>>,
+	pub projects: Rc<Feed<ListShare<Project>>>,
+	pub sessions: Rc<Feed<ListShare<Session>>>,
 }
 
 /// The tasks that tell TSX what changes, one for each feed and one for the open session.
@@ -112,46 +112,6 @@ impl Connection {
 
 	pub fn client(&self) -> Client {
 		return self.host.borrow().client().clone();
-	}
-
-	pub fn state_directory(&self) -> &Path {
-		return &self.state_directory;
-	}
-
-	pub const fn state(&self) -> &Rc<Feed<StateShare>> {
-		return &self.feeds.state;
-	}
-
-	pub const fn agents(&self) -> &Rc<Feed<ListShare<Agent>>> {
-		return &self.feeds.agents;
-	}
-
-	pub const fn plugins(&self) -> &Rc<Feed<ListShare<PluginSettings>>> {
-		return &self.feeds.plugins;
-	}
-
-	pub const fn projects(&self) -> &Rc<Feed<ListShare<Project>>> {
-		return &self.feeds.projects;
-	}
-
-	pub const fn sessions(&self) -> &Rc<Feed<ListShare<Session>>> {
-		return &self.feeds.sessions;
-	}
-
-	pub const fn open_session(&self) -> &Rc<OpenSession> {
-		return &self.open_session;
-	}
-
-	pub const fn images(&self) -> &Rc<ImageFiles> {
-		return &self.images;
-	}
-
-	pub const fn drafts(&self) -> &Rc<DraftKeeper> {
-		return &self.drafts;
-	}
-
-	pub const fn drafts_saved(&self) -> &Rc<Feed<SavedShare>> {
-		return &self.drafts_saved;
 	}
 }
 
