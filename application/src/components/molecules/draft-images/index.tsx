@@ -121,6 +121,7 @@ export function DraftImages(properties: DraftImagesProperties) {
 						{(image, index) => {
 							const { identifier } = image();
 							const label = () => describeImage(shown(), index());
+							const removeTooltip = <Tooltip label={t("images.removeAction")} placement="top" />;
 
 							// Delete belongs to the image only while the keyboard is on it.
 							let unbind = () => {};
@@ -154,7 +155,7 @@ export function DraftImages(properties: DraftImagesProperties) {
 									<Button
 										ref={(element) => removals.set(identifier, element)}
 										accessibilityLabel={t("images.remove", { name: label() })}
-										tooltip={<Tooltip label={t("images.removeAction")} placement="top" />}
+										tooltip={removeTooltip}
 										hitSlop={2}
 										class={classes().remove()}
 										onPress={() => remove(image())}

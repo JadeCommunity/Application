@@ -5,7 +5,7 @@ The window follows the language and the appearance of the system. Its own conten
 ## Sub-features
 
 - `window-buttons` shows close, minimize and zoom on the line of the top row, with nothing under them.
-- `window-tooltips` names an icon button while the pointer rests on it, inside the window. The keys of its command follow in gray, as the system writes them. Send has none.
+- `window-tooltips` names an icon button while the pointer rests on it, inside the window. It stays while something about the button changes, and follows its label, which `application/test/tooltips.test.tsx` proves. The keys of its command follow in gray, as the system writes them. Send has none.
 - `window-press` darkens a button while it is held and shrinks it to 0.96 in 150 ms. With less motion it only darkens.
 - `window-appearance` changes every color with the appearance of the system.
 - `window-language` shows every text in English or Brazilian Portuguese.

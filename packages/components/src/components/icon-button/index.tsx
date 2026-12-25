@@ -49,8 +49,6 @@ type IconButtonContent = { icon: Glyph; children?: undefined } | { icon?: undefi
 export function IconButton(properties: IconButtonProperties) {
 	const classes = () => iconButtonClasses({ variant: properties.variant });
 
-	// Made once. In the properties of the button, a change of its label would make another one, and the one that shows
-	// would go.
 	const tooltip = (
 		<Tooltip
 			label={properties.hint ?? properties.label}
