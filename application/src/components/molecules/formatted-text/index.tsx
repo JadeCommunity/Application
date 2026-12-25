@@ -18,6 +18,12 @@ type FormattedTextProperties = {
 	/** Whether the agent is still writing it. The marks that it has not closed yet then show as if it had. */
 	isGrowing?: boolean;
 
+	/**
+	 * Shows every word of it, for a text that the person decides about: HTML as it is written, where a browser leaves comments
+	 * out and folds details, and each line of code in full, which then does not scroll.
+	 */
+	showsAll?: boolean;
+
 	/** The size and the color of the text, as classes. */
 	class?: string;
 
@@ -51,7 +57,8 @@ const OPTIONS: MarkdownOptions = { preserveLineBreaks: true };
  */
 export function FormattedText(properties: FormattedTextProperties) {
 	const classes = () => formattedTextClasses();
-	const document = computed(() => (properties.isGrowing ? undefined : readTables(properties.text, OPTIONS)));
+	const options = (): MarkdownOptions => ({ ...OPTIONS, html: properties.showsAll !== true });
+	const document = computed(() => (properties.isGrowing ? undefined : readTables(properties.text, options())));
 
 	const parts = () => ({
 		heading: classes().heading(),
@@ -73,7 +80,7 @@ export function FormattedText(properties: FormattedTextProperties) {
 		<TextView
 			markdown={document() ? undefined : properties.text}
 			document={document()}
-			options={{ ...OPTIONS, streaming: properties.isGrowing }}
+			options={{ ...options(), streaming: properties.isGrowing }}
 			selectable
 			onLinkPress={openLink}
 			class={classes().base({ class: properties.class })}
@@ -81,7 +88,14 @@ export function FormattedText(properties: FormattedTextProperties) {
 			renderCodeBlock={
 				properties.isGrowing
 					? undefined
-					: (code) => <CodeBlock code={code} class={properties.class} onReach={properties.onReach} />
+					: (code) => (
+							<CodeBlock
+								code={code}
+								class={properties.class}
+								wraps={properties.showsAll}
+								onReach={properties.onReach}
+							/>
+						)
 			}
 			renderCustom={(node) =>
 				node.name === TABLE && (

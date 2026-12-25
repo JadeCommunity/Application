@@ -49,7 +49,7 @@ export function CodeBlock(properties: CodeBlockProperties) {
 
 	const text = () => (
 		<TextView
-			document={{ blocks: [{ type: "codeBlock", ...properties.code }] }}
+			document={{ blocks: [{ type: "codeBlock", ...properties.code, wrap: properties.wraps }] }}
 			selectable
 			class={properties.class}
 			classes={{ codeBlock: classes().code() }}
