@@ -3,7 +3,7 @@ import type { ReadImage } from "../../../sessions/shown-images";
 import type { Stops } from "../../stops";
 import type { Reorder } from "./reorder";
 import type { Glyph } from "@jade/icons";
-import type { Accessor, Bounds } from "nsh";
+import type { Bounds } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { Tooltip } from "@jade/components/tooltip";
@@ -54,14 +54,13 @@ type QueuedPromptProperties = {
 	/** Whether a turn runs, which ends when a prompt goes now. */
 	stopsTurn: boolean;
 
-	/** The host takes nothing now. */
+	/** The host is away, so it takes nothing and gives no image. */
 	disabled: boolean;
 
 	stops: Stops;
 	reorder: Reorder;
 
-	read: ReadImage;
-	isAway: Accessor<boolean>;
+	read?: ReadImage;
 
 	/** The layout gave it a place in the list. */
 	onPlace: (bounds: Bounds) => void;
@@ -240,7 +239,7 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 									<Picture
 										image={image()}
 										read={properties.read}
-										isAway={properties.isAway}
+										isAway={() => properties.disabled}
 										class={classes().picture()}
 									/>
 									<View class={classes().imageEdge()} />
