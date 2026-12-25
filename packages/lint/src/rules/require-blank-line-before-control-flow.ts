@@ -1,20 +1,9 @@
 import type { ESTree } from "@oxlint/plugins";
 
 import { createRule } from "../utilities/rule.ts";
-import { firstLineFrom, isStatement, onNextLine } from "../utilities/syntax.ts";
+import { controlFlowTypes, firstLineFrom, isStatement, onNextLine } from "../utilities/syntax.ts";
 
 const name = "require-blank-line-before-control-flow";
-
-const controlFlowTypes = new Set([
-	"IfStatement",
-	"ForStatement",
-	"ForInStatement",
-	"ForOfStatement",
-	"WhileStatement",
-	"DoWhileStatement",
-	"SwitchStatement",
-	"TryStatement",
-]);
 
 export const requireBlankLineBeforeControlFlow = createRule({
 	name,
