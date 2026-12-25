@@ -13,9 +13,6 @@ export type SessionRequests = {
 	/** The last one that another client answered. */
 	answeredElsewhere?: HostClosedAsk;
 
-	/** What the tool call that needs a permission is for, in a few words, when the agent says it. */
-	purposeOf: (request: PermissionRequest) => string | undefined;
-
 	/** What the person picked or wrote for a question and did not send. It stays while another session is open. */
 	draftOf: (question: Question) => AnswerDraft;
 	setDraft: (question: Question, draft: AnswerDraft) => void;
@@ -33,7 +30,7 @@ export function createRequests(source: SessionSource, drafts: Drafts): (session:
 	const answeredHere = new Set<string>();
 
 	return (session) => {
-		const { waiting, closed, transcript } = source.opened(session);
+		const { waiting, closed } = source.opened(session);
 		const keyOf = ({ identifier }: { identifier: string }) => `${session}/${identifier}`;
 
 		const answer = async (request: HostAsk, send: () => Promise<RequestOutcome>) => {
@@ -52,11 +49,6 @@ export function createRequests(source: SessionSource, drafts: Drafts): (session:
 		return {
 			pending: waiting,
 			answeredElsewhere: closed.findLast((ask) => ask.status === "answered" && !answeredHere.has(keyOf(ask))),
-			purposeOf: ({ toolCall }) => {
-				const call = transcript.findLast((entry) => entry.kind === "toolCall" && entry.identifier === toolCall);
-
-				return call?.kind === "toolCall" ? call.title : undefined;
-			},
 			draftOf: (question) => drafts.readAnswer(session, question.identifier) ?? emptyDraft(question),
 			setDraft: (question, draft) => drafts.writeAnswer(session, question.identifier, draft),
 			answerPermission: (request, option) =>

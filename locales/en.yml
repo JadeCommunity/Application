@@ -457,12 +457,31 @@ modePicker:
   none: Mode of the agent
 # What the agent asks, on a card over the composer.
 request:
-  # The title of a request for permission whose tool call has none.
+  # The title of a request for permission about which the agent says nothing.
   permission: The agent asks for permission
   # A screen reader says these as the card comes. The title is what the agent asks.
   permissionArrived: "The agent asks for permission: %{title}"
   questionArrived: "The agent asks: %{title}"
   position: "%{position} of %{count}"
+  # What the person allows: changes of files, a plan, or the arguments of a call. Nothing of it happened yet.
+  content:
+    # Over all of it, when the host shortened it, and at the place where it ends.
+    cut: "This request is too long to show all of it. %{characters} characters are missing."
+    cutHere: "%{characters} characters are missing here."
+    # A newer host sent something that this version cannot show.
+    unknown: This version of Jade cannot show all that this request allows. Update Jade to see the rest.
+    # Where the text of a change goes, over its lines.
+    everyPlace: This changes every place where the file has this text.
+    wholeFile: This replaces the whole file.
+    # The agent does not say what is there now, so the lines look new although they can replace others.
+    wholeFileUnseen: This becomes the whole file. If the file is there already, the agent does not say what it holds.
+    unseen: The agent does not say which text this replaces.
+    unknownScope: This version of Jade cannot tell where in the file this goes. Update Jade to see it.
+    # Only a screen reader says these, as the request comes and over each part.
+    change: "Change of %{path}, lines added: %{added}, removed: %{removed}"
+    text: "Text for %{path}, lines: %{lines}"
+    plan: Plan
+    arguments: Arguments
   yes: "Yes"
   no: "No"
   # Stands in an empty field for the answer.
