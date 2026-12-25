@@ -1,0 +1,178 @@
+{
+	"details": {
+		"identifier": "session-1",
+		"agent": "pi",
+		"agentSession": "01a2ae70-de19-7533-838a-686585340f7b",
+		"project": "project-1",
+		"state": "active",
+		"waitingForPerson": false,
+		"settlesAfterTurn": false,
+		"queuePaused": false,
+		"createdAt": 1781000000000,
+		"updatedAt": 1781000002000,
+		"linesAdded": 0,
+		"linesRemoved": 0
+	},
+	"transcript": [
+		{
+			"type": "message",
+			"identifier": "prompt-1",
+			"role": "user",
+			"content": [
+				{
+					"type": "text",
+					"text": "Call the tool bash once, with exactly this command of three lines:\n\nfor name in a b; do\n  wc -l \"$name.txt\"\ndone\n\nThen answer with the one word done."
+				}
+			]
+		},
+		{
+			"type": "toolCall",
+			"identifier": "toolu_01SDAoURJJp7ixecgUeaJZ7a",
+			"title": "Run for name in a b; do",
+			"command": {
+				"text": "for name in a b; do\n  wc -l \"$name.txt\"\ndone"
+			},
+			"category": "execute",
+			"status": "completed",
+			"content": [
+				{
+					"type": "text",
+					"text": "2 a.txt\n1 b.txt\n"
+				}
+			],
+			"locations": []
+		},
+		{
+			"type": "message",
+			"identifier": "assistant-1798222963326",
+			"role": "assistant",
+			"content": [
+				{
+					"type": "text",
+					"text": "done"
+				}
+			]
+		}
+	],
+	"plan": {
+		"entries": []
+	},
+	"configurationOptions": [
+		{
+			"identifier": "model",
+			"name": "Model",
+			"category": "model",
+			"control": {
+				"type": "select",
+				"currentValue": "anthropic/claude-haiku-5-5",
+				"choices": [
+					{
+						"value": "anthropic/claude-haiku-4-5",
+						"name": "Claude Haiku 4.5 (latest)",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
+					},
+					{
+						"value": "anthropic/claude-haiku-5-5",
+						"name": "Claude Haiku 5.5",
+						"description": "anthropic",
+						"images": {
+							"mediaTypes": [
+								"image/png",
+								"image/jpeg",
+								"image/gif",
+								"image/webp"
+							]
+						}
+					}
+				]
+			}
+		},
+		{
+			"identifier": "thinkingLevel",
+			"name": "Thinking level",
+			"category": "thinkingLevel",
+			"control": {
+				"type": "select",
+				"currentValue": "low",
+				"choices": [
+					{
+						"value": "off",
+						"name": "Off"
+					},
+					{
+						"value": "low",
+						"name": "Low"
+					},
+					{
+						"value": "medium",
+						"name": "Medium"
+					},
+					{
+						"value": "high",
+						"name": "High"
+					},
+					{
+						"value": "xhigh",
+						"name": "Xhigh"
+					},
+					{
+						"value": "max",
+						"name": "Max"
+					}
+				]
+			}
+		}
+	],
+	"slashCommands": [],
+	"usage": {
+		"usedTokens": 918,
+		"contextWindow": 1000000,
+		"cost": {
+			"amount": 0.000169735,
+			"currency": "USD"
+		},
+		"parts": [
+			{
+				"kind": "systemPrompt",
+				"tokens": 194,
+				"estimated": true
+			},
+			{
+				"kind": "systemTools",
+				"tokens": 464,
+				"estimated": true
+			},
+			{
+				"kind": "messages",
+				"tokens": 150,
+				"estimated": true
+			},
+			{
+				"kind": "toolUses",
+				"tokens": 110,
+				"estimated": true
+			}
+		]
+	},
+	"turn": {
+		"state": "idle",
+		"stopReason": "turnEnded"
+	},
+	"turnTimes": [
+		{
+			"prompt": "prompt-1",
+			"startedAt": 1781000001000,
+			"endedAt": 1781000002000
+		}
+	],
+	"permissionRequests": [],
+	"questions": []
+}

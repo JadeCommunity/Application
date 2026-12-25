@@ -29,6 +29,10 @@
 			"type": "toolCall",
 			"identifier": "toolu_01",
 			"title": "Create marker.txt in the working directory",
+			"command": {
+				"text": "touch marker.txt",
+				"description": "Create marker.txt in the working directory"
+			},
 			"category": "execute",
 			"status": "cancelled",
 			"content": [

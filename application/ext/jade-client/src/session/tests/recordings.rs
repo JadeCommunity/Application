@@ -695,6 +695,10 @@ fn a_command_that_the_person_allowed_ran_and_the_turn_ended() -> TestResult {
 	assert_eq!(tool_call.status, ToolCallStatus::Completed);
 	assert_eq!(tool_call.category, ToolCallCategory::Execute);
 
+	let command = tool_call.command.as_ref().ok_or("the call has its command")?;
+	assert_eq!(command.text, "touch marker.txt");
+	assert_eq!(command.description.as_deref(), Some("Create marker.txt in the working directory"));
+
 	assert_eq!(message(&reading, "msg_02")?.content, [ContentBlock::Text(TextContent::new("Done."))]);
 
 	return Ok(());
