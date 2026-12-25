@@ -13,6 +13,7 @@ Closing the window hides it, and the application goes on in the tray, which is t
 - `notify-withdraw` takes a notification away when another client answers, the agent works again, the session is settled or deleted, or the person opens it.
 - `notify-permission` has macOS ask as the person leaves an agent that works for the first time.
 - `notify-settings` turns each event and the sound on and off, and says when macOS shows nothing, with a button that opens System Settings.
+- `notification-started` tells of what a session asks that an agent started, from any depth, and not of the end of its turn. The one that started it is finished when none of them works any more. When it fails, that is told at once.
 
 ## How to get to it (user POV)
 

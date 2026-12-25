@@ -10,7 +10,7 @@ const CARD = "text:Run the tests of the components with their coverage >> nth=0"
 type Shown = { id: string; title: string; body: string; silent: boolean };
 
 /** What the application starts with, beside its sessions. */
-type Start = { permission?: "default" | "denied"; queued?: number };
+type Start = { permission?: "default" | "denied"; queued?: number; hasFamily?: boolean };
 
 /** Something that the test does as the host or as another client. */
 type Event = [name: string, data: { session: string; stopReason?: string; request?: string } | string];
@@ -356,5 +356,48 @@ describe("the window", () => {
 
 		await application.openWithUrl("jade://session/work-3");
 		expect([isVisible(application), application.count("text:Work 3")]).toEqual([true, 2]);
+	});
+});
+
+describe("sessions that an agent started", () => {
+	const FAMILY = { hasFamily: true };
+	const end = (session: string, stopReason?: string): Event => ["end", { session, stopReason }];
+
+	test("tell of what they ask, from any depth", async () => {
+		const application = await openAway(FAMILY);
+
+		await happen(application, ["ask", { session: "deep", request: "shell" }]);
+		expect(shown(application)).toMatchObject([
+			{ id: "session/deep", title: "Session deep", body: "Host · Pi asks to run a command" },
+		]);
+	});
+
+	test("say nothing as their turns end, because the one that started them hears it", async () => {
+		const application = await openAway(FAMILY);
+
+		await happen(application, end("first", "turnEnded"), end("deep"));
+		expect(shown(application)).toEqual([]);
+	});
+
+	test("leave the end of the first one untold until none of them works", async () => {
+		const application = await openAway(FAMILY);
+
+		await happen(application, end("lead", "turnEnded"));
+		expect(shown(application)).toEqual([]);
+
+		await happen(application, end("first", "turnEnded"), end("deep", "turnEnded"), end("second", "turnEnded"));
+		expect(shown(application)).toEqual([]);
+
+		// The last report wakes it, and that turn is the end of all of it.
+		await application.host.send("wake", "lead");
+		await happen(application, end("lead", "turnEnded"));
+		expect(shown(application)).toMatchObject([{ id: "session/lead", body: "Host · Pi finished." }]);
+	});
+
+	test("tell at once that the first one failed, because no report wakes it any more", async () => {
+		const application = await openAway(FAMILY);
+
+		await happen(application, end("lead"));
+		expect(shown(application)).toMatchObject([{ id: "session/lead", body: "Host · Pi stopped before it finished." }]);
 	});
 });

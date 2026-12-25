@@ -25,12 +25,30 @@ const working = Array.from({ length: 10 }, (_, index): SampleSession => ({
 	transcript: [],
 }));
 
-/** What the test starts with: the answer of the system, and how many messages wait in the first of them. */
-type Start = { permission?: NotificationPermission; queued?: number };
+/** A session whose agent started two others, of which one started another. All of them work. */
+const family = [
+	["lead", undefined],
+	["first", "lead"],
+	["second", "lead"],
+	["deep", "second"],
+].map(([identifier = "", parent], index): SampleSession => ({
+	...working[0],
+	identifier,
+	parent,
+	title: `Session ${identifier}`,
+	ageMinutes: index,
+}));
 
-const { permission: start = "granted", queued = 0 } = JSON.parse((await Storage.getItem("start")) ?? "{}") as Start;
+/** What the test starts with: the answer of the system, how many messages wait in the first of them, and the family. */
+type Start = { permission?: NotificationPermission; queued?: number; hasFamily?: boolean };
 
-const samples = createSamples([...sessions, ...working], {
+const {
+	permission: start = "granted",
+	queued = 0,
+	hasFamily = false,
+} = JSON.parse((await Storage.getItem("start")) ?? "{}") as Start;
+
+const samples = createSamples([...sessions, ...working, ...(hasFamily ? family : [])], {
 	requests,
 	queues: {
 		"work-0": {
@@ -86,6 +104,7 @@ host.on<{ session: string; request: "shell" | "question" }>("ask", ({ session, r
 	samples.ask(session, requests.shell[request === "shell" ? 0 : 1]),
 );
 
+host.on<string>("wake", (session) => void samples.sendPrompt(session, "A report", []));
 host.on<string>("answer", (session) => samples.answerElsewhere(session, "Phone"));
 host.on<string>("remove", samples.removeSession);
 host.on<string>("prompt", (session) => void samples.sendPrompt(session, "Go on.", []));
