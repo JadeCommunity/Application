@@ -3,11 +3,10 @@ import type { Accessor, Motion } from "nsh";
 
 import { cleanup, createMotion, effect, reduceMotion } from "nsh";
 
-import { REDUCED_FADE_MILLISECONDS } from "../../motion";
+import { REDUCED_FADE_MILLISECONDS, spring } from "../../motion";
 
 // better-motion: 0.4 s is between its springs for a tab and for a drawer, which goes about as far.
-const ARRIVING_SECONDS = 0.4;
-const FREQUENCY = (2 * Math.PI) / ARRIVING_SECONDS;
+const ARRIVING = spring(0.4);
 
 /**
  * How far the end of a message is over the queue, in points, with the line of the turn between them. The row of the first
@@ -54,10 +53,7 @@ export function createArrivals(prompts: Accessor<readonly WaitingPrompt[]>): Arr
 					ignoreReduceMotion: true,
 				});
 
-			return createMotion({
-				enter: { keyframes: { translateY: [DISTANCE, 0] } },
-				spring: { stiffness: FREQUENCY ** 2, damping: 2 * FREQUENCY, mass: 1 },
-			});
+			return createMotion({ enter: { keyframes: { translateY: [DISTANCE, 0] } }, spring: ARRIVING });
 		},
 	};
 }

@@ -3,6 +3,8 @@ import type { Signal } from "nsh";
 
 import { signal } from "nsh";
 
+import { isWritten } from "./drafts";
+
 /** Something that the agent did on the way to its answer. */
 export type Step = { key: string } &
 	/** `milliseconds` is how long the agent thought, when the host knows it. */
@@ -145,10 +147,6 @@ export function textOf(block: ContentBlock): string {
 /** How long a thought took so far. A thought from a host of before has no times. */
 function durationOf({ startedAt, endedAt }: ThinkingContent): number | undefined {
 	return startedAt === undefined || endedAt === undefined ? undefined : Math.max(0, endedAt - startedAt);
-}
-
-function isWritten(text: string): boolean {
-	return text.trim() !== "";
 }
 
 function readRows(transcript: readonly TranscriptEntry[], start: number): TranscriptRow[] {
