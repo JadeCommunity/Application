@@ -5,8 +5,8 @@ import type { Accessor, JSX, LayoutAnimationAnimation, ViewRef } from "nsh";
 import { announce, batch, cleanup, createMotion, effect, reduceMotion, signal, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
-import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
 import { describeRequest } from "../../molecules/request-card/content";
+import { contentOf, createReadiness, keyOf } from "../../molecules/request-card/readiness";
 import { fadeWithLessMotion, spring } from "../../motion";
 import { attachmentClasses } from "./classes";
 
@@ -69,16 +69,6 @@ type AttachmentOptions = {
 	onLeave: () => void;
 };
 
-/** What tells a card from the one before it. */
-function keyOf(card: AttachedCard | undefined): string | undefined {
-	return card && (card.request?.identifier ?? `answered/${card.answeredElsewhere?.identifier}`);
-}
-
-/** What the person answers with a press on the card. */
-function contentOf(card: AttachedCard | undefined): string | undefined {
-	return card && JSON.stringify([keyOf(card), card.request]);
-}
-
 /** Brings each request of a session out from behind the top edge of its composer, and takes it back. */
 export function createAttachment({ requests, onMove, onLeave }: AttachmentOptions): Attachment {
 	/** The card after `shown`, which keeps what another client did in sight until the person had a chance to read it. */
@@ -104,8 +94,7 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 	const isNext = signal(false);
 	const outgoing = signal<AttachedCard>();
 
-	/** The last card that was in its place for long enough, with what it asked. */
-	const ready = signal<string>();
+	const readiness = createReadiness(card);
 	let isArriving = false;
 	let arrivesUntil = 0;
 	let isAnswered = false;
@@ -114,20 +103,8 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 	let leaving: ReturnType<typeof setTimeout> | undefined;
 	let covering: ReturnType<typeof setTimeout> | undefined;
 
-	/** The card that the layout gave a place, when it takes answers, and what waits for that. */
+	/** The card that the layout gave a place. */
 	let placed: string | undefined;
-	let readyAt = 0;
-	let waiting: ReturnType<typeof setTimeout> | undefined;
-
-	/** Lets the card take answers a while after it is in its place, which it is in that many seconds. */
-	const waitForPlace = (seconds: number) => {
-		// Another card can come before the time of this one is over.
-		const waits = contentOf(card());
-
-		readyAt = Math.max(readyAt, Date.now() + seconds * 1000 + DOUBLE_PRESS_MILLISECONDS);
-		clearTimeout(waiting);
-		waiting = setTimeout(() => ready.set(waits), readyAt - Date.now());
-	};
 
 	const forgetOutgoing = () => {
 		clearTimeout(covering);
@@ -140,17 +117,15 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 			height.set(undefined);
 			isNext.set(false);
 			forgetOutgoing();
-			ready.set(undefined);
+			readiness.forget();
 		});
 
 		placed = undefined;
-		clearTimeout(waiting);
 	};
 
 	cleanup(() => {
 		clearTimeout(leaving);
 		clearTimeout(covering);
-		clearTimeout(waiting);
 	});
 
 	/** Moves the edge of the card and the end of the transcript together. */
@@ -227,7 +202,7 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 
 			// The request itself can change, such as when its agent adds to it. Whoever read the one before has not read this
 			// one, so a press that was meant for that answers nothing.
-			if (isChanged) waitForPlace(0);
+			if (isChanged) readiness.wait();
 
 			return;
 		}
@@ -254,8 +229,8 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 		height,
 		isNext,
 		outgoing,
-		takesAnswers: (asked) => contentOf(asked) === ready() && keyOf(asked) === keyOf(card()),
-		waitAgain: () => waitForPlace(0),
+		takesAnswers: readiness.isReady,
+		waitAgain: () => readiness.wait(),
 		expectAnswer: (expected) => {
 			isAnswered = expected;
 		},
@@ -275,7 +250,7 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 			if (isArriving) {
 				isArriving = false;
 				arrivesUntil = Date.now() + ARRIVING_SECONDS * 1000;
-				waitForPlace(ARRIVING_SECONDS);
+				readiness.wait(ARRIVING_SECONDS);
 				move(points, ARRIVING_SECONDS);
 
 				return;
@@ -283,12 +258,12 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 
 			// A card finds its height in more than one layout, and a height that is set at once would end its motion.
 			if (isOpen() && points !== height() && Date.now() < arrivesUntil) {
-				waitForPlace(ARRIVING_SECONDS);
+				readiness.wait(ARRIVING_SECONDS);
 
 				return move(points, ARRIVING_SECONDS);
 			}
 
-			if (isNew) waitForPlace(0);
+			if (isNew) readiness.wait();
 
 			if (isOpen()) height.set(points);
 		},
