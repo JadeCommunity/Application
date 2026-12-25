@@ -1,7 +1,8 @@
 import type { Theme, ThemeKind } from "./theme";
 
 import { createRegistry } from "../registry";
-import { defaultThemes, refusedTokens } from "./theme";
+import { bundledThemes } from "./bundled";
+import { refusedTokens } from "./theme";
 
 /** A theme that a person can choose. */
 export type InstalledTheme = {
@@ -11,12 +12,7 @@ export type InstalledTheme = {
 	readonly theme: Theme;
 };
 
-const defaults: Readonly<Record<ThemeKind, InstalledTheme>> = {
-	dark: { identifier: "jade-themes/themes/jade-dark.json", theme: defaultThemes.dark },
-	light: { identifier: "jade-themes/themes/jade-light.json", theme: defaultThemes.light },
-};
-
-/** The themes of plugins besides the default ones. None registers one before M-0002. */
+/** The themes of plugins besides those that come with the application. None registers one before M-0002. */
 export const themeRegistry = createRegistry<InstalledTheme>();
 
 /** The themes of a kind that the application can draw, with the default one first. */
@@ -25,10 +21,12 @@ export function installedThemes(kind: ThemeKind): InstalledTheme[] {
 		.entries()
 		.filter(({ theme }) => theme.kind === kind && refusedTokens(theme).length === 0);
 
-	return [defaults[kind], ...others];
+	return [...bundledThemes[kind], ...others];
 }
 
 /** The theme with that identifier, or the default one of the kind when no installed theme has it. */
 export function findTheme(kind: ThemeKind, identifier?: string): InstalledTheme {
-	return installedThemes(kind).find((installed) => installed.identifier === identifier) ?? defaults[kind];
+	const themes = installedThemes(kind);
+
+	return themes.find((installed) => installed.identifier === identifier) ?? themes[0];
 }

@@ -119,7 +119,7 @@ description: How the Jade application and its packages are built on NSH, with th
 
 ## Themes
 
-- The look comes from a theme plugin (D-0122). The default one, with Jade Dark and Jade Light, and the contract of a theme are in the Plugins repository. The application takes them as `@jade/plugins`, at the commit that the catalog of the root `package.json` pins.
+- The look comes from a theme plugin (D-0122). The default one, with Jade Dark and Jade Light, and the contract of a theme are in the Plugins repository. The application takes them as `@jade/plugins`, at the commit that the catalog of the root `package.json` pins. `application/src/themes/bundled.ts` names every theme of that plugin (D-0157), and `application/scripts/themes.test.ts` fails when one is missing.
 - `applyTheme` in `application/src/themes/apply.ts` is the only way to change the look. It takes a theme of either kind, dark or light, and returns the tokens that it refused. With any, the look stays.
 - A person picks a theme for each kind in the settings, so any color can change while a view shows. Never put a transition on a fill or a text color that stays: it would run behind the rest of the window. A `duration-*` without a `transition-*` moves every property, so `motion-safe:` goes on both.
 - A view names a color as a token of the contract, such as `bg-card` or `text-tertiary`. The other tokens of NSH, such as `popover`, do not follow a theme, except the two that `nshTheme` in `theme.ts` sets for what `TextView` draws, `destructive` and `syntax-comment`. Code goes on `bg-card`, because the other colors that NSH gives it have too little contrast on `bg-muted`.
