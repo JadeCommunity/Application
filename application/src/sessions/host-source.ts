@@ -4,7 +4,8 @@ import type { SessionSource } from "./source";
 import type { ToldSessions } from "./started";
 import type { Agent, HostConnection, Session as HostSession, Project, RequestFailure } from "jade-client";
 
-import { cleanup, computed, effect, signal, untracked } from "nsh";
+import { cleanup, computed, effect, platform, signal, untracked } from "nsh";
+import { Share } from "nsh-extra";
 import { FileDialog } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -214,6 +215,13 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		copyImage: (image) => connection.copyImage(image),
 		saveImage: async (image, name) => {
 			try {
+				// A phone has no place of its own for a file, so its system offers the photos, the files and other applications.
+				if (!platform.desktop) {
+					await Share.show({ title: name, files: [image] });
+
+					return { kind: "done" };
+				}
+
 				const destination = await FileDialog.saveFile({ fileName: name + image.slice(image.lastIndexOf(".")) });
 
 				return destination === null ? { kind: "done" } : await connection.saveImage(image, destination);

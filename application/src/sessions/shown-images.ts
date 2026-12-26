@@ -48,6 +48,11 @@ export function nameImages(count: number): string {
 	return count === 1 ? t("images.one") : t("images.several", { count: formatCount(count) });
 }
 
+/** What an image small and large have in common, so that a phone moves one into the other. */
+export function imageElement(image: ShownImage): string {
+	return `image-${image.identifier}`;
+}
+
 /** The name with the place, for one of several. */
 export function describeImage(images: readonly ShownImage[], index: number): string {
 	if (images.length < 2) return nameImage(images, index);

@@ -211,6 +211,54 @@ test("starts a line with Return, because the keyboard has no other key for it", 
 	expect(application.value("Prompt")).toBe("");
 });
 
+describe("the images of a message", () => {
+	const openFirst = async () => {
+		const application = await open("./sessions/images.tsx", PHONE);
+
+		await application.press("text:Compare the pictures >> nth=0");
+		await application.press("label:Image 1 of 4");
+
+		return application;
+	};
+
+	test("open as pages over the session, with the ones beside it at hand", async () => {
+		const application = await openFirst();
+
+		const { x = -1, width = 0 } = application.layout("id:largeImage >> nth=0") ?? {};
+
+		expect(x >= 0 && x + width <= PHONE.width).toBe(true);
+		expect(application.count("id:largeImage")).toBe(2);
+
+		await application.back();
+		expect(application.shows("id:largeImage")).toBe(false);
+		expect(showsConversation(application)).toBe(true);
+	});
+
+	test("show alone after a press, and with the buttons after another one", async () => {
+		const application = await openFirst();
+		const pressImage = async () => {
+			await application.press("id:largeImage >> nth=0");
+			await application.wait(300);
+		};
+
+		expect(application.shows("label:Share")).toBe(true);
+		await pressImage();
+		expect(application.shows("label:Share")).toBe(false);
+		await pressImage();
+		expect(application.shows("label:Share")).toBe(true);
+	});
+
+	test("go to the clipboard, and to what the phone does with them", async () => {
+		const application = await openFirst();
+
+		await application.press("label:Copy");
+		await application.press("label:Share");
+		expect(application.texts("id:calls").join("")).toContain(
+			"copy Chart.png, read Chart.png, save Chart.png as Image 1",
+		);
+	});
+});
+
 test("lists the views in a sheet, and goes to one and back", async () => {
 	const application = await open("./sessions/levels.tsx", PHONE);
 

@@ -15,6 +15,7 @@ import {
 	cleanup,
 	computed,
 	createMotion,
+	effect,
 	inputModality,
 	List,
 	platform,
@@ -285,6 +286,24 @@ export function Conversation(properties: ConversationProperties) {
 
 	const showEnd = () => transcript?.scrollToEnd({ animated: false });
 
+	/** The person was at the end as they opened an image, which took the keyboard away under its page. */
+	let returnsToEnd = false;
+
+	const openImages = (images: readonly ShownImage[], index: number) => {
+		returnsToEnd = covered() > 0 && isAtEnd();
+		properties.onOpenImages(images, index);
+	};
+
+	// The end goes with the keyboard while the conversation is in front, and loses it under another page.
+	effect(() => {
+		if (covered() > 0 || !returnsToEnd) return;
+
+		returnsToEnd = false;
+
+		const settled = setTimeout(showEnd, 1000 * OPENING_SECONDS);
+		cleanup(() => clearTimeout(settled));
+	});
+
 	const goToEnd = () => {
 		showEnd();
 
@@ -357,7 +376,7 @@ export function Conversation(properties: ConversationProperties) {
 										isOfPerson={message().isOfPerson}
 										read={properties.readImage}
 										isAway={() => properties.sendDisabled}
-										onOpen={(index) => properties.onOpenImages(message().images.map(showMessageImage), index)}
+										onOpen={(index) => openImages(message().images.map(showMessageImage), index)}
 										onCopy={properties.onCopyImage}
 										onSave={properties.onSaveImage}
 										onReach={(image) => void keepClear(image)}
@@ -556,7 +575,7 @@ export function Conversation(properties: ConversationProperties) {
 							arrival={arrival}
 							choices={properties.choices}
 							images={properties.images}
-							onOpenImages={properties.onOpenImages}
+							onOpenImages={openImages}
 							requests={properties.requests}
 							queue={properties.queue}
 							isLoaded={isThere()}

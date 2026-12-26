@@ -24,7 +24,8 @@ import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
-import { describeImage } from "../../../sessions/shown-images";
+import { describeImage, imageElement } from "../../../sessions/shown-images";
+import { ImagePlace } from "../../atoms/image-place";
 import { Picture } from "../../atoms/picture";
 import { draftImagesClasses } from "./classes";
 
@@ -116,6 +117,8 @@ export function DraftImages(properties: DraftImagesProperties) {
 					horizontal
 					scrollbar={false}
 					scrollable={fade.scrollable()}
+					// With the keyboard of a phone up, a press would only take that away.
+					keyboardShouldPersistTaps="handled"
 					fadingEdgeLength={fade.length}
 					style={{ maskImage: fade.mask() }}
 					onLayout={({ bounds }) => fade.setViewport(bounds.size)}
@@ -156,6 +159,7 @@ export function DraftImages(properties: DraftImagesProperties) {
 												isAway={properties.isAway}
 												class={classes().picture()}
 											/>
+											<ImagePlace name={imageElement(image())} fills />
 											<View class={classes().edge()} />
 										</Button>
 										<Button

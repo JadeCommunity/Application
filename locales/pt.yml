@@ -776,6 +776,8 @@ images:
   copy: Copiar
   copied: Copiada
   save: Salvar como…
+  # Opens what a phone does with an image, such as to save it or to send it to someone.
+  share: Compartilhar
   previous: Imagem anterior
   next: Próxima imagem
   close: Fechar

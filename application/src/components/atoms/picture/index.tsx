@@ -1,8 +1,9 @@
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { Accessor } from "nsh";
 
-import { Image, untracked } from "nsh";
+import { Image, platform, untracked } from "nsh";
 
+import { imageElement } from "../../../sessions/shown-images";
 import { createImageFile } from "../../image-file";
 
 type PictureProperties = {
@@ -29,7 +30,15 @@ export function Picture(properties: PictureProperties) {
 
 	return (
 		<If when={file.source()}>
-			{(source) => <Image src={source()} class={properties.class} style={{ objectFit: "cover" }} onError={file.lose} />}
+			{(source) => (
+				<Image
+					src={source()}
+					sharedElement={platform.desktop ? undefined : imageElement(properties.image)}
+					class={properties.class}
+					style={{ objectFit: "cover" }}
+					onError={file.lose}
+				/>
+			)}
 		</If>
 	);
 }

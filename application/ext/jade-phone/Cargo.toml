@@ -17,6 +17,7 @@ objc2-foundation = { workspace = true, features = [
 	"NSArray",
 	"NSAttributedString",
 	"NSDictionary",
+	"NSKeyValueObserving",
 	"NSNotification",
 	"NSObject",
 	"NSString",
@@ -58,7 +59,9 @@ objc2-ui-kit = { workspace = true, features = [
 	"UITrackingLayoutGuide",
 	"UIView",
 	"UIViewController",
+	"UIViewControllerTransition",
 	"UIWindow",
+	"UIZoomTransitionOptions",
 ] }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
