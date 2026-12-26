@@ -22,8 +22,11 @@ test("reads the project and the prompt of a new session, each decoded once", () 
 });
 
 test("reads the pages of the settings, and no other name", () => {
-	for (const page of ["appearance", "language", "plugins"])
+	for (const page of ["general", "appearance", "plugins"])
 		expect(readLink(`jade://settings/${page}`)).toEqual({ kind: "settings", page });
+
+	// The language was a page of its own before.
+	expect(readLink("jade://settings/Language")).toEqual({ kind: "settings", page: "general" });
 
 	expect(readLink("JADE://Settings/Plugins")).toEqual({ kind: "settings", page: "plugins" });
 });

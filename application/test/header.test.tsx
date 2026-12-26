@@ -98,7 +98,7 @@ test("draws the settings with the header of the conversation, and their search u
 	const search = application.layout("label:Search settings");
 
 	expect([settings?.y, settings?.height]).toEqual([conversation?.y, conversation?.height]);
-	expect(middle(application, "role:header[Appearance]")).toBe(PANEL_HEADER_MIDDLE);
+	expect(middle(application, "role:header[General]")).toBe(PANEL_HEADER_MIDDLE);
 	expect(search?.y).toBeGreaterThanOrEqual(SIDE_TITLE_BAR_HEIGHT);
 	expect(application.count("role:header[Settings]")).toBe(0);
 });

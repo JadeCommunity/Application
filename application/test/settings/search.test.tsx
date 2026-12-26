@@ -12,7 +12,7 @@ const FIELD = "label:Search settings";
 
 /** The pages in the list, in their order. */
 function listed(application: App): string[] {
-	const names = ["Appearance", "Language", "Plugins", "Weather"];
+	const names = ["General", "Appearance", "Plugins", "Weather"];
 
 	return names.filter((name) => application.count(`role:tab[${name}]`) === 1);
 }
@@ -108,13 +108,19 @@ for (const [locale, title, field, searches] of [
 		"en-US",
 		"Settings",
 		"Search settings",
-		{ "theme dark": "Appearance", tema: "Appearance", portugues: "Language", "jade light": "Appearance" },
+		{
+			"theme dark": "Appearance",
+			tema: "Appearance",
+			portugues: "General",
+			login: "General",
+			"jade light": "Appearance",
+		},
 	],
 	[
 		"pt-BR",
 		"Configurações",
 		"Buscar configurações",
-		{ "escuro tema": "Aparência", "dark theme": "Aparência", lingua: "Idioma" },
+		{ "escuro tema": "Aparência", "dark theme": "Aparência", lingua: "Geral" },
 	],
 ] as const)
 	test(`finds the pages of the application in ${locale}`, async () => {
@@ -145,20 +151,20 @@ test("opens with the focus on the open page and not in the field", async () => {
 	expect(application.value(FIELD)).toBe("");
 
 	await application.keyboard.press("down");
-	expect(shows(application, "Language")).toBe(true);
+	expect(shows(application, "Appearance")).toBe(true);
 });
 
 test("keeps the page in front while the person types, and opens the first result with Return", async () => {
 	const application = await openSettings();
 
-	await search(application, "language");
-	expect([listed(application), shows(application, "Appearance")]).toEqual([["Language"], true]);
+	await search(application, "colors");
+	expect([listed(application), shows(application, "General")]).toEqual([["Appearance"], true]);
 
 	await application.keyboard.press("enter");
-	expect(shows(application, "Language")).toBe(true);
+	expect(shows(application, "Appearance")).toBe(true);
 
 	await application.keyboard.press("s");
-	expect(application.value(FIELD)).toBe("languages");
+	expect(application.value(FIELD)).toBe("colorss");
 });
 
 test("leaves the page as it is when Return has no result to open", async () => {
@@ -167,11 +173,11 @@ test("leaves the page as it is when Return has no result to open", async () => {
 
 	await application.press(FIELD);
 	await application.keyboard.press("enter");
-	expect(shows(application, "Language")).toBe(true);
+	expect(shows(application, "Appearance")).toBe(true);
 
 	await search(application, "volcano");
 	await application.keyboard.press("enter");
-	expect(shows(application, "Language")).toBe(true);
+	expect(shows(application, "Appearance")).toBe(true);
 });
 
 test("goes on to the open page with Down, and from there through the list", async () => {
@@ -180,27 +186,27 @@ test("goes on to the open page with Down, and from there through the list", asyn
 
 	await application.press(FIELD);
 	await application.keyboard.press("down");
-	expect(shows(application, "Language")).toBe(true);
+	expect(shows(application, "Appearance")).toBe(true);
 
 	await application.keyboard.press("up");
-	expect(shows(application, "Appearance")).toBe(true);
+	expect(shows(application, "General")).toBe(true);
 });
 
 test("goes on to the first result with Down, and opens it, when the open page is not among them", async () => {
 	const application = await openSettings();
 
-	await search(application, "language");
+	await search(application, "colors");
 	await application.keyboard.press("down");
-	expect(shows(application, "Language")).toBe(true);
+	expect(shows(application, "Appearance")).toBe(true);
 
 	await application.keyboard.press("a");
-	expect(application.value(FIELD)).toBe("language");
+	expect(application.value(FIELD)).toBe("colors");
 });
 
 for (const [place, leaveField] of [
 	["the field", async () => {}],
 	["the list", (application: App) => application.keyboard.press("down")],
-	["the page", (application: App) => application.press("text:Dark")],
+	["the page", (application: App) => application.press("role:switch")],
 ] as const)
 	test(`clears the words with Escape in ${place}, and never closes the settings`, async () => {
 		const application = await openSettings();
@@ -209,7 +215,7 @@ for (const [place, leaveField] of [
 		await leaveField(application);
 
 		await application.keyboard.press("escape");
-		expect([application.value(FIELD), listed(application)]).toEqual(["", ["Appearance", "Language", "Plugins"]]);
+		expect([application.value(FIELD), listed(application)]).toEqual(["", ["General", "Appearance", "Plugins"]]);
 
 		await application.keyboard.press("escape");
 		expect(isOpen(application)).toBe(true);
@@ -218,11 +224,11 @@ for (const [place, leaveField] of [
 test("closes an open list of options with Escape and keeps the words", async () => {
 	const application = await openSettings();
 
-	await search(application, "language");
+	await search(application, "colors");
 	await application.keyboard.press("enter");
-	await application.press("label:Application language");
+	await application.press("label:Light theme");
 	await application.keyboard.press("escape");
-	expect([application.value(FIELD), isOpen(application)]).toEqual(["language", true]);
+	expect([application.value(FIELD), isOpen(application)]).toEqual(["colors", true]);
 });
 
 test("says what was searched when nothing is found", async () => {
@@ -230,15 +236,15 @@ test("says what was searched when nothing is found", async () => {
 
 	await search(application, "volcano ");
 	expect(application.shows("No setting matches “volcano”.")).toBe(true);
-	expect(shows(application, "Appearance")).toBe(true);
+	expect(shows(application, "General")).toBe(true);
 });
 
 test("forgets the words when the settings close", async () => {
 	const application = await openSettings();
 
-	await search(application, "language");
+	await search(application, "colors");
 	await application.window("settings").pressClose();
 
 	await application.keyboard.press("mod+,");
-	expect([application.value(FIELD), listed(application)]).toEqual(["", ["Appearance", "Language", "Plugins"]]);
+	expect([application.value(FIELD), listed(application)]).toEqual(["", ["General", "Appearance", "Plugins"]]);
 });

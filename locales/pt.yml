@@ -431,6 +431,23 @@ settings:
     placeholder: Buscar
     clear: Limpar a busca
     empty: Nenhuma configuração corresponde a “%{search}”.
+  general:
+    title: Geral
+    # The search of the settings also finds the page by these, in both languages. Nobody reads them.
+    words: língua tradução language translation english portuguese interface system login startup boot
+    interface: Interface
+    language:
+      label: Idioma do aplicativo
+      description: Muda o texto do Jade. As sessões continuam no idioma em que foram escritas.
+      system: Sistema
+      name: Português (Brasil)
+    start: Início
+    login:
+      label: Abrir o Jade ao iniciar a sessão do Mac
+      description: O Jade abre com a janela cada vez que você entra neste Mac.
+      # The system waits for the person after the switch.
+      notApproved: O macOS espera você permitir. Ative o Jade nos Ajustes do Sistema, em Itens de Início.
+      failed: O macOS não aceitou a mudança. Tente de novo, ou mude nos Ajustes do Sistema, em Itens de Início.
   appearance:
     title: Aparência
     # Outros nomes da página para a busca das configurações, nas duas línguas.
@@ -449,18 +466,10 @@ settings:
       dark:
         label: Tema escuro
         description: Usado no modo escuro.
-  language:
-    title: Idioma
-    words: língua tradução language translation english portuguese interface system
-    interface: Interface
-    label: Idioma do aplicativo
-    description: Muda o texto do Jade. As sessões continuam no idioma em que foram escritas.
-    system: Sistema
-    name: Português (Brasil)
   notifications:
     title: Notificações
     # The search of the settings also finds the page by these, in both languages. Nobody reads them.
-    words: alerts sound banner login startup background avisos alertas som início segundo plano
+    words: alerts sound banner background avisos alertas som segundo plano
     events: Avisar quando
     silence: O Jade não avisa nada enquanto você está em uma das janelas dele.
     permission:
@@ -479,13 +488,6 @@ settings:
     sound:
       label: Tocar um som
       description: Várias notificações no mesmo momento tocam um som só.
-    start: Início
-    login:
-      label: Abrir o Jade ao iniciar a sessão do Mac
-      description: O Jade abre com a janela cada vez que você inicia uma sessão neste Mac.
-      # The system waits for the person after the switch.
-      notApproved: O macOS espera você permitir. Ative o Jade nos Ajustes do Sistema, em Itens de Início.
-      failed: O macOS não aceitou a mudança. Tente de novo, ou mude nos Ajustes do Sistema, em Itens de Início.
     # The person refused them, or turned them off later.
     refused:
       label: O macOS não mostra as notificações do Jade

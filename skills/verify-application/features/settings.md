@@ -1,6 +1,6 @@
 # Settings
 
-A person picks the appearance, a theme for each appearance and the language, and changes the settings of the plugins of the host. Each choice shows at once and is there when the application opens again. The settings are a window of their own on a desktop, the sheet of the system on iOS and a full screen on Android. The window opens over the middle of the main one, at 80% of its size, and later where the person left it.
+A person picks the language, whether Jade opens at login, the appearance and a theme for each appearance, and changes the settings of the plugins of the host. Each choice shows at once and is there when the application opens again. The settings are a window of their own on a desktop, the sheet of the system on iOS and a full screen on Android. The window opens over the middle of the main one, at 80% of its size, and later where the person left it.
 
 Code: `application/src/components/organisms/settings`, `application/src/components/organisms/settings-columns`, `application/src/components/organisms/settings-navigation`, `application/src/components/organisms/settings-sections`, `application/src/components/organisms/settings-stack`, `application/src/preferences`, `application/src/settings`.
 
@@ -12,7 +12,8 @@ Code: `application/src/components/organisms/settings`, `application/src/componen
 - `settings-search` leaves in the list the pages that hold the words of the field above it, in their titles, sentences and options.
 - `settings-appearance` shows the window dark, light or as the system is, picked from a small picture of the window in each. The pictures have the colors of the picked themes.
 - `settings-theme` picks the theme of each appearance, from a list with the default one first and the others that come with the application (D-0157). Each has a swatch of its colors before its name, and so has the button. A letter goes to the next theme that begins with it. A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
-- `settings-language` shows every text in the language of the system, in English or in Brazilian Portuguese.
+- `settings-language` is on the page General and shows every text in the language of the system, in English or in Brazilian Portuguese.
+- `settings-login` opens Jade with its window at login, from the same page of a desktop. It is off at first. macOS keeps it by the identifier of the application, so the page shows what the system has.
 - `settings-plugins` lists each plugin with its version, how its agent is and what to do about it, and the ones that did not load. A plugin opens a page of its own, and the path of the page goes on to it. The way back is in [Back and forward](history.md).
 - `settings-plugin-values` changes the settings of a plugin, each with a control of its kind, and takes each back to its default. What the configuration file sets is read only. The value of a variable stays hidden until the person asks to see it.
 - `settings-plugin-drafts` keeps a change that the host refused, or that cannot be sent, with what is wrong. It is there when the person comes back to the page, and the row of the plugin in the list says that a change was not saved.
@@ -24,7 +25,7 @@ Code: `application/src/components/organisms/settings`, `application/src/componen
 ## How to get to it (user POV)
 
 - Press the button at the bottom left of the sidebar, press Command and comma, or run "Open the settings" from the command center.
-- For the plugins, run "Open the plugins" from the command center. The link `jade://settings/plugins` opens them too, as `jade://settings/appearance` and `jade://settings/language` open the other pages.
+- For the plugins, run "Open the plugins" from the command center. The link `jade://settings/plugins` opens them too, as `jade://settings/general` and `jade://settings/appearance` open those pages. `jade://settings/language` opens General, where the language is now.
 - Do the same again to bring an open window to the front, on the page where it was.
 - Close with Command+W or the red button. Escape does not close the window.
 - Drag the window by the row of its buttons or by the header of the page. It can be as small as 576 by 384 points. The column of the pages has 300 points, and narrows to 200 in a window of less than 676, so that the page keeps 376.
@@ -46,9 +47,9 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
     await application.setViewport(width, height);
     await application.press(`role:tab[${t("settings.appearance.title")}]`);
     await shot(`appearance-${name}`, "settings");
-    await application.press(`role:tab[${t("settings.language.title")}]`);
-    await shot(`language-${name}`, "settings");
-    await application.press(label("settings.language.label"));
+    await application.press(`role:tab[${t("settings.general.title")}]`);
+    await shot(`general-${name}`, "settings");
+    await application.press(label("settings.general.language.label"));
     await application.waitFor("text:Português (Brasil)");
     await application.wait(300);
     await shot(`list-${name}`, "settings");
@@ -66,8 +67,6 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await application.keyboard.press("mod+,");
   await application.waitUntil(() => settings.state()?.focused === true);
   await shot("open", "settings");
-  await application.keyboard.press("down");
-  await shot("page", "settings");
   await application.keyboard.press("tab");
   await shot("language", "settings");
   await application.keyboard.press("space");
@@ -75,7 +74,8 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await shot("list", "settings");
   await application.keyboard.press("escape");
   await application.keyboard.press("shift+tab");
-  await application.keyboard.press("up");
+  await application.keyboard.press("down");
+  await shot("page", "settings");
   await application.keyboard.press("tab");
   await shot("mode", "settings");
   const before = application.viewStyle("id:composer").backgroundColor;
@@ -110,7 +110,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   expect([application.count(label("sidebar.show")), settings.state().focused]).toEqual([1, false]);
   await application.keyboard.press("mod+,");
   await application.waitUntil(() => settings.state().focused);
-  expect(application.count(`role:tabpanel[${t("settings.language.title")}]`)).toBe(1);
+  expect(application.count(`role:tabpanel[${t("settings.appearance.title")}]`)).toBe(1);
   await shot("back", "settings");
   STEPS
   ```
@@ -127,12 +127,12 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await application.keyboard.press("a");
   expect(application.value(search)).toBe("");
   await application.press(search);
-  for (const key of "idioma") await application.keyboard.press(key);
+  for (const key of "escuro") await application.keyboard.press(key);
   await shot("found", "settings");
-  expect([application.count("role:tab"), front("settings.appearance.title")]).toEqual([1, 1]);
+  expect([application.count("role:tab"), front("settings.general.title")]).toEqual([1, 1]);
   await application.keyboard.press("down");
   await shot("list", "settings");
-  expect(front("settings.language.title")).toBe(1);
+  expect(front("settings.appearance.title")).toBe(1);
   await application.keyboard.press("escape");
   expect([application.value(search), application.count("role:tab")]).toEqual(["", pages]);
   await application.press(search);
@@ -165,6 +165,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   ```sh
   skills/verify-application/scripts/verify.ts motion "$evidence/settings-dark" --live <<'STEPS'
   await application.press(label("sessionList.settings"));
+  await application.press(`role:tab[${t("settings.appearance.title")}]`);
   await application.wait(500);
   await record("dark", 60, () => application.press(`text:${t("settings.appearance.mode.dark")}`));
   STEPS
@@ -179,6 +180,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   colors["primary-foreground"] = "#241a10";
   await application.host.send("theme", { identifier: "night-themes/themes/night.json", theme: { name: "Night", kind: "dark", colors } });
   await application.press(label("sessionList.settings"));
+  await application.press(`role:tab[${t("settings.appearance.title")}]`);
   await application.press(label("settings.appearance.themes.dark.label"));
   await application.press("text:Night");
   await shot("picked", "settings");
@@ -195,6 +197,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/settings-sections" --everywhere --entry application/test/settings/window.tsx <<'STEPS'
   await application.press(label("sessionList.settings"));
+  await application.press(`role:tab[${t("settings.appearance.title")}]`);
   await application.hover(`text:${t("settings.appearance.mode.dark")}`);
   await shot("hover", "settings");
   STEPS

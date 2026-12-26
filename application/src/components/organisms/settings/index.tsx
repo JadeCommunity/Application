@@ -10,8 +10,8 @@ import { currentWindow, Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { appearancePage } from "../../../settings/appearance";
+import { generalPage } from "../../../settings/general";
 import { hostPages } from "../../../settings/host";
-import { languagePage } from "../../../settings/language";
 import { notificationsPage } from "../../../settings/notifications";
 import { pathTo, settingsPageRegistry } from "../../../settings/pages";
 import { pluginPages } from "../../../settings/plugins";
@@ -63,8 +63,8 @@ const MINIMUM_SIZE = { width: 576, height: 384 };
  */
 export function Settings(properties: SettingsProperties) {
 	const ownPages = [
+		generalPage(properties.preferences),
 		appearancePage(properties.preferences),
-		languagePage(properties.preferences),
 		...(properties.access ? [notificationsPage(properties.preferences, properties.access)] : []),
 	];
 

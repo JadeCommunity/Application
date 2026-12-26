@@ -93,8 +93,8 @@ Preconditions: none.
   await shot("plugin", "settings");
   await application.press(`role:link[${plugins}]`);
   expect([path(), application.count(to("forward", "Pi"))]).toEqual([`${t("settings.title")}/${plugins}`, 1]);
-  await application.press(to("back", t("settings.appearance.title")));
-  expect(path()).toBe(`${t("settings.title")}/${t("settings.appearance.title")}`);
+  await application.press(to("back", t("settings.general.title")));
+  expect(path()).toBe(`${t("settings.title")}/${t("settings.general.title")}`);
   await application.keyboard.press("mod+]");
   await application.keyboard.press("mod+]");
   expect(path()).toBe(`${t("settings.title")}/${plugins}/Pi`);

@@ -236,7 +236,7 @@ test("is about the settings while they are in front", async () => {
 
 	await application.press("role:tab[Notifications]");
 	await choose(application, "View", "Back");
-	expect(application.count("role:tabpanel[Appearance]")).toBe(1);
+	expect(application.count("role:tabpanel[General]")).toBe(1);
 
 	// The session behind them did not change.
 	expect(application.count("text:Update the threat model")).toBe(2);

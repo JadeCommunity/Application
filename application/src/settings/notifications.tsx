@@ -6,14 +6,14 @@ import type { Setting, SettingsPage } from "./pages";
 import { Button } from "@jade/components/button";
 import { Switch } from "@jade/components/switch";
 import { bellIcon } from "@jade/icons";
-import { appInfo, effect, signal } from "nsh";
-import { Application, focusedWindow } from "nsh/desktop";
+import { appInfo, effect } from "nsh";
+import { focusedWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { notifiedEvents } from "../notifications/events";
 import { openSystemSettings } from "../notifications/system";
 
-/** The page where a person picks what Jade tells them while they are elsewhere, and whether it opens at login (D-0051). */
+/** The page where a person picks what Jade tells them while they are elsewhere (D-0051). */
 export function notificationsPage(
 	{ preferences, change }: PreferencesState,
 	{ permission, refresh, request }: NotificationAccess,
@@ -65,41 +65,6 @@ export function notificationsPage(
 	const events = notifiedEvents.map(toggle);
 	const sound = [toggle("sound")];
 
-	const login: Setting = {
-		title: () => t("settings.notifications.login.label"),
-		description: () => t("settings.notifications.login.description"),
-		control: (properties) => {
-			const isOn = signal(false);
-
-			// The person can change it in the settings of the system, and come back.
-			effect(() => {
-				if (focusedWindow()) void Application.launchAtLogin().then((enabled) => isOn.set(enabled));
-			});
-
-			const turn = async (enabled: boolean) => {
-				isOn.set(enabled);
-
-				try {
-					await Application.setLaunchAtLogin(enabled);
-					isOn.set(await Application.launchAtLogin());
-					properties.onProblem(isOn() === enabled ? undefined : t("settings.notifications.login.notApproved"));
-				} catch {
-					isOn.set(!enabled);
-					properties.onProblem(t("settings.notifications.login.failed"));
-				}
-			};
-
-			return (
-				<Switch
-					label={properties.label}
-					describedBy={properties.describedBy}
-					checked={isOn()}
-					onChange={(checked) => void turn(checked)}
-				/>
-			);
-		},
-	};
-
 	effect(() => {
 		if (focusedWindow()) void refresh();
 	});
@@ -118,7 +83,6 @@ export function notificationsPage(
 				},
 			},
 			{ title: () => t("settings.notifications.sounds"), settings: sound },
-			{ title: () => t("settings.notifications.start"), settings: [login] },
 		],
 	};
 }

@@ -440,6 +440,7 @@ test("goes back to the appearance of the system at once, and keeps it", async ()
 	const system = background();
 
 	await application.keyboard.press("mod+,");
+	await application.press("role:tab[Appearance]");
 	await application.press("role:radio[Light]");
 
 	if (background() === system) await application.press("role:radio[Dark]");

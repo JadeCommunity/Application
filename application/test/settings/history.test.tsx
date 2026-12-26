@@ -44,14 +44,14 @@ describe("the ways back and forward in the settings", () => {
 
 	for (const [way, step] of ways)
 		test(`goes through the pages with ${way}, and leaves the main window as it is`, async () => {
-			const application = await openAfter(["Language", "Plugins", "Pi"]);
+			const application = await openAfter(["Appearance", "Plugins", "Pi"]);
 			expect([path(application), ...steps(application)]).toEqual(["Settings/Plugins/Pi", "Back to Plugins", undefined]);
 
 			await step(application, "back");
 			await step(application, "back");
 			expect([path(application), ...steps(application)]).toEqual([
-				"Settings/Language",
-				"Back to Appearance",
+				"Settings/Appearance",
+				"Back to General",
 				"Forward to Plugins",
 			]);
 
@@ -79,14 +79,10 @@ test("goes up with the parts of the path, which is a step back when the person c
 	const application = await openAfter(["Plugins", "Pi"]);
 
 	await application.press("role:link[Plugins]");
-	expect([path(application), ...steps(application)]).toEqual([
-		"Settings/Plugins",
-		"Back to Appearance",
-		"Forward to Pi",
-	]);
+	expect([path(application), ...steps(application)]).toEqual(["Settings/Plugins", "Back to General", "Forward to Pi"]);
 
 	// The search leads to a plugin without its list.
-	await go(application, "Appearance");
+	await go(application, "General");
 	await application.type("label:Search settings", "telemetry");
 	await application.keyboard.press("enter");
 	expect(path(application)).toBe("Settings/Plugins/Assistant");
@@ -120,18 +116,18 @@ test("comes back to the place in the page where the person was, and opens a page
 });
 
 test("forgets the pages when the settings close", async () => {
-	const application = await openAfter(["Language", "Plugins"]);
+	const application = await openAfter(["Appearance", "Plugins"]);
 
 	await application.window("settings").pressClose();
 	await application.keyboard.press("mod+,");
-	expect([path(application), ...steps(application)]).toEqual(["Settings/Appearance", undefined, undefined]);
+	expect([path(application), ...steps(application)]).toEqual(["Settings/General", undefined, undefined]);
 });
 
 test("counts a page that something else opens, such as a link", async () => {
-	const application = await openAfter(["Language"]);
+	const application = await openAfter(["Appearance"]);
 
 	await application.openWithUrl("jade://settings/plugins");
-	expect([path(application), ...steps(application)]).toEqual(["Settings/Plugins", "Back to Language", undefined]);
+	expect([path(application), ...steps(application)]).toEqual(["Settings/Plugins", "Back to Appearance", undefined]);
 });
 
 test("passes over a plugin that is gone", async () => {
@@ -140,11 +136,11 @@ test("passes over a plugin that is gone", async () => {
 	await application.host.send("page", undefined);
 	await application.keyboard.press("mod+,");
 	await application.press("role:tab[Weather]");
-	await application.press("role:tab[Language]");
+	await application.press("role:tab[Appearance]");
 	expect(steps(application)).toEqual(["Back to Weather", undefined]);
 
 	await application.host.send("remove", undefined);
-	expect(steps(application)).toEqual(["Back to Appearance", undefined]);
+	expect(steps(application)).toEqual(["Back to General", undefined]);
 });
 
 describe("the keyboard", () => {
@@ -174,12 +170,12 @@ describe("the keyboard", () => {
 		await application.keyboard.press("mod+[");
 		await application.keyboard.press("mod+[");
 		await application.keyboard.press("down");
-		expect(path(application)).toBe("Settings/Language");
+		expect(path(application)).toBe("Settings/Appearance");
 
 		// It leaves the list as before.
 		await application.keyboard.press("tab");
 		await application.keyboard.press("down");
-		expect(path(application)).toBe("Settings/Language");
+		expect(path(application)).toBe("Settings/Appearance");
 	});
 
 	test("loses no arrow that comes right after a step back", async () => {
@@ -193,37 +189,37 @@ describe("the keyboard", () => {
 			expect([round, path(application)]).toEqual([round, "Settings/Notifications"]);
 
 			await press("mod+[", "mod+[");
-			expect([round, path(application)]).toEqual([round, "Settings/Appearance"]);
+			expect([round, path(application)]).toEqual([round, "Settings/General"]);
 		}
 	});
 
 	test("goes from a button that the keys dim to the other one", async () => {
-		const application = await openAfter(["Language"]);
+		const application = await openAfter(["Appearance"]);
 
 		// Back, which is before the search.
 		await application.press("label:Search settings");
 		await application.keyboard.press("shift+tab");
 		await application.keyboard.press("mod+[");
 		expect([path(application), ...steps(application)]).toEqual([
-			"Settings/Appearance",
+			"Settings/General",
 			undefined,
-			"Forward to Language",
+			"Forward to Appearance",
 		]);
 
 		await application.keyboard.press("enter");
-		expect([path(application), ...steps(application)]).toEqual(["Settings/Language", "Back to Appearance", undefined]);
+		expect([path(application), ...steps(application)]).toEqual(["Settings/Appearance", "Back to General", undefined]);
 
 		await application.keyboard.press("enter");
-		expect(path(application)).toBe("Settings/Appearance");
+		expect(path(application)).toBe("Settings/General");
 	});
 
 	test("goes from a page to the list when nothing in the next one leads back", async () => {
 		const application = await openAfter([]);
 
 		for (const key of ["down", "tab", "mod+["]) await application.keyboard.press(key);
-		expect(path(application)).toBe("Settings/Appearance");
+		expect(path(application)).toBe("Settings/General");
 
 		await application.keyboard.press("down");
-		expect(path(application)).toBe("Settings/Language");
+		expect(path(application)).toBe("Settings/Appearance");
 	});
 });

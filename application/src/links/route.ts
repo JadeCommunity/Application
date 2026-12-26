@@ -22,7 +22,7 @@ export type RefusedLink = { kind: "refused"; reason: LinkRefusal };
 
 const SESSION = /^jade:\/\/session\/([\w-]+)$/i;
 const NEW_SESSION = /^jade:\/\/new-session\?([^#]+)$/i;
-const SETTINGS = /^jade:\/\/settings\/(appearance|language|plugins)$/i;
+const SETTINGS = /^jade:\/\/settings\/(general|appearance|language|plugins)$/i;
 const PLUGIN_INSTALLATION = /^jade:\/\/install-plugin(?![\w-])/i;
 const PAIRING = /^jade:\/\/pair(?![\w-])/i;
 const PLUGIN = /^jade:\/\/plugin\//i;
@@ -47,7 +47,8 @@ export function readLink(link: string): Route | RefusedLink {
 
 	const page = SETTINGS.exec(link)?.[1];
 
-	if (page !== undefined) return { kind: "settings", page: page.toLowerCase() };
+	// The language had a page of its own before, and links to it are still around.
+	if (page !== undefined) return { kind: "settings", page: page.toLowerCase().replace("language", "general") };
 
 	if (PLUGIN_INSTALLATION.test(link)) return { kind: "pluginInstallation" };
 
