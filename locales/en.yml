@@ -673,6 +673,8 @@ composer:
     placeholder: Ask the agent
     # While the agent works on the last message.
     next: Write the next message
+    # The same in the one line of a phone, between its buttons.
+    nextLine: Next message
   send: Send
   # While the agent works, which the message waits for.
   queue: Send when the agent is done

@@ -490,6 +490,8 @@ export function Composer(properties: ComposerProperties) {
 	const placeholder = () => {
 		if (!platform.desktop && isLine() && fontScale() > LARGEST_LINE_SCALE) return t("composer.prompt.short");
 
+		if (!platform.desktop && isLine() && isRunning()) return t("composer.prompt.nextLine");
+
 		return t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder");
 	};
 
