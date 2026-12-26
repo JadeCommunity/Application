@@ -1,9 +1,11 @@
 use super::claim::Claim;
 use super::feed::Feed;
-use super::open_session::OpenSession;
+use super::open_session::OpenSessionShare;
+use super::open_topic::OpenTopic;
 use super::share::ListShare;
 use super::share::SavedShare;
 use super::share::StateShare;
+use super::started::StartedShare;
 use crate::Client;
 use crate::ClientConfiguration;
 use crate::Listing;
@@ -17,6 +19,7 @@ use jade_protocol::Agent;
 use jade_protocol::PluginSettings;
 use jade_protocol::Project;
 use jade_protocol::Session;
+use jade_protocol::Topic;
 use nsh_core::element::Spawned;
 use nsh_core::prelude::Owner;
 use nsh_core::prelude::spawn;
@@ -35,7 +38,7 @@ pub struct Connection {
 	pub state_directory: PathBuf,
 	host: RefCell<LocalHost>,
 	pub feeds: Feeds,
-	pub open_session: Rc<OpenSession>,
+	pub open: Open,
 	pub images: Rc<ImageFiles>,
 	pub drafts: Rc<DraftKeeper>,
 	pub drafts_saved: Rc<Feed<SavedShare>>,
@@ -61,16 +64,24 @@ pub struct Feeds {
 	pub sessions: Rc<Feed<ListShare<Session>>>,
 }
 
-/// The tasks that tell TSX what changes, one for each feed and one for the open session.
-type Tasks = [Spawned<()>; 6];
+/// What TSX follows of the open session alone.
+pub struct Open {
+	pub session: Rc<OpenTopic<OpenSessionShare>>,
+
+	/// What the sessions do that it started.
+	pub started: Rc<OpenTopic<StartedShare>>,
+}
+
+/// The tasks that tell TSX what changes, one for each feed and two for the open session.
+type Tasks = [Spawned<()>; 7];
 
 impl Connection {
 	/// Connects to the host of `state_directory`, and starts one when none runs. It must be called in a task of the engine.
 	pub fn start(claim: Claim, state_directory: PathBuf, folders: Folders) -> Rc<Self> {
 		let host = connect(&state_directory);
 		let feeds = Feeds::new(&host);
-		let open_session = OpenSession::new();
-		let tasks = RefCell::new(run(&feeds, &open_session, host.client()));
+		let open = Open { session: OpenTopic::new(Topic::Session), started: OpenTopic::new(Topic::Started) };
+		let tasks = RefCell::new(run(&feeds, &open, host.client()));
 		let drafts = Rc::new(DraftKeeper::new(folders.drafts));
 		let drafts_saved = Feed::new(drafts.watch());
 
@@ -82,7 +93,7 @@ impl Connection {
 			state_directory,
 			host: RefCell::new(host),
 			feeds,
-			open_session,
+			open,
 			images: Rc::new(ImageFiles::new(folders.images)),
 			drafts,
 			drafts_saved,
@@ -103,7 +114,7 @@ impl Connection {
 
 		self.feeds.replace(&host);
 
-		for task in self.tasks.replace(run(&self.feeds, &self.open_session, host.client())) {
+		for task in self.tasks.replace(run(&self.feeds, &self.open, host.client())) {
 			task.cancel();
 		}
 
@@ -149,7 +160,7 @@ fn connect(state_directory: &Path) -> LocalHost {
 ///
 /// A hot update runs the modules of the application again in the same engine, and claims the same connection. Without an
 /// owner the tasks stay for it, until the engine ends.
-fn run(feeds: &Feeds, open_session: &Rc<OpenSession>, client: &Client) -> Tasks {
+fn run(feeds: &Feeds, open: &Open, client: &Client) -> Tasks {
 	return Owner::detached().run(|| {
 		return [
 			spawn(Rc::clone(&feeds.state).run()),
@@ -157,7 +168,8 @@ fn run(feeds: &Feeds, open_session: &Rc<OpenSession>, client: &Client) -> Tasks 
 			spawn(Rc::clone(&feeds.plugins).run()),
 			spawn(Rc::clone(&feeds.projects).run()),
 			spawn(Rc::clone(&feeds.sessions).run()),
-			spawn(Rc::clone(open_session).run(client.clone())),
+			spawn(Rc::clone(&open.session).run(client.clone())),
+			spawn(Rc::clone(&open.started).run(client.clone())),
 		];
 	});
 }

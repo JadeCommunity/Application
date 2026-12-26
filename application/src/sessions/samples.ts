@@ -391,7 +391,7 @@ I am done.`,
 			minutes: ageMinutes,
 			cost: usage?.cost,
 			waiting,
-			stopReason: state === "idle" ? stopReason : undefined,
+			lastTurn: state === "idle" ? { startedAt: 0, stopReason } : undefined,
 		};
 	};
 
