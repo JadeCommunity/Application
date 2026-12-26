@@ -4,7 +4,7 @@ import type { SessionQueue } from "../../../sessions/queue";
 import type { SessionRequests } from "../../../sessions/requests";
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { ComposerArrival, Surface } from "./arrival";
-import type { InputRef, LayoutAnimationAnimation, PasteEvent, ViewRef } from "nsh";
+import type { InputRef, LayoutAnimationAnimation, PasteEvent, ViewRef, ViewStyle } from "nsh";
 
 import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
@@ -173,8 +173,17 @@ export function Composer(properties: ComposerProperties) {
 		onLeave: focus,
 	});
 
-	// Nobody decides about a request through a text that passes behind, so the field is as opaque as the card then.
-	const surface = () => (properties.started && !attachment.card() ? FLOATING_SURFACE : "card");
+	/** Whether a card or a queue stands on the field that is as wide as it, which is so on a phone. */
+	const isJoined = computed(() => !platform.desktop && (attachment.card() !== undefined || queueHeight() > 0));
+
+	// Nobody decides about a request through a text that passes behind, so the field is as opaque as the card then. Glass
+	// would also show what fills its corners.
+	const surface = () => (properties.started && !attachment.card() && !isJoined() ? FLOATING_SURFACE : "card");
+
+	/** On a phone the glass reacts to a finger, as that of the system. */
+	const glass = (): ViewStyle | undefined =>
+		surface() === "glass" && !platform.desktop ? { glassEffect: "regular interactive" } : undefined;
+
 	const hasQueue = computed(() => (properties.queue?.prompts.length ?? 0) > 0);
 	/** The least height with which the card shows what it asks for, in points. */
 	const need = signal(0);
@@ -396,6 +405,9 @@ export function Composer(properties: ComposerProperties) {
 				)}
 			</If>
 			<View onLayout={({ bounds }) => height.set(bounds.size.height)}>
+				<If when={isJoined()}>
+					<View class={classes().corners()} />
+				</If>
 				<Field
 					value={draft()}
 					label={t(edit() ? "queue.edit.title" : "composer.prompt.label")}
@@ -453,7 +465,7 @@ export function Composer(properties: ComposerProperties) {
 					sharedElement={properties.session}
 					sharedTransition={COMPOSER_MOVE}
 					class={classes().field()}
-					style={properties.arrival?.fill(surface())}
+					style={{ ...properties.arrival?.fill(surface()), ...glass() }}
 					inputClass={classes().prompt()}
 					autoFocus={properties.autoFocus}
 					ref={(element) => {
