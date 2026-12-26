@@ -51,23 +51,34 @@ struct DraftFile {
 
 impl DraftFolder {
 	/// Takes the drafts in `parent` that belong to no process that runs. Those of several processes come together in one
-	/// folder. Without any, it is a new one.
+	/// folder. Without any, it is a new one. A folder that cannot be opened or listed now stays for a later process, and never
+	/// hides the others.
 	pub fn claim(parent: &Path) -> io::Result<Self> {
 		make_private_folder(parent)?;
 
-		let abandoned: Vec<ProcessFolder> = ProcessFolder::take_abandoned(parent)?.collect::<io::Result<_>>()?;
-		let mut others = abandoned.into_iter().map(|folder| return Self::new(parent, folder));
+		let mut abandoned: Vec<Self> = ProcessFolder::take_abandoned(parent)?
+			.flatten()
+			.filter(|folder| return fs::read_dir(folder.path()).is_ok())
+			.map(|folder| return Self::new(parent, folder))
+			.collect();
 
-		let Some(mut own) = others.next() else {
-			return Ok(Self::new(parent, ProcessFolder::create(parent)?));
+		let Some(mut own) = abandoned.pop() else {
+			return Self::create(parent);
 		};
 
-		for other in others {
+		for other in abandoned {
 			// What cannot be moved now stays for the next process.
 			let _ = own.adopt(&other);
 		}
 
 		return Ok(own);
+	}
+
+	/// Makes a new folder in `parent`. What is there stays for the next process.
+	pub fn create(parent: &Path) -> io::Result<Self> {
+		make_private_folder(parent)?;
+
+		return Ok(Self::new(parent, ProcessFolder::create(parent)?));
 	}
 
 	fn new(parent: &Path, folder: ProcessFolder) -> Self {
@@ -102,7 +113,7 @@ impl DraftFolder {
 
 	/// Replaces a draft as a whole. When it fails, the last one is still there.
 	pub fn write(&mut self, draft: &Draft) -> io::Result<()> {
-		let folder = self.folder_of(&draft.identifier)?;
+		let folder = self.make_way(&draft.identifier)?;
 		make_private_folder(&folder)?;
 
 		let held = self.images.remove(&draft.identifier).unwrap_or_default();
@@ -136,7 +147,7 @@ impl DraftFolder {
 	}
 
 	pub fn remove(&mut self, identifier: &str) -> io::Result<()> {
-		let folder = self.folder_of(identifier)?;
+		let folder = self.make_way(identifier)?;
 		self.images.remove(identifier);
 
 		// Without this file the rest is no draft, also when the process ends before it is gone.
@@ -156,9 +167,9 @@ impl DraftFolder {
 	fn adopt(&mut self, other: &Self) -> io::Result<()> {
 		for draft in other.read()? {
 			let from = other.folder_of(&draft.identifier)?;
-			let to = self.folder_of(&draft.identifier)?;
+			let to = self.make_way(&draft.identifier)?;
 
-			let Some(own) = read_draft(&to).ok().flatten() else {
+			let Some(own) = read_draft(&to)? else {
 				let _ = fs::remove_dir_all(&to);
 				fs::rename(&from, &to)?;
 
@@ -170,7 +181,21 @@ impl DraftFolder {
 			fs::remove_dir_all(&from)?;
 		}
 
-		return other.folder.remove();
+		// It still has a draft that could not be read and could not be put aside.
+		return other.folder.remove_empty();
+	}
+
+	/// The folder of a draft that is about to change. One in it that cannot be read is put aside, and the change fails when it
+	/// cannot be moved.
+	fn make_way(&self, identifier: &str) -> io::Result<PathBuf> {
+		let folder = self.folder_of(identifier)?;
+		let is_own = self.images.contains_key(identifier);
+
+		if !is_own && read_draft(&folder).is_err() {
+			self.put_aside(&folder)?;
+		}
+
+		return Ok(folder);
 	}
 
 	fn put_aside(&self, folder: &Path) -> io::Result<()> {
