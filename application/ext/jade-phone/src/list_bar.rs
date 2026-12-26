@@ -35,6 +35,7 @@ use objc2_ui_kit::UIView;
 use objc2_ui_kit::UIViewController;
 use serde_json::json;
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::rc::Rc;
 
 struct AnchorState {
@@ -44,8 +45,12 @@ struct AnchorState {
 	/// The button of the settings. It needs the anchor as its target, so it comes after it.
 	settings: RefCell<Option<Retained<UIBarButtonItem>>>,
 
-	/// The text that TSX has, so that one that comes from there is not told back.
+	/// The text of the search, so that one that comes from TSX is not told back.
 	text: RefCell<String>,
+
+	/// The texts that TSX heard of and did not give back yet. It gives back each one, and the person can be some keys further
+	/// by then, so none of them goes into the field again.
+	told: RefCell<VecDeque<String>>,
 
 	/// The page that has the bar.
 	page: RefCell<Option<Weak<UIViewController>>>,
@@ -90,6 +95,7 @@ define_class!(
 			}
 
 			self.ivars().text.borrow_mut().clone_from(&text);
+			self.ivars().told.borrow_mut().push_back(text.clone());
 			self.ivars().context.emit("search", json!({ "text": text }));
 		}
 	}
@@ -106,6 +112,7 @@ impl Anchor {
 			search,
 			settings: RefCell::default(),
 			text: RefCell::default(),
+			told: RefCell::default(),
 			page: RefCell::default(),
 		});
 		// SAFETY: the initializer that UIView inherits.
@@ -191,6 +198,17 @@ impl Anchor {
 	/// TSX changed the text, such as when what opens is not among what the search found.
 	fn set_text(&self, text: &str) {
 		let ivars = self.ivars();
+		let mut told = ivars.told.borrow_mut();
+
+		// TSX can leave out those before it.
+		if let Some(place) = told.iter().position(|told| return told == text) {
+			told.drain(..=place);
+
+			return;
+		}
+
+		told.clear();
+		drop(told);
 
 		if *ivars.text.borrow() == text {
 			return;
