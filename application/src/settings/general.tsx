@@ -33,6 +33,11 @@ function languageSetting({ preferences, change }: PreferencesState): Setting {
 		title: () => t("settings.general.language.label"),
 		description: () => t("settings.general.language.description"),
 		options: () => options().map((option) => option.title),
+		choice: () => ({
+			options,
+			value: () => preferences().language,
+			pick: (value) => change({ language: value }),
+		}),
 		control: (properties) => (
 			<Select
 				label={properties.label}

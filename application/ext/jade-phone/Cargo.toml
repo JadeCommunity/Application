@@ -55,6 +55,8 @@ objc2-ui-kit = { workspace = true, features = [
 	"UISearchBar",
 	"UISearchController",
 	"UISearchTextField",
+	"UIStepper",
+	"UISwitch",
 	"UITextField",
 	"UITrackingLayoutGuide",
 	"UIView",

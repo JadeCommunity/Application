@@ -278,16 +278,15 @@ describe("the images of a message", () => {
 
 	test("show alone after a press, and with the buttons after another one", async () => {
 		const application = await openFirst();
-		const pressImage = async () => {
-			await application.press("id:largeImage >> nth=0");
-			await application.wait(300);
-		};
+		const showsButtons = () => application.shows("label:Share");
 
-		expect(application.shows("label:Share")).toBe(true);
-		await pressImage();
-		expect(application.shows("label:Share")).toBe(false);
-		await pressImage();
-		expect(application.shows("label:Share")).toBe(true);
+		expect(showsButtons()).toBe(true);
+
+		// A press waits for a second one before it does something, and a busy machine is late with that.
+		for (const isShown of [false, true]) {
+			await application.press("id:largeImage >> nth=0");
+			await application.waitUntil(() => showsButtons() === isShown);
+		}
 	});
 
 	test("go to the clipboard, and to what the phone does with them", async () => {

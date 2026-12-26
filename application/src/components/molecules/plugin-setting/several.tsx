@@ -4,6 +4,7 @@ import type { InputRef, JSX, ViewRef } from "nsh";
 
 import { Button } from "@jade/components/button";
 import { IconButton } from "@jade/components/icon-button";
+import { SegmentedList, SegmentedListContent, SegmentedListItem } from "@jade/components/segmented-list";
 import { TextField } from "@jade/components/text-field";
 import { eyeIcon, eyeOffIcon, undo2Icon, xIcon } from "@jade/icons";
 import { cleanup, computed, platform, signal, Text, View } from "nsh";
@@ -112,6 +113,86 @@ function Several<Edited extends ArgumentRow | VariableRow>(properties: SeveralPr
 			: undefined;
 	};
 
+	const rows = () => (
+		<Each of={properties.rows} key={(row) => row.identifier}>
+			{(row) => {
+				const { identifier } = row();
+				let button: ViewRef | undefined;
+				let leaving: ReturnType<typeof setTimeout> | undefined;
+
+				cleanup(() => {
+					clearTimeout(leaving);
+					inputs.delete(identifier);
+				});
+
+				const content = (
+					<View
+						class={classes().row()}
+						onFocusIn={() => clearTimeout(leaving)}
+						onFocusOut={() => {
+							// The keyboard can go on to another field of the same row.
+							leaving = setTimeout(properties.onLeave, 0);
+						}}
+					>
+						<If
+							when={row().isRemoved}
+							else={properties.children(
+								row,
+								() => positionOf(row()),
+								(input) => inputs.set(identifier, input),
+							)}
+						>
+							<View class={classes().removed()}>
+								<Text class={classes().removedName()}>{properties.removedName(row())}</Text>
+								<Text class={classes().note()}>{properties.removedText}</Text>
+							</View>
+						</If>
+						<IconButton
+							ref={(element) => (button = element)}
+							icon={row().isRemoved ? undo2Icon : xIcon}
+							label={
+								row().isRemoved ? properties.bringBackLabel(row()) : properties.removeLabel(row(), positionOf(row()))
+							}
+							tooltipAlign="end"
+							onPress={() => toggle(row(), button)}
+						/>
+					</View>
+				);
+
+				return platform.desktop ? content : <SegmentedListContent>{content}</SegmentedListContent>;
+			}}
+		</Each>
+	);
+
+	const reset = (run: () => void) => {
+		run();
+		resetButton?.focus();
+	};
+
+	// A phone has the rows in a list of their own, and under them what a press does.
+	if (!platform.desktop)
+		return (
+			<SegmentedList label={properties.label}>
+				{rows()}
+				<SegmentedListItem
+					ref={(button) => addButton.set(button)}
+					title={properties.addLabel}
+					tone="accent"
+					onPress={add}
+				/>
+				<If when={resets()}>
+					{(button) => (
+						<SegmentedListItem
+							ref={(element) => (resetButton = element)}
+							title={button().label}
+							tone="accent"
+							onPress={() => reset(button().run)}
+						/>
+					)}
+				</If>
+			</SegmentedList>
+		);
+
 	return (
 		<View
 			role="group"
@@ -120,56 +201,7 @@ function Several<Edited extends ArgumentRow | VariableRow>(properties: SeveralPr
 			class={classes().several()}
 		>
 			<If when={properties.rows.length > 0}>
-				<View class={classes().rows()}>
-					<Each of={properties.rows} key={(row) => row.identifier}>
-						{(row) => {
-							const { identifier } = row();
-							let button: ViewRef | undefined;
-							let leaving: ReturnType<typeof setTimeout> | undefined;
-
-							cleanup(() => {
-								clearTimeout(leaving);
-								inputs.delete(identifier);
-							});
-
-							return (
-								<View
-									class={classes().row()}
-									onFocusIn={() => clearTimeout(leaving)}
-									onFocusOut={() => {
-										// The keyboard can go on to another field of the same row.
-										leaving = setTimeout(properties.onLeave, 0);
-									}}
-								>
-									<If
-										when={row().isRemoved}
-										else={properties.children(
-											row,
-											() => positionOf(row()),
-											(input) => inputs.set(identifier, input),
-										)}
-									>
-										<View class={classes().removed()}>
-											<Text class={classes().removedName()}>{properties.removedName(row())}</Text>
-											<Text class={classes().note()}>{properties.removedText}</Text>
-										</View>
-									</If>
-									<IconButton
-										ref={(element) => (button = element)}
-										icon={row().isRemoved ? undo2Icon : xIcon}
-										label={
-											row().isRemoved
-												? properties.bringBackLabel(row())
-												: properties.removeLabel(row(), positionOf(row()))
-										}
-										tooltipAlign="end"
-										onPress={() => toggle(row(), button)}
-									/>
-								</View>
-							);
-						}}
-					</Each>
-				</View>
+				<View class={classes().rows()}>{rows()}</View>
 			</If>
 			<View class={classes().buttons()}>
 				<Button ref={(button) => addButton.set(button)} label={properties.addLabel} onPress={add} />
@@ -178,10 +210,7 @@ function Several<Edited extends ArgumentRow | VariableRow>(properties: SeveralPr
 						<Button
 							ref={(element) => (resetButton = element)}
 							label={button().label}
-							onPress={() => {
-								button().run();
-								resetButton?.focus();
-							}}
+							onPress={() => reset(button().run)}
 						/>
 					)}
 				</If>

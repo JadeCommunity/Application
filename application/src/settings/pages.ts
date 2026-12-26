@@ -1,5 +1,5 @@
 import type { Glyph } from "@jade/icons";
-import type { Component, ViewRef } from "nsh";
+import type { Component, JSX, ViewRef } from "nsh";
 
 import { createRegistry } from "../registry";
 
@@ -48,6 +48,46 @@ export type SettingsLink = {
 
 	/** What the item shows under its texts. It takes no press, because the item is one button. */
 	readonly details?: Component;
+
+	/** What the details say, because a screen reader reads the item as one name. */
+	readonly facts?: () => readonly string[];
+};
+
+/** One of several values, as a phone draws it: a menu in its row, or a page of its own with a check mark at the one taken. */
+export type SettingChoice = {
+	readonly options: () => readonly { value: string; title: string }[];
+	readonly value: () => string;
+
+	/** Draws what stands before the title of an option, such as its colors. With it the choice has a page. */
+	readonly mark?: (value: string) => JSX.Element;
+
+	readonly pick: (value: string) => void;
+
+	/** Goes back to the default, while the value is another one. */
+	readonly reset?: () => { label: string; run: () => void } | undefined;
+};
+
+/** A choice that a phone gives a page of its own, because it is more than a list, such as a grid with a search. */
+export type SettingPage = {
+	/** What it is set to, which its row says. */
+	readonly value: () => string;
+
+	/** Draws that beside the text, such as a mark. */
+	readonly mark?: Component;
+
+	/** What fills the page, and scrolls by itself. */
+	readonly content: Component;
+};
+
+/** Something that a press does, as a phone draws it: a row with the text in the accent, or in red. */
+export type SettingAction = {
+	readonly label: () => string;
+	readonly isRunning?: () => boolean;
+
+	/** It takes something away, and asks before. */
+	readonly isDestructive?: boolean;
+
+	readonly run: () => void;
 };
 
 /**
@@ -68,6 +108,23 @@ export type Setting = {
 
 	/** Without one, the item only tells something. */
 	readonly control?: Component<SettingControlProperties>;
+
+	/** What a phone draws in the place of the control. It is made once, as the control is. */
+	readonly choice?: (properties: Pick<SettingControlProperties, "onProblem">) => SettingChoice;
+	readonly ownPage?: (properties: Pick<SettingControlProperties, "onProblem">) => SettingPage;
+	readonly action?: (properties: Pick<SettingControlProperties, "onProblem">) => SettingAction;
+
+	/** Whether the control is a list by itself on a phone, with the title over it. */
+	readonly isList?: boolean;
+
+	/** Whether the control stands under the title on a phone, such as a row of colors. */
+	readonly isUnder?: boolean;
+
+	/** Whether the control says by itself what it is on a phone, such as pictures, so that the title would say it twice. */
+	readonly isPicture?: boolean;
+
+	/** A short fact, which a phone has at the end of the line of the title, in the place of the description. */
+	readonly value?: () => string;
 
 	/** What the item shows under its texts, before its control. */
 	readonly details?: Component;

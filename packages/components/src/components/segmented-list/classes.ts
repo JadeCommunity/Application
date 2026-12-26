@@ -46,6 +46,7 @@ export const segmentedListItemClasses = tv({
 			},
 			button: {},
 			choice: {},
+			menu: {},
 			radio: { indicator: "rounded-full", mark: "bg-primary h-2 w-2 rounded-full" },
 			checkbox: {
 				indicator: "group-checked:bg-primary corner-squircle rounded-[5px]",
@@ -65,6 +66,9 @@ export const segmentedListItemClasses = tv({
 				content: "flex-1",
 			},
 		},
+		inline: { true: { body: "flex-row items-center justify-between gap-3", content: "shrink self-auto" } },
+		stacked: { true: {}, false: {} },
+		tone: { accent: { title: "text-primary" }, negative: { title: "text-negative" } },
 		// What stands beside free content stays on the line of the title.
 		tall: { true: { base: "items-start" } },
 		touch: {
@@ -72,9 +76,9 @@ export const segmentedListItemClasses = tv({
 				base: "p-4",
 				body: "gap-3",
 				content: "gap-3",
-				title: "text-base",
-				detail: "text-sm",
-				value: "text-base",
+				title: "text-body",
+				detail: "text-subheadline",
+				value: "text-body",
 			},
 			false: {
 				base: "px-4 py-3",
@@ -86,4 +90,8 @@ export const segmentedListItemClasses = tv({
 			},
 		},
 	},
+	compoundVariants: [
+		{ stacked: true, class: { line: "flex-col items-stretch gap-1" } },
+		{ inline: true, stacked: true, class: { body: "flex-col items-stretch" } },
+	],
 });

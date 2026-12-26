@@ -866,14 +866,25 @@ for (const platform of ["ios", "android"] as const) {
 			"radio System on",
 			"radio Light",
 			"radio Dark",
-			"radiogroup Light theme",
-			...bundledThemes.light.map(({ theme }, index) => `radio ${theme.name}${index === 0 ? " on" : ""}`),
-			"radiogroup Dark theme",
-			...bundledThemes.dark.map(({ theme }, index) => `radio ${theme.name}${index === 0 ? " on" : ""}`),
+			"button Light theme, Jade Light",
+			"button Dark theme, Jade Dark",
 		]);
 
 		await application.press("text:Dark");
 		expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
+
+		// Many options have a page of their own, which stays as the person tries them.
+		await application.press("text:Dark theme");
+		expect(controls(application)).toEqual([
+			...titled("Dark theme"),
+			...closing("Close the settings"),
+			"radiogroup Dark theme",
+			...bundledThemes.dark.map(({ theme }, index) => `radio ${theme.name}${index === 0 ? " on" : ""}`),
+		]);
+
+		await application.press("text:Dracula");
+		await application.back();
+		expect(controls(application)).toContain("button Dark theme, Dracula");
 
 		await application.back();
 		expect(controls(application)).toEqual(list);
@@ -886,24 +897,23 @@ for (const platform of ["ios", "android"] as const) {
 		const application = await openPhone();
 
 		await application.press("text:General");
-		await application.press("text:Português (Brasil)");
 
 		// Back from the page, and then from the list, where no test reaches the button.
 		const close =
 			platform === "ios"
 				? () => application.back().then(() => application.back())
-				: () => application.press("label:Fechar as configurações");
+				: () => application.press("label:Close the settings");
 
 		await close();
 		await application.waitUntil(() => controls(application).length === 0);
 
-		await openSettings(application, "Configurações");
+		await openSettings(application, "Settings");
 		expect(controls(application)).toEqual([
-			...titled("Configurações"),
-			...closing("Fechar as configurações"),
-			"button Geral",
-			"button Aparência",
-			"button Projetos",
+			...titled("Settings"),
+			...closing("Close the settings"),
+			"button General",
+			"button Appearance",
+			"button Projects",
 			"button Plugins",
 			"button Host",
 		]);

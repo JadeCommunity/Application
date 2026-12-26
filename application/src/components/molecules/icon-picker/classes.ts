@@ -12,6 +12,7 @@ export const iconPickerClasses = tv({
 			pressScale,
 			"border-border bg-card hover:bg-tertiary/10 active:bg-tertiary/25 corner-squircle h-7 w-60 cursor-default flex-row items-center gap-2 rounded-lg border px-3",
 		],
+		page: "mx-auto w-full max-w-[318px] flex-1",
 		name: "text-foreground min-w-0 flex-1 truncate text-[13px]",
 		chevron: "text-tertiary",
 		popup: pickerPopup,

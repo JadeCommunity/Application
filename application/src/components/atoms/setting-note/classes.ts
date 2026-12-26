@@ -13,7 +13,7 @@ export const settingNoteClasses = tv({
 			false: { icon: "text-tertiary", text: "text-muted-foreground" },
 		},
 		touch: {
-			true: { text: "text-sm" },
+			true: { text: "text-footnote" },
 			false: { text: "text-xs/[17px]" },
 		},
 	},

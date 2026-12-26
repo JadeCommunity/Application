@@ -1,8 +1,9 @@
 import type { Bounds, JSX, ViewRef } from "nsh";
+import type { MenuButtonItem } from "nsh/base";
 
 import { checkIcon } from "@jade/icons";
-import { context, platform, Text, View } from "nsh";
-import { Button, Checkbox, Radio, RadioGroup } from "nsh/base";
+import { context, fontScale, platform, Text, View } from "nsh";
+import { Button, Checkbox, MenuButton, Radio, RadioGroup } from "nsh/base";
 
 import { Icon } from "../icon";
 import { segmentedListClasses, segmentedListItemClasses } from "./classes";
@@ -51,6 +52,12 @@ type ItemContent = {
 	 */
 	trailing?: JSX.Element;
 
+	/** Keeps the control of a row at the end of its line in a narrow list too, as a phone has them. */
+	inline?: boolean;
+
+	/** Colors the title of an item that does something, or that takes something away. */
+	tone?: "accent" | "negative";
+
 	/** What the item shows under its texts, over their whole width. */
 	children?: JSX.Element;
 
@@ -67,13 +74,29 @@ type ItemContent = {
 	onPlace?: (bounds: Bounds) => void;
 };
 
-type RowProperties = { onPress?: undefined; checked?: undefined; onChange?: undefined };
+type RowProperties = { onPress?: undefined; checked?: undefined; onChange?: undefined; menu?: undefined };
 
-type ButtonProperties = { onPress: () => void; checked?: undefined; onChange?: undefined };
+type ButtonProperties = { onPress: () => void; checked?: undefined; onChange?: undefined; menu?: undefined };
 
-type ChoiceProperties = { onPress?: undefined; checked: boolean; onChange: (checked: boolean) => void };
+type ChoiceProperties = {
+	onPress?: undefined;
+	checked: boolean;
+	onChange: (checked: boolean) => void;
+	menu?: undefined;
+};
 
-type SegmentedListItemProperties = ItemContent & (RowProperties | ButtonProperties | ChoiceProperties);
+/** An item that opens the menu of a phone's system. The person chooses an item of that by its identifier. */
+type MenuProperties = {
+	onPress?: undefined;
+	checked?: undefined;
+	menu: MenuButtonItem[];
+	onChange: (item: string) => void;
+};
+
+type SegmentedListItemProperties = ItemContent & (RowProperties | ButtonProperties | ChoiceProperties | MenuProperties);
+
+/** From which text size on the name of an item and its value stand over each other. */
+export const STACKING_SCALE = 1.6;
 
 /** Whether the list around an item is one choice. */
 const SingleChoice = context(false);
@@ -132,6 +155,24 @@ export function SegmentedListItem(properties: SegmentedListItemProperties) {
 	);
 }
 
+type SegmentedListContentProperties = {
+	/** Where what it holds sits, as classes of layout. */
+	class?: string;
+
+	children?: JSX.Element;
+};
+
+/** An item with nothing but what it holds, such as a field over its whole width. */
+export function SegmentedListContent(properties: SegmentedListContentProperties) {
+	const classes = () => segmentedListItemClasses({ kind: "row", touch: !platform.desktop, framed: true });
+
+	return (
+		<View class={classes().frame()}>
+			<View class={classes().base({ class: properties.class })}>{properties.children}</View>
+		</View>
+	);
+}
+
 /** The item itself, which is alone in its frame on a phone. */
 function drawItem(properties: SegmentedListItemProperties, place?: (event: { bounds: Bounds }) => void) {
 	const kind = kindOf(properties, SingleChoice());
@@ -146,6 +187,10 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 			tall: Boolean(free),
 			touch: !platform.desktop,
 			framed: !platform.desktop,
+			inline: properties.inline,
+			tone: properties.tone,
+			// The name and the value have no room beside each other in the largest texts, and iOS puts them over each other too.
+			stacked: !platform.desktop && fontScale() > STACKING_SCALE,
 		});
 
 	const base = () => classes().base({ class: properties.class });
@@ -219,6 +264,20 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 					{content()}
 				</Button>
 			);
+		case "menu":
+			return (
+				<MenuButton
+					testID={properties.testID}
+					items={properties.menu}
+					// The button of the system covers the texts.
+					accessibilityLabel={name()}
+					class={base()}
+					onLayout={place}
+					onSelect={({ id }) => (properties as MenuProperties).onChange(id)}
+				>
+					{content()}
+				</MenuButton>
+			);
 		case "choice":
 			return (
 				<Button
@@ -229,7 +288,7 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 					class={base()}
 					onLayout={place}
 					// The one that is checked answers too, because a person can press it to leave with it.
-					onPress={() => properties.onChange?.(true)}
+					onPress={() => (properties as ChoiceProperties).onChange(true)}
 				>
 					{content()}
 					<View class={classes().check()}>
@@ -246,7 +305,7 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 					checked={properties.checked}
 					class={base()}
 					onLayout={place}
-					onChange={({ checked }) => properties.onChange?.(checked)}
+					onChange={({ checked }) => (properties as ChoiceProperties).onChange(checked)}
 				>
 					<View class={classes().indicator()}>
 						<View class={classes().mark()} />
@@ -263,7 +322,7 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 					onLayout={place}
 					indicatorClass={classes().indicator()}
 					indicator={<Icon glyph={checkIcon} size={12} class={classes().mark()} />}
-					onChange={({ checked }) => properties.onChange?.(checked)}
+					onChange={({ checked }) => (properties as ChoiceProperties).onChange(checked)}
 				>
 					{content()}
 				</Checkbox>
@@ -272,6 +331,8 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 }
 
 function kindOf(properties: SegmentedListItemProperties, isSingleChoice: boolean) {
+	if (properties.menu) return "menu";
+
 	if (properties.onPress) return "button";
 
 	if (properties.checked === undefined) return "row";

@@ -1,8 +1,9 @@
 import type { InputRef, JSX, ViewRef } from "nsh";
 
-import { platform } from "nsh";
+import { fontScale, platform } from "nsh";
 
 import { Field } from "../field";
+import { STACKING_SCALE } from "../segmented-list";
 import { textFieldClasses } from "./classes";
 
 type TextFieldProperties = {
@@ -28,6 +29,9 @@ type TextFieldProperties = {
 	/** Takes the input of the field, such as to focus it. */
 	ref?: (input: InputRef) => void;
 
+	/** Puts the text of a phone's field at its end, for one that stands at the end of a row. */
+	atEnd?: boolean;
+
 	/** Where the field sits in its parent, as classes of layout. */
 	class?: string;
 
@@ -42,9 +46,13 @@ type TextFieldProperties = {
 	onBlur?: () => void;
 };
 
-/** A field for a short text, such as the value of a setting. */
+/** A field for a short text, such as the value of a setting. On a phone it has no look of its own, because its row has one. */
 export function TextField(properties: TextFieldProperties) {
-	const classes = () => textFieldClasses({ touch: !platform.desktop });
+	const classes = () =>
+		textFieldClasses({
+			touch: !platform.desktop,
+			atEnd: !platform.desktop && properties.atEnd && fontScale() <= STACKING_SCALE,
+		});
 
 	return (
 		<Field
@@ -58,6 +66,7 @@ export function TextField(properties: TextFieldProperties) {
 			masked={properties.masked}
 			invalid={properties.invalid}
 			end={properties.end}
+			edge={platform.desktop ? "ring" : "none"}
 			class={classes().base({ class: properties.class })}
 			inputClass={classes().input()}
 			onChange={properties.onChange}

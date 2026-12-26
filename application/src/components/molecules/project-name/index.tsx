@@ -3,6 +3,7 @@ import type { SettingControlProperties } from "../../../settings/pages";
 import type { RequestOutcome } from "jade-client";
 
 import { TextField } from "@jade/components/text-field";
+import { platform } from "nsh";
 import { t } from "nsh/i18n";
 
 import { createDraft } from "../../../plugins/draft";
@@ -20,7 +21,7 @@ type ProjectNameProperties = SettingControlProperties & {
 
 /** The field with the name of a project. Return and leaving the field send it, and Escape goes back to the one of the host. */
 export function ProjectName(properties: ProjectNameProperties) {
-	const classes = () => projectNameClasses();
+	const classes = () => projectNameClasses({ touch: !platform.desktop });
 	const saved = () => properties.name;
 
 	const draft = createDraft<string>({
@@ -44,6 +45,7 @@ export function ProjectName(properties: ProjectNameProperties) {
 	return (
 		<TextField
 			verbatim
+			atEnd
 			label={properties.label}
 			describedBy={properties.describedBy}
 			value={draft.value()}

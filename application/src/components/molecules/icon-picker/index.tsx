@@ -29,6 +29,9 @@ const PADDING = 4;
 const EDGE = 1;
 const AROUND = 74;
 
+/** The search and the name over and under a grid that has a page. */
+const AROUND_IN_PAGE = 90;
+
 const WIDTH = COLUMNS * CELL + 2 * (PADDING + EDGE);
 
 type IconPickerProperties = {
@@ -48,17 +51,20 @@ type IconPickerProperties = {
 /** What a cell of the grid stands for. The letter has no name. */
 type Cell = { name?: string; glyph?: Glyph; title: string };
 
-/** The choice of the icon of a project: the letter of its name, or any icon of Lucide, in a grid with a search. */
-export function IconPicker(properties: IconPickerProperties) {
-	const isOpen = signal(false);
-	const query = signal("");
+const nameLetter = ({ name }: ProjectLook) => t("settings.projects.icon.letter", { letter: formatInitial(name) });
+
+/** The name of the icon that a project has, which is a letter without one. */
+export function nameIcon(project: ProjectLook): string {
+	const { icon } = project;
+
+	return icon !== undefined && findGlyph(icon) ? titleIcon(icon) : nameLetter(project);
+}
+
+/** The icons of the catalogue, once they are there. */
+function createIcons() {
 	const icons = signal<readonly CatalogueIcon[]>();
 	const hasFailed = signal(false);
-	const { room, place } = createPickerRoom();
-	const classes = () => iconPickerClasses({ touch: !platform.desktop });
-	let search: InputRef | undefined;
 
-	// The page of a project reads them, so that they are there when the person opens the grid.
 	const load = async () => {
 		if (icons()) return;
 
@@ -72,13 +78,46 @@ export function IconPicker(properties: IconPickerProperties) {
 
 	void load();
 
-	const letter = () => t("settings.projects.icon.letter", { letter: formatInitial(properties.project.name) });
+	return { icons, hasFailed, load };
+}
 
-	const chosen = () => {
-		const { icon } = properties.project;
+/** The grid with a search over a whole page, as a phone has it. */
+export function IconPage(properties: Pick<IconPickerProperties, "label" | "project" | "onPick">) {
+	const { icons, hasFailed } = createIcons();
+	const query = signal("");
+	const height = signal(0);
 
-		return icon !== undefined && findGlyph(icon) ? titleIcon(icon) : letter();
-	};
+	return (
+		<View class={iconPickerClasses().page()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
+			<IconGrid
+				label={properties.label}
+				letter={{ title: nameLetter(properties.project) }}
+				project={properties.project}
+				icons={icons()}
+				hasFailed={hasFailed()}
+				query={query()}
+				onQueryChange={(text) => query.set(text)}
+				height={Math.max(CELL, height() - AROUND_IN_PAGE)}
+				searchRef={() => {}}
+				onPick={properties.onPick}
+			/>
+		</View>
+	);
+}
+
+/** The choice of the icon of a project: the letter of its name, or any icon of Lucide, in a grid with a search. */
+export function IconPicker(properties: IconPickerProperties) {
+	const isOpen = signal(false);
+	const query = signal("");
+
+	// The page of a project reads them, so that they are there when the person opens the grid.
+	const { icons, hasFailed, load } = createIcons();
+	const { room, place } = createPickerRoom();
+	const classes = () => iconPickerClasses({ touch: !platform.desktop });
+	let search: InputRef | undefined;
+
+	const letter = () => nameLetter(properties.project);
+	const chosen = () => nameIcon(properties.project);
 
 	const pick = (icon?: string) => {
 		isOpen.set(false);
