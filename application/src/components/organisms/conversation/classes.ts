@@ -20,7 +20,7 @@ export const conversationClasses = tv({
 		toEnd: "absolute inset-x-0 mb-2 items-center px-6",
 		toEndColumn: [conversationWidth, "items-end"],
 		toEndSurface: "border-border bg-card corner-squircle rounded-[9px] border shadow-sm",
-		composer: "absolute inset-x-0 bottom-0 items-center px-6 pb-2",
+		composer: "absolute inset-x-0 bottom-0 items-center px-6",
 	},
 	variants: {
 		// The transcript passes under the header of the system.
@@ -28,8 +28,9 @@ export const conversationClasses = tv({
 			true: {
 				ground: "inset-x-0",
 				fade: "inset-x-0",
-				composer:
-					"pr-[calc(env(safe-area-inset-right)+16px)] pb-[calc(env(safe-area-inset-bottom)+8px)] pl-[calc(env(safe-area-inset-left)+16px)]",
+				toEnd: "px-3",
+				// Nearer to the sides than the text, as a bar of the system. index.tsx has the space under it.
+				composer: "pr-[calc(env(safe-area-inset-right)+8px)] pl-[calc(env(safe-area-inset-left)+8px)]",
 			},
 		},
 	},

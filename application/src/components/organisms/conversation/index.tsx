@@ -16,9 +16,9 @@ import {
 	computed,
 	createMotion,
 	inputModality,
-	keyboardFrame,
 	List,
 	platform,
+	reduceMotion,
 	safeAreaInsets,
 	signal,
 	untracked,
@@ -32,6 +32,8 @@ import { showMessageImage } from "../../../sessions/shown-images";
 import { choose, createTranscriptReader, isOpened, openRun, rowOf } from "../../../sessions/transcript";
 import { AboveKeyboard } from "../../atoms/above-keyboard";
 import { NoSession } from "../../atoms/no-session";
+import { SystemButton } from "../../atoms/system-button";
+import { createComposerPlace } from "../../composer-place";
 import { ImageDropArea } from "../../molecules/image-drop-area";
 import { Message } from "../../molecules/message";
 import { MessageImages } from "../../molecules/message-images";
@@ -40,6 +42,7 @@ import { RestLine } from "../../molecules/rest-line";
 import { SessionMessage } from "../../molecules/session-message";
 import { StepRun } from "../../molecules/step-run";
 import { TurnStatus } from "../../molecules/turn-status";
+import { KEYBOARD_MOVE } from "../../motion";
 import { bindPageKeys, PAGE } from "../../page-keys";
 import { OPENING_SECONDS } from "../../reveal";
 import { createSoftEdges, HAS_SOFT_EDGES } from "../../soft-edges";
@@ -68,7 +71,7 @@ const ENTRANCE: MotionSpec = {
 	easing: "easeOut",
 };
 
-/** The space at both sides of a conversation on a phone, in points. classes.ts has it for the composer. */
+/** The space at both sides of a conversation on a phone, in points. */
 const PHONE_SIDE = 16;
 
 type ConversationProperties = {
@@ -157,22 +160,27 @@ export function Conversation(properties: ConversationProperties) {
 	const edges = createSoftEdges();
 
 	/**
-	 * The space at the sides of the transcript of a phone. NSH 0.11.0 leaves the sides of the device out of the classes of a
+	 * The space around the transcript of a phone. NSH 0.11.0 leaves the sides of the device out of the classes of a
 	 * list, and takes either all of them or this.
 	 */
 	const phoneSpace = () => {
 		if (platform.desktop) return undefined;
 
-		const { right, left } = insets();
+		const { top, right, left } = insets();
 
-		return { gap: 24, paddingRight: right + PHONE_SIDE, paddingLeft: left + PHONE_SIDE };
+		return {
+			gap: 24,
+			// The room of the header is a part of the content. NSH 0.11.0 counts an inset twice for one that just fits.
+			paddingTop: top + PHONE_SIDE,
+			paddingRight: right + PHONE_SIDE,
+			paddingLeft: left + PHONE_SIDE,
+		};
 	};
 
 	/** The room of the header, which the transcript of a phone passes under. */
 	const headerRoom = () => (platform.desktop ? undefined : { top: insets().top });
 
-	/** How far the keyboard of a phone goes up over the place of the composer at rest, in points. */
-	const covered = computed(() => Math.max(0, keyboardFrame().height - insets().bottom));
+	const { under, spare, covered } = createComposerPlace();
 
 	const isAtEnd = signal(reading.place === undefined);
 
@@ -201,6 +209,18 @@ export function Conversation(properties: ConversationProperties) {
 	// Until the first layout it is about that of the window, so that a card has its place from the first frame.
 	const height = signal(untracked(windowSize).height);
 	const room = createTranscriptRoom(height, () => untracked(isAtEnd));
+
+	/** The composer of a phone changes its form, and its next height comes with that motion. */
+	let changesForm = false;
+
+	const placeComposer = (points: number) => {
+		// The end of the transcript goes with the composer, as that does with the keyboard.
+		if (changesForm && !reduceMotion()) transcript?.animateLayout(KEYBOARD_MOVE);
+
+		changesForm = false;
+
+		if (room.place(points)) arrival?.place();
+	};
 
 	/** Brings the person back to where they left the transcript, once that is there. */
 	const returnToPlace = (list: ListRef) => {
@@ -416,7 +436,6 @@ export function Conversation(properties: ConversationProperties) {
 							class={classes().transcript()}
 							contentClass={classes().transcriptContent()}
 							contentStyle={phoneSpace()}
-							contentInset={platform.desktop ? undefined : { top: insets().top + PHONE_SIDE }}
 							scrollbarInset={headerRoom()}
 							keyboardDismissMode={platform.desktop ? "none" : "interactive"}
 							onContentSizeChange={({ size }) => {
@@ -454,10 +473,7 @@ export function Conversation(properties: ConversationProperties) {
 										/>
 									</If>
 									{/* The room of the composer and of the keyboard under it, so that the last message ends above both. */}
-									<View
-										class={classes().keyboardRoom()}
-										style={{ marginBottom: covered() > 0 ? -insets().bottom : 0 }}
-									/>
+									<View class={classes().keyboardRoom()} style={{ marginBottom: covered() > 0 ? -spare() : 0 }} />
 									<View style={{ height: room.height() }} />
 								</View>
 							)}
@@ -489,18 +505,32 @@ export function Conversation(properties: ConversationProperties) {
 						style={{ height: insets().top, pointerEvents: "none" }}
 					/>
 				</If>
-				<AboveKeyboard reach={room.height()}>
+				<AboveKeyboard reach={room.height()} spare={spare()}>
 					<If when={isThere() && !isAtEnd()}>
 						<View class={classes().toEnd()} style={{ bottom: room.height(), pointerEvents: "box-none" }}>
 							<View class={classes().toEndColumn()} style={{ pointerEvents: "box-none" }}>
-								<View class={classes().toEndSurface()}>
-									<IconButton
-										icon={arrowDownIcon}
-										label={t("conversation.toEnd")}
-										tooltipPlacement="top"
-										onPress={goToEnd}
-									/>
-								</View>
+								<If
+									when={platform.desktop}
+									else={
+										<SystemButton
+											testID="toEnd"
+											tone="glass"
+											label={t("conversation.toEnd")}
+											symbol="arrow.down"
+											glyph={arrowDownIcon}
+											onPress={goToEnd}
+										/>
+									}
+								>
+									<View class={classes().toEndSurface()}>
+										<IconButton
+											icon={arrowDownIcon}
+											label={t("conversation.toEnd")}
+											tooltipPlacement="top"
+											onPress={goToEnd}
+										/>
+									</View>
+								</If>
 							</View>
 						</View>
 					</If>
@@ -508,10 +538,8 @@ export function Conversation(properties: ConversationProperties) {
 						class={classes().composer()}
 						ios={edges.over("bottom")}
 						// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
-						style={{ pointerEvents: "box-none" }}
-						onLayout={({ bounds }) => {
-							if (room.place(bounds.size.height)) arrival?.place();
-						}}
+						style={{ pointerEvents: "box-none", paddingBottom: under() }}
+						onLayout={({ bounds }) => placeComposer(bounds.size.height)}
 					>
 						<Composer
 							started
@@ -529,6 +557,7 @@ export function Conversation(properties: ConversationProperties) {
 							readImage={properties.readImage}
 							room={height() - covered() - (headerRoom()?.top ?? 0)}
 							onMove={(growth, transition) => void room.move(growth, transition)}
+							onFormChange={() => (changesForm = true)}
 							draft={properties.draft}
 							autoFocus={properties.autoFocus}
 							inputRef={(element) => {

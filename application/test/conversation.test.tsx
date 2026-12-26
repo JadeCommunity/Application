@@ -392,7 +392,8 @@ test("takes the presses and the scrolls beside a request, which is narrower than
 // tells the fill of a view and not its glass or blur.
 for (const [platform, fill] of [
 	["macos", "80"],
-	["ios", "80"],
+	// Pictures pass behind it at half of the height of the screen.
+	["ios", "cc"],
 	["windows", "cc"],
 	["android", "cc"],
 	["linux", "ff"],

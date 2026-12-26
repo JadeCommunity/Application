@@ -1,10 +1,10 @@
-import { nativeComponent } from "nsh";
+import { nativeComponent, platform } from "nsh";
 import { t } from "nsh/i18n";
 
 type ListBarProperties = {
 	search: string;
 	placeholder: string;
-	settingsLabel: string;
+	settingsLabel?: string;
 };
 
 type ListBarEvents = {
@@ -20,23 +20,28 @@ const NativeListBar = nativeComponent<ListBarProperties, ListBarEvents>("jade.li
 
 type Properties = {
 	search: string;
+	placeholder: string;
 	onSearch: (text: string) => void;
-	onOpenSettings: () => void;
+
+	/** Opens the settings, which then have a button beside the search. */
+	onOpenSettings?: () => void;
 };
 
 /**
- * The bar at the bottom of the list on iOS: the settings, and beside them the search of the system, which goes up with the
- * keyboard. It belongs in the page of the list, at any place, because it takes no room there.
+ * The bar at the bottom of a list on iOS: the search of the system, which goes up with the keyboard, and in the list of the
+ * sessions the settings beside it. It belongs in the page of the list, at any place, because it takes no room there.
  */
 export function ListBar(properties: Properties) {
 	return (
-		<NativeListBar
-			search={properties.search}
-			placeholder={t("sessionList.search.placeholder")}
-			settingsLabel={t("sessionList.settings")}
-			style={{ position: "absolute", width: 0, height: 0 }}
-			onSearch={({ text }) => properties.onSearch(text)}
-			onSettings={properties.onOpenSettings}
-		/>
+		<If when={platform.os === "ios"}>
+			<NativeListBar
+				search={properties.search}
+				placeholder={properties.placeholder}
+				settingsLabel={properties.onOpenSettings && t("sessionList.settings")}
+				style={{ position: "absolute", width: 0, height: 0 }}
+				onSearch={({ text }) => properties.onSearch(text)}
+				onSettings={() => properties.onOpenSettings?.()}
+			/>
+		</If>
 	);
 }

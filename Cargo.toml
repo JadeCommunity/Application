@@ -19,6 +19,7 @@ nsh-core = "0.11.0"
 # It takes that very version of nsh-core.
 nsh-platform-ios = { version = "=0.11.0", default-features = false }
 # The ones that nsh-platform-ios has, because both hand each other the objects of UIKit.
+block2 = "0.6"
 objc2 = "0.6"
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std"] }

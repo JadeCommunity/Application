@@ -1,16 +1,14 @@
 import type { SettingsPage } from "../../../settings/pages";
 
 import { Icon } from "@jade/components/icon";
-import { IconButton } from "@jade/components/icon-button";
 import { SegmentedList, SegmentedListItem } from "@jade/components/segmented-list";
-import { chevronRightIcon, xIcon } from "@jade/icons";
-import { cleanup, Scroll, View } from "nsh";
-import { createNavStack, NavPage, NavStack } from "nsh/base";
+import { chevronRightIcon } from "@jade/icons";
+import { cleanup } from "nsh";
+import { createNavStack, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { findPage, pathTo } from "../../../settings/pages";
-import { closeItem, HAS_SYSTEM_BUTTONS } from "../../header-items";
-import { createSoftEdges, HAS_SOFT_EDGES } from "../../soft-edges";
+import { SheetPage } from "../../molecules/sheet-page";
 import { SettingsSections } from "../settings-sections";
 import { settingsStackClasses } from "./classes";
 
@@ -46,59 +44,39 @@ export function SettingsStack(properties: SettingsStackProperties) {
 		}),
 	);
 
-	/** The button of Android. That of iOS is one of the system. */
-	const close = () =>
-		HAS_SYSTEM_BUTTONS ? undefined : (
-			<IconButton icon={xIcon} label={t("settings.close")} onPress={properties.onClose} />
-		);
-
 	return (
 		<NavStack
 			state={stack}
 			class={classes().base()}
 			onChange={({ routes: [, ...pages] }) => properties.onPageChange(pages.at(-1))}
 		>
-			{(route) => {
-				const edges = createSoftEdges();
-
-				return (
-					<NavPage
-						title={find(route)?.title() ?? t("settings.title")}
-						headerTransparent
-						headerRight={close()}
-						ios={{ headerRightItems: [closeItem(t("settings.close"), properties.onClose)] }}
-						class={classes().screen()}
+			{(route) => (
+				<SheetPage
+					title={find(route)?.title() ?? t("settings.title")}
+					closeLabel={t("settings.close")}
+					onClose={properties.onClose}
+				>
+					<If
+						when={find(route)}
+						else={
+							<SegmentedList>
+								<Each of={properties.pages.filter((page) => page.parent === undefined)} key={(page) => page.identifier}>
+									{(page) => (
+										<SegmentedListItem
+											title={page().title()}
+											leading={<Icon glyph={page().icon} size={20} />}
+											trailing={<Icon glyph={chevronRightIcon} class={classes().arrow()} />}
+											onPress={() => properties.onPageChange(page().identifier)}
+										/>
+									)}
+								</Each>
+							</SegmentedList>
+						}
 					>
-						<Scroll ref={edges.keep} class={classes().content()} contentClass={classes().contentInside()}>
-							<If
-								when={find(route)}
-								else={
-									<SegmentedList>
-										<Each
-											of={properties.pages.filter((page) => page.parent === undefined)}
-											key={(page) => page.identifier}
-										>
-											{(page) => (
-												<SegmentedListItem
-													title={page().title()}
-													leading={<Icon glyph={page().icon} size={20} />}
-													trailing={<Icon glyph={chevronRightIcon} class={classes().pageArrow()} />}
-													onPress={() => properties.onPageChange(page().identifier)}
-												/>
-											)}
-										</Each>
-									</SegmentedList>
-								}
-							>
-								{(page) => <SettingsSections sections={page().sections} onOpen={properties.onPageChange} />}
-							</If>
-						</Scroll>
-						<If when={HAS_SOFT_EDGES}>
-							<View ios={edges.over("top")} class={classes().header()} style={{ pointerEvents: "none" }} />
-						</If>
-					</NavPage>
-				);
-			}}
+						{(page) => <SettingsSections sections={page().sections} onOpen={properties.onPageChange} />}
+					</If>
+				</SheetPage>
+			)}
 		</NavStack>
 	);
 }

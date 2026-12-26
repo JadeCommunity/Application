@@ -30,3 +30,6 @@ export function spring(seconds: number): LayoutAnimationAnimation {
 
 	return { type: "spring", stiffness: frequency ** 2, damping: 2 * frequency, mass: 1 };
 }
+
+/** What goes with the keyboard of a phone. NSH takes its curve and its start from the system, and only the end from here. */
+export const KEYBOARD_MOVE: LayoutAnimationAnimation = { type: "keyboard", duration: 250 };

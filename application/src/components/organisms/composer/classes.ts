@@ -27,12 +27,13 @@ export const composerClasses = tv({
 	slots: {
 		base: ["@container/composer", conversationWidth],
 		// Behind the upper corners of the field, where a card or a queue as wide as it goes on down to its edge.
-		corners: "border-border bg-muted absolute inset-x-0 top-0 h-[21px] border-x",
-		// The corners share their center with those of the buttons inside: its 8 points, the padding and the border.
-		field: "corner-squircle w-full gap-3 rounded-[21px] p-3",
+		corners: "border-border bg-muted absolute inset-x-0 top-0 h-[28px] border-x",
+		field: "w-full",
 		// What stands over the text has a line of its own.
 		top: "w-full shrink-0 gap-3",
-		prompt: "placeholder:text-muted-foreground py-1 pl-1 text-sm/5",
+		// A capsule of its own over the field, in line with it. The button has 4 points around what it draws.
+		project: "mb-1 self-start",
+		prompt: "placeholder:text-muted-foreground",
 		buttons: "shrink-0 flex-row gap-1 self-end",
 		stop: "h-7 w-7",
 		// In a narrow field the text keeps the room, and the button stands in the row under it.
@@ -43,19 +44,33 @@ export const composerClasses = tv({
 		choices: "ml-auto min-w-0 shrink flex-row items-center gap-2",
 	},
 	variants: {
+		isPhone: {
+			// A line of 56 points without the focus, which the buttons stand in, and with it a card with the text over them. Their
+			// circles are 36 points high in 44, so 10 points stand around them, and the corners share their center. index.tsx has
+			// the place of the text.
+			true: {
+				field: "corner-squircle min-h-14 rounded-[28px]",
+				top: "px-[15px] pt-[15px]",
+				prompt: "text-[17px]/[22px]",
+			},
+			false: {
+				// The corners share their center with those of the buttons inside: its 8 points, the padding and the border.
+				field: "corner-squircle gap-3 rounded-[21px] p-3",
+				prompt: "py-1 pl-1 text-sm/5",
+			},
+		},
 		surface: {
 			card: { field: "bg-card" },
 			// The fill keeps every text at 4.5 to 1 over a transcript that is all white in dark or all black in light, measured in
 			// the pixels of the window. The blur is for the systems of Apple before their version 26, which have no glass.
-			glass: { field: "bg-card/50 glass backdrop-blur-xl" },
+			glass: { field: "glass backdrop-blur-xl" },
 			// A plain blur takes no color of its own, so more of the fill has to hide what passes behind.
 			frosted: { field: "bg-card/80 backdrop-blur-xl" },
 		},
 		wholeDraft: {
 			// The buttons are under the text, so whoever presses it had all of that on the screen (D-0129).
 			true: {},
-			// The text stays at the top of a field that is still higher than it, on its way down from a new session.
-			false: { field: "flex-row items-end", prompt: "min-w-0 flex-1 self-start" },
+			false: {},
 		},
 		/** Something stands over the text: images that wait, or that it is of a prompt in the queue. */
 		hasTop: { true: {} },
@@ -71,7 +86,34 @@ export const composerClasses = tv({
 			one: { prompt: "max-h-7" },
 		},
 	},
-	// It has a line of its own, over that of the text and the buttons.
-	compoundVariants: [{ wholeDraft: false, hasTop: true, class: { field: "flex-wrap" } }],
-	defaultVariants: { surface: "card", wholeDraft: false, hasTop: false, lines: "ten" },
+	compoundVariants: [
+		{ isPhone: false, surface: "glass", class: { field: "bg-card/50" } },
+		// Pictures pass behind that of a phone at half of its height, and its quiet words stand on capsules that are darker.
+		{ isPhone: true, surface: "glass", class: { field: "bg-card/80" } },
+		// The text stays at the top of a field that is still higher than it, on its way down from a new session.
+		{
+			isPhone: false,
+			wholeDraft: false,
+			class: { field: "flex-row items-end", prompt: "min-w-0 flex-1 self-start" },
+		},
+		// What stands over the text has a line of its own, over that of the text and the buttons.
+		{ isPhone: false, wholeDraft: false, hasTop: true, class: { field: "flex-wrap" } },
+	],
+	defaultVariants: { isPhone: false, surface: "card", wholeDraft: false, hasTop: false, lines: "ten" },
+});
+
+export const phoneBarClasses = tv({
+	slots: {
+		base: "absolute inset-x-[5px] bottom-[5px] flex-row items-center",
+		button: "shrink-0",
+		// A long name gives way before the mode does, which has to be read.
+		model: "shrink motion-safe:transition-opacity motion-safe:duration-100",
+		text: "min-w-0 flex-1 px-1",
+		line: "text-foreground line-clamp-1 text-[17px]/[22px]",
+		end: "shrink-0 flex-row items-center",
+	},
+	variants: {
+		// The model leaves its room to the text, and waits behind it.
+		isLine: { true: { model: "absolute left-11 opacity-0" } },
+	},
 });

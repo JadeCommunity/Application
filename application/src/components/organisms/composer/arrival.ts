@@ -1,6 +1,6 @@
 import type { ViewStyle } from "nsh";
 
-import { createAnimatedValue, reduceMotion, signal, token } from "nsh";
+import { createAnimatedValue, platform, reduceMotion, signal, token } from "nsh";
 
 import { spring } from "../../motion";
 
@@ -25,6 +25,9 @@ export const COMPOSER_MOVE = spring(MOVING_SECONDS);
 /** The opacity of the fill in the classes of each surface, as the last two digits of a color. */
 export const FILL_OPACITIES: Readonly<Record<Surface, string>> = { card: "ff", glass: "80", frosted: "cc" };
 
+/** That of the glass of a phone, which has to hide more. classes.ts says why. */
+const PHONE_GLASS_OPACITY = "cc";
+
 /**
  * NSH moves a composer and what is in it from the place of another through its `sharedElement`, and gives it its fill at
  * once. This moves the fill beside it on the same spring.
@@ -42,7 +45,8 @@ export function createComposerArrival(): ComposerArrival {
 			if (!moves()) return undefined;
 
 			const card = token("card");
-			const end = card.slice(0, 7) + FILL_OPACITIES[surface];
+			const opacity = surface === "glass" && !platform.desktop ? PHONE_GLASS_OPACITY : FILL_OPACITIES[surface];
+			const end = card.slice(0, 7) + opacity;
 
 			return { backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [card, end] }) };
 		},
