@@ -10,7 +10,19 @@ import type { Accessor, InputRef, ListRef, MotionSpec, ScrollEvent, ViewRef } fr
 
 import { IconButton } from "@jade/components/icon-button";
 import { arrowDownIcon } from "@jade/icons";
-import { batch, cleanup, computed, createMotion, inputModality, List, signal, untracked, View, windowSize } from "nsh";
+import {
+	batch,
+	cleanup,
+	computed,
+	createMotion,
+	inputModality,
+	List,
+	platform,
+	signal,
+	untracked,
+	View,
+	windowSize,
+} from "nsh";
 import { t } from "nsh/i18n";
 
 import { explainReason } from "../../../sessions/failures";
@@ -222,8 +234,8 @@ export function Conversation(properties: ConversationProperties) {
 	const goToEnd = () => {
 		showEnd();
 
-		// The button goes with the press, and the caret would be nowhere.
-		input?.focus();
+		// The button goes with the press, and the caret would be nowhere. On a phone it would bring the keyboard.
+		if (platform.desktop) input?.focus();
 	};
 
 	const send = (text: string) => {

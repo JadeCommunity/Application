@@ -79,18 +79,19 @@ test("starts a line with Shift+Return and sends all of them with Return", async 
 });
 
 // The input of NSH also reports the Return of a key that is held, which a test cannot hold. `submit` is that report alone.
-for (const [platform, sends] of [
-	["macos", false],
-	["windows", false],
-	["linux", false],
-	["android", true],
+// On a phone it starts a line, because its keyboard has no Shift+Return, and only the button sends.
+for (const [platform, written] of [
+	["macos", "Go on"],
+	["windows", "Go on"],
+	["linux", "Go on"],
+	["android", "Go on\n"],
 ] as const)
-	test(`${sends ? "sends" : "does not send"} with the Return that the input of ${platform} reports`, async () => {
+	test(`does not send with the Return that the input of ${platform} reports`, async () => {
 		const application = await openWindow({ platform });
 
 		await application.type("Prompt", "Go on");
 		await application.submit("Prompt");
-		expect(application.value("Prompt")).toBe(sends ? "" : "Go on");
+		expect(application.value("Prompt")).toBe(written);
 	});
 
 /** Where a text of the transcript is drawn, or nothing while it is out of sight or behind the composer. */

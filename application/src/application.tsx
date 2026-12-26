@@ -25,7 +25,19 @@ import {
 	settingsIcon,
 	xIcon,
 } from "@jade/icons";
-import { batch, cleanup, computed, effect, inputModality, keymap, platform, signal, untracked, windowSize } from "nsh";
+import {
+	batch,
+	cleanup,
+	computed,
+	effect,
+	horizontalSizeClass,
+	inputModality,
+	keymap,
+	platform,
+	signal,
+	untracked,
+	windowSize,
+} from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -47,12 +59,14 @@ import { ViewTabs } from "./components/organisms/view-tabs";
 import { OtherSessionsContext } from "./components/other-sessions";
 import { SETTLING_ICONS } from "./components/settling-icons";
 import { StartedToolsContext } from "./components/started-tools";
+import { PhoneShell } from "./components/templates/phone-shell";
 import { Shell } from "./components/templates/shell";
 import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
 import { confirmDiscard } from "./discard-question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
 import { registerHistoryCommands } from "./navigation/history-commands";
+import { tabTitle } from "./navigation/panels";
 import { createNavigation } from "./navigation/state";
 import { holdsWords } from "./search";
 import { createActions } from "./sessions/actions";
@@ -279,8 +293,9 @@ export function Application(properties: ApplicationProperties) {
 		return host?.notice()?.kind === "connecting" ? t("host.connecting") : "";
 	};
 
-	// The composer takes the caret as it shows, or here when it shows already.
-	const openSession = (identifier: string, focusComposer = true) => {
+	// The composer takes the caret as it shows, or here when it shows already. On a phone the caret brings the keyboard, which
+	// would cover half of what the person opened to read.
+	const openSession = (identifier: string, focusComposer = platform.desktop) => {
 		navigation.openSession(identifier, focusComposer);
 
 		if (focusComposer) composerInput?.focus();
@@ -319,7 +334,7 @@ export function Application(properties: ApplicationProperties) {
 
 	// A press of the pointer on a button takes the caret out of the composer and gives it to nothing, so what the press did
 	// gives it back. The keyboard stays on the button that it pressed.
-	const pointerPressed = () => inputModality() === "pointer";
+	const pointerPressed = () => platform.desktop && inputModality() === "pointer";
 
 	const returnCaret = () => {
 		if (pointerPressed()) composerInput?.focus();
@@ -384,12 +399,15 @@ export function Application(properties: ApplicationProperties) {
 		openNewSession(drafts.begin({ settings, projectName: starting.describe(settings).project }));
 	};
 
+	/** Whether the list has the whole screen, as on a phone, which starts there. */
+	const showsListAlone = () => !platform.desktop && horizontalSizeClass() === "compact";
+
 	/**
 	 * Opens something when nothing is open, because a desktop has room for a session beside the list: the first session of
 	 * the list, or the last draft, or a new session.
 	 */
 	const showAnything = (focusComposer = false) => {
-		if (session() || newSession()) return;
+		if (session() || newSession() || showsListAlone()) return;
 
 		const [firstGroup] = groupSessions(sessions.all());
 
@@ -464,6 +482,19 @@ export function Application(properties: ApplicationProperties) {
 
 	/** Where the keyboard is, or was before the command center took it. */
 	let keyboardPart: WindowPart | undefined;
+
+	/** What the tab in front shows, for a layout without tabs. */
+	const viewPanelName = () => {
+		const panel = navigation.panel();
+		const tab = panel?.tabs.find(({ identifier }) => identifier === panel.selected);
+
+		return tab
+			? tabTitle(
+					tab,
+					viewRegistry.entries().find((view) => view.identifier === tab.view),
+				)
+			: t("viewPanel.tabs");
+	};
 
 	const showsTab = computed(() => navigation.panelOpen() && navigation.panel()?.selected !== undefined);
 
@@ -606,10 +637,15 @@ export function Application(properties: ApplicationProperties) {
 		stop: (identifier) => actions.stopOf(identifier)?.(),
 	};
 
+	const Layout = platform.desktop ? Shell : PhoneShell;
+
 	return (
 		<OtherSessionsContext.Provider value={{ find: sessions.find, open: openSession }}>
 			<StartedToolsContext.Provider value={startedTools}>
-				<Shell
+				<Layout
+					panelInFront={navigation.sessionInFront()}
+					onPanelInFrontChange={navigation.setSessionInFront}
+					panelName={newSession() ? t("newSession.title") : (session()?.title ?? "")}
 					sidebarOpen={navigation.sidebarOpen()}
 					onSidebarOpenChange={(open) => {
 						navigation.setSidebarOpen(open);
@@ -669,26 +705,12 @@ export function Application(properties: ApplicationProperties) {
 							else={
 								<If when={session()}>
 									{(open) => (
-										<>
-											<SessionPath
-												project={open().project}
-												title={open().title}
-												origins={originsOf(open(), sessions.find)}
-												onOpen={openOrigin}
-											/>
-											{/* Each session has its own ring, so that it moves only as its own context changes. */}
-											<Each of={[open().identifier]} key={(identifier) => identifier}>
-												{(identifier) => (
-													<ContextRing
-														usage={sessions.opened(identifier()).usage}
-														started={{
-															count: startedTools.count(identifier()),
-															total: sessions.started(identifier()).total,
-														}}
-													/>
-												)}
-											</Each>
-										</>
+										<SessionPath
+											project={open().project}
+											title={open().title}
+											origins={originsOf(open(), sessions.find)}
+											onOpen={openOrigin}
+										/>
 									)}
 								</If>
 							}
@@ -700,6 +722,23 @@ export function Application(properties: ApplicationProperties) {
 								/>
 							)}
 						</If>
+					}
+					panelActions={
+						// Each session has its own ring, so that it moves only as its own context changes.
+						<Each
+							of={[session()?.identifier].filter((identifier) => identifier !== undefined)}
+							key={(identifier) => identifier}
+						>
+							{(identifier) => (
+								<ContextRing
+									usage={sessions.opened(identifier()).usage}
+									started={{
+										count: startedTools.count(identifier()),
+										total: sessions.started(identifier()).total,
+									}}
+								/>
+							)}
+						</Each>
 					}
 					panel={
 						<>
@@ -904,6 +943,7 @@ export function Application(properties: ApplicationProperties) {
 						returnCaret();
 					}}
 					onFocusIn={(part) => (keyboardPart = part)}
+					viewPanelName={viewPanelName()}
 					viewPanelTitle={
 						<ViewTabs
 							ref={(tabs) => (viewTabs = tabs)}

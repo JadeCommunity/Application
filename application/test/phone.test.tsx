@@ -1,0 +1,79 @@
+import type { App } from "nsh/test";
+
+import { expect, open, test } from "nsh/test";
+
+// Without a simulator, NSH draws the two columns of iOS over each other, because only UIKit shows one of them at a time.
+// Those of Android are its own.
+const PHONE = { platform: "android", width: 393, height: 852, safeArea: { top: 59, bottom: 34 } } as const;
+
+/** The session in front, by the text of its composer, which the list has not. */
+const showsConversation = (application: App) => application.shows("id:composer");
+
+test("starts at the list, and goes to a session and back", async () => {
+	const application = await open("../src/samples.tsx", PHONE);
+
+	expect(application.shows("Waiting for you")).toBe(true);
+	expect(showsConversation(application)).toBe(false);
+
+	await application.press("Update the threat model");
+	expect(application.shows("Name the new repositories in the threat model.")).toBe(true);
+	expect(showsConversation(application)).toBe(true);
+	expect(application.shows("Waiting for you")).toBe(false);
+
+	await application.back();
+	expect(application.shows("Waiting for you")).toBe(true);
+	expect(showsConversation(application)).toBe(false);
+
+	// The same session opens again from its row, though it never closed.
+	await application.press("text:Update the threat model >> nth=0");
+	expect(showsConversation(application)).toBe(true);
+});
+
+test("brings the keyboard only for a new session or a press of the person", async () => {
+	const application = await open("../src/samples.tsx", PHONE);
+
+	/** What a key writes, which goes to the composer once that has the keyboard. */
+	const write = async () => {
+		await application.keyboard.press("k");
+
+		return application.value("Prompt");
+	};
+
+	await application.press("Draw the shell on NSH");
+	expect(await write()).toBe("");
+
+	// A card that has just come takes no answer yet.
+	await application.wait(1000);
+	await application.press("Allow");
+	expect(await write()).toBe("");
+
+	await application.back();
+	await application.press("New session");
+	expect(await write()).toBe("k");
+});
+
+test("starts a line with Return, because the keyboard has no other key for it", async () => {
+	const application = await open("../src/samples.tsx", PHONE);
+
+	await application.press("Update the threat model");
+	await application.type("Prompt", "First");
+	await application.keyboard.press("enter");
+	await application.type("Prompt", "Second");
+	expect(application.value("Prompt")).toBe("First\nSecond");
+
+	await application.press("Send");
+	expect(application.value("Prompt")).toBe("");
+});
+
+test("shows the sessions that one started in a sheet", async () => {
+	const application = await open("./sessions/levels.tsx", PHONE);
+
+	await application.press("text:Round 6 of Jade >> nth=0");
+	await application.press("Show the panel");
+	expect(application.shows("Sessions")).toBe(true);
+	expect(application.shows("T-0195 The queue in the composer")).toBe(true);
+
+	await application.press("Hide the panel");
+	expect(application.shows("T-0195 The queue in the composer")).toBe(false);
+	expect(showsConversation(application)).toBe(true);
+});

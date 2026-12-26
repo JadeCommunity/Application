@@ -50,6 +50,9 @@ type ShellProperties = {
 	/** What the panel's title bar holds. */
 	panelTitle: JSX.Element;
 
+	/** What stands after the title of the panel, at the end of its title bar. */
+	panelActions: JSX.Element;
+
 	/** The screen in the panel beside the sidebar. */
 	panel: JSX.Element;
 
@@ -297,6 +300,7 @@ export function Shell(properties: ShellProperties) {
 								<PanelHeader>
 									<ShowSide side={sidebar} exists onShow={() => move(sidebar, true)} />
 									{properties.panelTitle}
+									{properties.panelActions}
 									<ShowSide
 										side={viewPanel}
 										exists={properties.canShowViewPanel}
