@@ -122,6 +122,7 @@ export function PhoneShell(properties: PhoneShellProperties) {
 									<If when={HAS_SYSTEM_BUTTONS}>
 										<ListBar
 											search={properties.search}
+											placeholder={t("sessionList.search.placeholder")}
 											onSearch={properties.onSearch}
 											onOpenSettings={properties.onOpenSettings}
 										/>

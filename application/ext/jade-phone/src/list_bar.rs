@@ -35,6 +35,7 @@ use objc2_ui_kit::UISearchResultsUpdating;
 use objc2_ui_kit::UIView;
 use objc2_ui_kit::UIViewController;
 use serde_json::json;
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -45,6 +46,9 @@ struct AnchorState {
 
 	/// The button of the settings. It needs the anchor as its target, so it comes after it.
 	settings: RefCell<Option<Retained<UIBarButtonItem>>>,
+
+	/// Whether the page has them. Another list has the search alone.
+	has_settings: Cell<bool>,
 
 	/// The text of the search, so that one that comes from TSX is not told back.
 	text: RefCell<String>,
@@ -112,6 +116,7 @@ impl Anchor {
 			context,
 			search,
 			settings: RefCell::default(),
+			has_settings: Cell::new(false),
 			text: RefCell::default(),
 			told: RefCell::default(),
 			page: RefCell::default(),
@@ -151,7 +156,12 @@ impl Anchor {
 			page.setDefinesPresentationContext(true);
 		}
 
-		let settings = ivars.settings.borrow().as_deref().map(Message::retain);
+		let settings = ivars
+			.settings
+			.borrow()
+			.as_deref()
+			.filter(|_| return ivars.has_settings.get())
+			.map(Message::retain);
 
 		// Before iOS 26 the search stays under the title, and the bar has the settings alone.
 		let search = item.respondsToSelector(sel!(searchBarPlacementBarButtonItem)).then(|| {
@@ -162,7 +172,11 @@ impl Anchor {
 
 		// The system parts what it draws on one glass where a space of a fixed width stands, also one of none.
 		let space = UIBarButtonItem::fixedSpaceItemOfWidth(0.0, self.mtm());
-		let items: Vec<_> = settings.into_iter().chain([space]).chain(search).collect();
+		let items: Vec<_> = settings
+			.into_iter()
+			.flat_map(|settings| return [settings, space.clone()])
+			.chain(search)
+			.collect();
 		page.setToolbarItems_animated(Some(&NSArray::from_retained_slice(&items)), false);
 
 		if let Some(stack) = page.navigationController() {
@@ -229,6 +243,8 @@ impl NativeComponent for ListBar {
 			"search" => self.anchor.set_text(text),
 			"placeholder" => ivars.search.searchBar().setPlaceholder(Some(&NSString::from_str(text))),
 			"settingsLabel" => {
+				ivars.has_settings.set(value.is_some());
+
 				if let Some(settings) = &*ivars.settings.borrow() {
 					settings.setAccessibilityLabel(Some(&NSString::from_str(text)), self.anchor.mtm());
 				}

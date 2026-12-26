@@ -51,7 +51,10 @@ struct Follower {
 	/// The height of the keyboard that NSH counts with, which changes only as the keyboard begins and ends to move.
 	counted: Cell<f64>,
 
-	/// How far the keyboard went up over the lower inset of the page since NSH counts with it.
+	/// What of the space under the content the keyboard takes, before it pushes that up.
+	spare: Cell<f64>,
+
+	/// How far the keyboard pushed the content up since NSH counts with it.
 	raised: Cell<f64>,
 }
 
@@ -64,8 +67,8 @@ impl Follower {
 		let Some(moved) = self.moved.borrow().as_ref().and_then(Weak::load) else { return };
 
 		let guide = page.keyboardLayoutGuide();
-		let lower_inset = page.safeAreaInsets().bottom;
-		let rest = page.bounds().size.height - lower_inset;
+		let spare = self.spare.get();
+		let rest = page.bounds().size.height - spare;
 		let covered = (rest - guide.layoutFrame().origin.y).max(0.0);
 		let counts = self.counted.get() > 0.0;
 		let is_animated = UIView::inheritedAnimationDuration(page.mtm()) > 0.0;
@@ -84,7 +87,7 @@ impl Follower {
 		let mut bounds = moved.bounds();
 
 		if is_animated {
-			let has_room_for = if counts { self.counted.get() - lower_inset } else { 0.0 };
+			let has_room_for = if counts { self.counted.get() - spare } else { 0.0 };
 			keep_end(page, covered - has_room_for);
 		}
 
@@ -273,6 +276,7 @@ impl NativeComponent for AboveKeyboard {
 		match name {
 			"reach" => follower.reach.set(points),
 			"counted" => follower.counted.set(points),
+			"spare" => follower.spare.set(points),
 			_ => return,
 		}
 

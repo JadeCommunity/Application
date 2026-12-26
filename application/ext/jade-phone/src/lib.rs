@@ -17,6 +17,9 @@ mod last_look;
 mod list_bar;
 #[cfg(target_os = "ios")]
 mod page;
+#[cfg(target_os = "ios")]
+#[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
+mod system_button;
 
 /// NSH takes a crate only with a module. This one has nothing for TSX to import, because components have names of their own.
 #[native_module("jade-phone")]
@@ -27,6 +30,7 @@ fn native(_registry: &mut Registry) {}
 #[nsh_core::prelude::native_components(ios)]
 fn components(components: &nsh_platform_ios::Components) {
 	components.register("jade.above-keyboard", above_keyboard::factory());
+	components.register("jade.button", system_button::factory());
 	components.register("jade.last-look", last_look::factory());
 	components.register("jade.list-bar", list_bar::factory());
 }

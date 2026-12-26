@@ -12,6 +12,8 @@ import { announce, computed, effect, platform, Scroll, signal, Text, untracked, 
 import { t } from "nsh/i18n";
 
 import { isReady } from "../../../sessions/starting";
+import { AboveKeyboard } from "../../atoms/above-keyboard";
+import { createComposerPlace } from "../../composer-place";
 import { ImageDropArea } from "../../molecules/image-drop-area";
 import { NoAgent } from "../../molecules/no-agent";
 import { fadeWithLessMotion } from "../../motion";
@@ -78,6 +80,14 @@ export function NewSession(properties: NewSessionProperties) {
 	const linkPrompt = computed(() => properties.draft.linkPrompt);
 	const notice = signal<ViewRef>();
 
+	/**
+	 * Whether the composer stands where that of a conversation does, as on a phone. The text of a link stays in the middle and
+	 * scrolls, because the person has to have had all of it on the screen (D-0129).
+	 */
+	const isAtBottom = () => !platform.desktop && linkPrompt() === undefined;
+	const { under, spare } = createComposerPlace();
+	const composerHeight = signal(0);
+
 	effect(() => {
 		if (linkPrompt() === undefined) return;
 
@@ -105,6 +115,29 @@ export function NewSession(properties: NewSessionProperties) {
 
 		properties.onSend(text);
 	};
+
+	const drawComposer = () => (
+		<Composer
+			started={false}
+			session={properties.draft.identifier}
+			choices={properties.choices}
+			images={properties.images}
+			onOpenImages={properties.onOpenImages}
+			draft={properties.prompt}
+			onDraftChange={properties.onPromptChange}
+			autoFocus={properties.autoFocus}
+			inputRef={(element) => {
+				input = element;
+				properties.inputRef?.(element);
+			}}
+			isSending={properties.isStarting}
+			sendDisabled={properties.sendDisabled}
+			wholeDraft={linkPrompt() !== undefined}
+			describedBy={linkPrompt() === undefined ? undefined : notice()}
+			onEscape={properties.onLeave}
+			onSend={send}
+		/>
+	);
 
 	return (
 		<ImageDropArea images={properties.images} onDrop={() => input?.focus()}>
@@ -143,30 +176,22 @@ export function NewSession(properties: NewSessionProperties) {
 							onOpenPlugins={properties.onOpenPlugins}
 						/>
 					</If>
-					<Composer
-						started={false}
-						session={properties.draft.identifier}
-						choices={properties.choices}
-						images={properties.images}
-						onOpenImages={properties.onOpenImages}
-						draft={properties.prompt}
-						onDraftChange={properties.onPromptChange}
-						autoFocus={properties.autoFocus}
-						inputRef={(element) => {
-							input = element;
-							properties.inputRef?.(element);
-						}}
-						isSending={properties.isStarting}
-						sendDisabled={properties.sendDisabled}
-						wholeDraft={linkPrompt() !== undefined}
-						describedBy={linkPrompt() === undefined ? undefined : notice()}
-						onEscape={properties.onLeave}
-						onSend={send}
-					/>
+					<If when={!isAtBottom()}>{drawComposer()}</If>
 				</View>
 			</Scroll>
 			<If when={HAS_SOFT_EDGES}>
 				<View ios={edges.over("top")} class={classes().header()} style={{ pointerEvents: "none" }} />
+			</If>
+			<If when={isAtBottom()}>
+				<AboveKeyboard reach={composerHeight()} spare={spare()}>
+					<View
+						class={classes().bottom()}
+						style={{ pointerEvents: "box-none", paddingBottom: under() }}
+						onLayout={({ bounds }) => composerHeight.set(bounds.size.height)}
+					>
+						{drawComposer()}
+					</View>
+				</AboveKeyboard>
 			</If>
 		</ImageDropArea>
 	);

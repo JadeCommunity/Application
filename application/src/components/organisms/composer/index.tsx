@@ -4,12 +4,24 @@ import type { SessionQueue } from "../../../sessions/queue";
 import type { SessionRequests } from "../../../sessions/requests";
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { ComposerArrival, Surface } from "./arrival";
-import type { InputRef, LayoutAnimationAnimation, PasteEvent, ViewRef, ViewStyle } from "nsh";
+import type { MainAction } from "./phone-bar";
+import type { InputRef, InputStyle, LayoutAnimationAnimation, PasteEvent, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
 import { imagePlusIcon } from "@jade/icons";
-import { computed, effect, platform, signal, View } from "nsh";
+import {
+	cleanup,
+	computed,
+	effect,
+	fontScale,
+	keyboardFrame,
+	platform,
+	reduceMotion,
+	signal,
+	untracked,
+	View,
+} from "nsh";
 import { t } from "nsh/i18n";
 
 import { IMAGE_EXTENSIONS } from "../../../sessions/images";
@@ -18,16 +30,19 @@ import { DraftImages } from "../../molecules/draft-images";
 import { EditNotice } from "../../molecules/edit-notice";
 import { ModePicker } from "../../molecules/mode-picker";
 import { ModelPicker } from "../../molecules/model-picker";
+import { ProjectButton } from "../../molecules/project-button";
 import { ProjectPicker } from "../../molecules/project-picker";
 import { PromptQueue } from "../../molecules/prompt-queue";
 import { RequestCard } from "../../molecules/request-card";
 import { SendButton } from "../../molecules/send-button";
 import { StopAll } from "../../molecules/stop-all";
 import { StopButton } from "../../molecules/stop-button";
+import { KEYBOARD_MOVE } from "../../motion";
 import { pickerSide } from "../../picker-room";
 import { COMPOSER_MOVE } from "./arrival";
 import { AttachmentRegion, createAttachment } from "./attachment";
 import { composerClasses } from "./classes";
+import { PhoneBar } from "./phone-bar";
 
 /** What the field is made of over a transcript. Linux draws no blur, so nothing may show through there. */
 const FLOATING_SURFACE = platform.select<Surface>({ ios: "glass", macos: "glass", linux: "card" }) ?? "frosted";
@@ -41,13 +56,32 @@ function isImageFile(uri: string): boolean {
 }
 
 /** What stands under the field, and the last line of the transcript with the space over the card, in points. */
-const AROUND_CARD = 40 + 48;
+const AROUND_CARD = (platform.desktop ? 40 : 8) + 48;
 
 /** The part of that for the last line of the transcript, which gives way to a card that needs it. */
 const LAST_LINE = 48;
 
-/** What stands around the text in the field, and under what is over it, in points. */
-const FIELD_PADDING = 26;
+/** The composer of a phone as one line, and the least height of its buttons, in points. */
+const LINE_HEIGHT = 56;
+const BUTTON_HEIGHT = 44;
+
+/** Its border, and what is between that and the buttons or the text, in points. */
+const BORDER = 1;
+const BUTTON_EDGE = 5;
+const TEXT_EDGE = 15;
+
+/** The space between the text and the buttons, and at both sides of a text that stands between them. */
+const TEXT_SPACE = 12;
+const LINE_SPACE = 4;
+
+/** The height of a line of the text at the size that the system starts with. */
+const TEXT_LINE = 22;
+
+/** How long the form waits for the keyboard, in milliseconds. In a simulator it told its height after 150 to 200. */
+const KEYBOARD_WAIT_MILLISECONDS = 500;
+
+/** What stands around the text in the field, with the row of a phone's buttons, and under what is over it, in points. */
+const FIELD_PADDING = platform.desktop ? 26 : TEXT_EDGE + TEXT_SPACE + BUTTON_HEIGHT + BUTTON_EDGE;
 const FIELD_SPACE = 12;
 
 /** The most lines of a draft that show under a card, with their height in points. The first one that has the room counts. */
@@ -107,6 +141,9 @@ type ComposerProperties = {
 	/** The composer gets higher by `growth` points, or lower, with that motion or at once. */
 	onMove?: (growth: number, transition?: LayoutAnimationAnimation) => void;
 
+	/** On a phone it becomes the card that it is with the focus, or goes back to one line. */
+	onFormChange?: () => void;
+
 	/** What the person wrote and did not send. */
 	draft: string;
 	onDraftChange: (text: string) => void;
@@ -153,8 +190,19 @@ export function Composer(properties: ComposerProperties) {
 	let sendsComposed = false;
 	let sentAt = 0;
 
+	let field: ViewRef | undefined;
+
 	const height = signal(0);
 	const queueHeight = signal(0);
+
+	/** Whether the input has the focus. Without it, the composer of a phone is one line. */
+	const isWriting = signal(untracked(() => properties.autoFocus === true));
+	const isLine = computed(() => !platform.desktop && !isWriting() && !properties.wholeDraft);
+
+	/** The row of a phone's buttons, and those at its end, in points. */
+	const buttonsHeight = signal(BUTTON_HEIGHT);
+	const endWidth = signal(BUTTON_HEIGHT);
+
 	/** Gives the caret back after a press beside the text. On a phone that would bring the keyboard, which nobody asked for. */
 	const focus = () => {
 		if (platform.desktop) input?.focus();
@@ -176,13 +224,19 @@ export function Composer(properties: ComposerProperties) {
 	/** Whether a card or a queue stands on the field that is as wide as it, which is so on a phone. */
 	const isJoined = computed(() => !platform.desktop && (attachment.card() !== undefined || queueHeight() > 0));
 
+	/** Whether something can pass behind it. On a phone it stands at the bottom of a new session too. */
+	const floats = () => properties.started || (!platform.desktop && !properties.wholeDraft);
+
 	// Nobody decides about a request through a text that passes behind, so the field is as opaque as the card then. Glass
 	// would also show what fills its corners.
-	const surface = () => (properties.started && !attachment.card() && !isJoined() ? FLOATING_SURFACE : "card");
+	const surface = () => (floats() && !attachment.card() && !isJoined() ? FLOATING_SURFACE : "card");
 
-	/** On a phone the glass reacts to a finger, as that of the system. */
-	const glass = (): ViewStyle | undefined =>
-		surface() === "glass" && !platform.desktop ? { glassEffect: "regular interactive" } : undefined;
+	/** A field of a phone has no ring, and the glass of the system draws an edge of its own. */
+	const edge = () => {
+		if (platform.desktop) return "ring";
+
+		return surface() === "glass" ? "none" : "still";
+	};
 
 	const hasQueue = computed(() => (properties.queue?.prompts.length ?? 0) > 0);
 	/** The least height with which the card shows what it asks for, in points. */
@@ -199,6 +253,9 @@ export function Composer(properties: ComposerProperties) {
 	const hasTop = computed(() => hasImages() || edit() !== undefined);
 	const topHeight = signal(0);
 
+	/** The project over the composer of a new session on a phone. A desktop has it under the field. */
+	const phoneProject = () => (platform.desktop ? undefined : properties.choices.project);
+
 	const lines = computed(() => {
 		if (properties.wholeDraft) return "all";
 
@@ -214,6 +271,7 @@ export function Composer(properties: ComposerProperties) {
 
 	const classes = () =>
 		composerClasses({
+			isPhone: !platform.desktop,
 			surface: surface(),
 			wholeDraft: properties.wholeDraft,
 			hasTop: hasTop(),
@@ -299,7 +357,7 @@ export function Composer(properties: ComposerProperties) {
 		properties.onSend(properties.draft.trim());
 	};
 
-	const action = () => {
+	const action = (): MainAction => {
 		const change = edit();
 
 		if (change && change.ending === undefined) return "save";
@@ -359,6 +417,148 @@ export function Composer(properties: ComposerProperties) {
 		send();
 	};
 
+	/** Whether the input has the focus, which the form follows once the keyboard moves. */
+	let hasFocus = isWriting();
+	let waiting: ReturnType<typeof setTimeout> | undefined;
+	cleanup(() => clearTimeout(waiting));
+
+	/** Grows from the line into the card, or goes back, in one motion with the keyboard. */
+	const changeForm = () => {
+		clearTimeout(waiting);
+
+		if (platform.desktop || isWriting() === hasFocus) return;
+
+		if (!reduceMotion()) field?.animateLayout(KEYBOARD_MOVE);
+
+		isWriting.set(hasFocus);
+		properties.onFormChange?.();
+	};
+
+	/**
+	 * The input took the focus, or it left it. NSH hears of that before it hears of the keyboard, and a change between both
+	 * would send the transcript back to the end that it had. One of hardware moves no keyboard, so the wait has an end.
+	 */
+	const changeFocus = (next: boolean) => {
+		hasFocus = next;
+		clearTimeout(waiting);
+
+		if (keyboardFrame().height > 0 === next) return changeForm();
+
+		waiting = setTimeout(changeForm, KEYBOARD_WAIT_MILLISECONDS);
+	};
+
+	effect(() => {
+		const shows = keyboardFrame().height > 0;
+
+		if (shows === hasFocus) queueMicrotask(changeForm);
+	});
+
+	/** The height of a line of the text at the size of the person, and that of a composer of one line. */
+	const textLine = () => Math.ceil(TEXT_LINE * fontScale());
+	const lineHeight = () => LINE_HEIGHT - TEXT_LINE + textLine();
+
+	/** The place of the text: over the buttons of a phone, or between them. */
+	const inputStyle = (): InputStyle | undefined => {
+		if (platform.desktop) return undefined;
+
+		if (!isLine())
+			return {
+				marginTop: TEXT_EDGE,
+				marginBottom: TEXT_SPACE + buttonsHeight() + BUTTON_EDGE,
+				marginHorizontal: TEXT_EDGE,
+			};
+
+		return {
+			marginVertical: (LINE_HEIGHT - TEXT_LINE) / 2 - BORDER,
+			marginLeft: BUTTON_EDGE + BUTTON_HEIGHT + LINE_SPACE,
+			marginRight: BUTTON_EDGE + endWidth() + LINE_SPACE,
+			maxHeight: textLine(),
+			// A text of its own shows the first line, with an ellipsis. Without any opacity, screen readers would not find this.
+			opacity: draft() === "" ? 1 : 0.02,
+		};
+	};
+
+	/** The buttons of a phone's composer. */
+	const drawPhoneBar = () => (
+		<PhoneBar
+			isLine={isLine()}
+			lineHeight={lineHeight() - 2 * (BUTTON_EDGE + BORDER)}
+			firstLine={draft().trim().split("\n", 1).at(0)}
+			onHeight={(points) => buttonsHeight.set(Math.max(BUTTON_HEIGHT, points))}
+			onEnd={(points) => endWidth.set(points)}
+			choices={properties.choices}
+			images={images()}
+			action={action()}
+			isSending={isBusy()}
+			cannotSend={cannotSend()}
+			onSend={submit}
+			hasDraft={draft().trim() !== "" || images().images.length > 0 || edit() !== undefined}
+			onStop={isRunning() ? () => stop(properties.onStop) : undefined}
+			stoppableUnder={canStopAll() ? (properties.stoppableUnder ?? 0) : 0}
+			onStopAll={() => stop(properties.onStopAll)}
+		/>
+	);
+
+	/** What stands beside the text on a desktop. */
+	const drawButtons = () => (
+		<View class={classes().buttons()}>
+			{/* It keeps its place, so that no other button comes under the pointer, and no text wraps, as a turn ends. */}
+			<If when={properties.started}>
+				<If when={canStopAll()}>
+					<StopAll
+						count={properties.stoppableUnder ?? 0}
+						class={classes().stopAll()}
+						onPress={() => stop(properties.onStopAll)}
+					/>
+				</If>
+				<View class={classes().stop()}>
+					<If when={isRunning()}>
+						<StopButton onPress={() => stop(properties.onStop)} />
+					</If>
+				</View>
+			</If>
+			<IconButton
+				icon={imagePlusIcon}
+				label={t("images.add")}
+				disabled={!takesImages()}
+				// Under the button it would cover the row of the composer.
+				tooltipPlacement="top"
+				onPress={() => {
+					images().pick();
+					focus();
+				}}
+			/>
+			<SendButton action={action()} sending={isBusy()} disabled={cannotSend()} onPress={submit} />
+		</View>
+	);
+
+	/** What the session runs with, in the row under the field of a desktop. */
+	const drawFoot = () => (
+		<View
+			testID="composerFoot"
+			sharedElement={`${properties.session}-foot`}
+			sharedTransition={COMPOSER_MOVE}
+			class={classes().foot()}
+		>
+			<If when={canStopAll()}>
+				<StopAll
+					count={properties.stoppableUnder ?? 0}
+					class={classes().stopAllBelow()}
+					onPress={() => stop(properties.onStopAll)}
+				/>
+			</If>
+			<If when={properties.choices.project}>
+				{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
+			</If>
+			<View class={classes().choices()}>
+				<If when={properties.choices.model}>{(choice) => <ModelPicker choice={choice()} placement={placement()} />}</If>
+				<If when={properties.choices.mode}>
+					{(choice) => <ModePicker choice={choice()} placement={placement()} onPick={focus} />}
+				</If>
+			</View>
+		</View>
+	);
+
 	return (
 		// What passes beside a card, which is narrower, takes its presses and scrolls.
 		<View class={classes().base()} style={{ pointerEvents: "box-none" }}>
@@ -404,6 +604,7 @@ export function Composer(properties: ComposerProperties) {
 					</View>
 				)}
 			</If>
+			<If when={phoneProject()}>{(choice) => <ProjectButton choice={choice()} class={classes().project()} />}</If>
 			<View onLayout={({ bounds }) => height.set(bounds.size.height)}>
 				<If when={isJoined()}>
 					<View class={classes().corners()} />
@@ -430,44 +631,19 @@ export function Composer(properties: ComposerProperties) {
 						</If>
 					}
 					placeholder={t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder")}
-					end={
-						<View class={classes().buttons()}>
-							{/* It keeps its place, so that no other button comes under the pointer, and no text wraps, as a turn ends. */}
-							<If when={properties.started}>
-								<If when={canStopAll()}>
-									<StopAll
-										count={properties.stoppableUnder ?? 0}
-										class={classes().stopAll()}
-										onPress={() => stop(properties.onStopAll)}
-									/>
-								</If>
-								<View class={classes().stop()}>
-									<If when={isRunning()}>
-										<StopButton onPress={() => stop(properties.onStop)} />
-									</If>
-								</View>
-							</If>
-							<IconButton
-								icon={imagePlusIcon}
-								label={t("images.add")}
-								disabled={!takesImages()}
-								// Under the button it would cover the row of the composer.
-								tooltipPlacement="top"
-								onPress={() => {
-									images().pick();
-									focus();
-								}}
-							/>
-							<SendButton action={action()} sending={isBusy()} disabled={cannotSend()} onPress={submit} />
-						</View>
-					}
+					end={platform.desktop ? drawButtons() : drawPhoneBar()}
 					testID="composer"
 					sharedElement={properties.session}
 					sharedTransition={COMPOSER_MOVE}
 					class={classes().field()}
-					style={{ ...properties.arrival?.fill(surface()), ...glass() }}
+					style={properties.arrival?.fill(surface())}
 					inputClass={classes().prompt()}
+					inputStyle={inputStyle()}
+					edge={edge()}
 					autoFocus={properties.autoFocus}
+					fieldRef={(element) => (field = element)}
+					onFocus={() => changeFocus(true)}
+					onBlur={() => changeFocus(false)}
 					ref={(element) => {
 						input = element;
 						properties.inputRef?.(element);
@@ -483,31 +659,7 @@ export function Composer(properties: ComposerProperties) {
 					onSubmit={submit}
 				/>
 			</View>
-			<View
-				testID="composerFoot"
-				sharedElement={`${properties.session}-foot`}
-				sharedTransition={COMPOSER_MOVE}
-				class={classes().foot()}
-			>
-				<If when={canStopAll()}>
-					<StopAll
-						count={properties.stoppableUnder ?? 0}
-						class={classes().stopAllBelow()}
-						onPress={() => stop(properties.onStopAll)}
-					/>
-				</If>
-				<If when={properties.choices.project}>
-					{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
-				</If>
-				<View class={classes().choices()}>
-					<If when={properties.choices.model}>
-						{(choice) => <ModelPicker choice={choice()} placement={placement()} />}
-					</If>
-					<If when={properties.choices.mode}>
-						{(choice) => <ModePicker choice={choice()} placement={placement()} onPick={focus} />}
-					</If>
-				</View>
-			</View>
+			<If when={platform.desktop}>{drawFoot()}</If>
 		</View>
 	);
 }

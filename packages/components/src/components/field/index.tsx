@@ -1,4 +1,4 @@
-import type { InputRef, JSX, LayoutAnimationAnimation, PasteEvent, ViewRef, ViewStyle } from "nsh";
+import type { InputRef, InputStyle, JSX, LayoutAnimationAnimation, PasteEvent, ViewRef, ViewStyle } from "nsh";
 
 import { cleanup, computed, effect, keymap, platform, signal, View } from "nsh";
 import { Input } from "nsh/base";
@@ -39,6 +39,15 @@ type FieldProperties = {
 	/** The size and the place of the text, as classes. */
 	inputClass?: string;
 
+	/** What of the size and the place of the text is computed as it runs. */
+	inputStyle?: InputStyle;
+
+	/**
+	 * How the edge shows: with a ring while the input has the focus, which is so without this, always the same as on a phone,
+	 * or not at all, for a surface that has an edge of its own.
+	 */
+	edge?: "ring" | "still" | "none";
+
 	/**
 	 * Grows with a text of several lines, up to the height that `inputClass` may give, and scrolls from there. Without a
 	 * height, what scrolls the field follows the caret.
@@ -62,6 +71,9 @@ type FieldProperties = {
 
 	/** Takes the input of the field, such as to focus it. */
 	ref?: (input: InputRef) => void;
+
+	/** Takes the field itself, such as to animate a change of its form. */
+	fieldRef?: (field: ViewRef) => void;
 
 	onChange: (text: string) => void;
 
@@ -92,7 +104,8 @@ type FieldProperties = {
 	/** The person pressed Up in an empty field, such as to go back to what is over it. */
 	onUp?: () => void;
 
-	/** The focus left the input. */
+	/** The input took the focus, or it left it. */
+	onFocus?: () => void;
 	onBlur?: () => void;
 };
 
@@ -109,7 +122,7 @@ export function Field(properties: FieldProperties) {
 
 	// Its own value, so that a key in a text does not bind the others again.
 	const isEmpty = computed(() => properties.value === "");
-	const classes = () => fieldClasses({ focused: focused(), invalid: properties.invalid });
+	const classes = () => fieldClasses({ focused: focused(), invalid: properties.invalid, edge: properties.edge });
 	const caret = properties.multiline ? createCaretFollower({ value: () => properties.value, focused }) : undefined;
 
 	const change = (text: string) => {
@@ -137,6 +150,7 @@ export function Field(properties: FieldProperties) {
 	return (
 		<View
 			// The input is the control that the keyboard and screen readers reach, and the view around it only helps the pointer.
+			ref={properties.fieldRef}
 			accessible={false}
 			focusable={false}
 			testID={properties.testID}
@@ -182,7 +196,10 @@ export function Field(properties: FieldProperties) {
 				onSelectionChange={(selection) => caret?.select(selection)}
 				onCaretMove={({ bounds }) => caret?.move(bounds)}
 				onLayout={({ bounds }) => caret?.setInput(bounds)}
-				onFocus={() => focused.set(true)}
+				onFocus={() => {
+					focused.set(true);
+					properties.onFocus?.();
+				}}
 				onBlur={() => {
 					focused.set(false);
 					properties.onBlur?.();
@@ -192,6 +209,7 @@ export function Field(properties: FieldProperties) {
 				accessibilityDescribedBy={properties.describedBy}
 				accessibilityState={{ invalid: properties.invalid }}
 				class={classes().input({ class: properties.inputClass })}
+				style={properties.inputStyle}
 			/>
 			{properties.end}
 		</View>

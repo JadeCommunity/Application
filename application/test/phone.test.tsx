@@ -67,7 +67,8 @@ test("keeps the composer and the end of the transcript over the keyboard", async
 
 	const rest = bottomOf("id:composer");
 
-	expect(rest).toBeLessThan(PHONE.height - PHONE.safeArea.bottom);
+	// As high over the lower edge as the toolbars of iOS.
+	expect(rest).toBe(PHONE.height - PHONE.safeArea.bottom + 6);
 
 	await application.setKeyboardHeight(336);
 	expect(bottomOf("id:composer")).toBeLessThan(PHONE.height - 336);
@@ -90,9 +91,77 @@ test("gives a request and the queue the width of the composer", async () => {
 
 	const composer = widthOf("id:composer");
 
-	expect(composer.width).toBe(PHONE.width - 32);
+	expect(composer.width).toBe(PHONE.width - 16);
 	expect(widthOf("id:attachment")).toEqual(composer);
 	expect(widthOf("id:queue")).toEqual(composer);
+});
+
+test("has the composer in one line without the focus, and as a card with it", async () => {
+	const application = await open("../src/samples.tsx", PHONE);
+	const height = () => application.layout("id:composer")?.height;
+
+	await application.press("Update the threat model");
+	expect(height()).toBe(56);
+
+	// The keyboard says that it moves, and the form goes with it.
+	await application.press("Prompt");
+	await application.setKeyboardHeight(336);
+	expect(height()).toBe(100);
+
+	await application.type("Prompt", "First\nSecond\nThird");
+	expect(height()).toBe(144);
+
+	// Another field takes the focus, and the draft shows its first line when the person comes back.
+	await application.setKeyboardHeight(0);
+	await application.back();
+	await application.press("Search sessions");
+	await application.press("text:Update the threat model >> nth=0");
+	expect(height()).toBe(56);
+
+	const shown = application.texts("id:composer").join(" ");
+
+	expect([shown.includes("First"), shown.includes("Second")]).toEqual([true, false]);
+});
+
+test("stops the agent with the round button, and sends to the queue once something is written", async () => {
+	const application = await open("./sessions/queues.tsx", PHONE);
+
+	await application.press("text:No message >> nth=0");
+	expect(application.shows("label:Stop")).toBe(true);
+	expect(application.shows("label:Send when the agent is done")).toBe(false);
+
+	await application.type("Prompt", "And then the tests");
+	expect(application.shows("label:Stop")).toBe(true);
+
+	await application.press("Send when the agent is done");
+	expect(application.value("Prompt")).toBe("");
+	expect(application.shows("And then the tests")).toBe(true);
+	expect(application.shows("label:Send when the agent is done")).toBe(false);
+});
+
+test("says what each permission mode does in a sheet, and closes that with a choice", async () => {
+	const application = await open("../src/samples.tsx", PHONE);
+
+	await application.press("Update the threat model");
+	await application.press("Permission mode: Ask");
+	expect(application.shows("Asks before it edits a file or runs a command.")).toBe(true);
+
+	await application.press("text:Bypass permissions");
+	expect(application.shows("Asks before it edits a file or runs a command.")).toBe(false);
+	expect(application.shows("label:Permission mode: Bypass permissions. The agent never asks you.")).toBe(true);
+});
+
+test("has the composer of a new session at the bottom, with its project over it", async () => {
+	const application = await open("../src/samples.tsx", PHONE);
+
+	await application.press("New session");
+	await application.setKeyboardHeight(0);
+
+	const composer = application.layout("id:composer");
+	const project = application.layout("id:projectPicker");
+
+	expect((composer?.y ?? 0) + (composer?.height ?? 0)).toBe(PHONE.height - PHONE.safeArea.bottom + 6);
+	expect((project?.y ?? 0) + (project?.height ?? 0)).toBeLessThan(composer?.y ?? 0);
 });
 
 test("starts a line with Return, because the keyboard has no other key for it", async () => {

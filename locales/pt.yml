@@ -751,6 +751,9 @@ queue:
 # window lets it be.
 images:
   add: Adicionar imagens
+  # Where a phone takes them from, in the menu of the button that adds them.
+  fromPhotos: Fototeca
+  fromFiles: Escolher Arquivos
   # What the dialog of the system calls the files that it offers, and its button.
   files: Imagens
   pick: Adicionar
@@ -818,7 +821,11 @@ modelPicker:
   effort: Esforço
   withoutEffort: Este modelo não tem níveis de esforço.
   none: Nenhum modelo
+# The button that closes a sheet in which a person chooses something.
+choiceSheet:
+  close: Fechar
 modePicker:
+  title: Modo de permissão
   label: "Modo de permissão: %{mode}"
   unrestrictedLabel: "Modo de permissão: %{mode}. O agente nunca pergunta a você."
   unrestricted: O agente nunca pergunta a você.

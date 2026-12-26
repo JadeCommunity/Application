@@ -9,19 +9,43 @@ publish = false
 nsh-core.workspace = true
 
 [target.'cfg(target_os = "ios")'.dependencies]
+block2.workspace = true
 nsh-platform-ios.workspace = true
 objc2.workspace = true
 objc2-core-foundation = { workspace = true, features = ["CFCGTypes"] }
-objc2-foundation = { workspace = true, features = ["NSArray", "NSNotification", "NSObject", "NSString"] }
+objc2-foundation = { workspace = true, features = [
+	"NSArray",
+	"NSAttributedString",
+	"NSDictionary",
+	"NSNotification",
+	"NSObject",
+	"NSString",
+] }
 objc2-ui-kit = { workspace = true, features = [
 	"NSLayoutAnchor",
 	"NSLayoutConstraint",
+	"NSAttributedString",
+	"NSParagraphStyle",
 	"UIAccessibility",
+	"UIAccessibilityIdentification",
+	"UIAction",
+	"UIBackgroundConfiguration",
 	"UIBarButtonItem",
 	"UIBarItem",
+	"UIButton",
+	"UIButtonConfiguration",
+	"UIColor",
+	"UIControl",
+	"UIFont",
+	"UIFontDescriptor",
+	"UIGeometry",
 	"UIImage",
+	"UIImageConfiguration",
+	"UIImageSymbolConfiguration",
 	"UIKeyboardLayoutGuide",
 	"UILayoutGuide",
+	"UIMenu",
+	"UIMenuElement",
 	"UINavigationController",
 	"UINavigationItem",
 	"UIResponder",
@@ -35,6 +59,7 @@ objc2-ui-kit = { workspace = true, features = [
 	"UIViewController",
 	"UIWindow",
 ] }
+serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 
 # As in the workspace, except that a class of UIKit cannot be made without unsafe code. Each place says why it holds.

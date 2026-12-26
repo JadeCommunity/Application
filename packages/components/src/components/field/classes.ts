@@ -8,19 +8,20 @@ export const fieldClasses = tv({
 		input: "text-foreground placeholder:text-tertiary",
 	},
 	variants: {
-		// Both states color a border that is always there and a ring that takes no room, so nothing moves.
-		focused: {
-			true: { base: "ring-primary/25 ring-2" },
-			false: {},
-		},
+		focused: { true: {}, false: {} },
+		edge: { ring: {}, still: {}, none: {} },
 		invalid: {
 			true: { base: "border-negative" },
 			false: {},
 		},
 	},
 	compoundVariants: [
-		{ focused: true, invalid: false, class: { base: "border-primary" } },
-		{ focused: false, invalid: false, class: { base: "border-border hover:border-tertiary/50" } },
+		// Both states color a border that is always there and a ring that takes no room, so nothing moves.
+		{ focused: true, edge: "ring", class: { base: "ring-primary/25 ring-2" } },
+		{ focused: true, edge: "ring", invalid: false, class: { base: "border-primary" } },
+		{ focused: false, edge: "ring", invalid: false, class: { base: "border-border hover:border-tertiary/50" } },
+		{ edge: "still", invalid: false, class: { base: "border-border" } },
+		{ edge: "none", invalid: false, class: { base: "border-transparent" } },
 	],
-	defaultVariants: { invalid: false },
+	defaultVariants: { invalid: false, edge: "ring" },
 });
