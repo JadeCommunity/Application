@@ -14,6 +14,9 @@ const CARD = "id:contextCard";
 /** A tooltip that comes under the pointer is there after this. */
 const REST = 1200;
 
+/** The tooltip and the card are gone this long after what takes them away. They fade for 100 ms. */
+const FADE = 150;
+
 const openWindow = (options: OpenOptions = {}) => open("./usages.tsx", { ...WINDOW, ...options });
 
 /** What screen readers say of the ring after what its press does, or nothing when there is none. */
@@ -222,7 +225,7 @@ test("says under the pointer how full the context is, and never over the card or
 });
 
 test("opens a card with a press and never under the pointer, and the card follows the numbers", async () => {
-	const application = await openWindow();
+	const application = await openWindow({ clock: {} });
 	const button = () => application.accessibility(RING);
 
 	await application.hover(RING);
@@ -232,6 +235,7 @@ test("opens a card with a press and never under the pointer, and the card follow
 	expect(button()?.label).toMatch(/^Show the context and the cost\. Context 5% full/);
 
 	await application.press(RING);
+	await application.wait(FADE);
 	expect(card(application)).toEqual(["Context", "10K of 200K · 5%", "Session cost", "$0.04"]);
 	expect(button()).toMatchObject({ expanded: true });
 
@@ -241,6 +245,7 @@ test("opens a card with a press and never under the pointer, and the card follow
 
 	// The card belongs to the session that shows.
 	await application.press("text:Unknown window >> nth=0");
+	await application.wait(FADE);
 	expect(card(application)).toEqual([]);
 });
 
@@ -345,7 +350,7 @@ test("closes the card with a second press and Escape, which leave the keyboard o
 });
 
 test("says what it knows when the agent does not say all, and shows nothing when it says nothing", async () => {
-	const application = await openWindow();
+	const application = await openWindow({ clock: {} });
 
 	for (const [title, text, lines] of [
 		["Unknown window", "Tokens in the context: 12K", ["Context", "Tokens: 12K"]],
@@ -358,11 +363,14 @@ test("says what it knows when the agent does not say all, and shows nothing when
 		await application.hover(RING);
 		await application.waitFor("text:Context size not known");
 
+		// The tooltip goes as the card opens.
 		await application.press(RING);
+		await application.wait(FADE);
 		expect([title, card(application)]).toEqual([title, lines]);
 	}
 
 	await application.press("text:Without usage >> nth=0");
+	await application.wait(FADE);
 	expect([said(application), card(application)]).toEqual([undefined, []]);
 
 	// A new session used nothing yet.
