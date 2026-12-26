@@ -1,5 +1,6 @@
 import type { ScrollEvent } from "nsh";
 
+import { createEdgeFade } from "@jade/components/edge-fade";
 import { computed, List, View } from "nsh";
 import { TextView } from "nsh/base";
 
@@ -54,11 +55,14 @@ function Lines(properties: ThoughtExcerptProperties) {
 	const classes = () => thoughtExcerptClasses();
 	const read = createParagraphReader();
 	const paragraphs = computed(() => read(properties.text));
+	const fade = createEdgeFade("vertical", FADE);
 
 	let place = 0;
 	let isHeld = false;
 
 	const follow = ({ contentSize, size, offset }: ScrollEvent) => {
+		fade.scrolled(offset);
+
 		const isAtEnd = contentSize.height - size.height - offset.y <= END_REACH;
 
 		// The text can grow a moment before the list follows it, so only a way back up is one of the person.
@@ -81,10 +85,12 @@ function Lines(properties: ThoughtExcerptProperties) {
 			maintainVisibleContentPosition={{ autoscrollToBottomThreshold: END_REACH }}
 			// It would show all the time, because the text moves under it. The fade says that there is more.
 			scrollbar={false}
-			fadingEdgeLength={FADE}
+			fadingEdgeLength={fade.length}
 			class={classes().lines()}
 			contentClass={classes().content()}
-			style={{ height: LINES * LINE_HEIGHT }}
+			style={{ height: LINES * LINE_HEIGHT, maskImage: fade.mask() }}
+			onLayout={({ bounds }) => fade.setViewport(bounds.size)}
+			onContentSizeChange={({ size }) => fade.setContent(size)}
 			onScroll={follow}
 		>
 			{(paragraph, index) => (

@@ -4,6 +4,7 @@
 	"type": "module",
 	"sideEffects": false,
 	"exports": {
+		"./edge-fade": "./src/edge-fade.ts",
 		"./focus-ring": "./src/focus-ring.ts",
 		"./list-row": "./src/list-row.ts",
 		"./press-scale": "./src/press-scale.ts",
