@@ -12,8 +12,8 @@ export const sessionListClasses = tv({
 		// The room of the bar with the search, also while that stands on the keyboard.
 		end: "pb-[env(safe-area-inset-bottom)]",
 		group: "pt-6",
-		groupLabel: "text-tertiary px-2 pb-2 text-xs",
-		empty: "text-tertiary px-2 pt-6 text-[13px]",
+		groupLabel: "text-tertiary pointer-coarse:text-footnote px-2 pb-2 text-xs",
+		empty: "text-tertiary pointer-coarse:text-subheadline px-2 pt-6 text-[13px]",
 		footer: "px-2 pb-2",
 	},
 	variants: {

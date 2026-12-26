@@ -11,10 +11,10 @@ export const sessionMessageClasses = tv({
 			focusRing,
 			"hover:bg-muted/60 active:bg-muted corner-squircle max-w-full cursor-default rounded-lg px-2 py-0.5",
 		],
-		writerText: "text-muted-foreground text-xs/5",
+		writerText: "text-muted-foreground pointer-coarse:text-footnote/5 text-xs/5",
 		// An edge in the place of the fill, so that nobody takes it for words of the person.
 		bubble: "border-border corner-squircle max-w-[560px] rounded-xl border px-4 py-2.5",
-		text: "text-foreground text-sm/6",
+		text: "text-foreground pointer-coarse:text-body/6.5 text-sm/6",
 		whole: "max-w-[480px]",
 	},
 });

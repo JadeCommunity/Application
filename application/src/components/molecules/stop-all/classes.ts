@@ -10,6 +10,6 @@ export const stopAllClasses = tv({
 			pressScale,
 			"bg-foreground/8 hover:bg-foreground/12 active:bg-foreground/18 corner-squircle h-7 cursor-default items-center justify-center rounded-lg px-2.5",
 		],
-		label: "text-foreground text-[13px] font-medium",
+		label: "text-foreground pointer-coarse:text-subheadline text-[13px] font-medium",
 	},
 });

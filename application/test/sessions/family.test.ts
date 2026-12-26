@@ -3,6 +3,7 @@ import type { Session, SessionState } from "../../src/sessions/session";
 import { describe, expect, test } from "nsh/test";
 
 import { withLeaving } from "../../src/components/molecules/started-rows/places";
+import { placeItems } from "../../src/components/molecules/title-menu/items";
 import {
 	ageOf,
 	countLive,
@@ -197,5 +198,19 @@ describe("the group of a session with others under it", () => {
 		const sessions = [session("top", undefined, "active", 4), session("under", "top", "active", 90)];
 
 		expect(ageOf(sessions[0], readFamilies(sessions).under.get("top"))).toBe(4);
+	});
+});
+
+describe("the menu behind the title of a session", () => {
+	test("says where the session is, and lists those that it comes from", () => {
+		const [round, task, review] = [session("round"), session("task", "round"), session("review", "task")];
+		const [place, origins] = placeItems({ ...review, project: "Jade" }, [round, task]);
+
+		expect([place.label, place.subtitle, place.disabled]).toEqual(["Jade", "MacBook Pro", true]);
+		expect(origins.items?.map(({ id }) => id)).toEqual(["round", "task"]);
+	});
+
+	test("has only the place for a session that comes from no other", () => {
+		expect(placeItems(session("round"), []).map(({ id }) => id)).toEqual(["place"]);
 	});
 });

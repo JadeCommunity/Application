@@ -4,7 +4,6 @@ import type { Standing } from "../../atoms/state-mark";
 import type { Stops } from "../../stops";
 
 import { Icon } from "@jade/components/icon";
-import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
 import { layersIcon, pencilIcon } from "@jade/icons";
 import { computed, inputModality, platform, signal, Text, View } from "nsh";
@@ -14,6 +13,7 @@ import { t } from "nsh/i18n";
 import { countLive, sizeOf } from "../../../sessions/family";
 import { formatAge, formatCount } from "../../../sessions/format";
 import { needsPerson } from "../../../sessions/session";
+import { SessionTitle } from "../../atoms/session-title";
 import { StateMark } from "../../atoms/state-mark";
 import { ROW_BUTTON } from "../listed-session";
 import { StopStarted } from "../stop-started";
@@ -136,7 +136,11 @@ export function StartedRow(properties: StartedRowProperties) {
 				onPress={properties.onPress}
 				onAccessibilityAction={properties.onStop}
 			>
-				<SingleLine text={properties.session.title} class={classes().title()} onCutChange={(cut) => isCut.set(cut)} />
+				<SessionTitle
+					title={properties.session.title}
+					class={classes().title()}
+					onCutChange={(cut) => isCut.set(cut)}
+				/>
 				<If when={size() > 0}>
 					<View testID="startedSize" class={classes().size()}>
 						<Icon glyph={layersIcon} size={12} />

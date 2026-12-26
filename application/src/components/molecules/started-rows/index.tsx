@@ -3,7 +3,7 @@ import type { Session } from "../../../sessions/session";
 import type { Stops } from "../../stops";
 import type { Accessor, JSX } from "nsh";
 
-import { computed, effect, platform, View } from "nsh";
+import { computed, effect, platform, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
@@ -13,7 +13,7 @@ import { startedRowsClasses } from "./classes";
 import { createPlaces } from "./places";
 import { StartedRow } from "./row";
 
-/** The height of a row, which a finger needs more of, in points. */
+/** The height of a row with a title of one line, which a finger needs more of, in points. */
 const ROW_HEIGHT = platform.desktop ? 28 : 44;
 
 /** From where the rail begins under the arrow in the row above, in points. */
@@ -121,10 +121,16 @@ type ClosingRoomProperties = {
 function ClosingRoom(properties: ClosingRoomProperties) {
 	const { height: openPart } = createReveal(() => !properties.isClosing(), 1);
 
+	/** Its height before it closes, because a title can have two lines on a phone. */
+	const whole = signal(ROW_HEIGHT);
+
 	return (
 		<View
 			class={properties.isClosing() ? startedRowsClasses().closing() : undefined}
-			style={{ height: properties.isClosing() ? openPart() * ROW_HEIGHT : undefined, opacity: openPart() }}
+			style={{ height: properties.isClosing() ? openPart() * whole() : undefined, opacity: openPart() }}
+			onLayout={({ bounds }) => {
+				if (!properties.isClosing()) whole.set(bounds.size.height);
+			}}
 		>
 			{properties.children}
 		</View>
