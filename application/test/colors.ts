@@ -1,22 +1,17 @@
-/** The red, green and blue of a color as `spanStyle` and `viewStyle` give it, from 0 to 1. */
-function channels(color: string): number[] {
-	return [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16) / 255);
-}
+import type { Color } from "culori";
 
-/** The channels of a color as amounts of light, which add up. */
-function lightOf(color: string): number[] {
-	return channels(color).map((channel) => (channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
-}
+import { blend, converter, differenceEuclidean, formatHex, parse, wcagContrast } from "culori";
+
+const lightOf = converter("lrgb");
+const oklchOf = converter("oklch");
+const distance = differenceEuclidean("oklab");
 
 type Matrix = readonly (readonly [number, number, number])[];
 
-function multiply(matrix: Matrix, values: readonly number[]): number[] {
-	return matrix.map((row) => row.reduce((sum, factor, index) => sum + factor * values[index], 0));
-}
-
 /**
  * How a person sees the light of a color: with all three kinds of cones, or without one of them, after Machado, Oliveira and
- * Fernandes (2009). Without the first two kinds, red and green look alike.
+ * Fernandes (2009). Without the first two kinds, red and green look alike. The filters of culori have the same matrices, and
+ * put them on the values of a color in the place of its light.
  */
 export const SIGHTS = {
 	full: [
@@ -41,27 +36,21 @@ export const SIGHTS = {
 	],
 } satisfies Record<string, Matrix>;
 
-/** A color as a person with that sight sees it, in OKLab: how light it is, then how red and how yellow. */
-function seen(color: string, sight: keyof typeof SIGHTS): number[] {
-	const light = multiply(SIGHTS[sight], lightOf(color)).map((channel) => Math.min(1, Math.max(0, channel)));
+/** A color of `spanStyle` or `viewStyle`. */
+function read(color: string): Color {
+	const parsed = parse(color);
 
-	const cones = multiply(
-		[
-			[0.412_221_47, 0.536_332_54, 0.051_445_99],
-			[0.211_903_5, 0.680_699_55, 0.107_396_96],
-			[0.088_302_46, 0.281_718_84, 0.629_978_7],
-		],
-		light,
-	).map(Math.cbrt);
+	if (parsed === undefined) throw new Error(`${color} is no color`);
 
-	return multiply(
-		[
-			[0.210_454_26, 0.793_617_79, -0.004_072_05],
-			[1.977_998_5, -2.428_592_21, 0.450_593_71],
-			[0.025_904_04, 0.782_771_77, -0.808_675_77],
-		],
-		cones,
-	);
+	return parsed;
+}
+
+/** A color as a person with that sight sees it. */
+function seen(color: string, sight: keyof typeof SIGHTS): Color {
+	const { r: red, g: green, b: blue } = lightOf(read(color));
+	const [r, g, b] = SIGHTS[sight].map((row) => Math.min(1, Math.max(0, row[0] * red + row[1] * green + row[2] * blue)));
+
+	return { mode: "lrgb", r, g, b };
 }
 
 /**
@@ -69,51 +58,23 @@ function seen(color: string, sight: keyof typeof SIGHTS): number[] {
  * are told apart from about 0.02 on.
  */
 export function difference(first: string, second: string, sight: keyof typeof SIGHTS): number {
-	const other = seen(second, sight);
-
-	return Math.hypot(...seen(first, sight).map((value, index) => value - other[index]));
+	return distance(seen(first, sight), seen(second, sight));
 }
 
 /** The contrast of WCAG 2.2 between two opaque colors. */
 export function contrast(first: string, second: string): number {
-	const luminance = (color: string) => {
-		const [red, green, blue] = lightOf(color);
-
-		return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-	};
-
-	const [darker, lighter] = [luminance(first), luminance(second)].sort((one, other) => one - other);
-
-	return (lighter + 0.05) / (darker + 0.05);
+	return wcagContrast(first, second);
 }
 
 /** The opaque color that a translucent one gives over an opaque one. Without a color, the one under it. */
 export function over(color: string | undefined, background: string): string {
-	if (color === undefined) return background;
-
-	const opacity = Number.parseInt(color.slice(7, 9) || "ff", 16) / 255;
-	const under = channels(background);
-	const mixed = channels(color).map((channel, index) => channel * opacity + under[index] * (1 - opacity));
-
-	return `#${mixed
-		.map((channel) =>
-			Math.round(channel * 255)
-				.toString(16)
-				.padStart(2, "0"),
-		)
-		.join("")}`;
+	return color === undefined ? background : formatHex(blend([background, color]));
 }
 
-/** The hue of a color that is not gray, in degrees. */
-function hue(color: string): number {
-	const [, red, yellow] = seen(color, "full");
-
-	return (Math.atan2(yellow, red) * 180) / Math.PI;
-}
-
-/** How far apart the hues of two colors are, up to 180 degrees. */
+/** How far apart the hues of two colors that are not gray are, up to 180 degrees. */
 export function hueDistance(first: string, second: string): number {
-	const distance = Math.abs(hue(first) - hue(second)) % 360;
+	const hue = (color: string) => oklchOf(read(color)).h ?? 0;
+	const apart = Math.abs(hue(first) - hue(second));
 
-	return Math.min(distance, 360 - distance);
+	return Math.min(apart, 360 - apart);
 }
