@@ -5,7 +5,7 @@ import { expect, test } from "nsh/test";
 import { divideRoom, endOfSeen } from "../../src/components/molecules/request-card/room";
 
 /** A command of one line with two short answers, and no words of the agent. */
-const SMALL: CardParts = { note: 0, title: 20, body: 36, seen: 48, foot: 28, isPermission: true };
+const SMALL: CardParts = { note: 0, title: 20, body: 36, seen: 48, foot: 28, leastAnswers: 44, isPermission: true };
 
 /** Each part can have any of these heights, up to far more than a window has. */
 const HEIGHTS = { note: [0, 20], title: [20, 60, 100, 4000], body: [36, 84, 110, 9000], foot: [28, 64, 3000] };
@@ -14,7 +14,15 @@ const ALL = HEIGHTS.note.flatMap((note) =>
 	HEIGHTS.title.flatMap((title) =>
 		HEIGHTS.body.flatMap((body) =>
 			HEIGHTS.foot.flatMap((foot) =>
-				[true, false].map((isPermission): CardParts => ({ note, title, body, seen: 84, foot, isPermission })),
+				[true, false].map((isPermission): CardParts => ({
+					note,
+					title,
+					body,
+					seen: 84,
+					foot,
+					leastAnswers: 44,
+					isPermission,
+				})),
 			),
 		),
 	),

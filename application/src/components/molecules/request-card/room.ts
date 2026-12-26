@@ -18,9 +18,6 @@ const MORE = 20;
 /** How much shows at least of a command and of what goes with it, in points: three lines and the start of the next. */
 const SEEN = 84;
 
-/** The least of the answers, in points: a row of them, and where the next one starts. */
-const LEAST_ANSWERS = 44;
-
 /** The most of a card that its answers take while something over them is out of sight. */
 const ANSWERS_SHARE = 0.5;
 
@@ -39,8 +36,9 @@ export type CardParts = {
 	body: number;
 	seen: number;
 
-	/** What is under the body. */
+	/** What is under the body, and the least of the answers to a permission, which scroll. */
 	foot: number;
+	leastAnswers: number;
 
 	/** The person allows something here. The answers scroll then, and a line says when more is below. */
 	isPermission: boolean;
@@ -70,12 +68,12 @@ export type CardRoom = {
  * allow. An agent writes the names of the answers too. They scroll before they take so much of the view that the end of what
  * they allow is out of sight beside them (T-0202).
  */
-export function takeWhole(height: number, { body, foot, isPermission }: CardParts): CardRoom {
+export function takeWhole(height: number, { body, foot, leastAnswers, isPermission }: CardParts): CardRoom {
 	return {
 		titleLines: Infinity,
 		isTitleCut: false,
 		body,
-		foot: isPermission ? Math.min(foot, Math.max(LEAST_ANSWERS, ANSWERS_SHARE * height)) : foot,
+		foot: isPermission ? Math.min(foot, Math.max(leastAnswers, ANSWERS_SHARE * height)) : foot,
 		goesOn: false,
 		fits: true,
 		need: 0,
@@ -99,9 +97,12 @@ export function endOfSeen(command: Bounds | undefined, part: Bounds | undefined)
  * Divides the `room` of a card. What the person allows comes first: the title is cut and the answers scroll before the body
  * gets less than has to show. An agent writes all of it, so nothing that it sends may take that room (T-0202).
  */
-export function divideRoom(room: number, { note, title, body, seen, foot, isPermission }: CardParts): CardRoom {
+export function divideRoom(
+	room: number,
+	{ note, title, body, seen, foot, leastAnswers, isPermission }: CardParts,
+): CardRoom {
 	const more = isPermission ? MORE : 0;
-	const leastFoot = isPermission ? Math.min(foot, LEAST_ANSWERS) : foot;
+	const leastFoot = isPermission ? Math.min(foot, leastAnswers) : foot;
 	const withTitle = body === 0 ? title : body + SPACE + title;
 
 	/** What the card takes beside the title, the body and its foot when the body is that high. */

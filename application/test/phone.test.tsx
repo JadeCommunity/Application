@@ -107,6 +107,29 @@ test("gives a request and the queue the width of the composer, and a place over 
 	expect(field?.y).toBe((queue?.y ?? 0) + (queue?.height ?? 0) + 8);
 });
 
+test("gives each answer the room of a finger, and keeps what allows for good apart from what allows once", async () => {
+	const application = await open("../src/samples.tsx", PHONE);
+
+	await application.press("Draw the shell on NSH");
+
+	const [allow, reject, always] = ["Allow", "Reject", "Always allow"].map((answer) => {
+		const {
+			x = 0,
+			y = 0,
+			width = 0,
+			height = 0,
+		} = application.layout(`id:requestAnswers >> role:button[${answer}]`) ?? {};
+
+		return { x, top: y, right: x + width, bottom: y + height };
+	});
+
+	for (const answer of [allow, reject, always]) expect(answer.bottom - answer.top).toBeGreaterThanOrEqual(44);
+
+	expect(reject.top).toBe(allow.top);
+	expect(reject.x - allow.right).toBeGreaterThanOrEqual(12);
+	expect(always.top - allow.bottom).toBeGreaterThanOrEqual(12);
+});
+
 test("has the composer in one line without the focus, and as a card with it", async () => {
 	const application = await open("../src/samples.tsx", PHONE);
 	const height = () => application.layout("id:composer")?.height;

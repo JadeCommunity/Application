@@ -14,7 +14,7 @@ import { t } from "nsh/i18n";
 import { isBlank, showHidden } from "../../../hidden-characters";
 import { explainReason } from "../../../sessions/failures";
 import { formatCount } from "../../../sessions/format";
-import { PermissionAnswers, rejects } from "./answers";
+import { LEAST_ANSWERS, PermissionAnswers, rejects } from "./answers";
 import { createItemPlaces } from "./body-height";
 import { requestCardClasses } from "./classes";
 import { describeQuestionGaps, isKnown } from "./content";
@@ -181,6 +181,7 @@ export function RequestCard(properties: RequestCardProperties) {
 				? content.top() + endOfSeen(seen.command(), hasParts() ? seen.part() : undefined)
 				: LEAST_QUESTION,
 			foot: showsFoot() ? heights.foot() : 0,
+			leastAnswers: LEAST_ANSWERS,
 			isPermission: permission() !== undefined,
 		};
 

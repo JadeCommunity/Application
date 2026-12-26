@@ -43,6 +43,10 @@ export const requestCardClasses = tv({
 		answersRegion: "-m-1 min-w-0 shrink",
 		rejectionRegion: "-m-1 max-w-1/2 shrink-0",
 		answers: "flex-row flex-wrap gap-2 p-1",
+		// The rows of a phone. More space than between two of a kind keeps "Allow" apart from what allows for good.
+		answerRows: "gap-3 p-1",
+		answerPair: "flex-row gap-3",
+		pairedAnswer: "min-w-0 shrink grow basis-0",
 		// It has no look, so nothing in the card changes as it goes.
 		cover: "absolute inset-0",
 		// The corners share their center with those of the button inside: its 8 points, the padding and the border.

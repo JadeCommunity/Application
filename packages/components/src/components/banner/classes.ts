@@ -12,4 +12,8 @@ export const bannerClasses = tv({
 		dot: "bg-attention h-2 w-2 rounded-full",
 		text: "text-foreground min-w-0 flex-1 py-1 text-[13px]",
 	},
+	variants: {
+		/** Its button is as high as a finger needs, and the first line of the text stands in the middle of that. */
+		touch: { true: { mark: "h-11", text: "py-3" } },
+	},
 });

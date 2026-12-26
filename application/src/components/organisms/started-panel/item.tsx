@@ -7,7 +7,7 @@ import { Icon } from "@jade/components/icon";
 import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
 import { checkIcon, circleStopIcon, layersIcon } from "@jade/icons";
-import { computed, inputModality, signal, Text, View } from "nsh";
+import { computed, inputModality, platform, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -65,7 +65,12 @@ export function StartedItem(properties: StartedItemProperties) {
 	const showsStop = computed(() => canStop() && (hasPointer() || hasKeyboard()));
 
 	const classes = () =>
-		startedItemClasses({ isOver: standing() === undefined, showsStop: showsStop(), isAlone: properties.isAlone });
+		startedItemClasses({
+			isOver: standing() === undefined,
+			showsStop: showsStop(),
+			isAlone: properties.isAlone,
+			touch: !platform.desktop,
+		});
 
 	/** Why its turn ended before its answer, as its own conversation says it. */
 	const ending = () => {

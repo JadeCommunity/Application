@@ -1,5 +1,5 @@
 import { xIcon } from "@jade/icons";
-import { Text, View } from "nsh";
+import { platform, Text, View } from "nsh";
 import { Toast } from "nsh/base";
 
 import { Button } from "../button";
@@ -30,7 +30,7 @@ type BannerProperties = {
  * keyboard where it is, and does not go by itself after a time, so that nobody misses it.
  */
 export function Banner(properties: BannerProperties) {
-	const classes = () => bannerClasses();
+	const classes = () => bannerClasses({ touch: !platform.desktop && properties.action !== undefined });
 
 	return (
 		<View class={classes().base({ class: properties.class })}>

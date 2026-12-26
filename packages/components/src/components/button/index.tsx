@@ -1,7 +1,7 @@
 import type { Glyph } from "@jade/icons";
 import type { ViewRef } from "nsh";
 
-import { Text, View } from "nsh";
+import { platform, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 
 import { Icon } from "../icon";
@@ -31,7 +31,12 @@ type ButtonProperties = {
 
 /** A button that says what it does in words. `IconButton` is the one for a place without room for them. */
 export function Button(properties: ButtonProperties) {
-	const classes = () => buttonClasses({ variant: properties.variant, hasIcon: properties.icon !== undefined });
+	const classes = () =>
+		buttonClasses({
+			variant: properties.variant,
+			hasIcon: properties.icon !== undefined,
+			touch: !platform.desktop,
+		});
 
 	return (
 		<BaseButton
