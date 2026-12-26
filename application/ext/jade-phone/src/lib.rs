@@ -8,7 +8,12 @@ use nsh_core::prelude::native_module;
 
 #[cfg(target_os = "ios")]
 #[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
+mod above_keyboard;
+#[cfg(target_os = "ios")]
+#[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
 mod list_bar;
+#[cfg(target_os = "ios")]
+mod page;
 
 /// NSH takes a crate only with a module. This one has nothing for TSX to import, because components have names of their own.
 #[native_module("jade-phone")]
@@ -18,5 +23,6 @@ fn native(_registry: &mut Registry) {}
 #[cfg(target_os = "ios")]
 #[nsh_core::prelude::native_components(ios)]
 fn components(components: &nsh_platform_ios::Components) {
+	components.register("jade.above-keyboard", above_keyboard::factory());
 	components.register("jade.list-bar", list_bar::factory());
 }

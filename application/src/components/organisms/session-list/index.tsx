@@ -465,7 +465,7 @@ export function SessionList(properties: SessionListProperties) {
 				}}
 				// Under bars of the system the content fades by itself.
 				fadingEdgeLength={properties.hasBars ? 0 : 12}
-				keyboardDismissMode={properties.hasBars ? "on-drag" : "none"}
+				keyboardDismissMode={properties.hasBars ? "interactive" : "none"}
 				class={classes().sessions()}
 				contentClass={classes().sessionsContent()}
 				onFocusIn={() => {

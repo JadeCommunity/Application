@@ -4,6 +4,7 @@
 //! a search controller and the items of its toolbar. The system then draws the bar, moves the search over the keyboard and
 //! keeps the content clear of both. NSH sets neither of these on a page, so the two do not meet.
 
+use crate::page::page_of;
 use nsh_core::JsonValue;
 use nsh_platform_ios::ComponentContext;
 use nsh_platform_ios::ComponentFactory;
@@ -140,7 +141,7 @@ impl Anchor {
 
 	/// Gives the page around the view its bar. It changes nothing on one that has it.
 	fn attach(&self) {
-		let Some(page) = self.find_page() else { return };
+		let Some(page) = page_of(self) else { return };
 		let ivars = self.ivars();
 		let item = page.navigationItem();
 
@@ -167,20 +168,6 @@ impl Anchor {
 		}
 
 		*ivars.page.borrow_mut() = Some(Weak::from_retained(&page));
-	}
-
-	/// The page that the view stands in: the nearest view controller around it.
-	fn find_page(&self) -> Option<Retained<UIViewController>> {
-		let mut next = self.nextResponder();
-
-		while let Some(responder) = next {
-			match responder.downcast::<UIViewController>() {
-				Ok(page) => return Some(page),
-				Err(responder) => next = responder.nextResponder(),
-			}
-		}
-
-		return None;
 	}
 
 	/// Takes the bar from its page, when the element goes.

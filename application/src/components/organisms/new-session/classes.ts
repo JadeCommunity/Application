@@ -19,8 +19,9 @@ export const newSessionClasses = tv({
 		// Under the header of the system, and as near to the sides as in a conversation.
 		isPhone: {
 			true: {
+				base: "mb-[env(keyboard-inset-height)]",
 				content:
-					"pt-[calc(env(safe-area-inset-top)+16px)] pr-[calc(env(safe-area-inset-right)+16px)] pb-4 pl-[calc(env(safe-area-inset-left)+16px)]",
+					"pt-[calc(env(safe-area-inset-top)+16px)] pr-[calc(env(safe-area-inset-right)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)] pl-[calc(env(safe-area-inset-left)+16px)]",
 			},
 		},
 	},
