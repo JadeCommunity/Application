@@ -164,6 +164,9 @@ impl Desk {
 	}
 
 	/// Writes the changes. One that fails waits for the next try, and the draft before it is still on the disk.
+	///
+	/// A draft can take an image over from another one, as when a new session starts. So the other one goes after that is
+	/// written.
 	fn write(&mut self) {
 		self.due = None;
 
@@ -171,21 +174,23 @@ impl Desk {
 			return;
 		}
 
-		let mut changes = std::mem::take(&mut self.changes);
+		let (mut kept, mut gone): (HashMap<_, _>, HashMap<_, _>) = std::mem::take(&mut self.changes)
+			.into_iter()
+			.partition(|(_, draft)| return draft.is_some());
 
 		if let Ok(folder) = self.open(DraftFolder::create) {
-			changes.retain(|identifier, draft| {
-				let written = match draft {
-					Some(draft) => folder.write(draft),
-					None => folder.remove(identifier),
-				};
+			kept.retain(|_, draft| return draft.as_ref().is_some_and(|draft| return folder.write(draft).is_err()));
+			gone.retain(|identifier, _| {
+				let is_needed = kept.values().flatten().any(|draft| return draft.has_image_of(identifier));
 
-				return written.is_err();
+				return is_needed || folder.remove(identifier).is_err();
 			});
 		}
 
-		let is_saved = changes.is_empty();
-		self.changes = changes;
+		kept.extend(gone);
+
+		let is_saved = kept.is_empty();
+		self.changes = kept;
 		self.due = (!is_saved).then(|| return Instant::now() + RETRY_DELAY);
 		self.saved
 			.send_if_modified(|saved| return std::mem::replace(saved, is_saved) != is_saved);

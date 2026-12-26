@@ -60,7 +60,7 @@ pub struct NewSessionDraft {
 /// An image that waits beside a text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DraftImage {
-	/// Its file. In the JSON of a draft, it is a name in the folder of the draft.
+	/// Its file, which can be in the folder of the draft. In the JSON of the draft, it is a name in that folder.
 	pub file: PathBuf,
 
 	pub media_type: String,
@@ -110,6 +110,15 @@ impl fmt::Debug for Draft {
 }
 
 impl Draft {
+	/// Whether the file of one of its images is in the folder of the draft `identifier`.
+	pub fn has_image_of(&self, identifier: &str) -> bool {
+		return self
+			.images
+			.iter()
+			.filter_map(|image| return image.file.parent())
+			.any(|folder| return folder.ends_with(identifier));
+	}
+
 	/// Puts `later` after this one, which two copies of the application wrote for the same session.
 	pub fn join(mut self, later: Self) -> Self {
 		add(&mut self.text, &later.text);

@@ -18,6 +18,7 @@ use jade_protocol::PromptImage;
 use std::collections::HashMap;
 use std::fs;
 use std::io;
+use std::io::ErrorKind;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -117,29 +118,34 @@ impl ImageFiles {
 		return converted.map(|image| return self.keep(image));
 	}
 
-	/// Adds an image that was added before, from the file where a draft kept it. That file stays.
-	///
-	/// # Errors
-	///
-	/// Fails when the file is gone or cannot be read.
+	/// Adds an image that was added before, from the file where a draft kept it. That file stays. When this process cannot
+	/// have a file of its own for the image, it uses that of the draft. `None` when that one is gone.
 	pub async fn add_kept(
 		&self,
 		path: PathBuf,
 		media_type: ImageMediaType,
 		(width, height): (u32, u32),
-	) -> Result<ImageFile, ImageRefusal> {
-		let target = self.new_path(&media_type).await?;
-		let shared = target.clone();
-		let length = blocking(move || {
-			share_file(&path, &shared).map_err(unreadable)?;
+	) -> Option<ImageFile> {
+		let target = self.new_path(&media_type).await.ok();
 
-			return fs::metadata(shared).map(|metadata| return metadata.len()).map_err(unreadable);
+		let (path, length) = spawn_blocking(move || {
+			let length = match fs::metadata(&path) {
+				Ok(metadata) => metadata.len(),
+				Err(error) if error.kind() == ErrorKind::NotFound => return None,
+				// It can be there still, and sending it says when it cannot be read.
+				Err(_) => 0,
+			};
+
+			let shared = target.filter(|target| return share_file(&path, target).is_ok());
+
+			return Some((shared.unwrap_or(path), length));
 		})
-		.await?;
+		.await
+		.ok()??;
 
-		let length = usize::try_from(length).map_err(|_| return ImageRefusal::TooLarge)?;
+		let length = usize::try_from(length).unwrap_or(usize::MAX);
 
-		return Ok(self.keep(ImageFile { path: target, media_type, length, width, height }));
+		return Some(self.keep(ImageFile { path, media_type, length, width, height }));
 	}
 
 	/// Makes the images `paths` fit in a prompt for a model that takes `taken`, and says whether they fit together. An image
@@ -194,12 +200,15 @@ impl ImageFiles {
 		.await;
 	}
 
-	/// Removes images that the person added, once no prompt needs them.
+	/// Removes images that the person added, once no prompt needs them. The file of a draft goes with that draft.
 	pub async fn forget(&self, paths: Vec<PathBuf>) {
 		let forgotten: Vec<PathBuf> = {
 			let mut added = lock(&self.added);
 
-			paths.into_iter().filter(|path| return added.remove(path).is_some()).collect()
+			paths
+				.into_iter()
+				.filter(|path| return added.remove(path).is_some() && self.is_own(path))
+				.collect()
 		};
 
 		remove(forgotten).await;
@@ -233,12 +242,17 @@ impl ImageFiles {
 
 	/// Whether `path` is a file of an image that this process shows.
 	pub fn has(&self, path: &Path) -> bool {
-		let is_inside = self
+		let is_shown = self.is_own(path) || lock(&self.added).contains_key(path);
+
+		return is_shown && path.is_file();
+	}
+
+	/// Whether `path` is in the folder of this process.
+	fn is_own(&self, path: &Path) -> bool {
+		return self
 			.folder
 			.get()
 			.is_some_and(|folder| return path.parent() == Some(folder.path()));
-
-		return is_inside && path.is_file();
 	}
 
 	/// The first of `targets` that the system makes of `source` and that a host takes.

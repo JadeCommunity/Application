@@ -126,6 +126,50 @@ fn a_draft_keeps_its_text_when_the_file_of_an_image_is_gone() -> TestResult {
 	return Ok(());
 }
 
+#[tokio::test]
+async fn a_draft_takes_an_image_over_before_the_other_draft_goes() -> TestResult {
+	let directory = tempdir()?;
+	let source = directory.path().join("0.png");
+	fs::write(&source, "pixels")?;
+
+	let parent = directory.path().join("drafts");
+	let mut folder = DraftFolder::claim(&parent)?;
+	let numbers = 0..12;
+
+	for number in numbers.clone() {
+		folder.write(&Draft { images: vec![image(source.clone())], ..draft(&format!("new-{number}"), "Text") })?;
+	}
+
+	drop(folder);
+	let keeper = DraftKeeper::new(parent.clone());
+
+	for new in keeper.read().await {
+		let session = new.identifier.replace("new", "session");
+		keeper.remove(new.identifier.clone());
+		keeper.keep(Draft { identifier: session, ..new });
+	}
+
+	// One of the drafts cannot be written at first.
+	let blocked = path_of(&parent)?.join("session-0");
+	fs::create_dir(&blocked)?;
+	fs::set_permissions(&blocked, Permissions::from_mode(0o500))?;
+	keeper.flush().await;
+	assert!(!*keeper.watch().borrow());
+
+	fs::set_permissions(&blocked, Permissions::from_mode(0o700))?;
+	drop(keeper);
+
+	let drafts = DraftFolder::claim(&parent)?.read()?;
+	assert_eq!(drafts.len(), numbers.len());
+
+	for kept in drafts {
+		assert!(kept.identifier.starts_with("session"), "{}", kept.identifier);
+		assert_eq!(fs::read_to_string(&kept.images[0].file)?, "pixels", "{}", kept.identifier);
+	}
+
+	return Ok(());
+}
+
 #[test]
 fn only_the_person_can_read_the_drafts() -> TestResult {
 	let directory = tempdir()?;
