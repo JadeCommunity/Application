@@ -4,10 +4,11 @@ import type { ColumnVisibility } from "nsh/base";
 import { IconButton } from "@jade/components/icon-button";
 import { layersIcon, xIcon } from "@jade/icons";
 import { horizontalSizeClass, View } from "nsh";
-import { createNavStack, Dialog, NavPage, NavStack, SplitView } from "nsh/base";
+import { createNavStack, NavPage, NavStack, SplitView } from "nsh/base";
 import { t } from "nsh/i18n";
 import { BackHandler } from "nsh/mobile";
 
+import { LastingDialog } from "../../atoms/lasting-dialog";
 import { ListBar } from "../../atoms/list-bar";
 import { closeItem, HAS_SYSTEM_BUTTONS } from "../../header-items";
 import { phoneShellClasses } from "./classes";
@@ -190,7 +191,7 @@ function ViewPanelSheet(properties: ViewPanelSheetProperties) {
 	const classes = () => phoneShellClasses();
 
 	return (
-		<Dialog
+		<LastingDialog
 			open={properties.open}
 			animation="slide"
 			presentation="pageSheet"
@@ -217,6 +218,6 @@ function ViewPanelSheet(properties: ViewPanelSheetProperties) {
 					</NavPage>
 				)}
 			</NavStack>
-		</Dialog>
+		</LastingDialog>
 	);
 }

@@ -11,6 +11,9 @@ use nsh_core::prelude::native_module;
 mod above_keyboard;
 #[cfg(target_os = "ios")]
 #[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
+mod last_look;
+#[cfg(target_os = "ios")]
+#[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
 mod list_bar;
 #[cfg(target_os = "ios")]
 mod page;
@@ -24,5 +27,6 @@ fn native(_registry: &mut Registry) {}
 #[nsh_core::prelude::native_components(ios)]
 fn components(components: &nsh_platform_ios::Components) {
 	components.register("jade.above-keyboard", above_keyboard::factory());
+	components.register("jade.last-look", last_look::factory());
 	components.register("jade.list-bar", list_bar::factory());
 }

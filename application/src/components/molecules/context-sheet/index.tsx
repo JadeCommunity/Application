@@ -3,10 +3,10 @@ import type { Usage } from "jade-client";
 import type { HeaderItem } from "nsh";
 
 import { View } from "nsh";
-import { Dialog } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { describeUsage, filledPart, isAlmostFull } from "../../../sessions/usage";
+import { LastingDialog } from "../../atoms/lasting-dialog";
 import { ContextCard } from "../context-ring/card";
 import { contextSheetClasses } from "./classes";
 
@@ -53,7 +53,7 @@ export function ContextSheet(properties: ContextSheetProperties) {
 	const classes = () => contextSheetClasses();
 
 	return (
-		<Dialog
+		<LastingDialog
 			open={properties.open}
 			animation="slide"
 			presentation="pageSheet"
@@ -67,6 +67,6 @@ export function ContextSheet(properties: ContextSheetProperties) {
 			<View class={classes().content()}>
 				<ContextCard usage={properties.usage} started={properties.started} />
 			</View>
-		</Dialog>
+		</LastingDialog>
 	);
 }

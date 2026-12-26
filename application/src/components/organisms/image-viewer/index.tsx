@@ -18,10 +18,10 @@ import {
 	View,
 	windowSize,
 } from "nsh";
-import { Dialog } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { describeImage, nameImage } from "../../../sessions/shown-images";
+import { LastingDialog } from "../../atoms/lasting-dialog";
 import { createImageFile } from "../../image-file";
 import { imageViewerClasses } from "./classes";
 
@@ -85,7 +85,7 @@ export function ImageViewer(properties: ImageViewerProperties) {
 	});
 
 	return (
-		<Dialog
+		<LastingDialog
 			open={properties.view !== undefined}
 			animation="fade"
 			accessibilityLabel={properties.view && describeImage(properties.view.images, properties.view.index)}
@@ -113,7 +113,7 @@ export function ImageViewer(properties: ImageViewerProperties) {
 					</Each>
 				)}
 			</If>
-		</Dialog>
+		</LastingDialog>
 	);
 }
 
