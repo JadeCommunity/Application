@@ -36,9 +36,10 @@ Code: `application/src/components/organisms/session-list`.
 - `sessions-search-empty` names what was searched when nothing is found.
 - `sessions-search-clear` empties the search and keeps the caret in it.
 - `sessions-less-motion` draws a closed ring that stands still for a working session.
-- `sessions-started` has the sessions that an agent started under the row of its own, one line each and one level deep, with the number of those under each. One that waits for the person has a line there from any level. The finished ones are behind a line.
-- `sessions-started-fold` folds them with the arrow in the row of the session, or with the left arrow key, and that row then has the mark of whatever needs the person most among them. The right arrow key shows them again. The row says how many wait, work and are finished in both forms.
-- `sessions-started-stop` ends the turn of one with the button of its row, under the pointer and with the right arrow key.
+- `sessions-started` has the sessions that an agent started under the row of its own, one line each and one level deep, with the number of those under each. They stand on the rail that the steps of a run have. One that waits for the person has a line there from any level. One that ended has none, and only the [panel](view-panel.md) has it. A session whose started ones are all over looks as one that started none.
+- `sessions-started-fold` folds them with the arrow in the row of the session, or with the left arrow key, and that row then has the mark of whatever needs the person most among them. The right arrow key shows them again. The row says how many wait and work in both forms.
+- `sessions-started-stop` ends the turn of one with the button of its row, under the pointer and with the right arrow key. Its row stays in gray until the pointer and the keyboard leave the list, so that the next one does not come under them.
+- `sessions-started-ends` closes the row of one that ends, unless it is open. The open one keeps its row in its place until another one opens.
 - `sessions-started-open` marks the nearest row in sight when the open session is further down and has none.
 
 ## How to get to it (user POV)
@@ -402,6 +403,30 @@ Preconditions: the sidebar is open.
   STEPS
   ```
 
+- `sessions-started-stop` and `sessions-started-ends`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/started-ends" --entry application/test/sessions/levels.tsx <<'STEPS'
+  const ring = "id:startedRow >> text:/^T-0182/";
+  const queue = "id:startedRow >> text:/^T-0195/";
+  await application.press("id:startedRow >> text:/^T-0175/");
+  await application.hover(ring);
+  await application.press(label("started.stop"));
+  await application.wait(800);
+  expect(application.shows(ring)).toBe(true);
+  await shot("stopped");
+  await application.hover(label("composer.prompt.label"));
+  await application.wait(800);
+  expect(application.shows(ring)).toBe(false);
+  await application.host.send("endTurn", "queue");
+  await application.host.send("endTurn", "less");
+  await application.wait(800);
+  expect(application.shows(queue)).toBe(false);
+  expect(application.shows("id:startedRow >> text:/^T-0175/")).toBe(true);
+  await shot("open-one-ended");
+  STEPS
+  ```
+
 ## Gotchas
 
 - `layout` gives the place where the composer ends as soon as the message is sent, so only `motion` shows how it gets there. To act in the middle of the way, move the clock with `application.clock.runFor` and press again in the same `record`.
@@ -411,5 +436,6 @@ Preconditions: the sidebar is open.
 - The button of a row exists only under the pointer or with the keyboard, so `hover` the row before you press it.
 - `press` leaves the pointer where it pressed. A settled row goes only after a `hover` outside of the list.
 - On macOS Tab follows the places on the screen, and with `--quick` the tree of views. Prove an order of Tab in the real window.
+- `requestAnimationFrame` never comes in the real window while the screen of the Mac is locked, so `motion` shows a room that opens or closes frame by frame, such as that of a started session, as a jump. `nsh test` with `application.clock` still measures it.
 - A turn never ends in the sample sessions. `application/test/sessions/changing.tsx` ends one when a test sends `endTurn`.
 - On macOS a tooltip opens for the pointer alone. The keyboard gets none, and screen readers read the whole names from the row.
