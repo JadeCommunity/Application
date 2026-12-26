@@ -89,6 +89,7 @@ import { countLive, countStoppable, originsOf, readFamilies } from "./sessions/f
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
 import { createComposerImages } from "./sessions/images";
+import { createModelShelf } from "./sessions/model-shelf";
 import { createQueue } from "./sessions/queue";
 import { createRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
@@ -131,6 +132,7 @@ export function Application(properties: ApplicationProperties) {
 		keep: (lastModel) => changePreferences({ lastModel }),
 	});
 
+	const shelf = createModelShelf(preferences, changePreferences);
 	const { host, starting } = sessions;
 	const drafts = createDrafts(properties.sessions, properties.drafts);
 	const draftRows = createDraftRows(drafts, starting);
@@ -1005,6 +1007,7 @@ export function Application(properties: ApplicationProperties) {
 															agent: agentIdentifier(shown().agent),
 															onUse: starting.remember,
 															onChoose: (option, value) => void actions.chooseOption(identifier, option, value),
+															shelf,
 														}),
 													);
 													const images = imagesOf(identifier, () => choices().model?.images);
@@ -1078,6 +1081,7 @@ export function Application(properties: ApplicationProperties) {
 													onChange: (changed) => changeSettings(identifier, changed),
 													onNewProject: () => void createProject(identifier),
 													refresh: refreshAgents(),
+													shelf,
 												}),
 											);
 											const images = imagesOf(identifier, () => choices().model?.images);

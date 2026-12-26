@@ -45,13 +45,16 @@ export function isReady(agent: Agent): boolean {
 	return agent.state === "installed";
 }
 
-/** The settings with another model, or with the default one of the agent. The effort stays when that model takes it. */
+/**
+ * The settings with another model, or with the default one of the agent. It takes the effort that is named, or else the one
+ * before when that model has it.
+ */
 export function withModel(
 	settings: NewSessionSettings,
 	agent: Agent,
 	model: AgentModel | undefined = agent.models?.at(0),
+	effort: string | undefined = settings.model?.effort,
 ): NewSessionSettings {
-	const effort = settings.model?.effort;
 	const keepsEffort = model?.efforts?.some((candidate) => candidate.value === effort) === true;
 	const keepsMode = settings.agent === agent.identifier && settings.mode !== undefined;
 
