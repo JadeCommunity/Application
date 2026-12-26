@@ -104,6 +104,11 @@ host.on<{ session: string; request: "shell" | "question" }>("ask", ({ session, r
 	samples.ask(session, requests.shell[request === "shell" ? 0 : 1]),
 );
 
+host.on<string>("wakeTooOften", (session) => {
+	samples.endTurn(session, { stopReason: "turnEnded" });
+	samples.setQueue(session, () => ({ prompts: [], reports: ["deep"], paused: "wokenTooOften", wakes: 50 }));
+});
+
 host.on<string>("wake", (session) => void samples.sendPrompt(session, "A report", []));
 host.on<string>("answer", (session) => samples.answerElsewhere(session, "Phone"));
 host.on<string>("remove", samples.removeSession);

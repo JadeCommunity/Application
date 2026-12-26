@@ -400,4 +400,20 @@ describe("sessions that an agent started", () => {
 		await happen(application, end("lead"));
 		expect(shown(application)).toMatchObject([{ id: "session/lead", body: "Host · Pi stopped before it finished." }]);
 	});
+
+	test("tell that the host paused one that others woke too often, from any depth", async () => {
+		const application = await openAway(FAMILY);
+
+		await happen(application, ["wakeTooOften", "second"]);
+		expect(shown(application)).toMatchObject([
+			{
+				id: "session/second",
+				body: "Host · Pi paused, because sessions woke it too often without a message from you.",
+			},
+		]);
+
+		// Another client let it go on.
+		await application.host.send("wake", "second");
+		expect(closed(application)).toContain("session/second");
+	});
 });

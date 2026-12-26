@@ -22,7 +22,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 /// What changed in the session that is open since the last call. A part that is not there did not change.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct OpenSessionChanges {
 	pub status: ListState,
 

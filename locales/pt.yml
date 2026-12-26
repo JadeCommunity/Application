@@ -90,6 +90,8 @@ sessionRow:
   draft: Mensagem não enviada
   # Its queued messages wait until the person continues them.
   queuePaused: Fila em pausa
+  # The host paused it. It is in the tooltip of the row and in the line of the panel.
+  wokenTooOften: "Em pausa: sessões a acordaram vezes demais sem você"
   # What a screen reader says of a row. The age is such as "agora", "há 2 horas" or "12 de novembro".
   since: "%{state}, %{age}"
   withState: "%{name}, %{state}"
@@ -347,6 +349,8 @@ notifications:
     plan: "%{agent} tem um plano para você aprovar"
     permission: "%{agent} pede permissão"
     question: "%{agent} tem uma pergunta para você"
+  # Reports and messages of sessions woke the agent again and again, and only the person lets it go on.
+  wokenTooOften: "%{agent} pausou, porque sessões o acordaram vezes demais sem uma mensagem sua."
   finished: "%{agent} terminou."
   failed:
     limitReached: "%{agent} chegou a um dos seus limites e parou."
@@ -604,8 +608,11 @@ queue:
     hostStopped: "Fila em pausa: o host parou."
     imagesNotTaken: "Fila em pausa: este modelo não aceita as próximas imagens. Escolha outro ou remova as imagens."
     notReadable: "Fila em pausa: o host não consegue ler a próxima mensagem. Continue para tentar de novo ou remova a mensagem."
+    wokenTooOften: "Em pausa: sessões a acordaram vezes demais sem você."
     # A newer host has a reason that this version does not know.
     other: A fila está em pausa.
+  # The same as wokenTooOften, with the number that the host gives.
+  wokenTimes: "Em pausa: sessões acordaram este agente %{count} vezes seguidas sem uma mensagem sua."
   # Only a screen reader says these three.
   joined: "Mensagem na fila. Total na fila: %{count}"
   goesOn: A fila continua

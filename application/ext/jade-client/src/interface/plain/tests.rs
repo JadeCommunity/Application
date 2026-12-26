@@ -33,6 +33,7 @@ fn a_session_crosses_as_the_host_sent_it() {
 	for (name, value) in [
 		("settlesAfterTurn", json!(false)),
 		("queuePaused", json!(false)),
+		("wokenTooOften", json!(false)),
 		("linesAdded", json!(0)),
 		("linesRemoved", json!(0)),
 	] {

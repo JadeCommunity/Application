@@ -71,6 +71,8 @@ sessionRow:
   draft: Message not sent
   # Its queued messages wait until the person continues them.
   queuePaused: Queue paused
+  # The host paused it. It is in the tooltip of the row and in the line of the panel.
+  wokenTooOften: "Paused: sessions woke it too often without you"
   # What a screen reader says of a row. The age is such as "now", "2 hours ago" or "November 12".
   since: "%{state}, %{age}"
   withState: "%{name}, %{state}"
@@ -329,6 +331,8 @@ notifications:
     plan: "%{agent} has a plan for you to approve"
     permission: "%{agent} asks for permission"
     question: "%{agent} has a question for you"
+  # Reports and messages of sessions woke the agent again and again, and only the person lets it go on.
+  wokenTooOften: "%{agent} paused, because sessions woke it too often without a message from you."
   finished: "%{agent} finished."
   failed:
     limitReached: "%{agent} reached one of its limits and stopped."
@@ -586,8 +590,11 @@ queue:
     hostStopped: "Queue paused: the host stopped."
     imagesNotTaken: "Queue paused: this model does not take the next images. Choose another, or remove them."
     notReadable: "Queue paused: the host cannot read the next message. Continue to try again, or remove it."
+    wokenTooOften: "Paused: sessions woke it too often without you."
     # A newer host has a reason that this version does not know.
     other: The queue is paused.
+  # The same as wokenTooOften, with the number that the host gives.
+  wokenTimes: "Paused: sessions woke this agent %{count} times in a row without a message from you."
   # Only a screen reader says these three.
   joined: "Message queued. In the queue: %{count}"
   goesOn: The queue goes on

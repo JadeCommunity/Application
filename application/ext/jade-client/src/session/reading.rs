@@ -13,7 +13,7 @@ use tokio::sync::watch;
 
 /// A followed session at one moment: what a caller reads, and what a change
 /// notice announces.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionReading {
 	/// The state of the session, which is empty until the first snapshot
 	/// arrives. It holds what the host's snapshot holds: the transcript, the
