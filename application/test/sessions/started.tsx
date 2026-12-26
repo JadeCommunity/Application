@@ -32,7 +32,7 @@ const written = (identifier: string, senders: (MessageSender & { text: string })
 
 ${text}`,
 	})),
-	senders: senders.map(({ session, purpose }) => ({ session, purpose })),
+	senders: senders.map(({ session, purpose, turn }) => ({ session, purpose, turn })),
 });
 
 const BRIEF = [
@@ -78,7 +78,24 @@ const samples = createSamples(
 				personMessage("1", "Go on with round 6. Tell me only what I have to decide."),
 				agentMessage("2", "Three sessions have their briefs, each with a worktree of its own."),
 				written("3", [
-					{ session: "queue", purpose: "report", text: REPORT },
+					{
+						session: "queue",
+						purpose: "report",
+						turn: {
+							startedAt: 0,
+							endedAt: 3_964_000,
+							stopReason: "turnEnded",
+							cost: { amount: 14.41, currency: "USD" },
+						},
+						text: REPORT,
+					},
+					{ session: "plugins", purpose: "report", turn: { startedAt: 0, endedAt: 95_000 }, text: "It wrote nothing." },
+					{
+						session: "plugins",
+						purpose: "report",
+						turn: { startedAt: 0, endedAt: 8_000, stopReason: "cancelled" },
+						text: "I began with the build.",
+					},
 					{ session: "gone", purpose: "report", text: "It wrote nothing." },
 				]),
 				agentMessage("4", "**T-0021 is in main.** A message that you send while an agent works now waits."),

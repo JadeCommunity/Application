@@ -201,6 +201,7 @@ table:
 duration:
   short: menos de um segundo
   seconds: "%{seconds} s"
+  hours: "%{hours} h"
   minutes: "%{minutes} min"
 # Something that the agent did, on one line of a conversation. The title comes from the agent, such as "Read notes.txt".
 step:
