@@ -11,6 +11,7 @@
 //! The end of the transcript goes with it. NSH makes the room for that a moment later, so the scroll view is already there.
 
 use crate::page::page_of;
+use block2::StackBlock;
 use nsh_core::JsonValue;
 use nsh_platform_ios::ComponentFactory;
 use nsh_platform_ios::NativeComponent;
@@ -30,6 +31,7 @@ use objc2_foundation::NSNotificationCenter;
 use objc2_foundation::NSObject;
 use objc2_foundation::NSObjectProtocol;
 use objc2_ui_kit::NSLayoutConstraint;
+use objc2_ui_kit::UIAccessibilityPrefersCrossFadeTransitions;
 use objc2_ui_kit::UIKeyboardWillHideNotification;
 use objc2_ui_kit::UIResponder;
 use objc2_ui_kit::UIScrollView;
@@ -91,22 +93,33 @@ impl Follower {
 		}
 
 		let raised = if counts { covered.max(self.raised.get()) } else { covered };
-		let mut bounds = moved.bounds();
-
-		if is_animated {
-			let has_room_for = if counts { self.counted.get() - spare } else { 0.0 };
-			keep_end(page, covered - has_room_for);
-		}
 
 		self.raised.set(raised);
 
-		if (bounds.origin.y - raised).abs() > 0.01 {
-			bounds.origin.y = raised;
-			moved.setBounds(bounds);
-		}
+		let place = || {
+			let mut bounds = moved.bounds();
 
-		if (moved.transform().ty - (raised - covered)).abs() > 0.01 {
-			moved.setTransform(CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: raised - covered });
+			if is_animated {
+				let has_room_for = if counts { self.counted.get() - spare } else { 0.0 };
+				keep_end(page, covered - has_room_for);
+			}
+
+			if (bounds.origin.y - raised).abs() > 0.01 {
+				bounds.origin.y = raised;
+				moved.setBounds(bounds);
+			}
+
+			if (moved.transform().ty - (raised - covered)).abs() > 0.01 {
+				moved.setTransform(CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: raised - covered });
+			}
+		};
+
+		// The keyboard then fades in at its place, and what slid there would pass through it. "Reduce Motion" alone leaves the
+		// keyboard its way.
+		if is_animated && UIAccessibilityPrefersCrossFadeTransitions() {
+			UIView::performWithoutAnimation(&StackBlock::new(place), page.mtm());
+		} else {
+			place();
 		}
 	}
 }

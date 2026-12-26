@@ -666,6 +666,8 @@ message:
 composer:
   prompt:
     label: Prompt
+    # In one line with a large text, where the others have no room.
+    short: Message
     placeholder: Ask the agent
     # While the agent works on the last message.
     next: Write the next message
