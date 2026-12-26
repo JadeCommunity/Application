@@ -6,6 +6,9 @@ import { t } from "nsh/i18n";
 
 const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
+
+/** Up to so many minutes a duration has its seconds too. */
+const PRECISE_MINUTES = 10;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
@@ -55,17 +58,24 @@ export function formatPercentage(part: number): string {
 		: format(Math.floor(part * 100 + ROUNDING_ERROR) / 100);
 }
 
-/** How long something took, in the words of a person: `6 s`, `2 min 5 s`, or that it was less than a second. */
+/**
+ * How long something took, in the words of a person: `6 s`, `2 min 5 s`, `1 h 6 min`, or that it was less than a second. From
+ * ten minutes on the seconds say nothing.
+ */
 export function formatDuration(milliseconds: number): string {
 	if (milliseconds < MILLISECONDS_PER_SECOND) return t("duration.short");
 
-	const total = Math.round(milliseconds / MILLISECONDS_PER_SECOND);
-	const minutes = Math.floor(total / SECONDS_PER_MINUTE);
-	const seconds = total % SECONDS_PER_MINUTE;
+	const seconds = Math.round(milliseconds / MILLISECONDS_PER_SECOND);
+	const hasSeconds = seconds < PRECISE_MINUTES * SECONDS_PER_MINUTE;
+	const minutes = hasSeconds ? Math.floor(seconds / SECONDS_PER_MINUTE) : Math.round(seconds / SECONDS_PER_MINUTE);
+
+	const [hours, rest] = [Math.floor(minutes / MINUTES_PER_HOUR), minutes % MINUTES_PER_HOUR];
+	const last = hasSeconds ? seconds % SECONDS_PER_MINUTE : 0;
 
 	const parts = [
-		...(minutes > 0 ? [t("duration.minutes", { minutes: formatCount(minutes) })] : []),
-		...(seconds > 0 ? [t("duration.seconds", { seconds: formatCount(seconds) })] : []),
+		...(hours > 0 ? [t("duration.hours", { hours: formatCount(hours) })] : []),
+		...(rest > 0 ? [t("duration.minutes", { minutes: formatCount(rest) })] : []),
+		...(last > 0 ? [t("duration.seconds", { seconds: formatCount(last) })] : []),
 	];
 
 	return parts.join(" ");

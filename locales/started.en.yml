@@ -6,6 +6,11 @@ started:
   message: "Message from %{title}"
   # What a session told the one that started it as its turn ended.
   report: "Report from %{title}"
+  # At the end of that line, when the turn did not finish.
+  ended:
+    stopped: stopped
+    failed: failed
+    unfinished: not finished
   # In the place of the title.
   gone: a deleted session
   open: Open the session

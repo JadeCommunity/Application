@@ -22,13 +22,15 @@ async function openSession(title: string, locale?: string): Promise<App> {
 describe("what another session wrote", () => {
 	test("is a line for a report, which opens to the words of the session", async () => {
 		const application = await openSession("Round 6");
-		const line = "role:button[Report from T-0021 The queue in the host]";
+		const line = "role:button[Report from T-0021 The queue in the host, 1 h 6 min, $14.41]";
 
-		expect([application.count("id:report"), application.shows("text:/^The host now queues/")]).toEqual([2, false]);
+		expect([application.count("id:report"), application.shows("text:/^The host now queues/")]).toEqual([4, false]);
 
 		await application.press(line);
 		expect(application.shows("text:/^The host now queues/")).toBe(true);
-		expect(application.shows("The line of the host about a report.")).toBe(true);
+
+		// The facts say what the host told the agent in English.
+		expect(application.shows("The line of the host about a report.")).toBe(false);
 
 		await application.press(line);
 		expect(application.shows("text:/^The host now queues/")).toBe(false);
@@ -37,13 +39,31 @@ describe("what another session wrote", () => {
 	test("stays open while another session shows, and opens the session that reported", async () => {
 		const application = await openSession("Round 6");
 
-		await application.press("role:button[Report from T-0021 The queue in the host]");
+		await application.press("role:button[/^Report from T-0021 The queue in the host/]");
 		await application.press("role:button[Open the session]");
 		expect(application.shows("id:report")).toBe(false);
 
 		await application.press("text:Round 6 >> nth=0");
 		await application.wait(REST);
 		expect(application.shows("text:/^The host now queues/")).toBe(true);
+	});
+
+	test("says that a turn did not finish, and why once it is open", async () => {
+		const application = await openSession("Round 6");
+		const report = "Report from T-0171 Effect, tsdown and less code in Plugins";
+
+		await application.press(`role:button[${report}, failed, 1 min 35 s]`);
+		expect(application.shows("Pi stopped before it finished.")).toBe(true);
+
+		await application.press(`role:button[${report}, stopped, 8 s]`);
+		expect(application.shows("Pi was stopped before it finished.")).toBe(true);
+	});
+
+	test("has the words of an older host, which says nothing about the turn", async () => {
+		const application = await openSession("Round 6");
+
+		await application.press("role:button[Report from a deleted session]");
+		expect(application.shows("The line of the host about a report.")).toBe(true);
 	});
 
 	test("has no way to a session that was deleted", async () => {
@@ -72,7 +92,9 @@ describe("what another session wrote", () => {
 	test("speaks Portuguese", async () => {
 		const application = await openSession("Round 6", "pt-BR");
 
-		expect(application.shows("role:button[Relato de T-0021 The queue in the host]")).toBe(true);
+		expect(application.shows("role:button[/^Relato de T-0021 The queue in the host, 1 h 6 min, US.*14,41$/]")).toBe(
+			true,
+		);
 	});
 });
 

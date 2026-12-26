@@ -6,6 +6,11 @@ started:
   message: "Mensagem de %{title}"
   # What a session told the one that started it as its turn ended.
   report: "Relato de %{title}"
+  # At the end of that line, when the turn did not finish.
+  ended:
+    stopped: parada
+    failed: falhou
+    unfinished: não terminou
   # In the place of the title.
   gone: uma sessão excluída
   open: Abrir a sessão
