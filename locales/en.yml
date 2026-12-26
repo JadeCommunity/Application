@@ -349,10 +349,6 @@ notifications:
   severalFailed: "%{count} sessions stopped before they finished"
   severalEnded: "%{count} sessions ended, %{failed} before they finished"
   more: "%{count} more"
-# The icon at the right end of the menu bar, and its menu. The name is that of the application.
-tray:
-  open: "Open %{name}"
-  waiting: "%{name}, sessions that wait for you: %{count}"
 settings:
   title: Settings
   open: Open the settings
@@ -404,7 +400,7 @@ settings:
   notifications:
     title: Notifications
     # The search of the settings also finds the page by these, in both languages. Nobody reads them.
-    words: alerts sound banner tray menu bar login startup background avisos alertas som bandeja barra de menus início segundo plano
+    words: alerts sound banner login startup background avisos alertas som início segundo plano
     events: Notify me when
     silence: Jade tells you nothing while you are in one of its windows.
     permission:
@@ -425,8 +421,8 @@ settings:
       description: Several notifications at the same moment make one sound.
     start: Start
     login:
-      label: Open in the menu bar at login
-      description: Jade starts without its window and notifies you from there.
+      label: Open Jade at login
+      description: Jade opens with its window each time you log in to this Mac.
       # The system waits for the person after the switch.
       notApproved: macOS waits for you to allow it. Turn Jade on in System Settings, under Login Items.
       failed: macOS did not take the change. Try again, or change it in System Settings, under Login Items.

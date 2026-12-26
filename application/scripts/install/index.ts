@@ -22,7 +22,7 @@ if (built) {
 
 if (built && spawnSync("/usr/bin/pgrep", ["-f", `^${realpathSync(installed)}/Contents/MacOS/`]).status === 0)
 	say(
-		`${name} is open, and stays as it was until you quit it and open it again. Its window can close without that: choose "Quit ${name}" in its menu in the menu bar, or press Command+Q.`,
+		`${name} is open, and stays as it was until you quit it and open it again. Closing its window does not quit it: choose "Quit ${name}" in its menu at the top of the screen, or press Command+Q.`,
 	);
 
 const update = updateHost(installed, stateDirectory);

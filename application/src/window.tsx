@@ -15,7 +15,6 @@ import { listenToLinks } from "./links/system";
 import { createMailbox } from "./mailbox";
 import { openPreferences } from "./preferences/state";
 import { readSystemAppearance } from "./themes/system-appearance";
-import { wasStartedByLogin } from "./tray/login";
 
 /** The profile that a host serves until a person can make others (D-0036). */
 const PROFILE = "Default";
@@ -28,16 +27,15 @@ type WindowOptions = {
 	notifications?: SystemNotifications;
 };
 
-/** Starts the application with the sessions of `source`: its tray, its notifications and its main window. */
+/** Starts the application with the sessions of `source`: its notifications and its main window. */
 export async function openWindow(
 	source: SessionSource,
 	{ isDevelopment = false, notifications = Notifications }: WindowOptions = {},
 ) {
 	// The window has to open in the look and the language that the person chose, so it waits for them.
-	const [preferences, drafts, startsInTray] = await Promise.all([
+	const [preferences, drafts] = await Promise.all([
 		openPreferences(PROFILE, readSystemAppearance),
 		source.drafts.read(),
-		wasStartedByLogin(),
 	]);
 
 	// NSH waits for both, at most 200 milliseconds. Nothing takes a notification away once the application ended.
@@ -46,16 +44,11 @@ export async function openWindow(
 	});
 
 	mount(() => {
-		const { background, isWindowOpen, showWindow } = createBackground({
-			sessions: source,
-			preferences,
-			system: notifications,
-			startsInTray,
-		});
+		const { background, showWindow } = createBackground({ sessions: source, preferences, system: notifications });
 
 		const links = createMailbox<string>();
 
-		// A link opens the window too, when the application has only its tray.
+		// A link brings the window back too, when the person closed it.
 		listenToLinks((link) => {
 			showWindow();
 			links.send(link);
@@ -71,7 +64,6 @@ export async function openWindow(
 				// As in the application on Rune. With the sidebar at its widest, the panel keeps 311 points.
 				minSize={{ width: 720, height: 480 }}
 				restoreBounds
-				open={isWindowOpen()}
 			>
 				<Application
 					copyName={isDevelopment ? t("window.development") : undefined}

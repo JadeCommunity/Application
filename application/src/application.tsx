@@ -241,7 +241,7 @@ export function Application(properties: ApplicationProperties) {
 
 	/**
 	 * Closes the window for the person. It only hides, so that the sessions, the drafts and the tabs in it are as they were
-	 * when it comes back, and the application goes on in the tray (D-0051).
+	 * when it comes back, and the application goes on in the Dock (D-0159).
 	 */
 	const closeWindow = () => {
 		navigation.closeSettings();
