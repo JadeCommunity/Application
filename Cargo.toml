@@ -20,6 +20,7 @@ nsh-core = "0.11.0"
 nsh-platform-ios = { version = "=0.11.0", default-features = false }
 # The ones that nsh-platform-ios has, because both hand each other the objects of UIKit.
 objc2 = "0.6"
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std"] }
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std"] }
 # The one that jade-protocol makes the JSON Schema of its types with.

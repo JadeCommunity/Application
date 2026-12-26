@@ -3,7 +3,7 @@ import type { ColumnVisibility } from "nsh/base";
 
 import { IconButton } from "@jade/components/icon-button";
 import { layersIcon, xIcon } from "@jade/icons";
-import { horizontalSizeClass, keyboardFrame, View } from "nsh";
+import { horizontalSizeClass, View } from "nsh";
 import { createNavStack, Dialog, NavPage, NavStack, SplitView } from "nsh/base";
 import { t } from "nsh/i18n";
 import { BackHandler } from "nsh/mobile";
@@ -63,13 +63,12 @@ type PhoneShellProperties = {
  * The layout of a phone and of a tablet (D-0124): the list and what is open are two columns of the system, which shows one
  * after the other where they have no room, and the view panel is a sheet of it. The system draws the headers, the way back
  * and the swipe from the edge. A header has no color of ours, because that would hide its glass, so a screen begins at the
- * top of its page and keeps its content clear of the header by itself.
+ * top of its page and keeps its content clear of the header by itself. So it does with the lower edge and the keyboard.
  */
 export function PhoneShell(properties: PhoneShellProperties) {
 	const listStack = createNavStack(["list"]);
 	const panelStack = createNavStack(["panel"]);
-	const classes = () =>
-		phoneShellClasses({ hasKeyboard: keyboardFrame().height > 0, hasNotices: properties.hasNotices });
+	const classes = () => phoneShellClasses({ hasNotices: properties.hasNotices });
 
 	const isCompact = () => horizontalSizeClass() === "compact";
 

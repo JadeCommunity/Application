@@ -16,6 +16,7 @@ import {
 	computed,
 	createMotion,
 	inputModality,
+	keyboardFrame,
 	List,
 	platform,
 	safeAreaInsets,
@@ -29,6 +30,7 @@ import { t } from "nsh/i18n";
 import { explainReason } from "../../../sessions/failures";
 import { showMessageImage } from "../../../sessions/shown-images";
 import { choose, createTranscriptReader, isOpened, openRun, rowOf } from "../../../sessions/transcript";
+import { AboveKeyboard } from "../../atoms/above-keyboard";
 import { NoSession } from "../../atoms/no-session";
 import { ImageDropArea } from "../../molecules/image-drop-area";
 import { Message } from "../../molecules/message";
@@ -168,6 +170,9 @@ export function Conversation(properties: ConversationProperties) {
 
 	/** The room of the header, which the transcript of a phone passes under. */
 	const headerRoom = () => (platform.desktop ? undefined : { top: insets().top });
+
+	/** How far the keyboard of a phone goes up over the place of the composer at rest, in points. */
+	const covered = computed(() => Math.max(0, keyboardFrame().height - insets().bottom));
 
 	const isAtEnd = signal(reading.place === undefined);
 
@@ -413,11 +418,15 @@ export function Conversation(properties: ConversationProperties) {
 							contentStyle={phoneSpace()}
 							contentInset={platform.desktop ? undefined : { top: insets().top + PHONE_SIDE }}
 							scrollbarInset={headerRoom()}
+							keyboardDismissMode={platform.desktop ? "none" : "interactive"}
 							onContentSizeChange={({ size }) => {
+								const hasShrunk = size.height < contentHeight;
+
 								room.setContentHeight(size.height);
 								contentHeight = size.height;
 
-								if (holdsPlace()) findEnd();
+								// The room of the keyboard goes after the transcript went to its new end.
+								if (holdsPlace() || hasShrunk) findEnd();
 							}}
 							footer={() => (
 								<View>
@@ -444,7 +453,11 @@ export function Conversation(properties: ConversationProperties) {
 											onStopAll={properties.onStopAll}
 										/>
 									</If>
-									{/* The room of the composer, so that the last message ends above it. */}
+									{/* The room of the composer and of the keyboard under it, so that the last message ends above both. */}
+									<View
+										class={classes().keyboardRoom()}
+										style={{ marginBottom: covered() > 0 ? -insets().bottom : 0 }}
+									/>
 									<View style={{ height: room.height() }} />
 								</View>
 							)}
@@ -476,60 +489,62 @@ export function Conversation(properties: ConversationProperties) {
 						style={{ height: insets().top, pointerEvents: "none" }}
 					/>
 				</If>
-				<If when={isThere() && !isAtEnd()}>
-					<View class={classes().toEnd()} style={{ bottom: room.height(), pointerEvents: "box-none" }}>
-						<View class={classes().toEndColumn()} style={{ pointerEvents: "box-none" }}>
-							<View class={classes().toEndSurface()}>
-								<IconButton
-									icon={arrowDownIcon}
-									label={t("conversation.toEnd")}
-									tooltipPlacement="top"
-									onPress={goToEnd}
-								/>
+				<AboveKeyboard reach={room.height()}>
+					<If when={isThere() && !isAtEnd()}>
+						<View class={classes().toEnd()} style={{ bottom: room.height(), pointerEvents: "box-none" }}>
+							<View class={classes().toEndColumn()} style={{ pointerEvents: "box-none" }}>
+								<View class={classes().toEndSurface()}>
+									<IconButton
+										icon={arrowDownIcon}
+										label={t("conversation.toEnd")}
+										tooltipPlacement="top"
+										onPress={goToEnd}
+									/>
+								</View>
 							</View>
 						</View>
-					</View>
-				</If>
-				<View
-					class={classes().composer()}
-					ios={edges.over("bottom")}
-					// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
-					style={{ pointerEvents: "box-none" }}
-					onLayout={({ bounds }) => {
-						if (room.place(bounds.size.height)) arrival?.place();
-					}}
-				>
-					<Composer
-						started
-						// Under the name of the composer that it comes from, NSH moves it from there.
-						session={startedFrom ?? properties.session.identifier}
-						arrival={arrival}
-						choices={properties.choices}
-						images={properties.images}
-						onOpenImages={properties.onOpenImages}
-						requests={properties.requests}
-						queue={properties.queue}
-						isLoaded={isThere()}
-						queueProblem={properties.queueProblem}
-						onCloseQueueProblem={properties.onCloseQueueProblem}
-						readImage={properties.readImage}
-						room={height()}
-						onMove={(growth, transition) => void room.move(growth, transition)}
-						draft={properties.draft}
-						autoFocus={properties.autoFocus}
-						inputRef={(element) => {
-							input = element;
-							properties.inputRef?.(element);
+					</If>
+					<View
+						class={classes().composer()}
+						ios={edges.over("bottom")}
+						// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
+						style={{ pointerEvents: "box-none" }}
+						onLayout={({ bounds }) => {
+							if (room.place(bounds.size.height)) arrival?.place();
 						}}
-						isSending={properties.isSending}
-						sendDisabled={properties.sendDisabled}
-						onDraftChange={properties.onDraftChange}
-						onSend={send}
-						onStop={properties.onStop}
-						stoppableUnder={properties.stoppableUnder}
-						onStopAll={properties.onStopAll}
-					/>
-				</View>
+					>
+						<Composer
+							started
+							// Under the name of the composer that it comes from, NSH moves it from there.
+							session={startedFrom ?? properties.session.identifier}
+							arrival={arrival}
+							choices={properties.choices}
+							images={properties.images}
+							onOpenImages={properties.onOpenImages}
+							requests={properties.requests}
+							queue={properties.queue}
+							isLoaded={isThere()}
+							queueProblem={properties.queueProblem}
+							onCloseQueueProblem={properties.onCloseQueueProblem}
+							readImage={properties.readImage}
+							room={height() - covered() - (headerRoom()?.top ?? 0)}
+							onMove={(growth, transition) => void room.move(growth, transition)}
+							draft={properties.draft}
+							autoFocus={properties.autoFocus}
+							inputRef={(element) => {
+								input = element;
+								properties.inputRef?.(element);
+							}}
+							isSending={properties.isSending}
+							sendDisabled={properties.sendDisabled}
+							onDraftChange={properties.onDraftChange}
+							onSend={send}
+							onStop={properties.onStop}
+							stoppableUnder={properties.stoppableUnder}
+							onStopAll={properties.onStopAll}
+						/>
+					</View>
+				</AboveKeyboard>
 			</View>
 		</ImageDropArea>
 	);

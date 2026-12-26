@@ -115,6 +115,7 @@ export function NewSession(properties: NewSessionProperties) {
 				}}
 				onLayout={({ bounds }) => (height = bounds.size.height)}
 				onScroll={({ offset }) => (top = offset.y)}
+				keyboardDismissMode={platform.desktop ? "none" : "interactive"}
 				class={classes().base()}
 				contentClass={classes().content()}
 			>

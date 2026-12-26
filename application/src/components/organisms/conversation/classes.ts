@@ -14,6 +14,7 @@ export const conversationClasses = tv({
 		ground: "bg-background absolute inset-x-6 bottom-0 h-5",
 		header: "absolute inset-x-0 top-0",
 		fade: "from-background to-background/0 absolute inset-x-6 bottom-5 h-14 bg-linear-to-t from-60%",
+		keyboardRoom: "pb-[env(keyboard-inset-height)]",
 		unavailable: "absolute inset-x-0 top-0",
 		// At the right, because the steps and the answers start at the left.
 		toEnd: "absolute inset-x-0 mb-2 items-center px-6",
@@ -27,7 +28,8 @@ export const conversationClasses = tv({
 			true: {
 				ground: "inset-x-0",
 				fade: "inset-x-0",
-				composer: "pr-[calc(env(safe-area-inset-right)+16px)] pl-[calc(env(safe-area-inset-left)+16px)]",
+				composer:
+					"pr-[calc(env(safe-area-inset-right)+16px)] pb-[calc(env(safe-area-inset-bottom)+8px)] pl-[calc(env(safe-area-inset-left)+16px)]",
 			},
 		},
 	},

@@ -11,21 +11,29 @@ nsh-core.workspace = true
 [target.'cfg(target_os = "ios")'.dependencies]
 nsh-platform-ios.workspace = true
 objc2.workspace = true
-objc2-foundation = { workspace = true, features = ["NSArray", "NSObject", "NSString"] }
+objc2-core-foundation = { workspace = true, features = ["CFCGTypes"] }
+objc2-foundation = { workspace = true, features = ["NSArray", "NSNotification", "NSObject", "NSString"] }
 objc2-ui-kit = { workspace = true, features = [
+	"NSLayoutAnchor",
+	"NSLayoutConstraint",
 	"UIAccessibility",
 	"UIBarButtonItem",
 	"UIBarItem",
 	"UIImage",
+	"UIKeyboardLayoutGuide",
+	"UILayoutGuide",
 	"UINavigationController",
 	"UINavigationItem",
 	"UIResponder",
+	"UIScrollView",
 	"UISearchBar",
 	"UISearchController",
 	"UISearchTextField",
 	"UITextField",
+	"UITrackingLayoutGuide",
 	"UIView",
 	"UIViewController",
+	"UIWindow",
 ] }
 serde_json.workspace = true
 

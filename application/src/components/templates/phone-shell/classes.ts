@@ -15,13 +15,8 @@ export const phoneShellClasses = tv({
 		],
 	},
 	variants: {
-		// The composer goes up with the keyboard, which covers the lower inset.
-		hasKeyboard: {
-			true: { panel: "pb-[env(keyboard-inset-height)]" },
-			false: { panel: "pb-[env(safe-area-inset-bottom)]" },
-		},
 		// Under the header. The transcript under them keeps that room too, which shows only at its very top.
 		hasNotices: { true: { notices: "pt-[env(safe-area-inset-top)]" }, false: {} },
 	},
-	defaultVariants: { hasKeyboard: false, hasNotices: false },
+	defaultVariants: { hasNotices: false },
 });

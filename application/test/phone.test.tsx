@@ -52,6 +52,31 @@ test("brings the keyboard only for a new session or a press of the person", asyn
 	expect(await write()).toBe("k");
 });
 
+test("keeps the composer and the end of the transcript over the keyboard", async () => {
+	const application = await open("../src/samples.tsx", PHONE);
+
+	const bottomOf = (selector: string) => {
+		const { y = Number.NaN, height = Number.NaN } = application.layout(selector) ?? {};
+
+		return y + height;
+	};
+
+	const answer = "Name the new repositories in the threat model.";
+
+	await application.press("Update the threat model");
+
+	const rest = bottomOf("id:composer");
+
+	expect(rest).toBeLessThan(PHONE.height - PHONE.safeArea.bottom);
+
+	await application.setKeyboardHeight(336);
+	expect(bottomOf("id:composer")).toBeLessThan(PHONE.height - 336);
+	expect(bottomOf(answer)).toBeLessThan(application.layout("id:composer")?.y ?? 0);
+
+	await application.setKeyboardHeight(0);
+	expect(bottomOf("id:composer")).toBe(rest);
+});
+
 test("starts a line with Return, because the keyboard has no other key for it", async () => {
 	const application = await open("../src/samples.tsx", PHONE);
 
