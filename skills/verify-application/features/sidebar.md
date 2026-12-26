@@ -2,6 +2,8 @@
 
 The sidebar lists the sessions beside the open one. The person hides and shows it, and drags its edge to resize it. The [view panel](view-panel.md) does the same at the right, with the same code.
 
+Code: `application/src/components/templates/shell`.
+
 ## Sub-features
 
 - `sidebar-hide` closes the sidebar, and the panel takes its room.

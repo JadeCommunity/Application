@@ -2,6 +2,8 @@
 
 The window follows the language and the appearance of the system. Its own content goes up to the top edge, around the buttons of macOS.
 
+Code: `application/src/components/molecules/panel-header`, `packages/components/src/components/tooltip`.
+
 ## Sub-features
 
 - `window-buttons` shows close, minimize and zoom on the line of the top row, with nothing under them.

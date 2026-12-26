@@ -2,6 +2,8 @@
 
 The panel shows what the person and the agent wrote, what the agent did on the way, and what it does now.
 
+Code: `application/src/components/organisms/conversation`, `application/src/components/molecules/context-parts`, `application/src/components/molecules/context-ring`, `application/src/components/molecules/session-path`.
+
 ## Sub-features
 
 - `conversation-line` has one line for all that the agent did between two messages. While the agent works it shows the step of this moment with a mark that turns, and how many steps there are. When the run is over it says what it did, such as "Ran 6 commands, read 4 files", with the lines that it changed. A run of one step shows that step.
@@ -338,6 +340,7 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await application.press("id:report >> role:button >> nth=0");
   expect(application.shows("text:/^The host now queues/")).toBe(true);
   await shot("report");
+  await application.press(`text:${t("started.finished")}`);
   await go("T-0171 Effect, tsdown and less code in Plugins");
   expect(application.count("id:sessionMessage")).toBe(2);
   await shot("brief");

@@ -2,6 +2,8 @@
 
 The composer under the transcript takes a message and adds it to the open session. The row under it says what the session runs with, and is where the person chooses that.
 
+Code: `application/src/components/organisms/composer`, `application/src/components/organisms/new-session`, `application/src/components/organisms/image-viewer`.
+
 ## Sub-features
 
 - `composer-send` adds the message to the transcript, shows it, empties the field once the host took it and keeps the focus in it.
@@ -202,7 +204,7 @@ Preconditions: a session is open. The first one of the samples has a request ove
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-without-agents" --everywhere --entry application/test/sessions/without-agents.tsx <<'STEPS'
   await shot("none");
-  await application.press(`role:button[${t("modelPicker.refresh")}]`);
+  await application.press(`role:button[${t("agent.refresh")}]`);
   await application.waitFor("id:noAgent", { state: "gone" });
   await shot("found");
   STEPS
@@ -233,9 +235,9 @@ Preconditions: a session is open. The first one of the samples has a request ove
   await application.wait(400);
   await application.scroll("role:radio[Opus 5.5]", 400);
   await shot("needs");
-  await application.press(`role:button[${t("modelPicker.refresh")}]`);
+  await application.press(`role:button[${t("agent.refresh")}]`);
   await application.waitUntil(() => application.enabled("role:radio[GPT-5.5 Codex]"));
-  expect(application.count(`role:button[${t("modelPicker.refresh")}]`)).toBe(0);
+  expect(application.count(`role:button[${t("agent.refresh")}]`)).toBe(0);
   await shot("ready");
   STEPS
   ```

@@ -2,6 +2,8 @@
 
 Closing the window hides it, and the application goes on in the tray, which is the right end of the menu bar on macOS. While no window of Jade has the keyboard, a notification tells the person that an agent asks for something, finished or failed. A press of it opens the window on that session (D-0051).
 
+Code: `application/src/notifications`, `application/src/tray`.
+
 ## Sub-features
 
 - `tray-close` hides the window with its button or Command+W, and closes the settings with it. What is in the window is the same when it comes back.
@@ -46,7 +48,7 @@ Closing the window hides it, and the application goes on in the tray, which is t
 - `notify-settings`:
 
   ```sh
-  skills/verify-application/scripts/verify.ts drive "$evidence/settings" --everywhere <<'STEPS'
+  skills/verify-application/scripts/verify.ts drive "$evidence/notifications-settings" --everywhere <<'STEPS'
   await application.keyboard.press("mod+,");
   await application.press(`role:tab[${t("settings.notifications.title")}]`);
   await shot("notifications", "settings");

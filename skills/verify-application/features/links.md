@@ -2,6 +2,8 @@
 
 A `jade://` link opens a session, or a new session with a text that waits for the person to send it. For any other link a message at the top of the panel says why nothing opened. A link brings the main window to the front, also when the settings are over it. [The page of the links](../../../application/src/links/README.md) has their forms.
 
+Code: `application/src/links`.
+
 ## Sub-features
 
 - `link-session` opens the session that a link names. What was being written stays with its own session.
@@ -58,7 +60,7 @@ Preconditions: `nsh test` hands a link only to a window that is not real. `appli
   const link = new URLSearchParams({ project: "Host", prompt: "A line.\n".repeat(60).trim() });
   await application.type("id:link", `jade://new-session?${link}`);
   await application.submit("id:link");
-  await application.keyboard.press("mod+n");
+  await application.press("id:draftRow");
   const start = top();
   expect(start).toBeGreaterThan(0);
   await shot("start");
@@ -88,9 +90,9 @@ Preconditions: `nsh test` hands a link only to a window that is not real. `appli
   expect([application.count("id:draftRow"), application.dialogs()]).toEqual([2, []]);
   await shot("drafts");
   await application.type(label("composer.prompt.label"), " and mine");
-  application.onDialog(() => t("links.discard.confirm"));
+  application.onDialog(() => t("discard.confirm"));
   await application.press(label("newSession.discard"));
-  expect(application.dialogs().at(-1).title).toBe(t("links.discard.title"));
+  expect(application.dialogs().at(-1).title).toBe(t("discard.link.title"));
   expect(application.shows(`text:${t("newSession.fromLink.title")}`)).toBe(false);
   STEPS
   ```

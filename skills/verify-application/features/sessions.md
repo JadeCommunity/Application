@@ -2,6 +2,8 @@
 
 The sidebar lists the sessions of the profile in four groups, under one with the drafts, and the panel shows the transcript of the open one. The person settles a session that is done with, which takes it out of the way under the last group, and brings it back from there. The search narrows the list, and a new session starts from the button beside it. A session that opens has its row in sight.
 
+Code: `application/src/components/organisms/session-list`.
+
 ## Sub-features
 
 - `sessions-groups` puts each session under waiting, active, working or settled, with its project, host, lines and agent. All but a working one have their age, which is a date after a week. Among the waiting ones the longest wait comes first, and in the other groups the last change. A session whose turn ended is active, and only the person settles it (D-0130).
@@ -273,7 +275,7 @@ Preconditions: the sidebar is open.
   await shot("none");
   for (const key of ["g", "o", "enter"]) await application.keyboard.press(key);
   await application.waitUntil(() => application.count("text:go") === 3);
-  expect(application.count(`text:${t("project.none")}`)).toBe(2);
+  expect(application.count(`text:${t("project.none")}`)).toBe(1);
   await shot("without-project");
   STEPS
   ```

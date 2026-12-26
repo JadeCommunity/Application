@@ -2,6 +2,8 @@
 
 What the agent asks is a card on the top edge of the composer: a permission, or a question with one option, several, yes or no, or a text. The person goes on writing in the composer under it, and nothing there answers it.
 
+Code: `application/src/components/molecules/request-card`.
+
 ## Sub-features
 
 - `request-long` keeps the title, and the answers to a permission or the button that sends, in sight, and scrolls what is between them: a failure, the detail and the options. When not all of the options fit, the last one in sight is cut in its middle. A title that is cut is whole in what scrolls.

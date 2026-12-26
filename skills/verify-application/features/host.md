@@ -2,6 +2,8 @@
 
 The application lists the sessions of the host of the computer, and starts one when none runs. It says when the host is away, when it did not start and when its version is not supported.
 
+Code: `application/src/components/molecules/host-banner`, `application/src/components/molecules/host-problem`, `application/src/host`.
+
 ## Sub-features
 
 - `host-sessions` lists the sessions of a real host, in their groups, as they change. A session without a title is "New session", and its host is "Local".

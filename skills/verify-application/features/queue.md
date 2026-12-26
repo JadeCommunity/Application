@@ -2,6 +2,8 @@
 
 What the person sends while the agent works waits over the composer, in the order in which it goes (D-0158). They change, remove, move and send a message there, and continue a queue that is paused.
 
+Code: `application/src/components/molecules/prompt-queue`.
+
 ## Sub-features
 
 - `queue-join` lets a message wait with Return or with Send during a turn. The field is empty again, and the row comes out from behind it.

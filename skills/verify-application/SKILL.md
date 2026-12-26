@@ -25,17 +25,30 @@ Nothing has to be started: `drive` and `motion` open the application, wait until
 
 `doctor` changes nothing. It checks nsh, the age of the build, the permission to film windows and that the screen is unlocked, and lists every nsh session on the machine with whose it is. Run it first, and again when a result looks wrong.
 
+## Run the recipes of a change
+
+```sh
+skills/verify-application/scripts/verify.ts recipes "$evidence" --changed
+skills/verify-application/scripts/verify.ts recipes "$evidence" sidebar request-text
+```
+
+The first one takes the recipes of the feature map that the changes since `origin/main` can touch, with those that are not committed, and says why it takes each. A file belongs to the features whose code imports it, from the folders in the line `Code:` of the feature. A file that no feature imports brings every recipe. The second one takes features, behaviors or evidence folders by name, and `all` takes every one.
+
+Six recipes run at once, each in an application of its own, in English and light. All 116 take about 5 minutes, and those of one feature mostly less than one. `--changed` adds the other language when `locales/` changed, and the other appearance when `application/src/themes/` did. `--languages`, `--appearances` and `--everywhere` add them by hand. Use them only when the change needs it. A recipe without `--everywhere` in its file stays in the one that it has.
+
+It prints a line for each recipe, with the reason of one that failed, and exits with 1 then. Do not write a script of your own for this. The recipes with a host of their own do not run here: see [the page of the host](features/host.md).
+
 ## Drive
 
 ```sh
-skills/verify-application/scripts/verify.ts drive "$evidence/sidebar" --everywhere <<'STEPS'
+skills/verify-application/scripts/verify.ts drive "$evidence/sidebar" <<'STEPS'
 await shot("open");
 await application.press(label("sidebar.hide"));
 await shot("closed");
 STEPS
 ```
 
-It writes `open-en-light.png`, `open-en-dark.png`, `open-pt-BR-light.png` and so on. Without `--everywhere` it runs once, in English and light, unless `--dark` or `--language pt-BR` says otherwise. `--language pt-PT` takes the texts of `pt.yml`, as NSH does. `--size 900x600` and `--less-motion` set the window and the preference of the person. `--entry` opens another entry than `application/src/index.tsx`, such as one of `application/test/` with other data.
+It writes `open-en-light.png` and `closed-en-light.png`. It runs once, in English and light, unless `--dark` or `--language pt-BR` says otherwise. That is enough for a layout. `--languages` runs it in both languages, when texts changed, `--appearances` in both appearances, when colors changed, and `--everywhere` in all four. Each one takes the whole time again. `--language pt-PT` takes the texts of `pt.yml`, as NSH does. `--size 900x600` and `--less-motion` set the window and the preference of the person. `--entry` opens another entry than `application/src/index.tsx`, such as one of `application/test/` with other data.
 
 The steps are the body of a test, so they can go into `application/test/` later:
 

@@ -2,6 +2,8 @@
 
 The panel at the right of a session shows views, such as files or a browser, each in a tab. Plugins will bring the views (M-0002), and Jade has none, so without the entry below there is no panel, no button and no command. It resizes, closes and moves as the [sidebar](sidebar.md) does.
 
+Code: `application/src/components/organisms/started-panel`, `application/src/components/organisms/view-panel`, `application/src/components/organisms/view-tabs`, `application/src/views`.
+
 ## Sub-features
 
 - `view-panel-none` leaves out the panel, its button and its command while no view is registered and no tab is open.
@@ -158,8 +160,8 @@ Preconditions: `--entry application/test/views/window.tsx`, which registers thre
   skills/verify-application/scripts/verify.ts drive "$evidence/view-panel-restart" --everywhere --entry application/test/views/restarting-view.tsx <<'STEPS'
   await application.press(label("viewPanel.show"));
   await application.press("text:Restart the notes");
-  await application.waitFor(`text:${t("viewPanel.missing")}`);
-  expect([application.count("role:tab[Notes]"), application.count(label("viewPanel.open"))]).toEqual([1, 0]);
+  const parts = () => [application.count(`text:${t("viewPanel.missing")}`), application.count("role:tab[Notes]"), application.count(label("viewPanel.open"))];
+  await application.waitUntil(() => parts().join() === "1,1,0");
   await shot("away");
   await application.waitFor("text:Restart the notes");
   STEPS

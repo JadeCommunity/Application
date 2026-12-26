@@ -5,6 +5,7 @@ How a person reaches each feature of the application, and what proves that it wo
 ## Before every recipe
 
 - Run the commands from the root of the worktree, after Launch in [SKILL.md](../SKILL.md), which sets `PATH` and `evidence`.
+- Do not copy them one by one: `verify.ts recipes` runs those of a feature, of a behavior or of a change ([SKILL.md](../SKILL.md)). It runs a recipe with `--everywhere` in English and light alone, unless the change needs more.
 - Each command opens an application of its own at 1200 by 780 points, with the first session open, which has a request over its composer, and the sidebar at 300 points. Nothing carries over to the next.
 - The sessions are those of `application/src/sessions/fixtures.ts`. Their titles are data, so they are the same in every language.
 
@@ -35,8 +36,8 @@ How a person reaches each feature of the application, and what proves that it wo
 
 Add it in the pull request that builds it:
 
-1. Write `<feature>.md` with a title, one paragraph on what the person gets, and four sections: `Sub-features`, `How to get to it (user POV)`, `Driving it with verify.ts` and `Gotchas`. A new behavior of a feature that is here goes into its file.
+1. Write `<feature>.md` with a title, one paragraph on what the person gets, a line `Code:` with the folders that draw it, and four sections: `Sub-features`, `How to get to it (user POV)`, `Driving it with verify.ts` and `Gotchas`. A new behavior of a feature that is here goes into its file.
 2. Give each behavior an identifier. List every way a person has to reach it, keys and links included.
-3. Give each recipe an `expect` on what the person would notice, and run it in the real window.
+3. Give each recipe an `expect` on what the person would notice, and run it in the real window. Give its evidence a folder that no other recipe has. `verify.ts recipes` finds a recipe that is one call of `drive` or `motion` below an item of the list.
 4. When a view moves without anyone touching it, give it a `testID` and add its selector to `ALWAYS_MOVING` in `scripts/harness.ts`.
 5. Add the file to the list above.
