@@ -5,7 +5,7 @@ export type Folds = {
 	isOpen: (session: string) => boolean;
 	setOpen: (session: string, isOpen: boolean) => void;
 
-	/** Whether the finished ones under a session show too, once the person chose. Until then each place decides. */
+	/** Whether the panel of a session shows the finished ones too, once the person chose. Until then the panel decides. */
 	showsFinished: (session: string) => boolean | undefined;
 	setShowsFinished: (session: string, shows: boolean) => void;
 };

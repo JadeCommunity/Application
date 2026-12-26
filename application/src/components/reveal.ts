@@ -4,7 +4,7 @@ import { cleanup, computed, effect, linkedSignal, reduceMotion, untracked } from
 
 // better-motion: 0.3 s is its time for something small, and an exit runs shorter than its enter.
 export const OPENING_SECONDS = 0.3;
-const CLOSING_SECONDS = 0.25;
+export const CLOSING_SECONDS = 0.25;
 
 export type Reveal = {
 	/** The room of what is revealed, in points. */

@@ -53,7 +53,7 @@ test("answers a session from the panel of the one that started it, and stops the
 	// Its report comes back like that of any other.
 	await application.waitFor("role:button[/^Report from Words, /]", STARTED);
 	await application.press("role:button[Stop the other one]");
-	await application.waitFor("text:3 finished", STARTED);
+	await application.waitFor("id:startedRow", { state: "gone", ...STARTED });
 
 	// The one that worked was stopped, which only the host knows.
 	await application.waitFor("id:startedPanel >> role:button[/^Lines, Pi was stopped before it finished./]", STARTED);

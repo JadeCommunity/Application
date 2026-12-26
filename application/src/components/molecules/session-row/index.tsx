@@ -25,7 +25,7 @@ type SessionRowProperties = RowStop & {
 	/** Whether the person wrote a text for it and did not send it. The row of the open session leaves the mark out. */
 	hasDraft: boolean;
 
-	/** The sessions under it, and whether they show there. What folds them is not here while they always show. */
+	/** The sessions under it, and whether they show there. What folds them is only here while there are rows to fold. */
 	family?: Family;
 	isUnfolded?: boolean;
 	onFoldChange?: (isOpen: boolean) => void;
@@ -85,7 +85,12 @@ export function SessionRow(properties: SessionRowProperties) {
 			: ageOf(properties.session, properties.family);
 	});
 
-	const summary = () => properties.family && summarizeFamily(properties.family.counts);
+	/** How many go on. The panel has those that ended, so with nothing else the row is that of a session that started none. */
+	const summary = () => {
+		const { family } = properties;
+
+		return family && countLive(family) > 0 ? summarizeFamily({ ...family.counts, finished: 0 }) : undefined;
+	};
 
 	const state = () => {
 		const shown = standing();

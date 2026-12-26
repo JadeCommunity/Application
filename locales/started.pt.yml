@@ -14,7 +14,11 @@ started:
   # In the place of the title.
   gone: uma sessão excluída
   open: Abrir a sessão
-  # What stands under the row of the session that started them, at any level.
+  # What a screen reader calls the sessions that have a row under the one that started them.
+  list:
+    one: "1 sessão abaixo de %{title}"
+    several: "%{count} sessões abaixo de %{title}"
+  # In the panel, over the ones that ended.
   finished: Concluídas
   fold: Ocultar as sessões abaixo dela
   unfold: Mostrar as sessões abaixo dela

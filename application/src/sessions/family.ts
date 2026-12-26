@@ -13,6 +13,9 @@ export type Family = {
 	/** The others that it started itself. The one that ended last comes first. */
 	finished: readonly Session[];
 
+	/** Both of these in the order in which they started, so that none moves as it ends. */
+	own: readonly Session[];
+
 	/** How many stand how, at every level. */
 	counts: FamilyCounts;
 };
@@ -93,6 +96,7 @@ export function readFamilies(sessions: readonly Session[]): Families {
 			// In the order in which they started, so that no row moves while they work.
 			working,
 			finished: finished.toSorted(byAge),
+			own: all.flatMap(({ session }) => (needsPerson(session) ? [] : [session])),
 			counts: {
 				waiting: waiting.length,
 				working: working.length + sum("working"),
@@ -109,6 +113,14 @@ export function readFamilies(sessions: readonly Session[]): Families {
 	for (const parent of started.keys()) read(parent);
 
 	return { under, parents };
+}
+
+/**
+ * The sessions that have a row under another one in the list. One that ended has none, however it ended: the panel keeps
+ * all of them. `keepsRow` says which of those stay all the same.
+ */
+export function rowsUnder({ waiting, own, finished }: Family, keepsRow: (session: string) => boolean): Session[] {
+	return [...waiting, ...own.filter((session) => !finished.includes(session) || keepsRow(session.identifier))];
 }
 
 /** How many are under a session, at every level. */

@@ -2,7 +2,17 @@ import type { Session, SessionState } from "../../src/sessions/session";
 
 import { describe, expect, test } from "nsh/test";
 
-import { ageOf, countLive, originsOf, readFamilies, sizeOf, standingOf, wayUp } from "../../src/sessions/family";
+import { withLeaving } from "../../src/components/molecules/started-rows/places";
+import {
+	ageOf,
+	countLive,
+	originsOf,
+	readFamilies,
+	rowsUnder,
+	sizeOf,
+	standingOf,
+	wayUp,
+} from "../../src/sessions/family";
 import { groupSessions } from "../../src/sessions/groups";
 
 const session = (identifier: string, parent?: string, state: SessionState = "active", ageMinutes = 0): Session => ({
@@ -20,7 +30,7 @@ const session = (identifier: string, parent?: string, state: SessionState = "act
 const names = (sessions: readonly Session[] = []) => sessions.map(({ identifier }) => identifier);
 
 /** The rows under a session, by how they stand. */
-function rowsUnder(sessions: Session[], parent: string) {
+function familyUnder(sessions: Session[], parent: string) {
 	const family = readFamilies(sessions).under.get(parent);
 
 	return { waiting: names(family?.waiting), working: names(family?.working), finished: names(family?.finished) };
@@ -48,11 +58,39 @@ describe("the sessions under another one", () => {
 			session("ended", "top", "active", 5),
 		];
 
-		expect(rowsUnder(sessions, "top")).toEqual({
+		expect(familyUnder(sessions, "top")).toEqual({
 			waiting: ["asks longer", "asks"],
 			working: ["second", "first"],
 			finished: ["ended", "ended long ago"],
 		});
+	});
+
+	test("have a row while they go on, and one that ended has it only when something keeps it", () => {
+		const sessions = [
+			session("top"),
+			session("first", "top", "working"),
+			session("ended", "top"),
+			session("last", "top", "working"),
+			session("asks", "top", "waiting"),
+		];
+
+		const family = readFamilies(sessions).under.get("top");
+		const rows = (kept?: string) => family && names(rowsUnder(family, (name) => name === kept));
+
+		expect(rows()).toEqual(["asks", "first", "last"]);
+		expect(rows("ended")).toEqual(["asks", "first", "ended", "last"]);
+	});
+
+	test("leave a place that closes under the one that they followed", () => {
+		const places = (...all: string[]) => all.map((name) => ({ session: session(name), isLeaving: false }));
+		const after = (now: string[], last: string[]) =>
+			withLeaving(places(...now), places(...last)).map(({ session: { identifier }, isLeaving }) =>
+				isLeaving ? `(${identifier})` : identifier,
+			);
+
+		expect(after(["a", "d"], ["a", "b", "c", "d"])).toEqual(["a", "(b)", "(c)", "d"]);
+		expect(after(["b", "new"], ["a", "b"])).toEqual(["(a)", "b", "new"]);
+		expect(after([], ["a"])).toEqual(["(a)"]);
 	});
 
 	test("bring one that waits to the top from any depth", () => {
@@ -61,12 +99,12 @@ describe("the sessions under another one", () => {
 		for (const parent of ["one", "two", "three", "four", "five"])
 			expect(names(under.get(parent)?.waiting)).toEqual(["six"]);
 
-		expect(rowsUnder(deep("waiting"), "one").working).toEqual(["two"]);
+		expect(familyUnder(deep("waiting"), "one").working).toEqual(["two"]);
 	});
 
 	test("go on while something under them works, and end with the last of it", () => {
-		expect(rowsUnder(deep("working"), "one")).toEqual({ waiting: [], working: ["two"], finished: [] });
-		expect(rowsUnder(deep("active"), "one")).toEqual({ waiting: [], working: [], finished: ["two"] });
+		expect(familyUnder(deep("working"), "one")).toEqual({ waiting: [], working: ["two"], finished: [] });
+		expect(familyUnder(deep("active"), "one")).toEqual({ waiting: [], working: [], finished: ["two"] });
 	});
 
 	test("bring one that the host paused to the top too, because only the person lets it go on", () => {

@@ -24,14 +24,14 @@ import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
 import { holdsWords } from "../../../search";
-import { readFamilies, standingOf, wayUp } from "../../../sessions/family";
+import { readFamilies, rowsUnder, standingOf, wayUp } from "../../../sessions/family";
 import { groupSessions } from "../../../sessions/groups";
 import { sessionText } from "../../../sessions/state";
 import { DraftRow } from "../../molecules/draft-row";
 import { FoldingGroup } from "../../molecules/folding-group";
 import { ROW_BUTTON } from "../../molecules/listed-session";
 import { SessionRow } from "../../molecules/session-row";
-import { finishedStop, StartedRows, startedStop, startedStops } from "../../molecules/started-rows";
+import { StartedRows, startedStop } from "../../molecules/started-rows";
 import { fadeWithLessMotion } from "../../motion";
 import { createPressHold } from "../../press-hold";
 import { createSoftEdges } from "../../soft-edges";
@@ -134,6 +134,12 @@ export function SessionList(properties: SessionListProperties) {
 	 */
 	const movedFrom = signal<ReadonlyMap<string, SessionState>>(new Map());
 
+	/**
+	 * The sessions that the person stopped here. Their rows stay as long as those, so that the next one does not come under
+	 * a pointer that has just stopped something.
+	 */
+	const stoppedHere = signal<ReadonlySet<string>>(new Set());
+
 	const isSearching = computed(() => properties.search.trim() !== "");
 
 	const currentFamilies = computed(() => readFamilies(properties.sessions));
@@ -155,14 +161,26 @@ export function SessionList(properties: SessionListProperties) {
 
 	// A search shows all that it found.
 	const isUnfolded = (session: string) => isSearching() || properties.folds.isOpen(session);
-	const showsFinished = (session: string) => isSearching() || properties.folds.showsFinished(session) === true;
 
-	/** What the arrows reach under the row of a session. */
-	const stopsUnder = (session: string) => {
+	/** The open session and what it is under, whose rows the person needs to see where they are. */
+	const wayToOpen = computed(() => {
+		const { selected } = properties;
+
+		return new Set(selected === undefined ? [] : [selected, ...wayUp(families(), selected)]);
+	});
+
+	const keepsRow = (session: string) => isSearching() || stoppedHere().has(session) || wayToOpen().has(session);
+
+	/** The sessions that have a row under another one, also while it is folded. */
+	const startedUnder = (session: string) => {
 		const family = familyOf(session);
 
-		return family && isUnfolded(session) ? startedStops(session, family, showsFinished(session)) : [];
+		return family ? rowsUnder(family, keepsRow) : [];
 	};
+
+	/** What the arrows reach under the row of a session. */
+	const stopsUnder = (session: string) =>
+		isUnfolded(session) ? startedUnder(session).map(({ identifier }) => startedStop(identifier)) : [];
 
 	const openSession = computed(() => properties.sessions.find((session) => session.identifier === properties.selected));
 
@@ -242,10 +260,7 @@ export function SessionList(properties: SessionListProperties) {
 		start: openStop,
 		opened: () => [properties.openDraft, properties.selected],
 		onReach: showAround,
-		follow: (row) => {
-			// The line over the finished ones has the name of the session that they are under, too.
-			return stopOf(row.slice(row.indexOf("/") + 1));
-		},
+		follow: (row) => stopOf(row.slice(row.indexOf("/") + 1)),
 		takesSide: (stop, direction) => {
 			const session = foldedAt(stop);
 
@@ -261,15 +276,8 @@ export function SessionList(properties: SessionListProperties) {
 
 			const place = under(stop);
 
-			if (!place) return;
-
-			const isHeading = stop === finishedStop(place);
-
-			if (isHeading && showsFinished(place) === (direction === "left"))
-				return properties.folds.setShowsFinished(place, direction === "right");
-
 			// As in a tree, the left arrow goes from a row to the one that it is under.
-			if (direction === "left") stops.focus(headOf(place));
+			if (place !== undefined && direction === "left") stops.focus(headOf(place));
 		},
 	});
 
@@ -277,7 +285,7 @@ export function SessionList(properties: SessionListProperties) {
 	const foldedAt = (stop: string) => {
 		const session = stop.slice(stop.indexOf("/") + 1);
 
-		return !isSearching() && stop === headOf(session) && familyOf(session) ? session : undefined;
+		return !isSearching() && stop === headOf(session) && startedUnder(session).length > 0 ? session : undefined;
 	};
 
 	/** The stop of the row of a session that others have their rows under. */
@@ -322,6 +330,8 @@ export function SessionList(properties: SessionListProperties) {
 
 		if (movedFrom().size > 0) movedFrom.set(new Map());
 
+		if (stoppedHere().size > 0) stoppedHere.set(new Set());
+
 		properties.onForgetDeleted();
 	};
 
@@ -343,6 +353,12 @@ export function SessionList(properties: SessionListProperties) {
 		});
 
 		announce(t("draftRow.deleted"));
+	};
+
+	const stop = (identifier: string) => {
+		if (isInUse()) stoppedHere.update((sessions) => new Set([...sessions, identifier]));
+
+		properties.onStop(identifier);
 	};
 
 	const changeSettling = (pressed: Session, group: SessionState, settling: Settling) => {
@@ -383,7 +399,8 @@ export function SessionList(properties: SessionListProperties) {
 				const { identifier } = untracked(session);
 				const family = computed(() => familyOf(identifier));
 				const left = computed(() => standingOf(session(), family()) !== state);
-				const showsUnder = computed(() => family() !== undefined && !left() && isUnfolded(identifier));
+				const under = computed(() => (left() ? [] : startedUnder(identifier)));
+				const showsUnder = computed(() => under().length > 0 && isUnfolded(identifier));
 
 				return (
 					<>
@@ -393,7 +410,7 @@ export function SessionList(properties: SessionListProperties) {
 							session={session()}
 							family={family()}
 							isUnfolded={showsUnder()}
-							onFoldChange={family() && !left() && !isSearching() ? (isOpen) => fold(identifier, isOpen) : undefined}
+							onFoldChange={under().length > 0 && !isSearching() ? (isOpen) => fold(identifier, isOpen) : undefined}
 							holdsOpen={holdsOpen() === identifier && !left()}
 							left={left()}
 							selected={identifier === properties.selected && !left()}
@@ -401,22 +418,20 @@ export function SessionList(properties: SessionListProperties) {
 							onPress={() => select(properties.onSelect, identifier)}
 							onSettling={(settling) => changeSettling(session(), state, settling)}
 						/>
-						<If when={showsUnder() ? family() : undefined}>
-							{(shown) => (
-								<StartedRows
-									parent={identifier}
-									family={shown()}
-									families={families()}
-									titleOf={(other) => findSession(other)?.title}
-									showsFinished={showsFinished(identifier)}
-									onShowFinished={(shows) => properties.folds.setShowsFinished(identifier, shows)}
-									selected={properties.selected}
-									holdsOpen={holdsOpen()}
-									stops={stops}
-									onSelect={(started) => select(properties.onSelect, started)}
-									onStop={properties.onStop}
-								/>
-							)}
+						{/* It is there without a row too, so that the last one can close. */}
+						<If when={family() !== undefined && !left() && isUnfolded(identifier)}>
+							<StartedRows
+								parent={session()}
+								rows={under()}
+								families={families()}
+								titleOf={(other) => findSession(other)?.title}
+								hasDraft={properties.hasDraft}
+								selected={properties.selected}
+								holdsOpen={holdsOpen()}
+								stops={stops}
+								onSelect={(started) => select(properties.onSelect, started)}
+								onStop={stop}
+							/>
 						</If>
 					</>
 				);
