@@ -16,11 +16,13 @@ import {
 } from "@jade/icons";
 import {
 	announce,
+	cleanup,
 	computed,
 	effect,
 	inputModality,
 	platform,
 	reduceMotion,
+	screenReaderEnabled,
 	Scroll,
 	signal,
 	untracked,
@@ -57,6 +59,9 @@ const REPORTS = "queueReports";
 // comes in 0.4 s and goes in 0.3 s, and no gap opens between the two.
 const ROW_MOVE = spring(0.3);
 const CARD_MOVE = spring(0.4);
+
+/** How long the row of a prompt stays on a phone after the person removed it, which no pointer leaves there. */
+const REMOVED_MILLISECONDS = 8000;
 
 /** Over how many points the rows fade out where more of them are. */
 const FADE = 16;
@@ -259,6 +264,14 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	 */
 	const isSecondPress = () => inputModality() === "pointer" && Date.now() - actedAt < DOUBLE_PRESS_MILLISECONDS;
 
+	const removeOnce = (prompt: WaitingPrompt) => {
+		if (isSecondPress()) return Promise.resolve(false);
+
+		actedAt = Date.now();
+
+		return remove(prompt);
+	};
+
 	const act = (run: () => void) => {
 		if (isSecondPress()) return;
 
@@ -270,14 +283,38 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		if (!hasPointer && !stops.hasKeyboard() && !isRestoring) removed.forget();
 	};
 
+	/** The row that a finger moved away from its red button. */
+	const openRow = signal<string>();
+
+	let forgetting: ReturnType<typeof setTimeout> | undefined;
+
+	cleanup(() => clearTimeout(forgetting));
+
+	/** Keeps the row of a removed prompt on a phone. A screen reader can take long to come to it, so there it stays. */
+	const keepForFinger = (prompt: WaitingPrompt) => {
+		removed.forget();
+		removed.keep(prompt);
+		clearTimeout(forgetting);
+
+		if (screenReaderEnabled()) return;
+
+		forgetting = setTimeout(forgetRemoved, REMOVED_MILLISECONDS);
+	};
+
 	const remove = async (prompt: WaitingPrompt) => {
 		// The keyboard stays on the row, which takes the prompt back, and the pointer leaves the caret to the composer.
 		if (inputModality() !== "keyboard") properties.onLeave();
 
+		if (!platform.desktop) keepForFinger(prompt);
+
 		if (hasPointer || stops.hasKeyboard()) removed.keep(prompt);
 
 		// Without an answer it can be gone all the same, and then its row has the only copy of it.
-		if (await properties.queue.remove(prompt.identifier)) announce(t("queue.removed"));
+		const isGone = await properties.queue.remove(prompt.identifier);
+
+		if (isGone) announce(t("queue.removed"));
+
+		return isGone;
 	};
 
 	const restore = async (prompt: WaitingPrompt) => {
@@ -416,6 +453,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 							onScroll={({ offset }) => {
 								fade.scrolled(offset);
 								reorder.scrolled(offset.y);
+								openRow.set(undefined);
 							}}
 							onFocusIn={() => {
 								hasLeft = false;
@@ -464,7 +502,10 @@ export function PromptQueue(properties: PromptQueueProperties) {
 													if (!isSecondPress() && !isGone())
 														void properties.queue.change(identifier).then(properties.onLeave);
 												}}
-												onRemove={() => act(() => void remove(prompt()))}
+												onRemove={() => removeOnce(prompt())}
+												isOpen={openRow() === identifier}
+												isAnyOpen={openRow() !== undefined}
+												onOpenChange={(isOpen) => openRow.set(isOpen ? identifier : undefined)}
 												onRestore={() => act(() => void restore(prompt()))}
 												onSendNow={() => act(() => void sendNow(identifier))}
 												onStep={(by) => void step(identifier, by)}

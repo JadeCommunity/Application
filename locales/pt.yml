@@ -723,6 +723,8 @@ queue:
   removed: Removida
   removedRow: "%{text}. Removida"
   restore: Devolver ao campo
+  # The same, at the end of the row on a phone.
+  putBack: Devolver
   moveUp: Mover para cima
   moveDown: Mover para baixo
   continue: Continuar

@@ -706,6 +706,8 @@ queue:
   removed: Removed
   removedRow: "%{text}. Removed"
   restore: Put it back in the field
+  # The same, at the end of the row on a phone.
+  putBack: Put back
   moveUp: Move up
   moveDown: Move down
   continue: Continue
