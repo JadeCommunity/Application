@@ -1,4 +1,5 @@
 import type { Glyph } from "@jade/icons";
+import type { Project } from "jade-client";
 import type { Component, ViewRef } from "nsh";
 
 import { createRegistry } from "../registry";
@@ -102,6 +103,10 @@ export type SettingControlProperties = {
  * page here.
  */
 export const settingsPageRegistry = createRegistry<SettingsPage>();
+
+/** What plugins add to the page of each project, such as the worktrees of git (T-0209). */
+export const projectSectionRegistry =
+	createRegistry<(project: Pick<Project, "identifier" | "name">) => SettingsSection>();
 
 /** The page with that identifier. One that is gone, such as that of a removed project, gives the page that led to it. */
 export function findPage(pages: readonly SettingsPage[], identifier: string | undefined): SettingsPage | undefined {

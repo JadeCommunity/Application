@@ -20,6 +20,7 @@ import { confirmRemoval } from "../remove-project-question";
 import { explainFailure } from "../sessions/failures";
 import { PROJECT_COLORS } from "../sessions/project-look";
 import { follow } from "./follow";
+import { projectSectionRegistry } from "./pages";
 
 export const PROJECTS_PAGE = "projects";
 
@@ -218,6 +219,7 @@ function projectPage(project: Project, options: ProjectPagesOptions, drafts: Dra
 		sections: [
 			{ title: () => t("settings.projects.mark"), settings: [icon, color] },
 			{ title: () => t("settings.projects.project"), settings: [name, folder] },
+			...projectSectionRegistry.entries().map((makeSection) => makeSection(project)),
 			{ title: () => t("settings.projects.remove.section"), settings: [removal] },
 		],
 	};

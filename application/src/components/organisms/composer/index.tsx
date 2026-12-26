@@ -14,6 +14,8 @@ import { t } from "nsh/i18n";
 
 import { IMAGE_EXTENSIONS } from "../../../sessions/images";
 import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
+import { GitToolsContext } from "../../git/git-tools";
+import { CommentsNotice, PlacePicker } from "../../git/place";
 import { DraftImages } from "../../molecules/draft-images";
 import { EditNotice } from "../../molecules/edit-notice";
 import { ModePicker } from "../../molecules/mode-picker";
@@ -187,7 +189,9 @@ export function Composer(properties: ComposerProperties) {
 	});
 
 	/** Whether something stands over the text in the field, and how high that is. */
-	const hasTop = computed(() => hasImages() || edit() !== undefined);
+	const git = GitToolsContext();
+	const hasComments = computed(() => (git?.commentsOf(properties.session).length ?? 0) > 0);
+	const hasTop = computed(() => hasImages() || hasComments() || edit() !== undefined);
 	const topHeight = signal(0);
 
 	const lines = computed(() => {
@@ -227,7 +231,7 @@ export function Composer(properties: ComposerProperties) {
 			// A prompt that waits can keep them, because the person can pick another model until it goes.
 			(edit() === undefined && images().problem !== undefined) ||
 			// An image needs no text beside it.
-			(draft().trim() === "" && images().images.length === 0),
+			(draft().trim() === "" && images().images.length === 0 && !hasComments()),
 	);
 
 	const takesImages = computed(() => images().takesMore);
@@ -404,6 +408,9 @@ export function Composer(properties: ComposerProperties) {
 						<If when={hasTop()}>
 							<View class={classes().top()} onLayout={({ bounds }) => topHeight.set(bounds.size.height)}>
 								<If when={edit()}>{(change) => <EditNotice edit={change()} onCancel={cancelEdit} />}</If>
+								<If when={hasComments()}>
+									<CommentsNotice session={properties.session} />
+								</If>
 								<If when={hasImages()}>
 									<DraftImages
 										images={images()}
@@ -485,7 +492,12 @@ export function Composer(properties: ComposerProperties) {
 					/>
 				</If>
 				<If when={properties.choices.project}>
-					{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
+					{(choice) => (
+						<>
+							<ProjectPicker choice={choice()} placement={placement()} onPick={focus} />
+							<PlacePicker project={choice().name} placement={placement()} onPick={focus} />
+						</>
+					)}
 				</If>
 				<View class={classes().choices()}>
 					<If when={properties.choices.model}>

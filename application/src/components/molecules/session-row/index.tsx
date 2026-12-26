@@ -12,6 +12,7 @@ import { ageOf, countLive, standingOf } from "../../../sessions/family";
 import { describeAge, formatAge, formatCount } from "../../../sessions/format";
 import { needsPerson, settlingName, settlingOf } from "../../../sessions/session";
 import { StateMark } from "../../atoms/state-mark";
+import { GitToolsContext } from "../../git/git-tools";
 import { SETTLING_ICONS } from "../../settling-icons";
 import { summarizeFamily } from "../../summarize-family";
 import { ListedSession } from "../listed-session";
@@ -85,7 +86,16 @@ export function SessionRow(properties: SessionRowProperties) {
 			: ageOf(properties.session, properties.family);
 	});
 
-	const summary = () => properties.family && summarizeFamily(properties.family.counts);
+	const git = GitToolsContext();
+
+	/** The branch of a worktree of its own stands in the place of the host. */
+	const branch = computed(() => {
+		const own = git?.foldersOf(properties.session.identifier).filter(({ isOwn }) => isOwn) ?? [];
+
+		return own.length > 1 ? t("git.worktrees", { count: formatCount(own.length) }) : own[0]?.branch;
+	});
+
+	const summary = () => (properties.family ? summarizeFamily(properties.family.counts) : branch());
 
 	const state = () => {
 		const shown = standing();

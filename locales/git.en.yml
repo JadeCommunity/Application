@@ -1,0 +1,67 @@
+# The drawing of the plugin of git (T-0209).
+git:
+  changes: Changes
+  oneFile: 1 file
+  files: "%{count} files"
+  worktrees: "%{count} worktrees"
+  openChanges: "Show the changes of %{branch}"
+  shared: "%{branch}, in the folder of the project"
+  others: Other changes in this folder
+  status:
+    added: new
+    deleted: deleted
+    modified: changed
+  scope:
+    label: "Compare: %{scope}"
+    main:
+      title: Since main
+      detail: All that the branch has, committed or not
+    uncommitted:
+      title: Not committed
+      detail: Only what is in no commit yet
+    turn:
+      title: Last turn
+      detail: What changed since your last message
+  comment:
+    begin: Comment on this line
+    placeholder: What should the agent change here?
+    add: Comment
+    cancel: Cancel
+    remove: Remove the comment
+    removeAll: Remove the comments
+    waits: Goes with your next message
+    oneGoes: 1 comment goes with the message
+    go: "%{count} comments go with the message"
+  place:
+    label: "Where it works: %{place}"
+    repositories: Repositories
+    existing: Worktrees that exist
+    free: No session works in it
+    taken: "Used by “%{session}”"
+    folder:
+      short: Project folder
+      title: In the folder of the project
+      detail: "On %{branch}, with %{count} other sessions"
+      repositories: "%{count} repositories. The agent makes worktrees if it has to"
+    new:
+      short: New worktree
+      several: "%{count} new worktrees"
+      title: In a new worktree
+      detail: "A new branch from main, with %{command}"
+      severalTitle: In new worktrees
+      severalDetail: "One for each checked repository"
+  settings:
+    section: Git
+    use: Worktree for each session
+    useDescription: What a new session starts with. You change it in each one.
+    never: Never
+    asked: When I ask
+    always: Always
+    create: Command that creates
+    createDescription: Gets the repository and the name of the branch. Without it, Jade uses git worktree.
+    remove: Command that removes
+    removeDescription: Runs only when nothing would be lost.
+    enter: Entry script
+    enterDescription: Runs in the new worktree, before the agent.
+    leave: Exit script
+    leaveDescription: Runs before the removal.

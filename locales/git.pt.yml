@@ -1,0 +1,67 @@
+# O desenho do plugin de git (T-0209). A palavra worktree fica como está, como branch e commit.
+git:
+  changes: Mudanças
+  oneFile: 1 arquivo
+  files: "%{count} arquivos"
+  worktrees: "%{count} worktrees"
+  openChanges: "Mostrar as mudanças de %{branch}"
+  shared: "%{branch}, na pasta do projeto"
+  others: Outras mudanças nesta pasta
+  status:
+    added: novo
+    deleted: excluído
+    modified: alterado
+  scope:
+    label: "Comparar: %{scope}"
+    main:
+      title: Desde main
+      detail: Tudo o que a branch tem a mais, com e sem commit
+    uncommitted:
+      title: Sem commit
+      detail: Só o que ainda não entrou em um commit
+    turn:
+      title: Último turno
+      detail: O que mudou desde a sua última mensagem
+  comment:
+    begin: Comentar esta linha
+    placeholder: O que o agente deve mudar aqui?
+    add: Comentar
+    cancel: Cancelar
+    remove: Remover o comentário
+    removeAll: Remover os comentários
+    waits: Vai com a sua próxima mensagem
+    oneGoes: 1 comentário vai com a mensagem
+    go: "%{count} comentários vão com a mensagem"
+  place:
+    label: "Onde trabalha: %{place}"
+    repositories: Repositórios
+    existing: Worktrees que já existem
+    free: Nenhuma sessão trabalha nele
+    taken: "Em uso por “%{session}”"
+    folder:
+      short: Pasta do projeto
+      title: Na pasta do projeto
+      detail: "Em %{branch}, com outras %{count} sessões"
+      repositories: "%{count} repositórios. O agente cria worktrees se precisar"
+    new:
+      short: Worktree novo
+      several: "%{count} worktrees novos"
+      title: Em um worktree novo
+      detail: "Uma branch nova a partir de main, com %{command}"
+      severalTitle: Em worktrees novos
+      severalDetail: "Um para cada repositório marcado"
+  settings:
+    section: Git
+    use: Worktree para cada sessão
+    useDescription: O que uma sessão nova já traz marcado. Você muda em cada uma.
+    never: Nunca
+    asked: Quando eu pedir
+    always: Sempre
+    create: Comando que cria
+    createDescription: Recebe o repositório e o nome da branch. Sem ele, Jade usa git worktree.
+    remove: Comando que remove
+    removeDescription: Roda só quando nada se perde.
+    enter: Script de entrada
+    enterDescription: Roda no worktree novo, antes do agente.
+    leave: Script de saída
+    leaveDescription: Roda antes de remover.
