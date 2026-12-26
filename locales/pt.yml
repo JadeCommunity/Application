@@ -683,6 +683,8 @@ message:
 composer:
   prompt:
     label: Prompt
+    # In one line with a large text, where the others have no room.
+    short: Mensagem
     placeholder: Peça algo ao agente
     # While the agent works on the last message.
     next: Escreva a próxima mensagem

@@ -77,6 +77,9 @@ const TEXT_EDGE = 15;
 const TEXT_SPACE = 12;
 const LINE_SPACE = 4;
 
+/** From which text size on the whole placeholder has no room between the buttons, and would be cut without a sign. */
+const LARGEST_LINE_SCALE = 1.4;
+
 /** The height of a line of the text at the size that the system starts with. */
 const TEXT_LINE = 22;
 
@@ -484,6 +487,12 @@ export function Composer(properties: ComposerProperties) {
 		};
 	};
 
+	const placeholder = () => {
+		if (!platform.desktop && isLine() && fontScale() > LARGEST_LINE_SCALE) return t("composer.prompt.short");
+
+		return t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder");
+	};
+
 	/** The buttons of a phone's composer. */
 	const drawPhoneBar = () => (
 		<PhoneBar
@@ -634,7 +643,7 @@ export function Composer(properties: ComposerProperties) {
 							</View>
 						</If>
 					}
-					placeholder={t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder")}
+					placeholder={placeholder()}
 					end={platform.desktop ? drawButtons() : drawPhoneBar()}
 					testID="composer"
 					sharedElement={properties.session}
