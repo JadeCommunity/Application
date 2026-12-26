@@ -5,7 +5,6 @@ import type { SessionSource } from "../../../sessions/source";
 import type { SettingsPage } from "../../../settings/pages";
 
 import { cleanup, computed, effect, platform, untracked } from "nsh";
-import { Dialog } from "nsh/base";
 import { currentWindow, Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -17,6 +16,7 @@ import { pathTo, settingsPageRegistry } from "../../../settings/pages";
 import { pluginPages } from "../../../settings/plugins";
 import { projectPages, PROJECTS_PAGE } from "../../../settings/projects";
 import { createSettingsHistory } from "../../../settings/settings-history";
+import { LastingDialog } from "../../atoms/lasting-dialog";
 import { WINDOW_BUTTONS_OFFSET } from "../../molecules/panel-header/measures";
 import { SettingsColumns } from "../settings-columns";
 import { SettingsStack } from "../settings-stack";
@@ -169,7 +169,7 @@ function SettingsDialog(properties: FormProperties) {
 	const leavesPage = () => platform.os !== "ios" && properties.page !== undefined;
 
 	return (
-		<Dialog
+		<LastingDialog
 			open={properties.open}
 			animation="slide"
 			presentation="pageSheet"
@@ -191,6 +191,6 @@ function SettingsDialog(properties: FormProperties) {
 				onPage={properties.onPage}
 				onClose={properties.onClose}
 			/>
-		</Dialog>
+		</LastingDialog>
 	);
 }
