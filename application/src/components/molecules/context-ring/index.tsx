@@ -4,12 +4,13 @@ import type { ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { ProgressRing } from "@jade/components/progress-ring";
-import { computed, platform, signal, View } from "nsh";
-import { Dialog, Popover } from "nsh/base";
+import { computed, platform, signal } from "nsh";
+import { Popover } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { describeUsage, filledPart, hintContext, isAlmostFull } from "../../../sessions/usage";
 import { PICKER_MARGIN } from "../../picker-room";
+import { ContextSheet } from "../context-sheet";
 import { ContextCard } from "./card";
 import { contextRingClasses } from "./classes";
 
@@ -103,25 +104,16 @@ function RingWithCard(properties: FormProperties) {
 /** On a phone the card is in a sheet of the system. NSH 0.11.0 puts a popover of a system's header at the top left. */
 function RingWithSheet(properties: FormProperties) {
 	const isOpen = signal(false);
-	const classes = () => contextRingClasses();
 
 	return (
 		<>
 			<Ring usage={properties.usage} expanded={isOpen()} onPress={() => isOpen.set(true)} />
-			<Dialog
+			<ContextSheet
 				open={isOpen()}
-				animation="slide"
-				presentation="pageSheet"
-				detents={["medium", "large"]}
-				grabber
-				accessibilityLabel={t("context.card.title")}
-				class={classes().sheet()}
-				onOpenChange={({ open }) => isOpen.set(open)}
-			>
-				<View class={classes().sheetContent()}>
-					<ContextCard usage={properties.usage} started={properties.started} />
-				</View>
-			</Dialog>
+				usage={properties.usage}
+				started={properties.started}
+				onClose={() => isOpen.set(false)}
+			/>
 		</>
 	);
 }

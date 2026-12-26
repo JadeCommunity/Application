@@ -44,6 +44,12 @@ function stateAfter({ state }: Session, settling: Settling) {
 }
 
 type SessionListProperties = {
+	/**
+	 * The layout has bars of the system over the list, with the search, the settings and the button for a new session. The
+	 * list then scrolls under them and has none of these itself.
+	 */
+	hasBars?: boolean;
+
 	sessions: Session[];
 
 	/** Whether the sessions are there. Before that, the list does not say that there are none. */
@@ -107,7 +113,7 @@ type SessionListProperties = {
  * from row to row with the arrows.
  */
 export function SessionList(properties: SessionListProperties) {
-	const classes = () => sessionListClasses();
+	const classes = () => sessionListClasses({ hasBars: properties.hasBars });
 
 	/**
 	 * The group that each session was in when the person settled it or brought it back here. Its row stays there while the
@@ -410,33 +416,37 @@ export function SessionList(properties: SessionListProperties) {
 
 	return (
 		<View class={classes().base()}>
-			<View class={classes().tools()}>
-				<SearchField
-					ref={properties.searchRef}
-					value={properties.search}
-					label={t("sessionList.search.label")}
-					placeholder={t("sessionList.search.placeholder")}
-					clearLabel={t("sessionList.search.clear")}
-					class={classes().search()}
-					onChange={(text) => {
-						stops.reset();
-						properties.onSearch(text);
-					}}
-					onDown={() => stops.focus()}
-				/>
-				<IconButton
-					icon={plusIcon}
-					label={t("sessionList.newSession")}
-					keys={commandKeys("session.new")}
-					disabled={!properties.canStartSession}
-					// Tab goes from the search to what it found. The keyboard starts a session with the keys of the command.
-					focusable={false}
-					onPress={properties.onNewSession}
-				/>
-			</View>
+			<If when={!properties.hasBars}>
+				<View class={classes().tools()}>
+					<SearchField
+						ref={properties.searchRef}
+						value={properties.search}
+						label={t("sessionList.search.label")}
+						placeholder={t("sessionList.search.placeholder")}
+						clearLabel={t("sessionList.search.clear")}
+						class={classes().search()}
+						onChange={(text) => {
+							stops.reset();
+							properties.onSearch(text);
+						}}
+						onDown={() => stops.focus()}
+					/>
+					<IconButton
+						icon={plusIcon}
+						label={t("sessionList.newSession")}
+						keys={commandKeys("session.new")}
+						disabled={!properties.canStartSession}
+						// Tab goes from the search to what it found. The keyboard starts a session with the keys of the command.
+						focusable={false}
+						onPress={properties.onNewSession}
+					/>
+				</View>
+			</If>
 			<Scroll
 				ref={(element) => (list = element)}
-				fadingEdgeLength={12}
+				// Under bars of the system the content fades by itself.
+				fadingEdgeLength={properties.hasBars ? 0 : 12}
+				keyboardDismissMode={properties.hasBars ? "on-drag" : "none"}
 				class={classes().sessions()}
 				contentClass={classes().sessionsContent()}
 				onFocusIn={() => {
@@ -522,16 +532,18 @@ export function SessionList(properties: SessionListProperties) {
 					</If>
 				</View>
 			</Scroll>
-			<View class={classes().footer()}>
-				<IconButton
-					icon={settingsIcon}
-					label={t("sessionList.settings")}
-					keys={commandKeys("settings.open")}
-					tooltipPlacement="top"
-					tooltipAlign="start"
-					onPress={properties.onOpenSettings}
-				/>
-			</View>
+			<If when={!properties.hasBars}>
+				<View class={classes().footer()}>
+					<IconButton
+						icon={settingsIcon}
+						label={t("sessionList.settings")}
+						keys={commandKeys("settings.open")}
+						tooltipPlacement="top"
+						tooltipAlign="start"
+						onPress={properties.onOpenSettings}
+					/>
+				</View>
+			</If>
 		</View>
 	);
 }

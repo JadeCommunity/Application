@@ -840,11 +840,14 @@ for (const platform of ["ios", "android"] as const) {
 	// Without a window NSH tells the title of a page only on iOS, where the bar of the system shows it.
 	const titled = (title: string) => (platform === "ios" ? [`header ${title}`] : []);
 
+	// The button of iOS is one of the system, which NSH has only in a simulator.
+	const closing = (label: string) => (platform === "ios" ? [] : [`button ${label}`]);
+
 	test(`shows one column on ${platform}, with a way back from a page to the list and from the list to the application`, async () => {
 		const application = await openPhone();
 		const list = [
 			...titled("Settings"),
-			"button Close the settings",
+			...closing("Close the settings"),
 			"button General",
 			"button Appearance",
 			"button Projects",
@@ -857,7 +860,7 @@ for (const platform of ["ios", "android"] as const) {
 		await application.press("text:Appearance");
 		expect(controls(application)).toEqual([
 			...titled("Appearance"),
-			"button Close the settings",
+			...closing("Close the settings"),
 			"header Colors",
 			"radiogroup Mode",
 			"radio System on",
@@ -884,13 +887,20 @@ for (const platform of ["ios", "android"] as const) {
 
 		await application.press("text:General");
 		await application.press("text:Português (Brasil)");
-		await application.press("label:Fechar as configurações");
+
+		// Back from the page, and then from the list, where no test reaches the button.
+		const close =
+			platform === "ios"
+				? () => application.back().then(() => application.back())
+				: () => application.press("label:Fechar as configurações");
+
+		await close();
 		await application.waitUntil(() => controls(application).length === 0);
 
 		await openSettings(application, "Configurações");
 		expect(controls(application)).toEqual([
 			...titled("Configurações"),
-			"button Fechar as configurações",
+			...closing("Fechar as configurações"),
 			"button Geral",
 			"button Aparência",
 			"button Projetos",

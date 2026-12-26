@@ -53,6 +53,9 @@ type ShellProperties = {
 	/** What stands after the title of the panel, at the end of its title bar. */
 	panelActions: JSX.Element;
 
+	/** What stands over the screen in the panel, such as that the host is away. */
+	notices: JSX.Element;
+
 	/** The screen in the panel beside the sidebar. */
 	panel: JSX.Element;
 
@@ -307,6 +310,7 @@ export function Shell(properties: ShellProperties) {
 										onShow={() => move(viewPanel, true)}
 									/>
 								</PanelHeader>
+								{properties.notices}
 								{properties.panel}
 							</View>
 						</ResizablePanel>

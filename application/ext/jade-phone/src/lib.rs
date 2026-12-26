@@ -1,0 +1,22 @@
+//! The parts of the system of a phone that the application uses and NSH does not have. They are native components, which
+//! TSX places in a page as any other element.
+//!
+//! On any other system the crate is empty, and TSX draws something else in their place.
+
+use nsh_core::prelude::Registry;
+use nsh_core::prelude::native_module;
+
+#[cfg(target_os = "ios")]
+#[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
+mod list_bar;
+
+/// NSH takes a crate only with a module. This one has nothing for TSX to import, because components have names of their own.
+#[native_module("jade-phone")]
+#[expect(clippy::missing_const_for_fn, reason = "`native_module` refuses a constant function")]
+fn native(_registry: &mut Registry) {}
+
+#[cfg(target_os = "ios")]
+#[nsh_core::prelude::native_components(ios)]
+fn components(components: &nsh_platform_ios::Components) {
+	components.register("jade.list-bar", list_bar::factory());
+}

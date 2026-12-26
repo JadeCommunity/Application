@@ -5,20 +5,23 @@ import { textSelection } from "../../text-selection";
 export const phoneShellClasses = tv({
 	slots: {
 		base: "bg-background flex-1",
-		header: "text-foreground tint-primary",
 		actions: "flex-row items-center gap-1",
-		screen: [textSelection, "flex-1 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"],
+		list: [textSelection, "bg-background flex-1"],
+		panel: [textSelection, "bg-background flex-1"],
+		notices: "pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]",
+		views: [
+			textSelection,
+			"bg-background flex-1 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]",
+		],
 	},
 	variants: {
-		column: {
-			// The system leaves no room between its header and what is under it.
-			list: { header: "bg-sidebar", screen: "bg-sidebar pt-2" },
-			panel: { header: "bg-background", screen: "bg-background" },
-		},
+		// The composer goes up with the keyboard, which covers the lower inset.
 		hasKeyboard: {
-			true: { screen: "pb-[env(keyboard-inset-height)]" },
-			false: { screen: "pb-[env(safe-area-inset-bottom)]" },
+			true: { panel: "pb-[env(keyboard-inset-height)]" },
+			false: { panel: "pb-[env(safe-area-inset-bottom)]" },
 		},
+		// Under the header. The transcript under them keeps that room too, which shows only at its very top.
+		hasNotices: { true: { notices: "pt-[env(safe-area-inset-top)]" }, false: {} },
 	},
-	defaultVariants: { hasKeyboard: false },
+	defaultVariants: { hasKeyboard: false, hasNotices: false },
 });

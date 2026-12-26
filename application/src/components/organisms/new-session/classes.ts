@@ -5,6 +5,8 @@ import { conversationWidth } from "../../conversation-width";
 export const newSessionClasses = tv({
 	slots: {
 		base: "flex-1",
+		// The room of the header of a phone.
+		header: "absolute inset-x-0 top-0 pt-[env(safe-area-inset-top)]",
 		content: "min-h-full items-center justify-center px-6 py-8",
 		column: [conversationWidth, "gap-3"],
 		notice: "border-border corner-squircle flex-row items-start gap-3 rounded-[21px] border p-3",
@@ -12,5 +14,14 @@ export const newSessionClasses = tv({
 		noticeTexts: "min-w-0 flex-1 gap-1",
 		noticeTitle: "text-foreground text-sm font-medium",
 		noticeText: "text-muted-foreground text-[13px]",
+	},
+	variants: {
+		// Under the header of the system, and as near to the sides as in a conversation.
+		isPhone: {
+			true: {
+				content:
+					"pt-[calc(env(safe-area-inset-top)+16px)] pr-[calc(env(safe-area-inset-right)+16px)] pb-4 pl-[calc(env(safe-area-inset-left)+16px)]",
+			},
+		},
 	},
 });

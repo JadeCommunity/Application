@@ -22,6 +22,7 @@
 		"quitMode": "explicit"
 	},
 	"dependencies": {
-		"jade-client": { "path": "application/ext/jade-client" }
+		"jade-client": { "path": "application/ext/jade-client" },
+		"jade-phone": { "path": "application/ext/jade-phone" }
 	}
 }

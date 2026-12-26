@@ -7,9 +7,6 @@ export const contextRingClasses = tv({
 		button: "aria-expanded:bg-muted",
 		popup: [pickerPopup, "w-[340px] p-3"],
 		popupEnding: pickerPopupEnding,
-		sheet: "bg-background flex-1",
-		sheetContent:
-			"pt-8 pr-[calc(env(safe-area-inset-right)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)] pl-[calc(env(safe-area-inset-left)+16px)]",
 	},
 });
 

@@ -12,7 +12,7 @@ import type { NewSessionSettings } from "./sessions/starting";
 import type { Reading } from "./sessions/transcript";
 import type { SessionView } from "./views/registry";
 import type { HostDraft } from "jade-client";
-import type { Accessor, InputRef } from "nsh";
+import type { Accessor, HeaderItem, InputRef } from "nsh";
 import type { MenuItem } from "nsh/desktop";
 
 import { Banner } from "@jade/components/banner";
@@ -51,7 +51,9 @@ import { createCommandCenter } from "./commands/center";
 import { registerCommands } from "./commands/registry";
 import { NoSession } from "./components/atoms/no-session";
 import { conversationWidth } from "./components/conversation-width";
+import { HAS_SYSTEM_BUTTONS } from "./components/header-items";
 import { ContextRing } from "./components/molecules/context-ring";
+import { contextItem, ContextSheet } from "./components/molecules/context-sheet";
 import { HostBanner } from "./components/molecules/host-banner";
 import { HostProblem } from "./components/molecules/host-problem";
 import { SessionPath } from "./components/molecules/session-path";
@@ -146,6 +148,9 @@ export function Application(properties: ApplicationProperties) {
 	);
 
 	const imagesOf = createComposerImages({ ...sessions, pickImages: actions.pickImages }, drafts);
+
+	/** Whether a phone shows what fills the context of the open session. */
+	const isContextOpen = signal(false);
 
 	/** The images that the person looks at large. */
 	const imageView = signal<ImageView>();
@@ -297,6 +302,10 @@ export function Application(properties: ApplicationProperties) {
 
 		return notice !== undefined && (showsConversation() || notice.kind === "reconnecting");
 	};
+
+	/** Whether anything stands over the conversation. */
+	const hasNotices = () =>
+		hasHostBanner() || !sessions.drafts.isSaved() || bannerFailure() !== undefined || links.message() !== undefined;
 
 	/** Why there is no conversation. Nothing says so before the sessions are there, or before the wait for them is long. */
 	const emptyPanelText = () => {
@@ -750,10 +759,36 @@ export function Application(properties: ApplicationProperties) {
 		folds: navigation.folds,
 		open: (identifier) => {
 			openSession(identifier);
-			navigation.openView(startedView);
+
+			// On a phone the view is a sheet over the conversation, which the person wants to see.
+			if (platform.desktop) navigation.openView(startedView);
 		},
 		stop: (identifier) => actions.stopOf(identifier)?.(),
 	};
+
+	const openUsage = () => sessions.opened(session()?.identifier ?? "").usage;
+
+	const openStarted = () => {
+		const { identifier = "" } = session() ?? {};
+
+		return { count: startedTools.count(identifier), total: sessions.started(identifier).total };
+	};
+
+	/** The buttons at the end of a phone's header. A new session has nothing for them yet. */
+	const panelItems = computed((): HeaderItem[] =>
+		session()
+			? [
+					{
+						key: "views",
+						symbol: "square.stack.3d.up",
+						label: t("viewPanel.show"),
+						disabled: !canShowViewPanel(),
+						onPress: () => navigation.setPanelOpen(true),
+					},
+					contextItem(openUsage(), () => isContextOpen.set(true)),
+				]
+			: [],
+	);
 
 	const Layout = platform.desktop ? Shell : PhoneShell;
 
@@ -771,9 +806,15 @@ export function Application(properties: ApplicationProperties) {
 						returnCaret();
 					}}
 					sidebarTitle={properties.copyName}
+					canStartSession={canStartSession()}
+					onNewSession={showNewSession}
+					search={sessions.search()}
+					onSearch={(text) => sessions.search.set(text)}
+					onOpenSettings={() => openSettings()}
 					history={historySteps}
 					sidebar={
 						<SessionList
+							hasBars={HAS_SYSTEM_BUTTONS}
 							sessions={listed()}
 							loaded={sessions.isLoaded()}
 							selected={navigation.session()}
@@ -842,6 +883,7 @@ export function Application(properties: ApplicationProperties) {
 							)}
 						</If>
 					}
+					panelItems={panelItems()}
 					panelActions={
 						// Each session has its own ring, so that it moves only as its own context changes.
 						<Each
@@ -859,7 +901,8 @@ export function Application(properties: ApplicationProperties) {
 							)}
 						</Each>
 					}
-					panel={
+					hasNotices={hasNotices()}
+					notices={
 						<>
 							<If when={hasHostBanner() ? host : undefined}>
 								{(link) => <HostBanner host={link()} onAct={returnCaret} />}
@@ -900,6 +943,10 @@ export function Application(properties: ApplicationProperties) {
 									/>
 								)}
 							</If>
+						</>
+					}
+					panel={
+						<>
 							<If
 								when={newSession()}
 								else={
@@ -1112,6 +1159,12 @@ export function Application(properties: ApplicationProperties) {
 						return actions.failure() === undefined;
 					}}
 					onSave={(file, name) => void actions.saveImage(file, name).then(closeOnFailure)}
+				/>
+				<ContextSheet
+					open={isContextOpen()}
+					usage={openUsage()}
+					started={openStarted()}
+					onClose={() => isContextOpen.set(false)}
 				/>
 				<CommandCenter
 					state={commandCenter}

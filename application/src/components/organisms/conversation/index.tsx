@@ -18,6 +18,7 @@ import {
 	inputModality,
 	List,
 	platform,
+	safeAreaInsets,
 	signal,
 	untracked,
 	View,
@@ -39,6 +40,7 @@ import { StepRun } from "../../molecules/step-run";
 import { TurnStatus } from "../../molecules/turn-status";
 import { bindPageKeys, PAGE } from "../../page-keys";
 import { OPENING_SECONDS } from "../../reveal";
+import { createSoftEdges, HAS_SOFT_EDGES } from "../../soft-edges";
 import { Composer } from "../composer";
 import { createComposerArrival } from "../composer/arrival";
 import { createArrivals } from "./arrivals";
@@ -63,6 +65,9 @@ const ENTRANCE: MotionSpec = {
 	duration: ENTRANCE_MILLISECONDS,
 	easing: "easeOut",
 };
+
+/** The space at both sides of a conversation on a phone, in points. classes.ts has it for the composer. */
+const PHONE_SIDE = 16;
 
 type ConversationProperties = {
 	session: Session;
@@ -143,8 +148,27 @@ export function Conversation(properties: ConversationProperties) {
 	let position: ScrollEvent | undefined;
 	let contentHeight = 0;
 
-	const classes = () => conversationClasses();
+	const classes = () => conversationClasses({ isPhone: !platform.desktop });
+	const insets = safeAreaInsets();
 	const { reading, startedFrom } = properties;
+
+	const edges = createSoftEdges();
+
+	/**
+	 * The space at the sides of the transcript of a phone. NSH 0.11.0 leaves the sides of the device out of the classes of a
+	 * list, and takes either all of them or this.
+	 */
+	const phoneSpace = () => {
+		if (platform.desktop) return undefined;
+
+		const { right, left } = insets();
+
+		return { gap: 24, paddingRight: right + PHONE_SIDE, paddingLeft: left + PHONE_SIDE };
+	};
+
+	/** The room of the header, which the transcript of a phone passes under. */
+	const headerRoom = () => (platform.desktop ? undefined : { top: insets().top });
+
 	const isAtEnd = signal(reading.place === undefined);
 
 	// What the person opened stays under the pointer, so the list does not follow its end until they are there again.
@@ -176,6 +200,7 @@ export function Conversation(properties: ConversationProperties) {
 	/** Brings the person back to where they left the transcript, once that is there. */
 	const returnToPlace = (list: ListRef) => {
 		transcript = list;
+		edges.keep(list);
 
 		const { place } = reading;
 
@@ -385,6 +410,9 @@ export function Conversation(properties: ConversationProperties) {
 							style={entrance?.style}
 							class={classes().transcript()}
 							contentClass={classes().transcriptContent()}
+							contentStyle={phoneSpace()}
+							contentInset={platform.desktop ? undefined : { top: insets().top + PHONE_SIDE }}
+							scrollbarInset={headerRoom()}
 							onContentSizeChange={({ size }) => {
 								room.setContentHeight(size.height);
 								contentHeight = size.height;
@@ -433,8 +461,21 @@ export function Conversation(properties: ConversationProperties) {
 						</View>
 					)}
 				</If>
-				<View class={classes().ground()} style={{ pointerEvents: "none" }} />
-				<View class={classes().fade()} style={{ pointerEvents: "none" }} />
+				<If
+					when={HAS_SOFT_EDGES}
+					else={
+						<>
+							<View class={classes().ground()} style={{ pointerEvents: "none" }} />
+							<View class={classes().fade()} style={{ pointerEvents: "none" }} />
+						</>
+					}
+				>
+					<View
+						ios={edges.over("top")}
+						class={classes().header()}
+						style={{ height: insets().top, pointerEvents: "none" }}
+					/>
+				</If>
 				<If when={isThere() && !isAtEnd()}>
 					<View class={classes().toEnd()} style={{ bottom: room.height(), pointerEvents: "box-none" }}>
 						<View class={classes().toEndColumn()} style={{ pointerEvents: "box-none" }}>
@@ -451,6 +492,7 @@ export function Conversation(properties: ConversationProperties) {
 				</If>
 				<View
 					class={classes().composer()}
+					ios={edges.over("bottom")}
 					// It covers the transcript from side to side, and only the composer in it takes presses and scrolls.
 					style={{ pointerEvents: "box-none" }}
 					onLayout={({ bounds }) => {
