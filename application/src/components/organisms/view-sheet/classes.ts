@@ -8,6 +8,6 @@ export const viewSheetClasses = tv({
 		waiting: "bg-attention h-2 w-2 rounded-full",
 		arrow: "text-tertiary",
 		message: "flex-1 items-center justify-center p-6",
-		messageText: "text-muted-foreground max-w-64 text-center text-sm",
+		messageText: "text-muted-foreground pointer-coarse:text-subheadline max-w-64 text-center text-sm",
 	},
 });

@@ -69,6 +69,7 @@ export function FormattedText(properties: FormattedTextProperties) {
 		heading5: classes().headingBelow(),
 		heading6: classes().headingBelow(),
 		codeBlock: classes().codeBlock(),
+		tableCell: classes().tableCell(),
 		taskMarker: classes().box(),
 		alert: classes().box(),
 		mathBlock: classes().box(),

@@ -15,6 +15,7 @@ import { lookOf, nameProject } from "../../../sessions/state";
 import { AgentMark } from "../../atoms/agent-mark";
 import { OpeningArrow } from "../../atoms/opening-arrow";
 import { ProjectMark } from "../../atoms/project-mark";
+import { SessionTitle } from "../../atoms/session-title";
 import { listedSessionClasses } from "./classes";
 
 /** How far around the fold a finger can press it, in points: 44 in both ways, inside of its row. */
@@ -145,7 +146,11 @@ export function ListedSession(properties: ListedSessionProperties) {
 				<SingleLine text={project()} class={look().project()} onCutChange={(isCut) => cutProject.set(isCut)} />
 				{properties.marks(look)}
 			</View>
-			<SingleLine text={properties.session.title} class={look().title()} onCutChange={(isCut) => cutTitle.set(isCut)} />
+			<SessionTitle
+				title={properties.session.title}
+				class={look().title()}
+				onCutChange={(isCut) => cutTitle.set(isCut)}
+			/>
 			<View class={look().details()}>
 				<SingleLine
 					text={properties.summary ?? properties.session.host}

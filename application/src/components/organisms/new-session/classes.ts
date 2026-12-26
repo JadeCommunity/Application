@@ -14,8 +14,8 @@ export const newSessionClasses = tv({
 		notice: "border-border corner-squircle flex-row items-start gap-3 rounded-[21px] border p-3",
 		noticeIcon: "text-attention mt-0.5",
 		noticeTexts: "min-w-0 flex-1 gap-1",
-		noticeTitle: "text-foreground text-sm font-medium",
-		noticeText: "text-muted-foreground text-[13px]",
+		noticeTitle: "text-foreground pointer-coarse:text-body text-sm font-medium",
+		noticeText: "text-muted-foreground pointer-coarse:text-subheadline text-[13px]",
 	},
 	variants: {
 		// Under the header of the system, and as near to the sides as in a conversation.

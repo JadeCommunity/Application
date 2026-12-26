@@ -7,6 +7,6 @@ export const thoughtExcerptClasses = tv({
 		// Under the title of the step, past its icon.
 		lines: "mt-1 mb-2 ml-[22px] shrink-0",
 		content: "gap-2",
-		text: "text-muted-foreground text-[13px]/5",
+		text: "text-muted-foreground pointer-coarse:text-subheadline text-[13px]/5",
 	},
 });

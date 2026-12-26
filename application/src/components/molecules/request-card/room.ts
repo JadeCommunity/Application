@@ -1,5 +1,7 @@
 import type { Bounds } from "nsh";
 
+import { platform } from "nsh";
+
 /** The space that the classes put between two parts of the card, and of its body, in points. */
 export const SPACE = 12;
 
@@ -7,7 +9,7 @@ export const SPACE = 12;
 const PADDING = 30;
 
 /** A line of the title, in points. */
-const TITLE_LINE = 20;
+const TITLE_LINE = platform.desktop ? 20 : 22;
 
 /** The most lines of a title, those of one that is cut, and those that a draft gives way to. */
 const TITLE_LINES = { most: 5, cut: 3, wanted: 2 };

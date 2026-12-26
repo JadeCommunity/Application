@@ -60,6 +60,7 @@ import { HostBanner } from "./components/molecules/host-banner";
 import { HostProblem } from "./components/molecules/host-problem";
 import { HostStatus } from "./components/molecules/host-status";
 import { SessionPath } from "./components/molecules/session-path";
+import { TitleMenu } from "./components/molecules/title-menu";
 import { CommandCenter } from "./components/organisms/command-center";
 import { Conversation } from "./components/organisms/conversation";
 import { ImagePages } from "./components/organisms/image-pages";
@@ -869,6 +870,18 @@ export function Application(properties: ApplicationProperties) {
 					panelInFront={navigation.sessionInFront()}
 					onPanelInFrontChange={navigation.setSessionInFront}
 					panelName={newSession() ? t("newSession.title") : (session()?.title ?? "")}
+					panelTitleMenu={(room) => (
+						<If when={session()}>
+							{(open) => (
+								<TitleMenu
+									session={open()}
+									origins={originsOf(open(), sessions.find)}
+									room={room()}
+									onOpen={openOrigin}
+								/>
+							)}
+						</If>
+					)}
 					sidebarOpen={navigation.sidebarOpen()}
 					onSidebarOpenChange={(open) => {
 						navigation.setSidebarOpen(open);

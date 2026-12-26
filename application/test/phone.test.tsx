@@ -211,6 +211,28 @@ test("starts a line with Return, because the keyboard has no other key for it", 
 	expect(application.value("Prompt")).toBe("");
 });
 
+describe("the title of a session", () => {
+	const TITLE = "T-0182 Ring as a button, and the line of the sidebar";
+	const openList = () => open("./sessions/levels.tsx", PHONE);
+
+	test("goes on in a second line in the list, where a phone has no tooltip", async () => {
+		const application = await openList();
+		const heightOf = (title: string) => application.layout(`id:startedRow >> text:${title}`)?.height ?? 0;
+
+		expect(heightOf(TITLE)).toBe(2 * heightOf("T-0195 The queue in the composer"));
+	});
+
+	test("leaves the way back and the two buttons of the header their room", async () => {
+		const application = await openList();
+
+		await application.press(`text:${TITLE} >> nth=0`);
+
+		const { width = PHONE.width } = application.layout("id:titleMenu") ?? {};
+
+		expect(width).toBeLessThanOrEqual(PHONE.width - 205);
+	});
+});
+
 describe("the images of a message", () => {
 	const openFirst = async () => {
 		const application = await open("./sessions/images.tsx", PHONE);

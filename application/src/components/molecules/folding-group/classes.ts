@@ -12,8 +12,8 @@ export const foldingGroupClasses = tv({
 			"group hover:bg-muted/50 active:bg-muted corner-squircle h-6 cursor-default flex-row items-center gap-2 rounded-lg px-2",
 		],
 		fixed: "h-6 flex-row items-center gap-2 px-2",
-		label: "text-tertiary text-xs",
-		count: "text-tertiary flex-1 text-xs tabular-nums",
+		label: "text-tertiary pointer-coarse:text-footnote text-xs",
+		count: "text-tertiary pointer-coarse:text-footnote flex-1 text-xs tabular-nums",
 		chevron:
 			"text-tertiary transition-transform duration-200 ease-out group-aria-expanded:rotate-90 motion-reduce:transition-none",
 	},

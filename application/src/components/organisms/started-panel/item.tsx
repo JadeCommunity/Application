@@ -15,6 +15,7 @@ import { isOneOf } from "../../../host/known";
 import { nameAgent } from "../../../sessions/agents";
 import { countLive, sizeOf } from "../../../sessions/family";
 import { formatAge, formatCost, formatCount, shortenPaths } from "../../../sessions/format";
+import { SessionTitle } from "../../atoms/session-title";
 import { StateMark } from "../../atoms/state-mark";
 import { ROW_BUTTON } from "../../molecules/listed-session";
 import { standingUnder } from "../../molecules/started-rows/row";
@@ -186,8 +187,8 @@ export function StartedItem(properties: StartedItemProperties) {
 					</View>
 					<View class={classes().texts()}>
 						<View class={classes().line()}>
-							<SingleLine
-								text={properties.session.title}
+							<SessionTitle
+								title={properties.session.title}
 								class={classes().title()}
 								onCutChange={(cut) => isCut.set(cut)}
 							/>

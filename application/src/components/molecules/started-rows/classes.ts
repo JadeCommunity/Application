@@ -19,12 +19,12 @@ export const startedRowClasses = tv({
 			// As the lines of a run, the fill begins 8 points before the text. It is that of the other rows of the list.
 			"group-hover:bg-muted/50 active:bg-muted selected:bg-primary/8 selected:group-hover:bg-primary/8 selected:active:bg-muted corner-squircle -ml-2 h-7 cursor-default flex-row items-center gap-2 rounded-lg px-2",
 		],
-		title: "text-foreground min-w-0 flex-1 text-[13px]",
+		title: "text-foreground pointer-coarse:text-subheadline min-w-0 flex-1 text-[13px]",
 		draft: "text-tertiary shrink-0",
 		// How many are under it.
 		size: "text-tertiary shrink-0 flex-row items-center gap-1",
-		sizeText: "text-tertiary text-xs tabular-nums",
-		age: "text-tertiary shrink-0 text-xs tabular-nums",
+		sizeText: "text-tertiary pointer-coarse:text-footnote/5 text-xs tabular-nums",
+		age: "text-tertiary pointer-coarse:text-footnote/5 shrink-0 text-xs tabular-nums",
 		marks: "shrink-0 flex-row items-center gap-1.5",
 		mark: "rounded-full",
 		// Over the mark, which goes meanwhile.
@@ -39,7 +39,9 @@ export const startedRowClasses = tv({
 		/** The mint leaves the amber less than 3 to 1 in the light appearance, so the mark has the sidebar around it. */
 		isMarked: { true: { mark: "bg-sidebar -m-0.5 p-0.5" } },
 		showsStop: { true: { marks: "opacity-0" } },
-		/** A finger needs 44 points. */
-		isPhone: { true: { session: "h-11", stop: "top-2.5" } },
+		/** A finger needs 44 points. What stands beside a title of two lines is on the first one. */
+		isPhone: {
+			true: { session: "h-auto min-h-11 items-start py-3", draft: "mt-1", size: "h-5", marks: "h-5", stop: "top-2.5" },
+		},
 	},
 });

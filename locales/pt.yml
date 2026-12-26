@@ -49,6 +49,11 @@ breadcrumb:
   label: Caminho
   # O botão no lugar das partes que não cabem em uma janela estreita. Ele mostra a lista delas.
   more: Mostrar o resto do caminho
+# O menu atrás do título de uma sessão no cabeçalho de um telefone.
+titleMenu:
+  hint: Mostra o título inteiro e onde a sessão está
+  # Acima das sessões que iniciaram esta.
+  origins: Iniciada por
 sessionList:
   newSession: Nova sessão
   # Other names for the command, in both languages.

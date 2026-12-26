@@ -14,19 +14,19 @@ export const startedPanelClasses = tv({
 		// The room of the header, which the page fades out under.
 		header: "absolute inset-x-0 top-0 pt-[env(safe-area-inset-top)]",
 		items: "gap-0.5",
-		heading: "text-tertiary px-1 pb-2 text-xs",
+		heading: "text-tertiary pointer-coarse:text-footnote px-1 pb-2 text-xs",
 		finished: [
 			focusRing,
 			"group hover:bg-foreground/6 active:bg-foreground/10 corner-squircle h-7 cursor-default flex-row items-center gap-2 rounded-lg px-1",
 		],
-		finishedLabel: "text-tertiary text-xs",
-		finishedCount: "text-tertiary flex-1 text-xs tabular-nums",
-		none: "text-muted-foreground m-auto max-w-64 p-6 text-center text-[13px]",
+		finishedLabel: "text-tertiary pointer-coarse:text-footnote text-xs",
+		finishedCount: "text-tertiary pointer-coarse:text-footnote flex-1 text-xs tabular-nums",
+		none: "text-muted-foreground pointer-coarse:text-subheadline m-auto max-w-64 p-6 text-center text-[13px]",
 		costs: "border-border shrink-0 gap-1 border-t px-4 py-3",
 		cost: "flex-row items-baseline justify-between gap-3",
-		costName: "text-muted-foreground min-w-0 shrink text-xs",
-		costTotal: "text-foreground min-w-0 shrink text-xs font-medium",
-		amount: "text-muted-foreground shrink-0 text-xs tabular-nums",
+		costName: "text-muted-foreground pointer-coarse:text-footnote min-w-0 shrink text-xs",
+		costTotal: "text-foreground pointer-coarse:text-footnote min-w-0 shrink text-xs font-medium",
+		amount: "text-muted-foreground pointer-coarse:text-footnote shrink-0 text-xs tabular-nums",
 	},
 	variants: {
 		/** More that waits follows it in the list, whose heading is over both. */
@@ -46,14 +46,14 @@ export const startedItemClasses = tv({
 			"corner-squircle focus-visible:rounded-2xl focus-visible:-outline-offset-2",
 			"group-hover:bg-foreground/4 active:bg-foreground/8 cursor-default flex-row items-start gap-2.5 px-3 py-2",
 		],
-		mark: "h-[18px] w-3.5 shrink-0 items-center justify-center",
+		mark: "h-[18px] w-3.5 shrink-0 items-center justify-center pointer-coarse:h-5.5",
 		markIcon: "text-tertiary",
-		texts: "min-w-0 flex-1 gap-0.5",
-		line: "h-[18px] flex-row items-center gap-2",
-		title: "text-foreground min-w-0 flex-1 text-[13px]",
-		doing: "text-muted-foreground min-w-0 flex-1 text-xs",
+		texts: "min-w-0 flex-1 gap-0.5 pointer-coarse:gap-0",
+		line: "h-[18px] flex-row items-center gap-2 pointer-coarse:h-auto pointer-coarse:items-start",
+		title: "text-foreground pointer-coarse:text-body min-w-0 flex-1 text-[13px]",
+		doing: "text-muted-foreground pointer-coarse:text-footnote/5.5 min-w-0 flex-1 text-xs",
 		size: "text-tertiary shrink-0 flex-row items-center gap-1",
-		number: "text-tertiary shrink-0 text-right text-xs tabular-nums",
+		number: "text-tertiary pointer-coarse:text-footnote/5.5 shrink-0 text-right text-xs tabular-nums",
 		// Under the texts, past the mark.
 		answer: "mr-3 mb-2 ml-9 self-start",
 		request: "border-border border-t",
@@ -67,6 +67,6 @@ export const startedItemClasses = tv({
 		/** It stands alone, so all of its corners are those of an end. */
 		isAlone: { true: { base: "corner-squircle rounded-2xl" } },
 		/** A finger needs 44 points, which one line has with this around it. */
-		touch: { true: { session: "py-[13px]", stop: "top-2.5" } },
+		touch: { true: { session: "py-[11px]", stop: "top-2.5" } },
 	},
 });

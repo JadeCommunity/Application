@@ -9,9 +9,10 @@ export const formattedTextClasses = tv({
 		codeBlock: "bg-card corner-squircle",
 		// D-0092 keeps headings at 500 or less. The titles around the transcript have 13 points, so the scale is short.
 		heading: "font-medium",
-		heading1: "text-lg/7",
-		heading2: "text-base/6",
-		headingBelow: "text-sm/6",
+		heading1: "text-lg/7 pointer-coarse:text-[22px]/7",
+		heading2: "text-base/6 pointer-coarse:text-[20px]/6.5",
+		headingBelow: "pointer-coarse:text-body text-sm/6",
+		tableCell: "pointer-coarse:text-subheadline",
 		// The columns are as wide as TextView makes them in a view without room for all of them, and fill one with more.
 		table: "w-min min-w-full",
 	},

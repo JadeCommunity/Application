@@ -7,15 +7,15 @@ export const stepRunClasses = tv({
 		base: [conversationWidth, "@container/run self-center"],
 		// The step of this moment gives way after what says that something failed.
 		shown: "min-w-0 shrink flex-row items-center gap-2",
-		summary: "text-muted-foreground min-w-0 shrink text-[13px]",
-		asks: "text-foreground shrink-0 text-[13px]",
-		added: "text-positive shrink-0 text-xs tabular-nums @max-md/run:hidden",
-		removed: "text-negative shrink-0 text-xs tabular-nums @max-md/run:hidden",
+		summary: "text-muted-foreground pointer-coarse:text-subheadline min-w-0 shrink text-[13px]",
+		asks: "text-foreground pointer-coarse:text-subheadline shrink-0 text-[13px]",
+		added: "text-positive pointer-coarse:text-footnote shrink-0 text-xs tabular-nums @max-md/run:hidden",
+		removed: "text-negative pointer-coarse:text-footnote shrink-0 text-xs tabular-nums @max-md/run:hidden",
 		failure: "min-w-[48px] shrink-[1000] flex-row items-center gap-1.5",
-		failed: "text-negative shrink-0 text-xs",
-		failedStep: "text-tertiary min-w-0 shrink truncate text-xs @max-md/run:hidden",
+		failed: "text-negative pointer-coarse:text-footnote shrink-0 text-xs",
+		failedStep: "text-tertiary pointer-coarse:text-footnote min-w-0 shrink truncate text-xs @max-md/run:hidden",
 		room: "min-w-0 flex-1",
-		count: "text-tertiary shrink-0 text-xs tabular-nums @max-md/run:hidden",
+		count: "text-tertiary pointer-coarse:text-footnote shrink-0 text-xs tabular-nums @max-md/run:hidden",
 	},
 });
 
@@ -34,7 +34,7 @@ export const stepTreeClasses = tv({
 	slots: {
 		room: "justify-end",
 		rows: "shrink-0",
-		earlier: "text-tertiary min-w-0 flex-1 text-[13px]",
+		earlier: "text-tertiary pointer-coarse:text-subheadline min-w-0 flex-1 text-[13px]",
 	},
 	variants: {
 		/** What it holds shows only as far as its room is open. */

@@ -10,7 +10,7 @@ export const bannerClasses = tv({
 		// In the middle of the first line, which is as high as a button.
 		mark: "h-7 shrink-0 justify-center pl-1",
 		dot: "bg-attention h-2 w-2 rounded-full",
-		text: "text-foreground min-w-0 flex-1 py-1 text-[13px]",
+		text: "text-foreground pointer-coarse:text-subheadline min-w-0 flex-1 py-1 text-[13px]",
 	},
 	variants: {
 		/** Its button is as high as a finger needs, and the first line of the text stands in the middle of that. */
