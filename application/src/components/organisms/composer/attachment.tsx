@@ -2,7 +2,7 @@ import type { SessionRequests } from "../../../sessions/requests";
 import type { AttachedCard } from "../../molecules/request-card/card";
 import type { Accessor, JSX, LayoutAnimationAnimation, ViewRef } from "nsh";
 
-import { announce, batch, cleanup, createMotion, effect, reduceMotion, signal, untracked, View } from "nsh";
+import { announce, batch, cleanup, createMotion, effect, platform, reduceMotion, signal, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { describeQuestion, describeRequest } from "../../molecules/request-card/content";
@@ -278,7 +278,7 @@ type AttachmentRegionProperties = {
 /** The room of a card behind the top edge of the field. The card keeps to its top, so it comes out from behind that. */
 export function AttachmentRegion(properties: AttachmentRegionProperties) {
 	const { attachment } = properties;
-	const classes = () => attachmentClasses();
+	const classes = () => attachmentClasses({ isPhone: !platform.desktop });
 
 	const shown = () => [attachment.outgoing(), attachment.card()].filter((card) => card !== undefined);
 

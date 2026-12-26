@@ -77,6 +77,24 @@ test("keeps the composer and the end of the transcript over the keyboard", async
 	expect(bottomOf("id:composer")).toBe(rest);
 });
 
+test("gives a request and the queue the width of the composer", async () => {
+	const application = await open("./sessions/queues.tsx", PHONE);
+
+	const widthOf = (selector: string) => {
+		const { x, width } = application.layout(selector) ?? {};
+
+		return { x, width };
+	};
+
+	await application.press("text:A request over the queue >> nth=0");
+
+	const composer = widthOf("id:composer");
+
+	expect(composer.width).toBe(PHONE.width - 32);
+	expect(widthOf("id:attachment")).toEqual(composer);
+	expect(widthOf("id:queue")).toEqual(composer);
+});
+
 test("starts a line with Return, because the keyboard has no other key for it", async () => {
 	const application = await open("../src/samples.tsx", PHONE);
 

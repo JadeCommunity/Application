@@ -13,7 +13,18 @@ import {
 	triangleAlertIcon,
 	xIcon,
 } from "@jade/icons";
-import { announce, computed, effect, inputModality, reduceMotion, Scroll, signal, untracked, View } from "nsh";
+import {
+	announce,
+	computed,
+	effect,
+	inputModality,
+	platform,
+	reduceMotion,
+	Scroll,
+	signal,
+	untracked,
+	View,
+} from "nsh";
 import { t } from "nsh/i18n";
 
 import { isOneOf } from "../../../host/known";
@@ -315,6 +326,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		promptQueueClasses({
 			isBehind: properties.isBehind,
 			isPushed: height.isPushed(),
+			isPhone: !platform.desktop,
 		});
 
 	return (

@@ -10,8 +10,7 @@ export const EDGE = 1;
 
 export const promptQueueClasses = tv({
 	slots: {
-		// As wide as the card of a request, which takes the same place (D-0142).
-		base: "mx-[21px] shrink-0 overflow-hidden",
+		base: "shrink-0 overflow-hidden",
 		surface: "border-border bg-muted corner-squircle absolute inset-0 border-x border-t",
 		// It keeps to the top, so what joins at the end comes out from behind the field.
 		content: "shrink-0 px-px pt-px",
@@ -28,8 +27,10 @@ export const promptQueueClasses = tv({
 		},
 		/** A line comes over the rows, which stay where they are meanwhile. */
 		isPushed: { true: { base: "justify-end" } },
+		/** As wide as the card of a request, which takes the same place (D-0142): as the field on a phone. */
+		isPhone: { true: {}, false: { base: "mx-[21px]" } },
 	},
-	defaultVariants: { isBehind: false, isPushed: false },
+	defaultVariants: { isBehind: false, isPushed: false, isPhone: false },
 });
 
 export const queueLineClasses = tv({

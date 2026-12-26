@@ -4,8 +4,7 @@ import { conversationWidth } from "../../conversation-width";
 
 export const attachmentClasses = tv({
 	slots: {
-		// Narrower than the field by the radius of its corners, so that the card meets the straight part of its edge.
-		base: "mx-[21px] shrink-0 overflow-hidden",
+		base: "shrink-0 overflow-hidden",
 		surface: "border-border bg-muted corner-squircle absolute inset-0 rounded-t-2xl border-x border-t",
 		card: "shrink-0",
 		// Inside of the edge of the surface, and in its color.
@@ -14,13 +13,21 @@ export const attachmentClasses = tv({
 	variants: {
 		/** Another card takes its place, whose height the room gets meanwhile. */
 		isOutgoing: { true: { card: "absolute inset-x-0 top-0" }, false: {} },
+		/** A phone has no room to give away, so the card is as wide as the field there. */
+		isPhone: {
+			true: {},
+			// Narrower than the field by the radius of its corners, so that the card meets the straight part of its edge.
+			false: { base: "mx-[21px]" },
+		},
 	},
-	defaultVariants: { isOutgoing: false },
+	defaultVariants: { isOutgoing: false, isPhone: false },
 });
 
 export const composerClasses = tv({
 	slots: {
 		base: ["@container/composer", conversationWidth],
+		// Behind the upper corners of the field, where a card or a queue as wide as it goes on down to its edge.
+		corners: "border-border bg-muted absolute inset-x-0 top-0 h-[21px] border-x",
 		// The corners share their center with those of the buttons inside: its 8 points, the padding and the border.
 		field: "corner-squircle w-full gap-3 rounded-[21px] p-3",
 		// What stands over the text has a line of its own.
