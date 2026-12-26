@@ -22,13 +22,25 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     # .cargo/config.toml sets flags for the linker of the owner's Mac. An empty RUSTFLAGS replaces them (T-0089).
+    #
+    # Only main writes to the cache of sccache: a pull request cannot read what another one wrote, and all the caches of a
+    # repository have 10 GB together.
     env:
       RUSTFLAGS: ""
+      SCCACHE_GHA_RW_MODE: ${{ github.event_name == 'pull_request' && 'READ_ONLY' || 'READ_WRITE' }}
     strategy:
       fail-fast: false
-      # Pull requests run on Linux only. Pushes to main and manual runs add macOS (D-0079).
+      # Pull requests run on Linux only. Pushes to main and manual runs add macOS (D-0079). A runner of Linux costs nothing,
+      # so its checks run side by side. An organization on the free plan has five of macOS at once, for all its
+      # repositories, so macOS keeps one job (T-0214).
       matrix:
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"Linux","runner":"ubuntu-24.04"}]' || '[{"name":"Linux","runner":"ubuntu-24.04"},{"name":"macOS","runner":"macos-15"}]') }}
+        include: >-
+          ${{ fromJSON(format('[
+            {{ "name": "Linux, types and Rust", "runner": "ubuntu-24.04", "checks": "types rust" }},
+            {{ "name": "Linux, tests", "runner": "ubuntu-24.04", "checks": "tests" }},
+            {{ "name": "Linux, host", "runner": "ubuntu-24.04", "checks": "host" }}
+            {0}
+          ]', github.event_name != 'pull_request' && ', { "name": "macOS", "runner": "macos-15", "checks": "types rust tests host" }' || '')) }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -46,7 +58,7 @@ jobs:
             core.exportVariable('ACTIONS_RESULTS_URL', process.env.ACTIONS_RESULTS_URL || '');
             core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
 
-      # The crates and the Git checkouts that Cargo downloads. The builds stay out: sccache restores them per crate.
+      # The crates and the Git checkouts that Cargo downloads.
       - name: Cache Cargo
         uses: actions/cache@v4
         with:
@@ -57,23 +69,57 @@ jobs:
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
 
+      # What a run builds stays smaller in the cache without debug information, and a panic still says its line. The table of
+      # the packages is for nsh, which asks for the lines of every crate in its own workspace.
+      - name: Configure Cargo
+        run: |
+          cat >> ~/.cargo/config.toml <<'END'
+          [build]
+          incremental = false
+
+          [profile.dev]
+          debug = false
+
+          [profile.dev.package."*"]
+          debug = false
+          END
+
+      # Few pull requests change the Rust, and without this each job built the same programs again, for minutes. sccache
+      # serves what this lacks: the crates that a change of Cargo.lock brings.
+      - name: Cache Target
+        uses: JadeCommunity/Actions/cache-target@v1
+        with:
+          name: ${{ matrix.checks }}
+          source-files: |
+            .github/workflows/ci.yml
+            application/ext/**
+            Cargo.toml
+            nsh.json
+            nsh.lock
+          more-paths: .nsh/rust
+
       - name: Check Format
+        if: contains(matrix.checks, 'types')
         run: devenv tasks run application:format application:rust-format
 
-      # The first build of the Rust that NSH links into the application.
       - name: Check Types
+        if: contains(matrix.checks, 'types')
         run: devenv tasks run application:check application:packages-check
 
       - name: Run Lint
+        if: contains(matrix.checks, 'types')
         run: devenv tasks run application:lint application:rust-lint
 
       - name: Run Tests
+        if: contains(matrix.checks, 'tests')
         run: devenv tasks run application:test application:packages-test
 
       - name: Run Rust Tests
+        if: contains(matrix.checks, 'rust')
         run: devenv tasks run application:rust-test
 
       - name: Run Host Tests
+        if: contains(matrix.checks, 'host')
         run: devenv tasks run application:host-test
 
       - name: Show Sccache Statistics
