@@ -336,10 +336,8 @@ test("closes the window with Command+W while the panel shows no tab, and no tab 
 	const application = await openWith("Files");
 	const isOpen = (window: string) => application.window(window).state()?.visible === true;
 
-	// Without a real window, nothing closes that of the settings by its keys. window.test.tsx has that.
 	await application.press("label:Settings");
 	await application.keyboard.press("mod+w");
-	await application.window("settings").pressClose();
 	expect([isOpen("main"), isOpen("settings"), tabs(application)]).toEqual([true, false, ["Files *"]]);
 
 	// The tabs of a closed panel are out of sight, so the keys belong to the window.
