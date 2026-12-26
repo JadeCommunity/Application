@@ -42,6 +42,8 @@ sessionList:
     placeholder: Search
     clear: Clear the search
     empty: No session matches “%{search}”.
+    # The command center also finds the command by these. Nobody reads them.
+    words: find filter look
   groups:
     # The new sessions with a text or images that the person did not send.
     drafts: Drafts
@@ -59,6 +61,9 @@ session:
   bringBack: Bring the session back
   # The command center also finds both by these. Nobody reads them.
   words: archive done restore reopen undo settle bring back
+  # Ends the turn that runs, as the button under the composer does.
+  stop: Stop the agent
+  stopWords: turn cancel end interrupt halt
 sessionRow:
   waiting: Waiting for you
   active: Active
@@ -87,6 +92,40 @@ draftRow:
 drafts:
   # The disk is full, or the folder of the drafts cannot be written.
   notSaved: Jade cannot save what you have not sent. It stays only until Jade quits. See if the disk is full.
+# The menu of the application at the top of the screen of a Mac. Its texts are short and in capitals, as macOS writes them,
+# and three dots say that something else opens first. macOS and NSH write the rest, such as "Hide Others" and "Undo".
+menu:
+  file: File
+  edit: Edit
+  view: View
+  session: Session
+  window: Window
+  help: Help
+  settings: Settings…
+  newSession: New Session
+  addProject: Add Project…
+  closeTab: Close Tab
+  closeWindow: Close Window
+  searchSessions: Search Sessions
+  # In the place of the one above, while the settings are in front.
+  searchSettings: Search Settings
+  hideSidebar: Hide Sidebar
+  showSidebar: Show Sidebar
+  hidePanel: Hide Panel
+  showPanel: Show Panel
+  commandCenter: Command Center
+  # The same four as in "session" above.
+  settle: Settle Session
+  settleAfterTurn: Settle Session When Agent Is Done
+  keep: Keep Session Active
+  bringBack: Bring Session Back
+  stop: Stop Agent
+  continueQueue: Continue Queue
+  sendNext: Send Next Queued Message Now
+  changeLast: Change Last Queued Message
+  # Brings the window with the sessions back after the person closed it.
+  mainWindow: Main Window
+  repository: Jade on GitHub
 commandCenter:
   label: Command center
   search: Search sessions and commands
@@ -295,6 +334,9 @@ noAgent:
 project:
   # Stands in the place of the name of a project.
   none: No project
+  # The command that lets the person pick a folder, and begins a session in it.
+  add: Add a project
+  words: new folder open directory repository
 newSession:
   title: New session
   discard: Discard the text

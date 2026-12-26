@@ -1,10 +1,10 @@
-import type { Command } from "../../../commands/registry";
+import type { CommandCenterState } from "../../../commands/center";
 import type { Session } from "../../../sessions/session";
 import type { CommandRef } from "nsh/base";
 
 import { Icon } from "@jade/components/icon";
 import { searchIcon } from "@jade/icons";
-import { announce, computed, effect, keymap, signal, Text, untracked, windowSize } from "nsh";
+import { announce, computed, effect, keymap, Text, untracked, windowSize } from "nsh";
 import { Command as CommandList, Dialog } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -14,6 +14,8 @@ import { listHeight } from "./height";
 import { commandResults, namesCommand, orderSessions, sessionResults } from "./results";
 
 type CommandCenterProperties = {
+	state: CommandCenterState;
+
 	/** Every session of the profile. */
 	sessions: Session[];
 
@@ -30,30 +32,17 @@ type CommandCenterProperties = {
 export function CommandCenter(properties: CommandCenterProperties) {
 	let list: CommandRef | undefined;
 
-	const open = signal(false);
-	const query = signal("");
+	const { isOpen, query, open, close, run } = untracked(() => properties.state);
 	const classes = () => commandCenterClasses();
 
-	const toggle = () => {
-		query.set("");
-		open.set(!open());
-	};
-
-	const run = (command: Command) => {
-		if (command.available?.() === false) return;
-
-		open.set(false);
-		command.run();
-	};
-
 	const openSession = (session: Session) => {
-		open.set(false);
+		close();
 		properties.onSelect(session.identifier);
 	};
 
 	// A key searches the sessions without ordering them again. While the list is closed nothing orders them, because they
 	// change with every message.
-	const sessions = computed(() => (open() ? orderSessions(properties.sessions) : []));
+	const sessions = computed(() => (isOpen() ? orderSessions(properties.sessions) : []));
 
 	// A person opens the list mostly to go to a session, and first to one that waits. Once they type the name of a command,
 	// the commands go first: few of them match, and hundreds of sessions could hide them.
@@ -68,7 +57,7 @@ export function CommandCenter(properties: CommandCenterProperties) {
 	const nothingFound = () => t("commandCenter.empty", { search: query().trim() });
 	const items = () => [...results().values()].map((result) => result.item);
 
-	keymap.bind(COMMAND_CENTER_SHORTCUT, toggle);
+	keymap.bind(COMMAND_CENTER_SHORTCUT, () => (isOpen() ? close() : open()));
 
 	effect(() => {
 		for (const command of commandRegistry.entries())
@@ -79,7 +68,7 @@ export function CommandCenter(properties: CommandCenterProperties) {
 	effect(() => {
 		query();
 
-		if (!untracked(open)) return;
+		if (!untracked(isOpen)) return;
 
 		const rows = untracked(items);
 		const first = rows.find((item) => !item.disabled);
@@ -91,7 +80,7 @@ export function CommandCenter(properties: CommandCenterProperties) {
 
 	return (
 		<Dialog
-			open={open()}
+			open={isOpen()}
 			// better-motion: what people open many times a day has no motion. It closes at once too, since the next key is for
 			// the window.
 			animation="none"
@@ -99,7 +88,9 @@ export function CommandCenter(properties: CommandCenterProperties) {
 			class={classes().base()}
 			backdropClass={classes().backdrop()}
 			backdropTestID="commandCenterBackdrop"
-			onOpenChange={(change) => open.set(change.open)}
+			onOpenChange={(change) => {
+				if (!change.open) close();
+			}}
 		>
 			<CommandList
 				ref={(element) => (list = element)}
@@ -122,7 +113,7 @@ export function CommandCenter(properties: CommandCenterProperties) {
 				empty={<Text class={classes().empty()}>{nothingFound()}</Text>}
 				renderItem={(entry) => results().get(entry.id)?.draw(entry)}
 				onQueryChange={(change) => query.set(change.query)}
-				onCancel={() => open.set(false)}
+				onCancel={close}
 				onSelect={({ id }) => results().get(id)?.choose()}
 			/>
 		</Dialog>

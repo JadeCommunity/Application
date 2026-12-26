@@ -73,8 +73,10 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"Replay the recordings of Pi, Plugins, Settled, 2h",
 		"# Commands",
 		"New session",
+		"Add a project",
 		"Settle the session",
 		"Hide the sidebar",
+		"Search sessions",
 		"Open the settings",
 		"Open the plugins",
 		"Back",
@@ -97,11 +99,14 @@ test("puts the commands first once the person types the name of one, and starts 
 		"# Commands",
 		"New session",
 		"Settle the session when the agent is done",
+		"Stop the agent",
 		"Hide the sidebar",
+		"Search sessions",
 		"Open the settings",
 		"Open the plugins",
 		"Widen the sidebar",
 		"Narrow the sidebar",
+		"Add a project",
 		"Back",
 		"Forward",
 		"# Sessions",
@@ -110,7 +115,7 @@ test("puts the commands first once the person types the name of one, and starts 
 		"Replay the recordings of Pi, Plugins, Settled, 2h",
 	]);
 
-	for (const key of ["down", "down", "enter"]) await application.keyboard.press(key);
+	for (const key of ["down", "down", "down", "enter"]) await application.keyboard.press(key);
 	expect(application.count("label:Show the sidebar")).toBe(1);
 });
 
@@ -240,7 +245,7 @@ test("closes with the keys that open it and with a press beside it, and opens wi
 
 	await application.keyboard.press("mod+k");
 	expect(application.value("Search sessions and commands")).toBe("");
-	expect(rows(application)).toHaveLength(14);
+	expect(rows(application)).toHaveLength(17);
 
 	await application.press("id:commandCenterBackdrop", { position: { x: 20, y: 700 } });
 	expect(application.count("label:Command center")).toBe(0);
@@ -297,7 +302,7 @@ for (const colorScheme of ["light", "dark"] as const)
 		for (const [key, row] of [
 			["down", "Settle the session when the agent is done"],
 			["up", "New session"],
-			["pagedown", "Replay the recordings of Pi, Plugins, Settled, 2h"],
+			["pagedown", "Add a project"],
 			["pageup", "New session"],
 		]) {
 			await application.keyboard.press(key);
@@ -308,7 +313,7 @@ for (const colorScheme of ["light", "dark"] as const)
 		expectHighlight("Open the settings");
 
 		await application.keyboard.press("up");
-		expectHighlight("Hide the sidebar");
+		expectHighlight("Search sessions");
 	});
 
 test("finds a session by its host, and names the host only when nothing else in the row explains it", async () => {
@@ -381,8 +386,10 @@ test("lists only the commands when there are no sessions", async () => {
 	expect(rows(application)).toEqual([
 		"# Commands",
 		"New session",
+		"Add a project",
 		"Settle the session",
 		"Hide the sidebar",
+		"Search sessions",
 		"Open the settings",
 		"Open the plugins",
 		"Back",
@@ -475,10 +482,13 @@ test("finds one session among 500, and says how many it does not show", async ()
 		"Measure how long the window takes to open with every session of a year, and say what limits it, A project whose name is longer than its place, Active, 14m",
 	]);
 
-	expect(rows(application).slice(-9)).toEqual([
+	expect(rows(application).slice(-12)).toEqual([
 		"New session",
+		"Add a project",
 		"Settle the session when the agent is done",
+		"Stop the agent",
 		"Hide the sidebar",
+		"Search sessions",
 		"Open the settings",
 		"Open the plugins",
 		"Back",

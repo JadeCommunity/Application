@@ -22,7 +22,7 @@ A search, a folded group, a side of the window and its tabs are no steps.
 - Press the arrows at the top left.
 - Press Command+[ and Command+].
 - Press the back and the forward button of a mouse, anywhere in the window.
-- Choose Back or Forward in the [command center](command-center.md).
+- Choose Back or Forward in the [command center](command-center.md) or in the menu View.
 - Press Escape in a new session, which is a step back to the session before it.
 - In the settings, press a part of the path in the header. The buttons, the keys and the mouse are the same there.
 

@@ -1,3 +1,4 @@
+import type { SettingsTools } from "../../../menu/application-menu";
 import type { SettingsPage } from "../../../settings/pages";
 import type { SettingsHistory } from "../../../settings/settings-history";
 import type { SettingsNavigationRef } from "../settings-navigation";
@@ -23,6 +24,9 @@ type SettingsColumnsProperties = {
 	history: SettingsHistory;
 
 	onPageChange: (page?: string) => void;
+
+	/** Gives what the menu of the application does in this window. */
+	onTools?: (tools: SettingsTools) => void;
 };
 
 /**
@@ -38,6 +42,8 @@ export function SettingsColumns(properties: SettingsColumnsProperties) {
 	const rows = new Map<string, ViewRef>();
 	const pathLinks = new Map<string, ViewRef>();
 	let list: SettingsNavigationRef | undefined;
+
+	properties.onTools?.({ history: properties.history, focusSearch: () => list?.focusSearch() });
 
 	const parts = () => [
 		// The settings have no page of their own to go back to.

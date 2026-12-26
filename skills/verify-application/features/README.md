@@ -16,6 +16,7 @@ How a person reaches each feature of the application, and what proves that it wo
 - [View panel](view-panel.md): the views beside a session, their tabs, and the room for both sides.
 - [Sessions](sessions.md): the groups, opening and settling one, the keyboard and the search.
 - [Command center](command-center.md): Command+K, the search over sessions and commands, and the keys of the commands.
+- [Menu of the application](menu.md): the menus at the top of the screen of a Mac, and what they dim.
 - [Conversation](conversation.md): the messages, what the agent does on the way, and why it stopped.
 - [Composer](composer.md): writing and sending a message, stopping a turn, and the project, the model and the mode of a session.
 - [Queue](queue.md): the messages that wait for the turn to end, over the composer.

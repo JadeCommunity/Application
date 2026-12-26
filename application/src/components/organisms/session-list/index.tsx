@@ -2,7 +2,7 @@ import type { Folds } from "../../../navigation/folds";
 import type { DraftRow as Draft } from "../../../sessions/draft-rows";
 import type { SessionGroup } from "../../../sessions/groups";
 import type { Session, SessionState, Settling } from "../../../sessions/session";
-import type { Accessor, ScrollRef } from "nsh";
+import type { Accessor, InputRef, ScrollRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
@@ -72,6 +72,10 @@ type SessionListProperties = {
 	onForgetDeleted: () => void;
 
 	search: string;
+
+	/** Gives the field of the search, to move the keyboard to it. */
+	searchRef?: (input: InputRef) => void;
+
 	onSearch: (text: string) => void;
 	onSelect: (identifier: string) => void;
 
@@ -408,6 +412,7 @@ export function SessionList(properties: SessionListProperties) {
 		<View class={classes().base()}>
 			<View class={classes().tools()}>
 				<SearchField
+					ref={properties.searchRef}
 					value={properties.search}
 					label={t("sessionList.search.label")}
 					placeholder={t("sessionList.search.placeholder")}

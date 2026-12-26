@@ -1,6 +1,6 @@
 import type { HistorySteps } from "../../../navigation/history";
 import type { SettingsPage } from "../../../settings/pages";
-import type { ViewRef } from "nsh";
+import type { InputRef, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { SearchField } from "@jade/components/search-field";
@@ -17,6 +17,9 @@ import { settingsNavigationClasses } from "./classes";
 export type SettingsNavigationRef = {
 	/** Moves the keyboard to the page that is marked in the list. */
 	focus: () => void;
+
+	/** Moves the keyboard to the search. */
+	focusSearch: () => void;
 };
 
 type SettingsNavigationProperties = {
@@ -81,7 +84,9 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 		if (isSearching()) cleanup(keymap.bind("escape", () => search.set(""), { when: "always" }));
 	});
 
-	properties.ref({ focus });
+	let searchInput: InputRef | undefined;
+
+	properties.ref({ focus, focusSearch: () => searchInput?.focus() });
 
 	// The keys start at the open page, as a field would light up unasked.
 	focus();
@@ -92,6 +97,7 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 			<TitleBar style={{ height: SIDE_TITLE_BAR_HEIGHT }} />
 			<HistoryButtons steps={properties.history} takesKeys />
 			<SearchField
+				ref={(input) => (searchInput = input)}
 				value={search()}
 				label={t("settings.search.label")}
 				placeholder={t("settings.search.placeholder")}

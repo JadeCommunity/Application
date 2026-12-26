@@ -3,9 +3,10 @@ import "@jade/icons/lucide.woff2";
 
 import type { SystemNotifications } from "./notifications/system";
 import type { SessionSource } from "./sessions/source";
+import type { MenuItem } from "nsh/desktop";
 
 import { appInfo, mount, Notifications } from "nsh";
-import { Application as DesktopApplication, Window } from "nsh/desktop";
+import { Application as DesktopApplication, Menu, Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
 import { Application } from "./application";
@@ -25,12 +26,19 @@ type WindowOptions = {
 
 	/** What shows the notifications. A test gives its own. */
 	notifications?: SystemNotifications;
+
+	/** What shows the menu of the application. A test gives its own, to read it. */
+	showMenu?: (items: MenuItem[]) => void;
 };
 
 /** Starts the application with the sessions of `source`: its notifications and its main window. */
 export async function openWindow(
 	source: SessionSource,
-	{ isDevelopment = false, notifications = Notifications }: WindowOptions = {},
+	{
+		isDevelopment = false,
+		notifications = Notifications,
+		showMenu = (items) => Menu.setApplicationMenu(items),
+	}: WindowOptions = {},
 ) {
 	// The window has to open in the look and the language that the person chose, so it waits for them.
 	const [preferences, drafts] = await Promise.all([
@@ -72,6 +80,7 @@ export async function openWindow(
 					preferences={preferences}
 					listenToLinks={links.listen}
 					background={background}
+					showMenu={showMenu}
 				/>
 			</Window>
 		);

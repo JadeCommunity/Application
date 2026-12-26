@@ -61,6 +61,8 @@ sessionList:
     placeholder: Buscar
     clear: Limpar a busca
     empty: Nenhuma sessão corresponde a “%{search}”.
+    # Other names for the command, in both languages.
+    words: procurar encontrar achar filtrar find filter look search
   groups:
     # The new sessions with a text or images that the person did not send.
     drafts: Rascunhos
@@ -78,6 +80,9 @@ session:
   bringBack: Reabrir a sessão
   # Other names for both commands, in both languages.
   words: arquivar concluir terminar finalizar desfazer restaurar settle archive done restore reopen bring back
+  # Ends the turn that runs, as the button under the composer does.
+  stop: Parar o agente
+  stopWords: turno cancelar interromper terminar stop turn cancel end interrupt halt
 sessionRow:
   waiting: Aguardando você
   active: Ativa
@@ -106,6 +111,40 @@ draftRow:
 drafts:
   # The disk is full, or the folder of the drafts cannot be written.
   notSaved: O Jade não consegue salvar o que você não enviou. Isso fica só até você encerrar o Jade. Veja se o disco está cheio.
+# The menu of the application at the top of the screen of a Mac. Its texts are short and in capitals, as macOS writes them,
+# and three dots say that something else opens first. macOS and NSH write the rest, such as "Ocultar Outros" and "Desfazer".
+menu:
+  file: Arquivo
+  edit: Editar
+  view: Visualizar
+  session: Sessão
+  window: Janela
+  help: Ajuda
+  settings: Configurações…
+  newSession: Nova Sessão
+  addProject: Adicionar Projeto…
+  closeTab: Fechar Aba
+  closeWindow: Fechar Janela
+  searchSessions: Buscar Sessões
+  # In the place of the one above, while the settings are in front.
+  searchSettings: Buscar Configurações
+  hideSidebar: Ocultar Barra Lateral
+  showSidebar: Mostrar Barra Lateral
+  hidePanel: Ocultar Painel
+  showPanel: Mostrar Painel
+  commandCenter: Central de Comandos
+  # The same four as in "session" above.
+  settle: Encerrar Sessão
+  settleAfterTurn: Encerrar Sessão Quando o Agente Terminar
+  keep: Manter Sessão Ativa
+  bringBack: Reabrir Sessão
+  stop: Parar Agente
+  continueQueue: Continuar Fila
+  sendNext: Enviar Agora a Próxima Mensagem da Fila
+  changeLast: Mudar a Última Mensagem da Fila
+  # Brings the window with the sessions back after the person closed it.
+  mainWindow: Janela Principal
+  repository: Jade no GitHub
 commandCenter:
   label: Central de comandos
   search: Buscar sessões e comandos
@@ -313,6 +352,9 @@ noAgent:
 project:
   # Stands in the place of the name of a project.
   none: Sem projeto
+  # The command that lets the person pick a folder, and begins a session in it.
+  add: Adicionar um projeto
+  words: novo pasta abrir diretório repositório new folder open directory repository
 newSession:
   title: Nova sessão
   discard: Descartar o texto
