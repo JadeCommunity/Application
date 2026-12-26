@@ -9,7 +9,7 @@ import type { Reading, StepForm, TranscriptRow } from "../../../sessions/transcr
 import type { Accessor, InputRef, ListRef, MotionSpec, ScrollEvent, ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
-import { arrowDownIcon } from "@jade/icons";
+import { arrowDownIcon, triangleAlertIcon } from "@jade/icons";
 import {
 	batch,
 	cleanup,
@@ -35,6 +35,8 @@ import { EdgeReach } from "../../atoms/edge-reach";
 import { NoSession } from "../../atoms/no-session";
 import { SystemButton } from "../../atoms/system-button";
 import { createComposerPlace } from "../../composer-place";
+import { EmptyPage } from "../../molecules/empty-state";
+import { emptyVariant } from "../../molecules/empty-state/variant";
 import { ImageDropArea } from "../../molecules/image-drop-area";
 import { Message } from "../../molecules/message";
 import { MessageImages } from "../../molecules/message-images";
@@ -490,7 +492,21 @@ export function Conversation(properties: ConversationProperties) {
 				<If when={failureText()}>
 					{(reason) => (
 						<View class={classes().unavailable()} style={{ bottom: room.height() }}>
-							<NoSession text={reason()} />
+							<If
+								when={emptyVariant() === "today"}
+								else={
+									<EmptyPage
+										tone="fault"
+										glyph={triangleAlertIcon}
+										title={t("emptyState.conversation.title")}
+										text={reason()}
+										before={[t("emptyState.rail.sessions")]}
+										after={[t("emptyState.rail.conversation")]}
+									/>
+								}
+							>
+								<NoSession text={reason()} />
+							</If>
 						</View>
 					)}
 				</If>

@@ -21,6 +21,7 @@ import {
 	circleStopIcon,
 	folderPlusIcon,
 	foldersIcon,
+	messageSquareIcon,
 	panelLeftIcon,
 	panelRightIcon,
 	pencilIcon,
@@ -54,6 +55,9 @@ import { conversationWidth } from "./components/conversation-width";
 import { HAS_SYSTEM_BUTTONS } from "./components/header-items";
 import { ContextRing } from "./components/molecules/context-ring";
 import { contextItem, ContextSheet } from "./components/molecules/context-sheet";
+import { EmptyPage } from "./components/molecules/empty-state";
+import { hostState } from "./components/molecules/empty-state/host";
+import { emptyVariant } from "./components/molecules/empty-state/variant";
 import { HostBanner } from "./components/molecules/host-banner";
 import { HostProblem } from "./components/molecules/host-problem";
 import { HostStatus } from "./components/molecules/host-status";
@@ -302,6 +306,16 @@ export function Application(properties: ApplicationProperties) {
 		const notice = host?.notice();
 
 		return notice !== undefined && (showsConversation() || notice.kind === "reconnecting");
+	};
+
+	/** What a new session has already: the host, and the agents that can start. */
+	const readiness = () => {
+		const ready = sessions.agents().filter(({ state }) => state === "installed");
+
+		return [
+			t("emptyState.rail.host", { host: sessions.hostName() }),
+			...(ready.length > 0 ? [t("emptyState.rail.agents", { agents: ready.map(({ name }) => name).join(", ") })] : []),
+		];
 	};
 
 	/** What the list says of the host where it has the whole screen, because the notices are on the page of a session. */
@@ -849,6 +863,9 @@ export function Application(properties: ApplicationProperties) {
 						<SessionList
 							hasBars={HAS_SYSTEM_BUTTONS}
 							notice={listNotice()}
+							total={sessions.all().length}
+							readiness={readiness()}
+							isHostSilent={host?.notice() !== undefined}
 							sessions={listed()}
 							loaded={sessions.isLoaded()}
 							selected={navigation.session()}
@@ -990,14 +1007,56 @@ export function Application(properties: ApplicationProperties) {
 											<If
 												when={hostProblem()}
 												else={
-													<NoSession
-														text={emptyPanelText()}
-														action={
-															canStartSession()
-																? { label: t("sessionList.newSession"), onPress: showNewSession }
-																: undefined
+													<If
+														when={emptyVariant() === "today"}
+														else={
+															<If
+																when={sessions.isLoaded()}
+																else={
+																	<If when={host?.notice()}>
+																		{(notice) => (
+																			<EmptyPage
+																				{...hostState(notice(), {
+																					trying: false,
+																					onTryAgain: () => {},
+																					onOpenLog: () => {},
+																				})}
+																			/>
+																		)}
+																	</If>
+																}
+															>
+																<EmptyPage
+																	glyph={messageSquareIcon}
+																	title={t("emptyState.noSession.title")}
+																	text={t("emptyState.noSession.text")}
+																	before={[t("emptyState.rail.sessions")]}
+																	after={[t("emptyState.rail.conversation")]}
+																	actions={
+																		canStartSession()
+																			? [
+																					{
+																						label: t("sessionList.newSession"),
+																						glyph: plusIcon,
+																						symbol: "plus",
+																						run: showNewSession,
+																					},
+																				]
+																			: []
+																	}
+																/>
+															</If>
 														}
-													/>
+													>
+														<NoSession
+															text={emptyPanelText()}
+															action={
+																canStartSession()
+																	? { label: t("sessionList.newSession"), onPress: showNewSession }
+																	: undefined
+															}
+														/>
+													</If>
 												}
 											>
 												{(problem) => (

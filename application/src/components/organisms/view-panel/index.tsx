@@ -3,11 +3,15 @@ import type { Session } from "../../../sessions/session";
 import type { SessionView } from "../../../views/registry";
 
 import { Icon } from "@jade/components/icon";
+import { panelRightIcon } from "@jade/icons";
 import { Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { tabTitle } from "../../../navigation/panels";
+import { EmptyPage } from "../../molecules/empty-state";
+import { emptyVariant } from "../../molecules/empty-state/variant";
+import { MissingView } from "../../molecules/missing-view";
 import { viewPanelClasses } from "./classes";
 
 type ViewPanelProperties = {
@@ -27,6 +31,19 @@ type ViewPanelProperties = {
 /** The views that are open for a session, with that of the tab in front in sight. Without tabs it lists the views. */
 export function ViewPanel(properties: ViewPanelProperties) {
 	const classes = () => viewPanelClasses({ shown: properties.shown });
+
+	const drawChoices = () => (
+		<View class={classes().choices()}>
+			<Each of={properties.offered}>
+				{(view) => (
+					<Button class={classes().choice()} onPress={() => properties.onOpen(view())}>
+						<Icon glyph={view().icon} />
+						<Text class={classes().choiceTitle()}>{view().title()}</Text>
+					</Button>
+				)}
+			</Each>
+		</View>
+	);
 
 	return (
 		<View class={classes().base()} accessibilityElementsHidden={!properties.shown}>
@@ -51,28 +68,35 @@ export function ViewPanel(properties: ViewPanelProperties) {
 								}}
 							</Each>
 							<If when={views().length === 0}>
-								<View class={classes().message()}>
-									<Text class={classes().messageText()}>{t("viewPanel.missing")}</Text>
-								</View>
+								<If when={emptyVariant() === "today"} else={<MissingView />}>
+									<View class={classes().message()}>
+										<Text class={classes().messageText()}>{t("viewPanel.missing")}</Text>
+									</View>
+								</If>
 							</If>
 						</View>
 					);
 				}}
 			</Each>
 			<If when={properties.panel.tabs.length === 0}>
-				<View class={classes().message()}>
-					<Text class={classes().messageText()}>{t("viewPanel.choose")}</Text>
-					<View class={classes().choices()}>
-						<Each of={properties.offered}>
-							{(view) => (
-								<Button class={classes().choice()} onPress={() => properties.onOpen(view())}>
-									<Icon glyph={view().icon} />
-									<Text class={classes().choiceTitle()}>{view().title()}</Text>
-								</Button>
-							)}
-						</Each>
+				<If
+					when={emptyVariant() === "today"}
+					else={
+						<EmptyPage
+							glyph={panelRightIcon}
+							title={t("emptyState.choose.title")}
+							text={t("emptyState.choose.text")}
+							before={[t("emptyState.rail.chosen")]}
+						>
+							{drawChoices()}
+						</EmptyPage>
+					}
+				>
+					<View class={classes().message()}>
+						<Text class={classes().messageText()}>{t("viewPanel.choose")}</Text>
+						{drawChoices()}
 					</View>
-				</View>
+				</If>
 			</If>
 		</View>
 	);

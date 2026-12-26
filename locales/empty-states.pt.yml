@@ -1,0 +1,46 @@
+# O que os lugares do Jade dizem enquanto não têm nada (T-0238). O que está no trilho antes e depois aparece sozinho.
+emptyState:
+  rail:
+    host: "%{host} responde"
+    noHost: O Jade está aberto
+    agents: "%{agents} podem trabalhar"
+    sessions: Suas sessões
+    firstSession: Sua primeira sessão
+    anAgent: Um agente
+    chosen: Esta sessão está aberta
+    view: O que a visualização mostra
+    conversation: A conversa
+    lookedIn: "Procurou em %{count} sessões"
+  sessions:
+    title: Nenhuma sessão ainda
+    text: Uma sessão é uma conversa com um agente sobre um dos seus projetos.
+  search:
+    title: "Nenhuma sessão com “%{search}”"
+    text: O Jade procura nos títulos, nos projetos e nos agentes.
+  noSession:
+    title: Nenhuma sessão aberta
+    text: Escolha uma na lista ou comece outra.
+  connecting:
+    text: Suas sessões aparecem assim que ele responder.
+  reconnecting:
+    text: Você pode continuar lendo. O que enviar espera até ele voltar.
+  started:
+    title: Nenhuma outra sessão
+    text: Quando este agente iniciar outras, cada uma aparece aqui com o que faz e quanto custa.
+  choose:
+    title: Nada aberto aqui
+    text: Abra uma visualização ao lado da conversa.
+  missing:
+    title: Esta visualização não está disponível agora
+    text: Ela volta quando o plugin dela rodar de novo.
+  projects:
+    title: Nenhum projeto ainda
+    text: Um projeto é uma pasta no computador do host. Os agentes dele trabalham lá.
+  plugins:
+    title: Nenhum plugin
+    text: Os agentes vêm de plugins, e este host não tem nenhum. Sem eles, nenhuma sessão começa.
+  settings:
+    title: "Nenhuma configuração com “%{search}”"
+  conversation:
+    title: Não foi possível ler esta conversa
+  clear: Limpar a busca

@@ -5,6 +5,9 @@ import { announce, effect, Scroll, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { explainHost } from "../../../host/texts";
+import { EmptyPage } from "../empty-state";
+import { hostState } from "../empty-state/host";
+import { emptyVariant } from "../empty-state/variant";
 import { hostProblemClasses } from "./classes";
 
 type HostProblemProperties = {
@@ -32,27 +35,29 @@ export function HostProblem(properties: HostProblemProperties) {
 	});
 
 	return (
-		<Scroll class={classes().base()} contentClass={classes().content()}>
-			<View class={classes().column()}>
-				<View selectable class={classes().texts()}>
-					<Text role="header" accessibilityLevel={2} class={classes().title()}>
-						{texts().title}
-					</Text>
-					<Text class={classes().reason()}>{texts().reason}</Text>
-					<If when={logFile()}>{(path) => <Text class={classes().logFile()}>{path()}</Text>}</If>
+		<If when={emptyVariant() === "today"} else={<EmptyPage {...hostState(properties.state, properties)} />}>
+			<Scroll class={classes().base()} contentClass={classes().content()}>
+				<View class={classes().column()}>
+					<View selectable class={classes().texts()}>
+						<Text role="header" accessibilityLevel={2} class={classes().title()}>
+							{texts().title}
+						</Text>
+						<Text class={classes().reason()}>{texts().reason}</Text>
+						<If when={logFile()}>{(path) => <Text class={classes().logFile()}>{path()}</Text>}</If>
+					</View>
+					<View class={classes().buttons()}>
+						<Button
+							variant="primary"
+							// It is not disabled while it tries, because that would take the focus of the keyboard away.
+							label={t(properties.trying ? "host.trying" : "host.tryAgain")}
+							onPress={properties.onTryAgain}
+						/>
+						<If when={logFile()}>
+							<Button label={t("host.openLog")} onPress={properties.onOpenLog} />
+						</If>
+					</View>
 				</View>
-				<View class={classes().buttons()}>
-					<Button
-						variant="primary"
-						// It is not disabled while it tries, because that would take the focus of the keyboard away.
-						label={t(properties.trying ? "host.trying" : "host.tryAgain")}
-						onPress={properties.onTryAgain}
-					/>
-					<If when={logFile()}>
-						<Button label={t("host.openLog")} onPress={properties.onOpenLog} />
-					</If>
-				</View>
-			</View>
-		</Scroll>
+			</Scroll>
+		</If>
 	);
 }

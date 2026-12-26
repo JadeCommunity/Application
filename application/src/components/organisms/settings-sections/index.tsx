@@ -4,6 +4,8 @@ import type { ViewRef } from "nsh";
 import { SegmentedList } from "@jade/components/segmented-list";
 import { platform, Text, View } from "nsh";
 
+import { EmptyState } from "../../molecules/empty-state";
+import { emptyVariant } from "../../molecules/empty-state/variant";
 import { Setting } from "../../molecules/setting";
 import { SettingsLink } from "../../molecules/settings-link";
 import { settingsSectionsClasses } from "./classes";
@@ -17,6 +19,8 @@ type SettingsSectionsProperties = {
 	/** Takes the element of the link to a page, such as to focus it. */
 	linkRef?: (page: string, element: ViewRef) => void;
 };
+
+const showsEmpty = (section: SettingsSection) => emptyVariant() !== "today" && section.empty?.() !== undefined;
 
 /** What tells an item from the others of its section. One without a key is the same object as long as it is there. */
 function keyOf(item: SettingOfPage | LinkOfPage): string | SettingOfPage {
@@ -36,12 +40,15 @@ export function SettingsSections(properties: SettingsSectionsProperties) {
 							<Text role="header" accessibilityLevel={2} class={classes().title()}>
 								{section().title()}
 							</Text>
-							<If when={section().description?.()}>
+							<If when={showsEmpty(section()) ? undefined : section().description?.()}>
 								{(description) => <Text class={classes().description()}>{description()}</Text>}
 							</If>
 						</View>
+						<If when={showsEmpty(section()) ? section().empty?.() : undefined}>
+							{(empty) => <EmptyState {...empty()} place="section" />}
+						</If>
 						<SegmentedList>
-							<Each of={section().settings} key={keyOf}>
+							<Each of={showsEmpty(section()) ? [] : section().settings} key={keyOf}>
 								{(item) => {
 									const current = item();
 

@@ -8,6 +8,9 @@ import { t } from "nsh/i18n";
 
 import { explainHost } from "../../../host/texts";
 import { SystemButton } from "../../atoms/system-button";
+import { EmptyState } from "../empty-state";
+import { hostState } from "../empty-state/host";
+import { emptyVariant } from "../empty-state/variant";
 import { hostStatusClasses } from "./classes";
 
 type HostStatusProperties = {
@@ -80,16 +83,21 @@ export function HostStatus(properties: HostStatusProperties) {
 				</View>
 			}
 		>
-			<View testID="hostStatus" class={classes().alone()}>
-				<Icon glyph={laptopIcon} size={40} class={classes().icon()} />
-				<View class={classes().texts()}>
-					<Text role="header" accessibilityLevel={2} class={classes().title()}>
-						{texts().title}
-					</Text>
-					<If when={texts().reason}>{(reason) => <Text class={classes().reason()}>{reason()}</Text>}</If>
+			<If
+				when={emptyVariant() === "today"}
+				else={<EmptyState {...hostState(properties.state, properties)} place="list" />}
+			>
+				<View testID="hostStatus" class={classes().alone()}>
+					<Icon glyph={laptopIcon} size={40} class={classes().icon()} />
+					<View class={classes().texts()}>
+						<Text role="header" accessibilityLevel={2} class={classes().title()}>
+							{texts().title}
+						</Text>
+						<If when={texts().reason}>{(reason) => <Text class={classes().reason()}>{reason()}</Text>}</If>
+					</View>
+					{buttons()}
 				</View>
-				{buttons()}
-			</View>
+			</If>
 		</If>
 	);
 }

@@ -4,7 +4,7 @@ import type { Project, RequestOutcome } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { Button } from "@jade/components/button";
-import { folderIcon, foldersIcon, triangleAlertIcon } from "@jade/icons";
+import { folderIcon, folderPlusIcon, foldersIcon, triangleAlertIcon } from "@jade/icons";
 import { findGlyph } from "@jade/icons/names";
 import { computed, signal } from "nsh";
 import { t } from "nsh/i18n";
@@ -77,6 +77,23 @@ function listPage(options: ProjectPagesOptions, drafts: Drafts): SettingsPage {
 				title: () => t("settings.projects.all"),
 				description: reason,
 				settings: [...projects.map((project) => projectLink(project, drafts)), addSetting(options)],
+				empty: () =>
+					projects.length === 0 && options.isLoaded()
+						? {
+								glyph: foldersIcon,
+								title: t("emptyState.projects.title"),
+								text: t("emptyState.projects.text"),
+								after: [t("emptyState.rail.firstSession")],
+								actions: [
+									{
+										label: t("settings.projects.add.choose"),
+										glyph: folderPlusIcon,
+										symbol: "folder.badge.plus",
+										run: () => void options.newProject(),
+									},
+								],
+							}
+						: undefined,
 			},
 		],
 	};

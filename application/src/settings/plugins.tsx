@@ -61,6 +61,15 @@ function listPage(options: PluginPagesOptions): SettingsPage {
 			title: () => t("settings.plugins.title"),
 			description: () => t(isLoaded() ? "settings.plugins.none" : "settings.plugins.away"),
 			settings: [],
+			empty: () =>
+				isLoaded()
+					? {
+							glyph: puzzleIcon,
+							title: t("emptyState.plugins.title"),
+							text: t("emptyState.plugins.text"),
+							after: [t("emptyState.rail.anAgent"), t("emptyState.rail.firstSession")],
+						}
+					: undefined,
 		});
 
 	return {

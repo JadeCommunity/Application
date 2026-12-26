@@ -1,3 +1,4 @@
+import type { EmptyStateProperties } from "../components/molecules/empty-state";
 import type { Glyph } from "@jade/icons";
 import type { Component, ViewRef } from "nsh";
 
@@ -33,6 +34,9 @@ export type SettingsSection = {
 	readonly description?: () => string;
 
 	readonly settings: readonly (Setting | SettingsLink)[];
+
+	/** What the section shows while it has nothing (T-0238). */
+	readonly empty?: () => Omit<EmptyStateProperties, "place"> | undefined;
 };
 
 /** An item that opens another page, which names the one of the link as its parent. */

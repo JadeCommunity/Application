@@ -4,12 +4,15 @@ import type { InputRef, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { SearchField } from "@jade/components/search-field";
+import { searchIcon, xIcon } from "@jade/icons";
 import { cleanup, computed, effect, keymap, Scroll, signal, Text, untracked, View } from "nsh";
 import { Tab, Tabs, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { pathTo } from "../../../settings/pages";
 import { findPages } from "../../../settings/search";
+import { EmptyState } from "../../molecules/empty-state";
+import { emptyVariant } from "../../molecules/empty-state/variant";
 import { HistoryButtons } from "../../molecules/history-buttons";
 import { SIDE_TITLE_BAR_HEIGHT } from "../../molecules/panel-header/measures";
 import { settingsNavigationClasses } from "./classes";
@@ -139,7 +142,19 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 				{/* A screen reader announces what changes in a region that was there before. */}
 				<View accessibilityLiveRegion="polite">
 					<If when={found().length === 0}>
-						<Text class={classes().empty()}>{t("settings.search.empty", { search: search().trim() })}</Text>
+						<If
+							when={emptyVariant() === "today"}
+							else={
+								<EmptyState
+									place="list"
+									glyph={searchIcon}
+									title={t("emptyState.settings.title", { search: search().trim() })}
+									actions={[{ label: t("emptyState.clear"), glyph: xIcon, symbol: "xmark", run: () => search.set("") }]}
+								/>
+							}
+						>
+							<Text class={classes().empty()}>{t("settings.search.empty", { search: search().trim() })}</Text>
+						</If>
 					</If>
 				</View>
 			</Scroll>

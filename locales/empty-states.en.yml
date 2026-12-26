@@ -1,0 +1,46 @@
+# What the places of Jade say while they have nothing (T-0238). What is on the rail before and after it stands alone.
+emptyState:
+  rail:
+    host: "%{host} answers"
+    noHost: Jade is open
+    agents: "%{agents} can work"
+    sessions: Your sessions
+    firstSession: Your first session
+    anAgent: An agent
+    chosen: This session is open
+    view: What the view shows
+    conversation: The conversation
+    lookedIn: "Looked in %{count} sessions"
+  sessions:
+    title: No sessions yet
+    text: A session is a conversation with an agent about one of your projects.
+  search:
+    title: "No session matches “%{search}”"
+    text: Jade looks in the titles, the projects and the agents.
+  noSession:
+    title: No session is open
+    text: Pick one in the list, or begin another.
+  connecting:
+    text: Your sessions show as soon as it answers.
+  reconnecting:
+    text: You can go on reading. What you send waits until it is back.
+  started:
+    title: No other sessions
+    text: When this agent starts some, each shows here with what it does and what it costs.
+  choose:
+    title: Nothing is open here
+    text: Open a view beside the conversation.
+  missing:
+    title: This view is gone for now
+    text: It comes back when its plugin runs again.
+  projects:
+    title: No projects yet
+    text: A project is a folder on the computer of the host. Its agents work in there.
+  plugins:
+    title: No plugins
+    text: Agents come from plugins, and this host has none. Without one, no session can start.
+  settings:
+    title: "No setting matches “%{search}”"
+  conversation:
+    title: This conversation cannot be read
+  clear: Clear the search

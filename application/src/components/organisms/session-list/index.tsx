@@ -6,7 +6,7 @@ import type { Accessor, InputRef, JSX, ScrollRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
-import { plusIcon, settingsIcon } from "@jade/icons";
+import { messageSquareIcon, plusIcon, searchIcon, settingsIcon, xIcon } from "@jade/icons";
 import {
 	announce,
 	batch,
@@ -25,9 +25,12 @@ import { t } from "nsh/i18n";
 import { commandKeys } from "../../../commands/registry";
 import { holdsWords } from "../../../search";
 import { readFamilies, rowsUnder, standingOf, wayUp } from "../../../sessions/family";
+import { formatCount } from "../../../sessions/format";
 import { groupSessions } from "../../../sessions/groups";
 import { sessionText } from "../../../sessions/state";
 import { DraftRow } from "../../molecules/draft-row";
+import { EmptyState } from "../../molecules/empty-state";
+import { emptyVariant } from "../../molecules/empty-state/variant";
 import { FoldingGroup } from "../../molecules/folding-group";
 import { ROW_BUTTON } from "../../molecules/listed-session";
 import { SessionRow } from "../../molecules/session-row";
@@ -62,6 +65,11 @@ type SessionListProperties = {
 	 * list then scrolls under them and has none of these itself.
 	 */
 	hasBars?: boolean;
+
+	/** How many sessions there are, and what is ready for a new one, which the trial of the empty states tells (T-0238). */
+	total?: number;
+	readiness?: readonly string[];
+	isHostSilent?: boolean;
 
 	/** What stands over the sessions, or in their place. */
 	notice?: JSX.Element;
@@ -448,6 +456,52 @@ export function SessionList(properties: SessionListProperties) {
 		return search === "" ? t("sessionList.empty") : t("sessionList.search.empty", { search });
 	};
 
+	const drawEmpty = () => (
+		<If
+			when={properties.search.trim() === ""}
+			else={
+				<EmptyState
+					place="list"
+					glyph={searchIcon}
+					title={t("emptyState.search.title", { search: properties.search.trim() })}
+					text={t("emptyState.search.text")}
+					before={[t("emptyState.rail.lookedIn", { count: formatCount(properties.total ?? 0) })]}
+					actions={[
+						{
+							label: t("emptyState.clear"),
+							glyph: xIcon,
+							symbol: "xmark",
+							run: () => properties.onSearch(""),
+						},
+					]}
+				/>
+			}
+		>
+			<If when={properties.notice === undefined || !properties.isHostSilent}>
+				<EmptyState
+					place="list"
+					glyph={messageSquareIcon}
+					title={t("emptyState.sessions.title")}
+					text={t("emptyState.sessions.text")}
+					before={properties.readiness}
+					after={[t("emptyState.rail.conversation")]}
+					actions={
+						properties.canStartSession
+							? [
+									{
+										label: t("sessionList.newSession"),
+										glyph: plusIcon,
+										symbol: "plus",
+										run: properties.onNewSession,
+									},
+								]
+							: []
+					}
+				/>
+			</If>
+		</If>
+	);
+
 	return (
 		<View class={classes().base()}>
 			<If when={!properties.hasBars}>
@@ -566,7 +620,9 @@ export function SessionList(properties: SessionListProperties) {
 				{/* A screen reader announces what changes in a region that was there before. */}
 				<View accessibilityLiveRegion="polite">
 					<If when={properties.loaded && groups().length === 0 && drafts().length === 0}>
-						<Text class={classes().empty()}>{emptyText()}</Text>
+						<If when={emptyVariant() === "today"} else={drawEmpty()}>
+							<Text class={classes().empty()}>{emptyText()}</Text>
+						</If>
 					</If>
 				</View>
 			</Scroll>

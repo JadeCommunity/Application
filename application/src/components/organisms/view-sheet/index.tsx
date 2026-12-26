@@ -10,6 +10,8 @@ import { createNavStack, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { LastingDialog } from "../../atoms/lasting-dialog";
+import { emptyVariant } from "../../molecules/empty-state/variant";
+import { MissingView } from "../../molecules/missing-view";
 import { SheetPage } from "../../molecules/sheet-page";
 import { viewSheetClasses } from "./classes";
 
@@ -130,9 +132,11 @@ function ViewStack(properties: ViewStackProperties) {
 							}}
 						</Each>
 						<If when={find(route).length === 0}>
-							<View class={classes().message()}>
-								<Text class={classes().messageText()}>{t("viewPanel.missing")}</Text>
-							</View>
+							<If when={emptyVariant() === "today"} else={<MissingView />}>
+								<View class={classes().message()}>
+									<Text class={classes().messageText()}>{t("viewPanel.missing")}</Text>
+								</View>
+							</If>
 						</If>
 					</If>
 				</SheetPage>
