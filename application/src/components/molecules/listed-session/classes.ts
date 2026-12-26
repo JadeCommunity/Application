@@ -42,7 +42,8 @@ export const listedSessionClasses = tv({
 	},
 	variants: {
 		withoutProject: { true: { project: "text-tertiary" } },
-		folds: { true: { details: "pl-[22px]" } },
+		// The summary stands under the name of the project, and so do the sessions on the rail under the arrow.
+		folds: { true: { details: "pl-6" } },
 		showsButton: { true: { age: "opacity-0", marks: "opacity-0" } },
 		// The session went to another group, or the person deleted it, and what is left tells that.
 		left: { true: { project: "text-tertiary", title: "text-tertiary", age: "mr-6 opacity-100" } },

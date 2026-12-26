@@ -43,7 +43,7 @@ type ListedSessionProperties = RowStop & {
 	/** What its marks mean, for screen readers and in the tooltip. */
 	notes: readonly string[];
 
-	/** What stands in the place of the host, for a session with others under it. */
+	/** What stands in the place of the host, for a session with others under it that go on. */
 	summary?: string;
 
 	/** Whether those under it show, and what shows them or puts them away. */

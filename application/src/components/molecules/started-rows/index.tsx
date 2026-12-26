@@ -1,44 +1,41 @@
-import type { Families, Family } from "../../../sessions/family";
+import type { Families } from "../../../sessions/family";
 import type { Session } from "../../../sessions/session";
 import type { Stops } from "../../stops";
-import type { Accessor } from "nsh";
+import type { Accessor, JSX } from "nsh";
 
-import { computed, Text, View } from "nsh";
-import { Button } from "nsh/base";
+import { computed, effect, platform, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
-import { OpeningArrow } from "../../atoms/opening-arrow";
+import { RailRow, RailStart } from "../../atoms/rail";
+import { createReveal } from "../../reveal";
 import { startedRowsClasses } from "./classes";
+import { createPlaces } from "./places";
 import { StartedRow } from "./row";
 
-/** The names of the rows and of the line over the finished ones, for the keyboard. */
+/** The height of a row, which a finger needs more of, in points. */
+const ROW_HEIGHT = platform.desktop ? 28 : 44;
+
+/** From where the rail begins under the arrow in the row above, in points. */
+const UNDER_ARROW = -7;
+
+/** The name of a row, for the keyboard. */
 export const startedStop = (session: string) => `started/${session}`;
-export const finishedStop = (parent: string) => `finished/${parent}`;
-
-/** What the arrows reach under a session, from the top. */
-export function startedStops(parent: string, family: Family, showsFinished: boolean): string[] {
-	const rows = (sessions: readonly Session[]) => sessions.map(({ identifier }) => startedStop(identifier));
-
-	return [
-		...rows([...family.waiting, ...family.working]),
-		...(family.finished.length > 0 ? [finishedStop(parent)] : []),
-		...(showsFinished ? rows(family.finished) : []),
-	];
-}
 
 type StartedRowsProperties = {
 	/** The session that they are under. */
-	parent: string;
-	family: Family;
+	parent: Session;
+
+	/** Those that have a row, from the top. */
+	rows: readonly Session[];
+
 	families: Families;
 
 	/** The title of a session, by its identifier. */
 	titleOf: (session: string) => string | undefined;
 
-	/** Whether the finished ones show too. */
-	showsFinished: boolean;
-	onShowFinished: (shows: boolean) => void;
+	/** Whether the person wrote a text for a session and did not send it. */
+	hasDraft: (session: string) => boolean;
 
 	/** The identifier of the open session, and of the row here that it is under when it has none. */
 	selected?: string;
@@ -50,78 +47,86 @@ type StartedRowsProperties = {
 };
 
 /**
- * The sessions under the row of another one in the list, one line each and one level deep, however deep they go: a row
- * says how many are under it, and the panel of its session shows those. One that waits for the person has a line here from
- * any level, so that each request is one press away (T-0204).
+ * The sessions under the row of another one in the list, on the rail that the steps of a run have (T-0236). They have one
+ * line each and are one level deep, however deep they go: a row says how many are under it, and the panel of its session
+ * shows those. One that waits for the person has a line here from any level, so that each request is one press away (T-0204).
  */
 export function StartedRows(properties: StartedRowsProperties) {
-	const { parent, stops } = properties;
-	const live = computed(() => [...properties.family.waiting, ...properties.family.working]);
-	const finished = () => properties.family.finished;
-	const classes = () => startedRowsClasses({ isFirst: live().length === 0, isLast: !properties.showsFinished });
+	const { stops } = properties;
+	const places = createPlaces(() => properties.rows);
+	const lastPlace = computed(() => places().at(-1)?.session.identifier);
+	const classes = () => startedRowsClasses();
+
+	/** Whether the rows were drawn, so that one that comes now came by itself. */
+	let isDrawn = false;
+
+	effect(() => {
+		isDrawn = true;
+	});
+
+	const label = () => {
+		const count = properties.rows.length;
+		const { title } = properties.parent;
+
+		return count === 1
+			? t("started.list.one", { title })
+			: t("started.list.several", { count: formatCount(count), title });
+	};
 
 	const startedBy = (session: string) => {
 		const by = properties.families.parents.get(session);
 
-		return by === undefined || by === parent ? undefined : properties.titleOf(by);
-	};
-
-	const drawRow = (session: Accessor<Session>, isFirst: () => boolean, isLast: () => boolean) => {
-		const { identifier } = session();
-
-		return (
-			<StartedRow
-				session={session()}
-				family={properties.families.under.get(identifier)}
-				startedBy={startedBy(identifier)}
-				selected={identifier === properties.selected}
-				holdsOpen={identifier === properties.holdsOpen}
-				isFirst={isFirst()}
-				isLast={isLast()}
-				stop={startedStop(identifier)}
-				stops={stops}
-				onPress={() => properties.onSelect(identifier)}
-				onStop={() => properties.onStop(identifier)}
-			/>
-		);
+		return by === undefined || by === properties.parent.identifier ? undefined : properties.titleOf(by);
 	};
 
 	return (
-		<View testID="startedRows" class={classes().base()}>
-			<Each of={live()} key={({ identifier }) => identifier}>
-				{(session, index) =>
-					drawRow(
-						session,
-						() => index() === 0,
-						() => index() === live().length - 1 && finished().length === 0,
-					)
-				}
-			</Each>
-			<If when={finished().length > 0}>
-				<Button
-					ref={(element) => stops.keep(finishedStop(parent), element)}
-					testID="finishedHeading"
-					focusable={stops.isCurrent(finishedStop(parent))}
-					expanded={properties.showsFinished}
-					class={classes().heading()}
-					onPress={() => properties.onShowFinished(!properties.showsFinished)}
-				>
-					<Text class={classes().headingLabel()}>{t("started.finished")}</Text>
-					<Text class={classes().count()}>{formatCount(finished().length)}</Text>
-					<OpeningArrow isOpen={properties.showsFinished} />
-				</Button>
-			</If>
-			<If when={properties.showsFinished}>
-				<Each of={finished()} key={({ identifier }) => identifier}>
-					{(session, index) =>
-						drawRow(
-							session,
-							() => false,
-							() => index() === finished().length - 1,
-						)
-					}
+		<If when={places().length > 0}>
+			<View testID="startedRows" role="group" accessibilityLabel={label()} class={classes().base()}>
+				<RailStart from={UNDER_ARROW} to={0} />
+				<Each of={places()} key={({ session }) => session.identifier}>
+					{(place) => {
+						const { identifier } = place().session;
+
+						return (
+							<ClosingRoom isClosing={() => place().isLeaving}>
+								<RailRow goesOn={[identifier !== lastPlace()]} middle={ROW_HEIGHT / 2} arrives={isDrawn}>
+									<StartedRow
+										session={place().session}
+										family={properties.families.under.get(identifier)}
+										startedBy={startedBy(identifier)}
+										selected={identifier === properties.selected}
+										holdsOpen={identifier === properties.holdsOpen}
+										hasDraft={properties.hasDraft(identifier)}
+										stop={startedStop(identifier)}
+										stops={stops}
+										onPress={() => properties.onSelect(identifier)}
+										onStop={() => properties.onStop(identifier)}
+									/>
+								</RailRow>
+							</ClosingRoom>
+						);
+					}}
 				</Each>
-			</If>
+			</View>
+		</If>
+	);
+}
+
+type ClosingRoomProperties = {
+	isClosing: Accessor<boolean>;
+	children: JSX.Element;
+};
+
+/** Closes over a row that goes. */
+function ClosingRoom(properties: ClosingRoomProperties) {
+	const { height: openPart } = createReveal(() => !properties.isClosing(), 1);
+
+	return (
+		<View
+			class={properties.isClosing() ? startedRowsClasses().closing() : undefined}
+			style={{ height: properties.isClosing() ? openPart() * ROW_HEIGHT : undefined, opacity: openPart() }}
+		>
+			{properties.children}
 		</View>
 	);
 }

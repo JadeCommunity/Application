@@ -24,7 +24,7 @@ export type StartedTools = {
 
 	requestsOf: (session: string) => SessionRequests;
 
-	/** Whether the finished ones under a session show, which the list has too. */
+	/** Whether the finished ones under a session show. */
 	folds: Pick<Folds, "showsFinished" | "setShowsFinished">;
 
 	/** Opens a session in the place of the one that it is under, with its own sessions in the panel. */

@@ -6,8 +6,8 @@ import type { Stops } from "../../stops";
 import { Icon } from "@jade/components/icon";
 import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
-import { layersIcon } from "@jade/icons";
-import { computed, signal, Text, View } from "nsh";
+import { layersIcon, pencilIcon } from "@jade/icons";
+import { computed, inputModality, platform, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -33,9 +33,8 @@ type StartedRowProperties = {
 	/** The open session is under it, at any level. */
 	holdsOpen: boolean;
 
-	/** Whether it is at an end of the list, whose corners are larger. */
-	isFirst: boolean;
-	isLast: boolean;
+	/** Whether the person wrote a text for it and did not send it. The row of the open session leaves the mark out. */
+	hasDraft: boolean;
 
 	/** What names it among the stops of the list. */
 	stop: string;
@@ -69,12 +68,23 @@ export function StartedRow(properties: StartedRowProperties) {
 
 	// One that rests or that the host paused has no turn to end. Those under it have a button in its own conversation.
 	const canStop = () => properties.session.state === "waiting" || properties.session.state === "working";
-	const showsStop = computed(() => canStop() && (hasPointer() || hasKeyboard()));
+
+	/** The keyboard is on the button that ends the turn. It goes only after that, because the keyboard would go with it. */
+	const isOnStop = signal(false);
+	const showsStop = computed(() => isOnStop() || (canStop() && (hasPointer() || hasKeyboard())));
+
+	const stopTurn = () => {
+		properties.onStop();
+
+		if (inputModality() === "keyboard") stops.focus(stop);
+	};
+
+	const showsDraft = computed(() => properties.hasDraft && !properties.selected);
 
 	const classes = () =>
 		startedRowClasses({
-			isFirst: properties.isFirst,
-			isLast: properties.isLast,
+			isPhone: !platform.desktop,
+			isMarked: standing() === "waiting" && (properties.selected || properties.holdsOpen),
 			isFinished: standing() === undefined,
 			holdsOpen: properties.holdsOpen,
 			showsStop: showsStop(),
@@ -91,6 +101,8 @@ export function StartedRow(properties: StartedRowProperties) {
 		if (size() > 0) names.push(t("started.size", { count: formatCount(size()) }));
 
 		if (properties.holdsOpen) names.push(t("started.holdsOpen"));
+
+		if (showsDraft()) names.push(t("sessionRow.draft"));
 
 		return names;
 	};
@@ -131,11 +143,20 @@ export function StartedRow(properties: StartedRowProperties) {
 						<Text class={classes().sizeText()}>{formatCount(size())}</Text>
 					</View>
 				</If>
+				<If when={showsDraft()}>
+					<Icon glyph={pencilIcon} size={12} class={classes().draft()} />
+				</If>
 				<View class={classes().marks()}>
 					<If when={standing() === "waiting" || standing() === undefined}>
 						<Text class={classes().age()}>{formatAge(properties.session.ageMinutes)}</Text>
 					</If>
-					<If when={standing()}>{(shown) => <StateMark standing={shown()} />}</If>
+					<If when={standing()}>
+						{(shown) => (
+							<View class={classes().mark()}>
+								<StateMark standing={shown()} />
+							</View>
+						)}
+					</If>
 				</View>
 			</Button>
 			<If when={showsStop()}>
@@ -143,7 +164,8 @@ export function StartedRow(properties: StartedRowProperties) {
 					ref={(element) => stops.keep(stop, element, ROW_BUTTON)}
 					focusable={stops.isCurrent(stop, ROW_BUTTON)}
 					class={classes().stop()}
-					onPress={properties.onStop}
+					onFocusChange={(isFocused) => isOnStop.set(isFocused)}
+					onPress={stopTurn}
 				/>
 			</If>
 		</View>

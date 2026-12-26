@@ -10,6 +10,12 @@ const ROUND = "Round 6 of Jade";
 const RING = "T-0182 Ring as a button, and the line of the sidebar";
 const LAST = "The tests of CON and NUL";
 
+/** The one under that of the ring, and one that ended. */
+const NEXT = "T-0195 The queue in the composer";
+const FINISHED = "T-0030 Notifications";
+
+const ROW_HEIGHT = 28;
+
 /** The rows under a session, by the titles and the states that a screen reader says. */
 const ROW = "id:startedRow";
 
@@ -62,12 +68,78 @@ describe("the sessions under another one in the list", () => {
 		expect(application.shows(rowNamed(`/^${ROUND}, Waiting for you, 6 minutes ago/`))).toBe(true);
 	});
 
-	test("show the finished ones with a press", async () => {
+	test("leave out those that ended, however they ended", async () => {
 		const application = await openLevels();
 
-		expect(application.shows(row("T-0030 Notifications"))).toBe(false);
-		await application.press("id:finishedHeading");
-		expect(application.shows(rowNamed("T-0030 Notifications, Finished"))).toBe(true);
+		for (const title of [FINISHED, "T-0173 Speed of the application, five times"])
+			expect(application.shows(row(title))).toBe(false);
+
+		expect(application.count("text:/finished/i")).toBe(0);
+	});
+
+	test("are a group with their number for a screen reader", async () => {
+		const application = await openLevels();
+
+		expect(application.shows(`label:5 sessions under ${ROUND}`)).toBe(true);
+		expect(application.shows("label:1 session under Documentation of the settings")).toBe(true);
+	});
+
+	test("close the row of one that ends", async () => {
+		const application = await openLevels();
+		const top = () => application.layout(row(NEXT))?.y ?? 0;
+		const before = top();
+
+		await application.host.send("endTurn", "ring");
+		await application.wait(REST);
+		expect(application.shows(row(RING))).toBe(false);
+		expect(top()).toBe(before - ROW_HEIGHT);
+		expect(application.shows("text:2 waiting for you · 2 working")).toBe(true);
+	});
+
+	test("keep the row of the open one as it ends, in its place, until another one opens", async () => {
+		const application = await openLevels();
+
+		await openSession(application, RING);
+		const place = application.layout(row(RING))?.y;
+
+		await application.host.send("endTurn", "ring");
+		await application.wait(REST);
+		expect(application.shows(rowNamed(`${RING}, Finished`))).toBe(true);
+		expect(application.layout(row(RING))?.y).toBe(place);
+
+		await openSession(application, ROUND);
+		expect(application.shows(row(RING))).toBe(false);
+	});
+
+	test("have a row for one that opens from the panel after it ended", async () => {
+		const application = await openLevels();
+
+		await openSession(application, ROUND);
+		await press(application, "mod+alt+b");
+		await application.press("id:finishedStarted");
+		await application.press(`id:startedItem >> text:${FINISHED}`);
+		await application.wait(REST);
+		expect(application.shows(rowNamed(`${FINISHED}, Finished`))).toBe(true);
+	});
+
+	test("are all over, and the session looks like one that started none", async () => {
+		const application = await openLevels();
+
+		await application.host.send("endTurn", "two-2");
+		await application.wait(REST);
+		expect(application.shows("role:button[/^Documentation of the settings, Active, 9 minutes ago/]")).toBe(true);
+		expect(application.shows(row("Pictures for the pages"))).toBe(false);
+		expect(application.count("id:foldStarted")).toBe(3);
+		expect(application.count("id:startedRows")).toBe(3);
+	});
+
+	test("say that a text for one was not sent", async () => {
+		const application = await openLevels();
+
+		await openSession(application, RING);
+		await application.type("label:Prompt", "Later");
+		await openSession(application, ROUND);
+		expect(application.shows(rowNamed(`${RING}, Working, Message not sent`))).toBe(true);
 	});
 
 	test("mark the row that the open one is under, when it has none", async () => {
@@ -84,13 +156,27 @@ describe("the sessions under another one in the list", () => {
 		expect(application.shows("role:button[/^Port to Windows, .*The open session is under it/]")).toBe(true);
 	});
 
-	test("end their turn with the button of the row", async () => {
+	test("end their turn with the button of the row, which stays until the pointer leaves the list", async () => {
 		const application = await openLevels();
+		const next = application.layout(row(NEXT))?.y;
 
 		await application.hover(row(RING));
 		await application.press("label:Stop this session");
 		await application.wait(REST);
 		expect(application.shows("text:2 waiting for you · 2 working")).toBe(true);
+		expect(application.shows(rowNamed(`${RING}, Finished`))).toBe(true);
+		expect(application.layout(row(NEXT))?.y).toBe(next);
+
+		await application.hover("id:composer");
+		await application.wait(REST);
+		expect(application.shows(row(RING))).toBe(false);
+	});
+
+	test("have a row in a search that finds them and the one above, also after they ended", async () => {
+		const application = await openLevels();
+
+		await application.type("label:Search sessions", "Jade");
+		expect(application.shows(rowNamed(`${FINISHED}, Finished`))).toBe(true);
 	});
 
 	test("are found by the search, also the finished ones, and stand on their own without the other", async () => {
@@ -154,6 +240,11 @@ describe("the keyboard in the list", () => {
 		await press(application, "down", "down", "down", "right", "enter");
 		await application.wait(REST);
 		expect(application.shows("text:2 waiting for you · 2 working")).toBe(true);
+
+		// The keyboard is on the row again, which stays for it.
+		await press(application, "enter");
+		await application.wait(REST);
+		expect(isOpen(application, RING)).toBe(true);
 	});
 
 	test("stays on the session when its rows fold while it is on one", async () => {
@@ -179,7 +270,7 @@ describe("a session that waits for those that it started", () => {
 		await application.press("role:button[Stop all 7]");
 		await application.wait(REST);
 		expect(application.shows("id:restLine")).toBe(false);
-		expect(application.shows("text:7 finished")).toBe(true);
+		expect(application.shows("role:button[/^Port to Windows, Active, /]")).toBe(true);
 	});
 
 	test("has a button beside its own while it works, which stops all, and its own stops it alone", async () => {
@@ -199,7 +290,7 @@ describe("a session that waits for those that it started", () => {
 		await application.press("id:stopAll >> nth=0");
 		await application.wait(REST);
 		expect(application.shows("id:restLine")).toBe(false);
-		expect(application.shows("text:8 finished")).toBe(true);
+		expect(application.shows(`role:button[/^${ROUND}, Active, /]`)).toBe(true);
 	});
 
 	test("speaks Portuguese", async () => {

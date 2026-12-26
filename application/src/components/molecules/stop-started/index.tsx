@@ -16,6 +16,9 @@ type StopStartedProperties = {
 	/** Where it sits in its parent, as classes of layout. */
 	class?: string;
 
+	/** The keyboard came to it or left it. */
+	onFocusChange?: (isFocused: boolean) => void;
+
 	onPress: () => void;
 };
 
@@ -32,6 +35,8 @@ export function StopStarted(properties: StopStartedProperties) {
 			accessibilityLabel={t("started.stop")}
 			tooltip={tooltip}
 			class={classes().base({ class: properties.class })}
+			onFocusIn={() => properties.onFocusChange?.(true)}
+			onFocusOut={() => properties.onFocusChange?.(false)}
 			onPress={properties.onPress}
 		>
 			<View class={classes().square()} />

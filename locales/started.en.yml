@@ -14,7 +14,11 @@ started:
   # In the place of the title.
   gone: a deleted session
   open: Open the session
-  # What stands under the row of the session that started them, at any level.
+  # What a screen reader calls the sessions that have a row under the one that started them.
+  list:
+    one: "1 session under %{title}"
+    several: "%{count} sessions under %{title}"
+  # In the panel, over the ones that ended.
   finished: Finished
   fold: Hide the sessions under it
   unfold: Show the sessions under it
