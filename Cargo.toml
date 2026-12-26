@@ -12,8 +12,8 @@ license = "MIT"
 [workspace.dependencies]
 base64 = { version = "0.23", default-features = false }
 imagesize = { version = "0.15", default-features = false }
-jade-host = { git = "https://github.com/JadeCommunity/Host", rev = "5367e733d2746ef3c9bdc702e1a0412f1cf3ea58" }
-jade-protocol = { git = "https://github.com/JadeCommunity/Host", rev = "5367e733d2746ef3c9bdc702e1a0412f1cf3ea58" }
+jade-host = { git = "https://github.com/JadeCommunity/Host", rev = "812528186bc5032d8e45e2c7e7e7eb6c38abd006" }
+jade-protocol = { git = "https://github.com/JadeCommunity/Host", rev = "812528186bc5032d8e45e2c7e7e7eb6c38abd006" }
 kamadak-exif = "0.6"
 nsh-core = "0.11.0"
 # The one that jade-protocol makes the JSON Schema of its types with.
