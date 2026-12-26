@@ -19,6 +19,9 @@ type SheetPageProperties = {
 	/** What fills the page by itself, such as a view that scrolls. Without it, the children scroll under the header. */
 	isWhole?: boolean;
 
+	/** What fills the page goes on under the header and the lower edge, and keeps what it holds clear of both by itself. */
+	fillsPage?: boolean;
+
 	children?: JSX.Element;
 };
 
@@ -39,7 +42,10 @@ export function SheetPage(properties: SheetPageProperties) {
 			ios={{ headerRightItems: [closeItem(properties.closeLabel, properties.onClose)] }}
 			class={classes().base()}
 		>
-			<If when={!properties.isWhole} else={<View class={classes().whole()}>{properties.children}</View>}>
+			<If
+				when={!properties.isWhole}
+				else={<View class={properties.fillsPage ? classes().content() : classes().whole()}>{properties.children}</View>}
+			>
 				<Scroll ref={edges.keep} class={classes().content()} contentClass={classes().contentInside()}>
 					{properties.children}
 				</Scroll>

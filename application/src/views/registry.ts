@@ -43,6 +43,12 @@ export type SessionView = {
 	/** Whether a session offers it. Without this every session does. */
 	readonly isFor?: (session: Session) => boolean;
 
+	/**
+	 * It scrolls as a whole, so on a phone it goes on under the header and the lower edge of its page, and keeps the start and
+	 * the end of what it holds clear of both. Another view stands between them.
+	 */
+	readonly fillsPage?: boolean;
+
 	/** There is one tab of it at most, because two would show the same. Opening it again brings that to the front. */
 	readonly isSingle?: boolean;
 };

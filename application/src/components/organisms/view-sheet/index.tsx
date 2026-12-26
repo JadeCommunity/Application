@@ -118,6 +118,7 @@ function ViewStack(properties: ViewStackProperties) {
 					closeLabel={t("viewPanel.hide")}
 					onClose={properties.onClose}
 					isWhole={route !== LIST}
+					fillsPage={find(route).at(0)?.fillsPage}
 				>
 					<If when={route !== LIST} else={list()}>
 						{/* One view or none, as a list, so that a view that is registered again is drawn again. */}

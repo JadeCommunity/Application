@@ -22,6 +22,7 @@ export function createStartedView(families: Accessor<Families>): SessionView {
 			return counts && { text: summarizeFamily(counts), isWaiting: counts.waiting > 0 };
 		},
 		isFor: (session) => hasStartedView(session, families()),
+		fillsPage: true,
 		isSingle: true,
 	};
 }

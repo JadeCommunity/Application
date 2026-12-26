@@ -13,6 +13,7 @@ import { groupStarted } from "../../../sessions/started";
 import { OpeningArrow } from "../../atoms/opening-arrow";
 import { ROW_BUTTON } from "../../molecules/listed-session";
 import { OtherSessionsContext } from "../../other-sessions";
+import { createSoftEdges, HAS_SOFT_EDGES } from "../../soft-edges";
 import { costLines } from "../../started-costs";
 import { StartedToolsContext } from "../../started-tools";
 import { createStops } from "../../stops";
@@ -30,6 +31,13 @@ const GROUPS = ["waiting", "working", "stopped"] as const;
 const REQUEST_HEIGHT = 480;
 const LIST_HEIGHT = 44;
 
+/**
+ * All of the panel is one page that scrolls on a phone, with the request in it and the costs at its end. There the person
+ * reaches the answers past what they allow, and on a desktop the request stays over the list, so neither shows an answer
+ * alone.
+ */
+const SCROLLS_WHOLE = !platform.desktop;
+
 /** The heading over a request and the line of the session that asks, with the space around both, in points. */
 const OVER_REQUEST = 100;
 
@@ -44,6 +52,7 @@ export function StartedPanel(properties: SessionViewProperties) {
 	let list: ScrollRef | undefined;
 	const height = signal(0);
 	const costHeight = signal(0);
+	const edges = createSoftEdges();
 
 	const family = computed(() => tools.families().under.get(parent));
 
@@ -89,7 +98,7 @@ export function StartedPanel(properties: SessionViewProperties) {
 
 	const costs = computed(() => costLines({ count: tools.count(parent), total: started().total }, tools.costOf(parent)));
 
-	const room = () => Math.max(0, height() - costHeight() - OVER_REQUEST);
+	const room = () => Math.max(0, height() - (SCROLLS_WHOLE ? 0 : costHeight()) - OVER_REQUEST);
 
 	const stops = createStops({
 		order: () => {
@@ -147,95 +156,143 @@ export function StartedPanel(properties: SessionViewProperties) {
 		</Text>
 	);
 
-	return (
-		<View testID="startedPanel" class={classes().base()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
-			<If when={origins().length > 0}>
-				<View class={classes().asking()}>
-					{heading("origins")}
-					<View class={classes().items()}>
-						<Each of={origins()} key={({ identifier }) => identifier}>
-							{(session) => <StartedItem session={session()} stops={stops} />}
-						</Each>
-					</View>
-				</View>
-			</If>
-			<If when={groups()} else={<Text class={classes().none()}>{t("started.none")}</Text>}>
-				<Each of={[asking()].filter((session) => session !== undefined)} key={({ identifier }) => identifier}>
-					{(session) => (
-						<View
-							class={classes().asking()}
-							onFocusIn={() => (isAnswering = true)}
-							onFocusOut={() => {
-								// It also goes out as the request goes, which the effect hears of first.
-								queueMicrotask(() => (isAnswering = false));
-							}}
-						>
-							{heading("waiting")}
-							<StartedItem
-								session={session()}
-								work={workOf(session().identifier)}
-								isAsking
-								isAlone={!isFollowed()}
-								stops={stops}
-							>
-								<Asking
-									requests={tools.requestsOf(session().identifier)}
-									room={room()}
-									wanted={Math.min(REQUEST_HEIGHT, room() - LIST_HEIGHT)}
-								/>
-							</StartedItem>
-						</View>
-					)}
-				</Each>
-				<Scroll
-					ref={(element) => (list = element)}
-					class={classes().list()}
-					fadingEdgeLength={12}
-					contentClass={classes().listContent()}
-				>
-					<Each of={GROUPS.filter((name) => listed(name).length > 0)} key={(name) => name}>
-						{(name) => (
-							<View>
-								<If when={name() !== "waiting" || !isFollowed()}>{heading(name())}</If>
-								<View class={classes().items()}>
-									<Each of={listed(name())} key={({ identifier }) => identifier}>
-										{drawItem}
-									</Each>
-								</View>
-							</View>
-						)}
+	const drawOrigins = () => (
+		<If when={origins().length > 0}>
+			<View class={classes().asking()}>
+				{heading("origins")}
+				<View class={classes().items()}>
+					<Each of={origins()} key={({ identifier }) => identifier}>
+						{(session) => <StartedItem session={session()} stops={stops} />}
 					</Each>
-					<If when={finished().length > 0}>
-						<View>
-							<BaseButton
-								ref={(element) => stops.keep(FINISHED, element)}
-								testID="finishedStarted"
-								focusable={stops.isCurrent(FINISHED)}
-								expanded={showsFinished()}
-								class={classes().finished()}
-								onFocusIn={stops.enter}
-								onFocusOut={() => void stops.leave()}
-								onPress={() => tools.folds.setShowsFinished(parent, !showsFinished())}
-							>
-								<Text class={classes().finishedLabel()}>{t("started.finished")}</Text>
-								<Text class={classes().finishedCount()}>{formatCount(finished().length)}</Text>
-								<OpeningArrow isOpen={showsFinished()} />
-							</BaseButton>
-							<If when={showsFinished()}>
-								<View class={classes().items()}>
-									<Each of={finished()} key={({ identifier }) => identifier}>
-										{drawItem}
-									</Each>
-								</View>
-							</If>
+				</View>
+			</View>
+		</If>
+	);
+
+	const drawAsking = () => (
+		<Each of={[asking()].filter((session) => session !== undefined)} key={({ identifier }) => identifier}>
+			{(session) => (
+				<View
+					class={classes().asking()}
+					onFocusIn={() => (isAnswering = true)}
+					onFocusOut={() => {
+						// It also goes out as the request goes, which the effect hears of first.
+						queueMicrotask(() => (isAnswering = false));
+					}}
+				>
+					{heading("waiting")}
+					<StartedItem
+						session={session()}
+						work={workOf(session().identifier)}
+						isAsking
+						isAlone={!isFollowed()}
+						stops={stops}
+					>
+						<Asking
+							requests={tools.requestsOf(session().identifier)}
+							room={room()}
+							wanted={Math.min(REQUEST_HEIGHT, room() - LIST_HEIGHT)}
+							isWhole={SCROLLS_WHOLE}
+						/>
+					</StartedItem>
+				</View>
+			)}
+		</Each>
+	);
+
+	const drawList = () => (
+		<>
+			<Each of={GROUPS.filter((name) => listed(name).length > 0)} key={(name) => name}>
+				{(name) => (
+					<View>
+						<If when={name() !== "waiting" || !isFollowed()}>{heading(name())}</If>
+						<View class={classes().items()}>
+							<Each of={listed(name())} key={({ identifier }) => identifier}>
+								{drawItem}
+							</Each>
+						</View>
+					</View>
+				)}
+			</Each>
+			<If when={finished().length > 0}>
+				<View>
+					<BaseButton
+						ref={(element) => stops.keep(FINISHED, element)}
+						testID="finishedStarted"
+						focusable={stops.isCurrent(FINISHED)}
+						expanded={showsFinished()}
+						class={classes().finished()}
+						onFocusIn={stops.enter}
+						onFocusOut={() => void stops.leave()}
+						onPress={() => tools.folds.setShowsFinished(parent, !showsFinished())}
+					>
+						<Text class={classes().finishedLabel()}>{t("started.finished")}</Text>
+						<Text class={classes().finishedCount()}>{formatCount(finished().length)}</Text>
+						<OpeningArrow isOpen={showsFinished()} />
+					</BaseButton>
+					<If when={showsFinished()}>
+						<View class={classes().items()}>
+							<Each of={finished()} key={({ identifier }) => identifier}>
+								{drawItem}
+							</Each>
 						</View>
 					</If>
-				</Scroll>
-			</If>
-			<If when={costs().length > 0}>
-				<View onLayout={({ bounds }) => costHeight.set(bounds.size.height)}>
-					<Costs lines={costs()} />
 				</View>
+			</If>
+		</>
+	);
+
+	const drawCosts = () => (
+		<If when={costs().length > 0}>
+			<View onLayout={({ bounds }) => costHeight.set(bounds.size.height)}>
+				<Costs lines={costs()} />
+			</View>
+		</If>
+	);
+
+	const none = () => <Text class={classes().none()}>{t("started.none")}</Text>;
+
+	return (
+		<View testID="startedPanel" class={classes().base()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
+			<If
+				when={SCROLLS_WHOLE}
+				else={
+					<>
+						{drawOrigins()}
+						<If when={groups()} else={none()}>
+							{drawAsking()}
+							<Scroll
+								ref={(element) => (list = element)}
+								class={classes().list()}
+								fadingEdgeLength={12}
+								contentClass={classes().listContent()}
+							>
+								{drawList()}
+							</Scroll>
+						</If>
+						{drawCosts()}
+					</>
+				}
+			>
+				{/* It has no `fadingEdgeLength`, with which iOS keeps all that is inside from screen readers. */}
+				<Scroll
+					ref={(element) => {
+						list = element;
+						edges.keep(element);
+					}}
+					class={classes().list()}
+					contentClass={classes().page()}
+				>
+					{drawOrigins()}
+					<If when={groups()} else={none()}>
+						{drawAsking()}
+						<View class={classes().listContent()}>{drawList()}</View>
+					</If>
+					<View class={classes().pageEnd()}>{drawCosts()}</View>
+				</Scroll>
+				<If when={HAS_SOFT_EDGES}>
+					<View ios={edges.over("top")} class={classes().header()} style={{ pointerEvents: "none" }} />
+				</If>
 			</If>
 		</View>
 	);

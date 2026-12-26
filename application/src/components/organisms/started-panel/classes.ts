@@ -8,6 +8,11 @@ export const startedPanelClasses = tv({
 		asking: "shrink-0 px-3 pt-4",
 		list: "flex-1",
 		listContent: "gap-5 px-3 pt-4 pb-4",
+		// All of the panel on a phone. The costs are at the lower edge of a short one, and at the end of a longer one.
+		page: "min-h-full pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]",
+		pageEnd: "mt-auto",
+		// The room of the header, which the page fades out under.
+		header: "absolute inset-x-0 top-0 pt-[env(safe-area-inset-top)]",
 		items: "gap-0.5",
 		heading: "text-tertiary px-1 pb-2 text-xs",
 		finished: [
