@@ -105,7 +105,22 @@ const samples = createSamples(
 		session("long", "A transcript of 300 entries", { project: "Host", transcript: fill(ENTRIES) }),
 		session("round", "Round 6 of Jade", {
 			state: "working",
-			usage: { usedTokens: 412_000, contextWindow: 1_000_000, cost: { amount: 141.83, currency: "USD" } },
+			usage: {
+				usedTokens: 412_000,
+				contextWindow: 1_000_000,
+				cost: { amount: 141.83, currency: "USD" },
+				parts: (
+					[
+						["systemPrompt", 6200],
+						["systemTools", 21_400],
+						["mcpTools", 38_000],
+						["projectInstructions", 9100],
+						["skills", 4300],
+						["messages", 214_000],
+						["toolUses", 119_000],
+					] as const
+				).map(([kind, tokens]) => ({ kind, name: kind, tokens, estimated: true })),
+			},
 			transcript: [
 				personMessage("1", "Go on with the round."),
 				agentMessage("2", "I started five sessions."),
