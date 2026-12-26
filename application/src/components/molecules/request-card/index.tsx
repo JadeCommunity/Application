@@ -17,7 +17,8 @@ import { formatCount } from "../../../sessions/format";
 import { PermissionAnswers, rejects } from "./answers";
 import { createItemPlaces } from "./body-height";
 import { requestCardClasses } from "./classes";
-import { isKnown } from "./content";
+import { describeQuestionGaps, isKnown } from "./content";
+import { Notice } from "./notice";
 import { PermissionDetails } from "./permission";
 import { hasFoot, hasOnlyAnswers, hasOptions, QuestionFoot, QuestionOptions } from "./question";
 import { divideRoom, endOfSeen, SPACE } from "./room";
@@ -62,9 +63,9 @@ const LOW_CARD = 300;
  */
 export function RequestCard(properties: RequestCardProperties) {
 	const failure = signal<RequestFailure>();
-	const heights = { note: signal(0), title: signal(0), body: signal(0), failure: signal(0), foot: signal(0) };
+	const heights = { note: signal(0), title: signal(0), body: signal(0), notices: signal(0), foot: signal(0) };
 
-	/** What the agent asks for in the body, which a failure and the whole title of a question stand over. */
+	/** What the agent asks for in the body, which the notices and the whole title of a question stand over. */
 	const content = { top: signal(0), height: signal(0) };
 	const places = createItemPlaces();
 	const seen = { command: signal<Bounds>(), part: signal<Bounds>() };
@@ -119,14 +120,21 @@ export function RequestCard(properties: RequestCardProperties) {
 		return shown?.kind === "question" ? shown : undefined;
 	};
 
-	const title = () => {
+	const title = computed(() => {
 		const asked = permission();
 
 		return showHidden(question()?.title ?? (isBlank(asked?.detail) ? t("request.permission") : (asked?.detail ?? "")));
-	};
+	});
 
 	const answerQuestion = (asked: Question, answer: QuestionAnswer) =>
 		void send(() => properties.requests.answerQuestion(asked, answer));
+
+	/** What stands over everything in the body. Those of a permission are with its details, which have to show with them. */
+	const notices = computed(() => {
+		const asked = question();
+
+		return [failureText() ?? [], asked ? describeQuestionGaps(asked) : []].flat();
+	});
 
 	/** Whether something is in the body besides the rest of a title that is cut. */
 	const hasContent = computed(() => {
@@ -134,7 +142,7 @@ export function RequestCard(properties: RequestCardProperties) {
 
 		if (asked === undefined) return request() !== undefined;
 
-		return Boolean(asked.detail) || hasOptions(asked) || failure() !== undefined;
+		return Boolean(asked.detail) || hasOptions(asked) || notices().length > 0;
 	});
 
 	/**
@@ -154,7 +162,7 @@ export function RequestCard(properties: RequestCardProperties) {
 	});
 
 	/** The height of the body without the whole title. */
-	const contentHeight = () => content.height() + (failure() ? heights.failure() + SPACE : 0);
+	const contentHeight = () => content.height() + (notices().length > 0 ? heights.notices() + SPACE : 0);
 
 	const hasParts = () => permission()?.content?.some(isKnown) === true;
 
@@ -306,13 +314,10 @@ export function RequestCard(properties: RequestCardProperties) {
 					onContentHeight={(height) => heights.body.set(height)}
 					onEndHidden={(isHidden) => hasMoreBelow.set(isHidden)}
 				>
-					<If when={failureText()}>
-						{(text) => (
-							<View class={classes().note()} onLayout={measure(heights.failure)}>
-								<Icon glyph={triangleAlertIcon} class={classes().failureIcon()} />
-								<Text class={classes().failureText()}>{text()}</Text>
-							</View>
-						)}
+					<If when={notices().length > 0}>
+						<View class={classes().bodyContent()} onLayout={measure(heights.notices)}>
+							<Each of={notices()}>{(text) => <Notice text={text()} />}</Each>
+						</View>
 					</If>
 					<If when={question() && isTitleCut()}>
 						<Text class={classes().wholeTitle()}>{title()}</Text>

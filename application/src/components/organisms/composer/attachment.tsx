@@ -5,7 +5,7 @@ import type { Accessor, JSX, LayoutAnimationAnimation, ViewRef } from "nsh";
 import { announce, batch, cleanup, createMotion, effect, reduceMotion, signal, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
-import { describeRequest } from "../../molecules/request-card/content";
+import { describeQuestion, describeRequest } from "../../molecules/request-card/content";
 import { contentOf, createReadiness, keyOf } from "../../molecules/request-card/readiness";
 import { fadeWithLessMotion, spring } from "../../motion";
 import { attachmentClasses } from "./classes";
@@ -148,7 +148,7 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 
 		if (request?.kind === "permission") announce(describeRequest(request));
 
-		if (request?.kind === "question") announce(t("request.questionArrived", { title: request.title }));
+		if (request?.kind === "question") announce(describeQuestion(request));
 	};
 
 	const arrive = (next: AttachedCard) => {

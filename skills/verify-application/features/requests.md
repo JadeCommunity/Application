@@ -10,7 +10,7 @@ What the agent asks is a card on the top edge of the composer: a permission, or 
 - `request-answers` marks what each answer does: a check allows once, two allow from now on, and a cross or a crossed circle refuses. Two answers with the same name also say it in words.
 - `request-hidden` shows a mark in the place of characters that are not drawn or that turn the text around, such as ⟨U+202E⟩, of many empty lines and of a long gap. A plan shows its HTML and its comments as they are written.
 - `request-content` shows what the person allows besides the title: the change of a file with its lines, a plan as formatted text, and the arguments of a call as code. Over a change stands what its lines do not say, such as that it replaces the whole file. Long lines go on in another one.
-- `request-gaps` says first, with a warning, when the host shortened the request or when this version cannot show a part of it, and again at the place where a part ends.
+- `request-gaps` says first, with a warning, when the host shortened the request or when this version cannot show a part of it, and again at the place where a part ends. The number counts the title, the detail and the names of the answers too. A question says it as well, over its whole title.
 - `request-content-long` scrolls a change of more than 100 lines or 25,000 characters by itself, in a box as high as what scrolls around it.
 - `request-one` and `request-confirm` answer with one press of an option.
 - `request-several` lets the person pick options and sends them with a button, which is off while none is picked.

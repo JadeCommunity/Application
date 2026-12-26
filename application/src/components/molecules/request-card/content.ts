@@ -1,4 +1,4 @@
-import type { PermissionContent, PermissionRequest, Unknown } from "jade-client";
+import type { PermissionContent, PermissionRequest, Question, Unknown } from "jade-client";
 
 import { DiffView } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -20,16 +20,28 @@ export function isKnown(part: PermissionContent): part is KnownPart {
 }
 
 /** Why a request does not show all that it allows, in whole sentences. The person has to know before they allow it. */
-export function describeGaps({ title, detail, content = [], options }: PermissionRequest): string[] {
+export function describeGaps(request: PermissionRequest): string[] {
+	const { title, detail, content = [], options } = request;
 	const known = content.filter(isKnown);
 	const texts = [title, detail ?? "", ...options.map(({ name }) => name), ...known.flatMap(textsOf)];
-	const leftOut = known.reduce((sum, { charactersLeftOut }) => sum + (charactersLeftOut ?? 0), 0);
 
 	return [
-		...(leftOut > 0 ? [t("request.content.cut", { characters: formatCount(leftOut) })] : []),
+		...describeCut([request, ...options, ...known]),
 		...(known.length < content.length ? [t("request.content.unknown")] : []),
 		...(texts.some(hasHidden) ? [t("request.content.hidden")] : []),
 	];
+}
+
+/** The same for a question, whose texts the host shortens too. */
+export function describeQuestionGaps(question: Question): string[] {
+	return describeCut([question, ...(question.input.type === "choice" ? question.input.options : [])]);
+}
+
+/** Says how much is missing in all of the parts together. */
+function describeCut(parts: readonly { charactersLeftOut?: number }[]): string[] {
+	const leftOut = parts.reduce((sum, { charactersLeftOut }) => sum + (charactersLeftOut ?? 0), 0);
+
+	return leftOut > 0 ? [t("request.content.cut", { characters: formatCount(leftOut) })] : [];
 }
 
 function textsOf(part: KnownPart): string[] {
@@ -80,6 +92,11 @@ export function describeRequest(request: PermissionRequest): string {
 	const parts = (request.content ?? []).flatMap((part) => (isKnown(part) ? describePart(part) : []));
 
 	return [[arrived, ...parts].join(". "), ...describeGaps(request)].join(". ");
+}
+
+/** What the agent asks, for a screen reader as it comes. */
+export function describeQuestion(question: Question): string {
+	return [t("request.questionArrived", { title: question.title }), ...describeQuestionGaps(question)].join(". ");
 }
 
 function describeChange({ path: written, oldText, newText }: ProposedChange): string {

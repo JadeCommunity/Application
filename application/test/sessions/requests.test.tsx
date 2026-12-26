@@ -379,6 +379,40 @@ test("says over a request what of it does not show, and where it is cut", async 
 	expect(order).toEqual(order.toSorted((one, other) => one - other));
 });
 
+test("counts what is missing of the title and of the answers too, also in a question", async () => {
+	const missing = (characters: string) =>
+		`text:This request is too long to show all of it. ${characters} characters are missing.`;
+
+	const [allow, reject] = PERMISSION.options;
+
+	const application = await openAsking([
+		{
+			...permission("Run bun test…", { type: "plan", text: "Read", charactersLeftOut: 34 }),
+			charactersLeftOut: 1200,
+			options: [allow, { ...reject, name: "Reject…", charactersLeftOut: 6 }],
+		} as Ask,
+	]);
+
+	expect(edges(application, missing("1,240")).top).toBeLessThan(edges(application, "text:/^Run bun/").top);
+
+	await application.press("role:button[Reject…]");
+	await application.host.send("ask", {
+		...ONE,
+		title: SENTENCE.repeat(9),
+		charactersLeftOut: 1200,
+		input: { type: "choice", multiple: false, options: [{ ...SYSTEMS[0], charactersLeftOut: 5 }, SYSTEMS[1]] },
+	});
+
+	await rest(application);
+
+	// It is over the whole title, which can be long, and in sight.
+	const [notice, body] = [edges(application, missing("1,205")), edges(application, "id:requestBody")];
+	expect([notice.top, notice.bottom < body.bottom]).toEqual([body.top, true]);
+
+	await application.press("text:macOS");
+	expect(answers(application)).toEqual(["reject", '{"type":"choice","options":["macos"]}']);
+});
+
 test("tells a screen reader what a request holds as it comes", async () => {
 	const said: string[] = [];
 
@@ -387,10 +421,14 @@ test("tells a screen reader what a request holds as it comes", async () => {
 	});
 
 	await application.host.send("ask", EDIT);
+	await rest(application);
+	await application.press("role:button[Reject]");
+	await application.host.send("ask", { ...ONE, charactersLeftOut: 12 });
 	await application.wait(500);
 
-	expect(said).toEqual([
+	expect(said.filter((text) => text.startsWith("The agent asks"))).toEqual([
 		"The agent asks for permission: Edit /work/notes.txt. Change of /work/notes.txt, lines added: 2, removed: 1",
+		"The agent asks: Which one?. This request is too long to show all of it. 12 characters are missing.",
 	]);
 });
 

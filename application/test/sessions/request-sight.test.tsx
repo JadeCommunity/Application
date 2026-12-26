@@ -132,6 +132,33 @@ for (const [name, request] of Object.entries(WORST))
 		}
 	});
 
+/** As long as the host lets a text be. The engine stops a call that takes 2 s, and the card would never show. */
+const longest = (piece: string, kibibytes: number) => piece.repeat(Math.floor((kibibytes * 1024) / piece.length));
+
+for (const [name, request] of Object.entries({
+	"a title and a detail with a hidden character at every second place": permission({
+		title: longest("a\u200B", 43),
+		detail: longest("a\u200B", 43),
+	}),
+	"a change of many lines": permission({
+		content: [
+			{ type: "change", path: "/a", oldText: "", newText: longest("one line of code\n", 128), scope: "onePlace" },
+		],
+	}),
+	"100 answers with long names": permission({
+		options: Array.from({ length: 100 }, (_, index) => ({
+			identifier: String(index),
+			name: `${index} ${longest("word ", 3)}`,
+			kind: index === 0 ? "rejectOnce" : "allowOnce",
+		})),
+	}),
+}))
+	test(`shows the longest request that a host sends: ${name}`, async () => {
+		const application = await ask(request, "nothing");
+
+		expect([application.shows("id:requestCommand"), application.shows("id:requestRejection")]).toEqual([true, true]);
+	});
+
 test("takes no answer that allows what has no room, and still takes one that refuses", async () => {
 	const composer = "a queue, one of whose messages they change";
 	const application = await ask(WORST["many changes"], composer);
