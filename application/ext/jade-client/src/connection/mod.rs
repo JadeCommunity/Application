@@ -35,6 +35,18 @@ enum Served {
 	Stopped,
 }
 
+/// Why the wait before the next attempt ended.
+#[derive(Debug, PartialEq, Eq)]
+enum Waited {
+	Passed,
+
+	/// A handle knows that a host can be there now.
+	Hurried,
+
+	/// Every handle is gone, so nobody needs the connection.
+	Stopped,
+}
+
 /// Connects, serves the handles until the connection drops, and connects
 /// again, until the handles are gone or the host speaks no common version.
 pub async fn run(
@@ -76,8 +88,10 @@ pub async fn run(
 				let delay = configuration.backoff.delay(failed_attempts);
 				state.send_replace(ConnectionState::Reconnecting { failed_attempts, delay });
 
-				if !wait(&mut exchange, &mut commands, delay).await {
-					return;
+				match wait(&mut exchange, &mut commands, delay).await {
+					Waited::Passed => {}
+					Waited::Hurried => failed_attempts = 0,
+					Waited::Stopped => return,
 				}
 			}
 		}
@@ -101,17 +115,18 @@ async fn serve(exchange: &mut Exchange, commands: &mut mpsc::UnboundedReceiver<C
 }
 
 /// Waits `delay` before the next attempt, and keeps what the handles ask in
-/// the meantime. Returns `false` when every handle is gone.
-async fn wait(exchange: &mut Exchange, commands: &mut mpsc::UnboundedReceiver<Command>, delay: Duration) -> bool {
+/// the meantime.
+async fn wait(exchange: &mut Exchange, commands: &mut mpsc::UnboundedReceiver<Command>, delay: Duration) -> Waited {
 	let timer = sleep(delay);
 	tokio::pin!(timer);
 
 	loop {
 		select! {
-			() = &mut timer => return true,
+			() = &mut timer => return Waited::Passed,
 			command = commands.recv() => match command {
+				Some(Command::ConnectNow) => return Waited::Hurried,
 				Some(command) => exchange.accept(command, None),
-				None => return false,
+				None => return Waited::Stopped,
 			},
 		}
 	}

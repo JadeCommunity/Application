@@ -138,6 +138,9 @@ impl Exchange {
 				}
 			}
 			Command::Unsubscribe { local } => self.unsubscribe(local, link),
+
+			// Only the wait between two attempts has something to do with it.
+			Command::ConnectNow => {}
 		}
 	}
 
@@ -214,7 +217,7 @@ impl Exchange {
 		match command {
 			Command::Request { reply, .. } => reply_with(reply, Err(Failure::VersionNotSupported(error))),
 			Command::Subscribe { updates, .. } => end_with(&updates, SubscriptionError::VersionNotSupported(error)),
-			Command::Unsubscribe { .. } => {}
+			Command::Unsubscribe { .. } | Command::ConnectNow => {}
 		}
 	}
 

@@ -87,6 +87,13 @@ impl Client {
 		return self.run.clone();
 	}
 
+	/// Tries to connect at once instead of after the wait, and starts with short waits again. For a caller that knows of a
+	/// host that starts. Without a wait it does nothing.
+	pub fn connect_now(&self) {
+		// The task is gone only when the last connection ended for good.
+		let _ = self.commands.send(Command::ConnectNow);
+	}
+
 	/// Calls a method of the host and waits for its result.
 	///
 	/// While the host is not reachable the request waits, and the client sends

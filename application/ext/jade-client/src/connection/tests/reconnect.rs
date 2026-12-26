@@ -1,6 +1,7 @@
 use super::support::BACKOFF;
 use super::support::Count;
 use super::support::Harness;
+use super::support::PATIENCE;
 use super::support::TestHost;
 use super::support::TestResult;
 use super::support::barrier;
@@ -11,6 +12,7 @@ use super::support::wait_for_state;
 use super::support::wait_until_connected;
 use super::support::wait_until_reconnecting;
 use super::support::within;
+use crate::Backoff;
 use crate::Client;
 use crate::ConnectionState;
 use jade_protocol::Topic;
@@ -58,6 +60,22 @@ async fn connection_resumes_both_subscriptions_from_the_last_sequence_after_a_dr
 	wait_until_connected(&client).await?;
 
 	return Ok(());
+}
+
+#[tokio::test]
+async fn connection_does_not_wait_when_a_host_can_be_there_now() -> TestResult {
+	let harness = Harness::new()?;
+	let mut configuration = harness.direct();
+	configuration.backoff = Backoff { initial: PATIENCE * 2, maximum: PATIENCE * 2 };
+
+	let client = Client::start(configuration);
+	wait_until_reconnecting(&client).await?;
+
+	let mut host = TestHost::new(1024);
+	host.serve(&harness.state_directory)?;
+	client.connect_now();
+
+	return wait_until_connected(&client).await;
 }
 
 #[tokio::test]
