@@ -1,10 +1,12 @@
 import type { Step } from "../../../sessions/transcript";
 import type { ViewRef } from "nsh";
 
+import { Button } from "@jade/components/button";
 import { computed, List, Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { shortenPaths } from "../../../sessions/format";
+import { OtherSessionsContext } from "../../other-sessions";
 import { FormattedText } from "../formatted-text";
 import { Change } from "./change";
 import { stepDetailsClasses } from "./classes";
@@ -28,7 +30,10 @@ type StepDetailsProperties = {
 	onReach: (block: ViewRef) => void;
 };
 
-/** What a step holds: its whole title or the command that it runs, and a thought, the output of a tool or the changes of files. */
+/**
+ * What a step holds: its whole title or the command that it runs, and a thought, the output of a tool, the changes of files
+ * or the way to the session that it started.
+ */
 export function StepDetails(properties: StepDetailsProperties) {
 	const classes = () => stepDetailsClasses();
 	const thought = () => (properties.step.kind === "thinking" ? properties.step.text : undefined);
@@ -44,6 +49,14 @@ export function StepDetails(properties: StepDetailsProperties) {
 	};
 
 	const output = computed(() => readOutput(properties.step));
+	const others = OtherSessionsContext();
+
+	/** The session that the step started. What the tool said about it is for the agent, so that has no place beside it. */
+	const startedSession = () => {
+		const identifier = properties.step.kind === "toolCall" ? properties.step.call.startedSession : undefined;
+
+		return identifier === undefined ? undefined : others.find(identifier);
+	};
 
 	return (
 		<>
@@ -75,7 +88,15 @@ export function StepDetails(properties: StepDetailsProperties) {
 					/>
 				)}
 			</Each>
-			<If when={output()}>{(text) => <Output text={text()} />}</If>
+			<If when={startedSession()} else={<If when={output()}>{(text) => <Output text={text()} />}</If>}>
+				{(session) => (
+					<Button
+						label={t("started.open")}
+						class={classes().open()}
+						onPress={() => others.open(session().identifier)}
+					/>
+				)}
+			</If>
 		</>
 	);
 }

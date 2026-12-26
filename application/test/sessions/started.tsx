@@ -35,6 +35,18 @@ ${text}`,
 	senders: senders.map(({ session, purpose, turn }) => ({ session, purpose, turn })),
 });
 
+/** The agent of a session started another one. */
+const start = (session: string, title: string): TranscriptEntry => ({
+	type: "toolCall",
+	identifier: `start-${session}`,
+	title: `Start a session: ${title}`,
+	category: "other",
+	status: "completed",
+	content: [{ type: "text", text: `Started as the session ${session}.` }],
+	locations: [],
+	startedSession: session,
+});
+
 const BRIEF = [
 	"# T-0171: Effect, tsdown and less code in Plugins",
 	"Goal: the plugins build with **tsdown** and use Effect 4, with less code than today.",
@@ -76,7 +88,10 @@ const samples = createSamples(
 		session("round", TITLE, {
 			transcript: [
 				personMessage("1", "Go on with round 6. Tell me only what I have to decide."),
+				start("queue", "T-0021 The queue in the host"),
 				agentMessage("2", "Three sessions have their briefs, each with a worktree of its own."),
+				start("gone", "T-0099 A session that is gone"),
+				agentMessage("2b", "One of them is gone."),
 				written("3", [
 					{
 						session: "queue",
