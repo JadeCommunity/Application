@@ -502,6 +502,50 @@ settings:
     unavailable:
       label: Esta cópia do Jade não mostra notificações
       description: O macOS só aceita as de um aplicativo instalado.
+  projects:
+    title: Projetos
+    open: Abrir os projetos
+    # The search and the command center also find the page by these, in both languages. Nobody reads them.
+    words: pasta diretório repositório renomear remover excluir folder directory repository rename remove delete
+    # The heading over the list.
+    all: Todos os projetos
+    none: Ainda não há projetos.
+    # The host has none, or Jade does not know them yet.
+    away: Os projetos aparecem aqui quando o Jade se conecta ao host.
+    missing: A pasta não está no lugar, então nenhuma sessão pode começar aqui. Coloque a pasta de volta ou remova o projeto.
+    # In the row of a project in the list, after the person left its page.
+    unsent: O novo nome não foi salvo. Abra o projeto para ver por quê.
+    add:
+      label: Adicionar um projeto
+      description: Os agentes dele trabalham na pasta que você escolher.
+      # The button, which opens a dialog of the system.
+      choose: Escolher uma pasta…
+    # The heading over the name and the folder.
+    project: Projeto
+    name:
+      label: Nome
+      description: Como o Jade chama o projeto. A pasta mantém o nome dela.
+    folder: Pasta
+    remove:
+      section: Remover
+      label: Remover o projeto do Jade
+      description: Os agentes param e as sessões saem do Jade. A pasta e os históricos que os agentes guardam ficam.
+      # The button, which asks first.
+      button: Remover…
+      # Asked before a project goes. The sentences follow each other: the sessions, those of them whose agents have not
+      # finished, what the person wrote and did not send, and what stays.
+      title: "Remover “%{project}” do Jade?"
+      sessions:
+        one: A sessão dele sai do Jade, e adicionar o projeto de novo não a traz de volta.
+        several: "As %{count} sessões dele saem do Jade, e adicionar o projeto de novo não as traz de volta."
+      unfinished:
+        one: O agente de 1 sessão não terminou e para agora.
+        several: "Os agentes de %{count} sessões não terminaram e param agora."
+      drafts: O que você escreveu ali e não enviou também se perde.
+      historiesStay: A pasta e os históricos que os agentes guardam ficam onde estão.
+      folderStays: Ele não tem sessões. A pasta fica onde está.
+      keep: Cancelar
+      confirm: Remover
   plugins:
     title: Plugins
     open: Abrir os plugins
@@ -828,6 +872,7 @@ failures:
     mode: O Jade não conseguiu mudar o modo de permissão da sessão.
     other: O Jade não conseguiu mudar uma opção da sessão.
   project: O Jade não conseguiu adicionar o projeto.
+  removeProject: O Jade não conseguiu remover o projeto.
   settle: O Jade não conseguiu encerrar a sessão.
   bringBack: O Jade não conseguiu reabrir a sessão.
   refresh: O Jade não conseguiu procurar os agentes.

@@ -42,6 +42,9 @@ export type Session = {
 	/** The name of its project. A session without one runs in a temporary folder of its own (D-0143). */
 	project?: string;
 
+	/** The identifier of its project. Two projects can have the same name. */
+	projectIdentifier?: string;
+
 	/** The absolute path of the folder of its project, on its host. */
 	folder?: string;
 

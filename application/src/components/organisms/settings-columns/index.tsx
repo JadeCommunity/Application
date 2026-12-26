@@ -8,7 +8,7 @@ import { Breadcrumb } from "@jade/components/breadcrumb";
 import { effect, inputModality, Scroll, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
-import { pathTo } from "../../../settings/pages";
+import { findPage, pathTo } from "../../../settings/pages";
 import { PanelHeader } from "../../molecules/panel-header";
 import { SettingsNavigation } from "../settings-navigation";
 import { SettingsSections } from "../settings-sections";
@@ -35,7 +35,7 @@ type SettingsColumnsProperties = {
  */
 export function SettingsColumns(properties: SettingsColumnsProperties) {
 	const classes = () => settingsColumnsClasses();
-	const open = () => properties.pages.find((page) => page.identifier === properties.page) ?? properties.pages[0];
+	const open = () => findPage(properties.pages, properties.page) ?? properties.pages[0];
 	const path = () => pathTo(properties.pages, open().identifier);
 
 	/** The rows of the open page that lead to others, and the links of its path, by their page. */

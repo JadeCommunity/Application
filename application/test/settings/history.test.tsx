@@ -148,7 +148,7 @@ describe("the keyboard", () => {
 		const application = await openAfter([]);
 
 		// To the page of the plugins in the list, and to the second row in it.
-		for (const key of ["down", "down", "down", "tab", "tab", "enter"]) await application.keyboard.press(key);
+		for (const key of ["down", "down", "down", "down", "tab", "tab", "enter"]) await application.keyboard.press(key);
 
 		expect(path(application)).toBe("Settings/Plugins/Pi");
 

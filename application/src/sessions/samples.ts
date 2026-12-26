@@ -132,15 +132,18 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	const { requests = {}, starts = {}, queues = {} } = data;
 	const agents = signal(data.agents ?? defaultAgents);
 	const projects = signal(data.projects ?? projectsOf(initial));
-	const folderOf = (name: string | undefined) => projects().find((project) => project.name === name)?.folder;
-
 	const all = signal<Session[]>(
-		initial.map(({ transcript: _transcript, turn: _turn, usage: _usage, ...session }) => ({
-			...session,
-			folder: folderOf(session.project),
-			queuePaused: queues[session.identifier]?.paused !== undefined,
-			wokenTooOften: queues[session.identifier]?.paused === "wokenTooOften",
-		})),
+		initial.map(({ transcript: _transcript, turn: _turn, usage: _usage, ...session }) => {
+			const project = projects().find(({ name }) => name === session.project);
+
+			return {
+				...session,
+				projectIdentifier: project?.identifier,
+				folder: project?.folder,
+				queuePaused: queues[session.identifier]?.paused !== undefined,
+				wokenTooOften: queues[session.identifier]?.paused === "wokenTooOften",
+			};
+		}),
 	);
 
 	const newProjects = [...(data.newProjects ?? [])];
@@ -395,6 +398,14 @@ I am done.`,
 		};
 	};
 
+	const removeSessions = (isRemoved: (session: Session) => boolean) => {
+		const removed = new Set(all().flatMap((session) => (isRemoved(session) ? [session.identifier] : [])));
+
+		all.update((sessions) => sessions.filter(({ identifier }) => !removed.has(identifier)));
+
+		for (const listener of goneListeners) listener((session) => removed.has(session));
+	};
+
 	const summarizeAsk = (asked: Ask): AskSummary => {
 		if (asked.kind === "question") return "question";
 
@@ -475,6 +486,7 @@ I am done.`,
 				const session: Session = {
 					identifier,
 					project: project?.name,
+					projectIdentifier: project?.identifier,
 					folder: project?.folder,
 					title: t("newSession.title"),
 					host: HOST,
@@ -641,12 +653,30 @@ I am done.`,
 
 				change(identifier, (session) => ({ ...session, settlesAfterTurn: false }));
 			}),
+		renameProject: (identifier, name) =>
+			request(() => {
+				projects.update((current) =>
+					current.map((project) => (project.identifier === identifier ? { ...project, name } : project)),
+				);
+				all.update((sessions) =>
+					sessions.map((session) =>
+						session.projectIdentifier === identifier ? { ...session, project: name } : session,
+					),
+				);
+			}),
+		removeProject: (identifier) =>
+			request(() => {
+				removeSessions((session) => session.projectIdentifier === identifier);
+				projects.update((current) => current.filter((project) => project.identifier !== identifier));
+			}),
 		refreshAgents: () => request(() => agents.set(data.refreshedAgents ?? agents())),
 		newProject: async () => {
 			const project = newProjects.shift();
 
 			const outcome = await request(() => {
-				if (project) projects.update((current) => [...current, project]);
+				// A folder that is a project already gives that one, as the host does.
+				if (project && !projects().some(({ identifier }) => identifier === project.identifier))
+					projects.update((current) => [...current, project]);
 			});
 
 			if (outcome.kind === "failed") return outcome;
@@ -670,11 +700,7 @@ I am done.`,
 				setState(session, "waiting");
 			}),
 		setQueue: (identifier, update) => setQueue(identifier, update(queueOf(identifier))),
-		removeSession: (removed) => {
-			all.update((sessions) => sessions.filter(({ identifier }) => identifier !== removed));
-
-			for (const listener of goneListeners) listener((session) => session === removed);
-		},
+		removeSession: (removed) => removeSessions(({ identifier }) => identifier === removed),
 		answerElsewhere: (session, name) => {
 			const [asked] = details().get(session)?.waiting ?? [];
 

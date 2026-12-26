@@ -20,6 +20,7 @@ import {
 	arrowUpIcon,
 	circleStopIcon,
 	folderPlusIcon,
+	foldersIcon,
 	panelLeftIcon,
 	panelRightIcon,
 	pencilIcon,
@@ -94,6 +95,7 @@ import { countStarted } from "./sessions/started";
 import { createSessions, sessionText } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
 import { PLUGINS_PAGE } from "./settings/plugins";
+import { PROJECTS_PAGE } from "./settings/projects";
 import { viewRegistry } from "./views/registry";
 import { createStartedView } from "./views/started";
 
@@ -667,6 +669,13 @@ export function Application(properties: ApplicationProperties) {
 			run: () => navigation.openSettings(),
 		},
 		{
+			identifier: "settings.projects",
+			icon: foldersIcon,
+			label: () => t("settings.projects.open"),
+			words: () => t("settings.projects.words"),
+			run: () => navigation.openSettings(PROJECTS_PAGE),
+		},
+		{
 			identifier: "settings.plugins",
 			icon: puzzleIcon,
 			label: () => t("settings.plugins.open"),
@@ -1115,6 +1124,7 @@ export function Application(properties: ApplicationProperties) {
 					page={navigation.settingsPage()}
 					preferences={properties.preferences}
 					sessions={sessions}
+					hasDraft={drafts.has}
 					access={platform.desktop ? properties.background?.access : undefined}
 					onPageChange={navigation.showSettingsPage}
 					onPage={navigation.onSettingsPage}

@@ -15,6 +15,7 @@ import { hostPages } from "../../../settings/host";
 import { notificationsPage } from "../../../settings/notifications";
 import { pathTo, settingsPageRegistry } from "../../../settings/pages";
 import { pluginPages } from "../../../settings/plugins";
+import { projectPages, PROJECTS_PAGE } from "../../../settings/projects";
 import { createSettingsHistory } from "../../../settings/settings-history";
 import { WINDOW_BUTTONS_OFFSET } from "../../molecules/panel-header/measures";
 import { SettingsColumns } from "../settings-columns";
@@ -30,8 +31,11 @@ type SettingsProperties = {
 
 	preferences: PreferencesState;
 
-	/** Where the plugins and their agents come from. */
-	sessions: Pick<SessionSource, "agents" | "plugins" | "refreshAgents">;
+	/** Where the projects, the plugins and their agents come from. */
+	sessions: SessionSource;
+
+	/** Whether the person wrote something in a session that they did not send. */
+	hasDraft: (session: string) => boolean;
 
 	/** Whether the system lets notifications show. Without it, as on a phone, they have no page. */
 	access?: NotificationAccess;
@@ -47,7 +51,7 @@ type SettingsProperties = {
 	onClose: () => void;
 };
 
-type FormProperties = Omit<SettingsProperties, "preferences" | "sessions" | "access"> & {
+type FormProperties = Omit<SettingsProperties, "preferences" | "sessions" | "hasDraft" | "access"> & {
 	pages: SettingsPage[];
 };
 
@@ -68,9 +72,26 @@ export function Settings(properties: SettingsProperties) {
 		...(properties.access ? [notificationsPage(properties.preferences, properties.access)] : []),
 	];
 
+	const projects = projectPages({
+		...properties.sessions,
+		hasDraft: properties.hasDraft,
+		open: properties.onPageChange,
+		leave: (page) => {
+			if (properties.page === page) properties.onPageChange(PROJECTS_PAGE);
+		},
+	});
+
 	const plugins = pluginPages(properties.sessions);
+
 	const host = hostPages(properties.sessions);
-	const pages = computed(() => [...ownPages, ...plugins(), ...host(), ...settingsPageRegistry.entries()]);
+	const pages = computed(() => [
+		...ownPages,
+		...projects(),
+		...plugins(),
+		...host(),
+		...settingsPageRegistry.entries(),
+	]);
+
 	const Form = platform.desktop ? SettingsWindow : SettingsDialog;
 
 	return (

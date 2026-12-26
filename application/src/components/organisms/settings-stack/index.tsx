@@ -7,7 +7,7 @@ import { cleanup, Scroll, Text } from "nsh";
 import { Button, createNavStack, NavPage, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { pathTo } from "../../../settings/pages";
+import { findPage, pathTo } from "../../../settings/pages";
 import { SettingsSections } from "../settings-sections";
 import { settingsStackClasses } from "./classes";
 
@@ -31,7 +31,7 @@ const LIST = "";
 /** The settings of a phone: the list of the pages, and the open one over it, with the way back of the system. */
 export function SettingsStack(properties: SettingsStackProperties) {
 	const classes = () => settingsStackClasses();
-	const find = (identifier?: string) => properties.pages.find((page) => page.identifier === identifier);
+	const find = (identifier?: string) => findPage(properties.pages, identifier);
 	const routesTo = (page?: string) => [LIST, ...pathTo(properties.pages, page).map(({ identifier }) => identifier)];
 	const stack = createNavStack(routesTo(properties.page));
 
@@ -60,7 +60,6 @@ export function SettingsStack(properties: SettingsStackProperties) {
 					class={classes().screen()}
 				>
 					<Scroll class={classes().content()} contentClass={classes().contentInside()}>
-						{/* The page of a plugin that went away shows the list too. */}
 						<If
 							when={find(route)}
 							else={

@@ -13,6 +13,7 @@ export type Failure = {
 		| "stop"
 		| "option"
 		| "project"
+		| "removeProject"
 		| "settle"
 		| "bringBack"
 		| "refresh"

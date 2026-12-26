@@ -17,6 +17,7 @@ import { RefreshAgents } from "../components/molecules/refresh-agents";
 import { agentsOf, describeSetting, namePlugin, nameSetting } from "../plugins/names";
 import { findAgent } from "../sessions/agents";
 import { explainFailure } from "../sessions/failures";
+import { follow } from "./follow";
 
 export const PLUGINS_PAGE = "plugins";
 
@@ -224,15 +225,4 @@ export function hostSetting(
 			);
 		},
 	};
-}
-
-/** What `find` finds. Once that is gone it stays as it was, for the moment until its row goes too. */
-function follow<Found>(find: () => Found | undefined, first: Found): Accessor<Found> {
-	let last = first;
-
-	return computed(() => {
-		last = find() ?? last;
-
-		return last;
-	});
 }

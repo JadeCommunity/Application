@@ -34,6 +34,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 
 		// A project that the host does not list any more keeps its identifier as its name.
 		project: project?.name ?? session.project,
+		projectIdentifier: session.project,
 		folder: project?.folder,
 		title: session.title ? translateTitle(session.title) : context.untitled,
 		host: context.host,
