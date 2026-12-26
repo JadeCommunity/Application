@@ -36,6 +36,9 @@ pub enum Command {
 	Unsubscribe {
 		local: u64,
 	},
+
+	/// Ends the wait before the next attempt to connect.
+	ConnectNow,
 }
 
 /// Why a request got no result, before the method's own errors are read.
