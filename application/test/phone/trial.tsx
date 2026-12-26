@@ -142,6 +142,13 @@ const samples = createSamples(
 				agentMessage("4", "The last two days are the highest ones."),
 			],
 		}),
+		// What passes behind the glass of the composer: bright and dark pictures, one after the other.
+		session("glass", "Pictures behind the glass", {
+			project: "Documentation",
+			transcript: Array.from({ length: 6 }, (_, index) =>
+				personMessage(`picture-${index}`, "", [image(index % 2 === 0 ? pictures.window : pictures.chart)]),
+			),
+		}),
 		...sessions,
 	],
 	{
