@@ -1,6 +1,9 @@
 import type { App, OpenOptions } from "nsh/test";
 
+import { findGlyph } from "@jade/icons/names";
 import { describe, expect, open, test } from "nsh/test";
+
+import { projectColors } from "../../src/themes/project-colors";
 
 const DESKTOP: OpenOptions = { platform: "macos", width: 1200, height: 780 };
 
@@ -140,6 +143,177 @@ describe("the name of a project", () => {
 	});
 });
 
+/** What draws the mark of the open session in the header of the main window. */
+const headerMark = (application: App) => application.texts("id:panelHeader >> nth=0").join("").charAt(0);
+
+const ICON = "id:iconPicker";
+const SEARCH = "label:Search icons";
+
+/** Opens the grid of the icons of a project. */
+async function openIcons(folder: string, options?: OpenOptions): Promise<App> {
+	const application = await openProjects(folder, options);
+
+	await application.press(ICON);
+	await application.waitFor("role:option[Activity]");
+
+	return application;
+}
+
+/** The icon that Return chooses, as the line under the grid names it. */
+const marked = (application: App) => application.texts("id:iconName").join("");
+
+describe("the icon of a project", () => {
+	test("changes everywhere after a search and Return, and goes back to the letter", async () => {
+		const application = await openIcons("/Users/person/Developer/Jade");
+		expect(headerMark(application)).toBe(findGlyph("gem"));
+		expect(marked(application)).toBe("Gem");
+
+		await application.type(SEARCH, "rocket");
+		await application.keyboard.press("enter");
+		expect([application.count(SEARCH), application.count("label:Icon: Rocket")]).toEqual([0, 1]);
+		expect(headerMark(application)).toBe(findGlyph("rocket"));
+
+		await application.press(ICON);
+		await application.press("role:option[The letter J]");
+		expect([headerMark(application), application.count("label:Icon: The letter J")]).toEqual(["J", 1]);
+	});
+
+	test("is reached with the arrows, also after a search, and Escape changes nothing", async () => {
+		const application = await openIcons("/Volumes/Backup/Jade");
+		expect(marked(application)).toBe("The letter J");
+
+		// Nothing is over the first row or before the first cell.
+		for (const key of ["up", "left"]) await application.keyboard.press(key);
+		expect(marked(application)).toBe("The letter J");
+
+		await application.keyboard.press("right");
+		const beside = marked(application);
+		await application.keyboard.press("down");
+		await application.keyboard.press("up");
+		expect(marked(application)).toBe(beside);
+
+		await application.type(SEARCH, "home");
+		expect(marked(application)).toBe("House");
+		await application.keyboard.press("right");
+		expect(marked(application)).not.toBe("House");
+
+		// The first Escape empties the search, and the second one closes the grid.
+		await application.keyboard.press("escape");
+		expect([application.value(SEARCH), marked(application)]).toEqual(["", "The letter J"]);
+		await application.keyboard.press("escape");
+		expect([application.count(SEARCH), application.count("label:Icon: The letter J")]).toEqual([0, 1]);
+	});
+
+	test("has a name for screen readers, and says which one is chosen", async () => {
+		const application = await openIcons("/Users/person/Developer/Jade");
+		const isSelected = (name: string) => application.accessibility(`role:option[${name}]`)?.selected === true;
+
+		expect([isSelected("Gem"), isSelected("Activity")]).toEqual([true, false]);
+		expect(application.count("role:listbox[Icon]")).toBe(1);
+
+		await application.type(SEARCH, "no such thing");
+		expect(application.shows("text:No icon matches “no such thing”.")).toBe(true);
+	});
+
+	test("shows in the list, the header, the command center, the composer and its list of projects", async () => {
+		const application = await open("./projects-window.tsx", DESKTOP);
+		const gem = findGlyph("gem") ?? "";
+		const count = () => application.texts().filter((text) => text === gem).length;
+
+		// Three rows of the list, and the header.
+		expect(count()).toBe(4);
+
+		await application.keyboard.press("mod+k");
+		await application.waitFor("role:option[/^Draw the window/]");
+		expect(count()).toBeGreaterThan(5);
+		await application.keyboard.press("escape");
+
+		await application.keyboard.press("mod+n");
+		expect(application.texts("id:projectPicker").join("")).toContain(gem);
+
+		const before = count();
+		await application.press("id:projectPicker");
+		expect(count()).toBe(before + 1);
+	});
+
+	test("gives way to the letter when this version does not have it, and says so", async () => {
+		const application = await openProjects("/Users/person/Developer/Empty");
+
+		expect(application.count("label:Icon: The letter E")).toBe(1);
+		expect(
+			lists(
+				application,
+				"This version of Jade does not have the icon “Github”, so the letter shows. You can choose another one.",
+			),
+		).toBe(true);
+	});
+
+	test("stays as it was when the host does not take another one, and says why", async () => {
+		const application = await openIcons("/Users/person/Developer/Jade");
+
+		await application.host.send("fail", { reason: "hostAway" });
+		await application.press("role:option[Activity]");
+		expect(application.count("label:Icon: Gem")).toBe(1);
+		expect(
+			lists(
+				application,
+				"Jade could not change the setting. The host is away. Try again once Jade is connected to it.",
+			),
+		).toBe(true);
+	});
+});
+
+describe("the color of a project", () => {
+	const color = (application: App) => application.spanStyle(`${ICON} >> text:${findGlyph("gem")}`).color;
+	const isChecked = (application: App, name: string) => application.accessibility(`role:radio[${name}]`)?.checked;
+
+	for (const colorScheme of ["light", "dark"] as const)
+		test(`changes with a press, and goes back to the automatic one, in ${colorScheme}`, async () => {
+			const colors = projectColors[colorScheme];
+			const application = await openProjects("/Users/person/Developer/Jade", { colorScheme });
+			expect([color(application), isChecked(application, "Green")]).toEqual([`${colors["project-green"]}ff`, "true"]);
+
+			await application.press("role:radio[Violet]");
+			expect(color(application)).toBe(`${colors["project-violet"]}ff`);
+
+			await application.press("role:radio[Automatic]");
+			expect(Object.values(colors).map((each) => `${each}ff`)).not.toContain(color(application));
+		});
+
+	test("is reached by keyboard alone, from the list to the icon and the color", async () => {
+		const application = await open("./projects-window.tsx", DESKTOP);
+
+		// The settings open with the keyboard on the first page, and a project with the keyboard on the link that leads up.
+		await application.keyboard.press("mod+,");
+		for (const key of ["down", "down", "down", "tab", "enter", "tab", "enter"]) await application.keyboard.press(key);
+		await application.waitFor(SEARCH);
+
+		await application.keyboard.press("right");
+		await application.keyboard.press("enter");
+		expect(application.count("label:Icon: Gem")).toBe(0);
+
+		for (const key of ["tab", "right"]) await application.keyboard.press(key);
+		expect(isChecked(application, "Teal")).toBe("true");
+	});
+
+	test("is the automatic one when this version does not know it", async () => {
+		const application = await openProjects("/Users/person/Developer/Empty");
+
+		expect(isChecked(application, "Automatic")).toBe("true");
+	});
+
+	test("does not change with the name", async () => {
+		const application = await openProjects("/Volumes/Backup/Jade");
+		const fill = () => application.viewStyle(`${ICON} >> id:projectMark`)?.backgroundColor;
+		const before = fill();
+
+		await application.clear(NAME);
+		await application.type(NAME, "Another");
+		await application.keyboard.press("enter");
+		expect([application.count("label:Icon: The letter A"), fill()]).toEqual([1, before]);
+	});
+});
+
 describe("removing a project", () => {
 	test("says first what goes and what stays, and does nothing without an answer", async () => {
 		const application = await openProjects("/Users/person/Developer/Jade");
@@ -220,4 +394,18 @@ for (const platform of ["ios", "android"] as const)
 		await application.press(REMOVE);
 		await application.waitFor(folderText("/Users/person/Developer/Empty"), { state: "gone" });
 		expect(application.shows(folderText("/Users/person/Developer/Jade"))).toBe(true);
+	});
+
+for (const platform of ["ios", "android"] as const)
+	test(`chooses an icon and a color on ${platform}`, async () => {
+		const application = await openProjects(undefined, { platform, width: 390, height: 844 });
+
+		await application.press(folderText("/Users/person/Developer/Empty"));
+		await application.press(ICON);
+		await application.press("role:option[Activity]");
+		await application.waitFor(SEARCH, { state: "gone" });
+		expect(application.count("label:Icon: Activity")).toBe(1);
+
+		await application.press("role:radio[Teal]");
+		expect(application.accessibility("role:radio[Teal]")?.checked).toBe("true");
 	});

@@ -506,7 +506,7 @@ settings:
     title: Projetos
     open: Abrir os projetos
     # The search and the command center also find the page by these, in both languages. Nobody reads them.
-    words: pasta diretório repositório renomear remover excluir folder directory repository rename remove delete
+    words: pasta diretório repositório renomear remover excluir ícone cor folder directory repository rename remove delete icon color
     # The heading over the list.
     all: Todos os projetos
     none: Ainda não há projetos.
@@ -520,6 +520,37 @@ settings:
       description: Os agentes dele trabalham na pasta que você escolher.
       # The button, which opens a dialog of the system.
       choose: Escolher uma pasta…
+    # The heading over the icon and the color.
+    mark: Ícone e cor
+    icon:
+      label: Ícone
+      description: Aparece ao lado do nome do projeto em todo o Jade.
+      # The first choice, in the place of an icon.
+      letter: A letra %{letter}
+      search: Buscar ícones, em inglês
+      # The names of the icons are in English.
+      placeholder: Buscar em inglês
+      clear: Limpar a busca
+      empty: Nenhum ícone corresponde a “%{search}”. Os nomes estão em inglês.
+      failed: O Jade não conseguiu ler os ícones. Abra de novo para tentar outra vez.
+      # What a screen reader says while the person types.
+      found:
+        one: 1 ícone
+        several: "%{count} ícones"
+      # An icon that a later version of Jade does not have any more.
+      missing: "Esta versão do Jade não tem o ícone “%{name}”, então a letra aparece. Você pode escolher outro."
+    color:
+      label: Cor
+      description: A automática vem do nome da pasta.
+      automatic: Automática
+      red: Vermelho
+      orange: Laranja
+      yellow: Amarelo
+      green: Verde
+      teal: Verde-azulado
+      blue: Azul
+      violet: Violeta
+      pink: Rosa
     # The heading over the name and the folder.
     project: Projeto
     name:

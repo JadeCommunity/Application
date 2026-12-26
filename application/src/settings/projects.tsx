@@ -1,26 +1,38 @@
 import type { SessionSource } from "../sessions/source";
 import type { Setting, SettingControlProperties, SettingsLink, SettingsPage } from "./pages";
-import type { Project } from "jade-client";
+import type { Project, RequestOutcome } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { Button } from "@jade/components/button";
 import { folderIcon, foldersIcon, triangleAlertIcon } from "@jade/icons";
+import { findGlyph } from "@jade/icons/names";
 import { computed, signal } from "nsh";
 import { t } from "nsh/i18n";
 
 import { ProjectMark } from "../components/atoms/project-mark";
 import { SettingNote } from "../components/atoms/setting-note";
+import { IconPicker } from "../components/molecules/icon-picker";
+import { ProjectColorPicker } from "../components/molecules/project-color-picker";
 import { ProjectName } from "../components/molecules/project-name";
+import { titleIcon } from "../icon-catalogue";
 import { createDraftMemory } from "../plugins/draft-memory";
 import { confirmRemoval } from "../remove-project-question";
 import { explainFailure } from "../sessions/failures";
+import { PROJECT_COLORS } from "../sessions/project-look";
 import { follow } from "./follow";
 
 export const PROJECTS_PAGE = "projects";
 
 type ProjectPagesOptions = Pick<
 	SessionSource,
-	"all" | "isLoaded" | "newProject" | "projects" | "removeProject" | "renameProject"
+	| "all"
+	| "chooseProjectColor"
+	| "chooseProjectIcon"
+	| "isLoaded"
+	| "newProject"
+	| "projects"
+	| "removeProject"
+	| "renameProject"
 > & {
 	/** Whether the person wrote something in a session that they did not send. */
 	hasDraft: (session: string) => boolean;
@@ -114,6 +126,55 @@ function projectPage(project: Project, options: ProjectPagesOptions, drafts: Dra
 	const { identifier } = project;
 	const current = () => options.projects().find((candidate) => candidate.identifier === identifier);
 
+	const choose = async (chosen: Promise<RequestOutcome>, { onProblem }: SettingControlProperties) => {
+		onProblem();
+
+		const outcome = await chosen;
+
+		if (outcome.kind === "failed") onProblem(explainFailure({ action: "setting", reason: outcome.failure }));
+	};
+
+	const icon: Setting = {
+		key: "icon",
+		title: () => t("settings.projects.icon.label"),
+		description: () => t("settings.projects.icon.description"),
+		problem: () =>
+			project.icon === undefined || findGlyph(project.icon)
+				? undefined
+				: t("settings.projects.icon.missing", { name: titleIcon(project.icon) }),
+		control: (properties) => {
+			const shown = follow(current, project);
+
+			return (
+				<IconPicker
+					label={properties.label}
+					describedBy={properties.describedBy}
+					project={shown()}
+					onPick={(picked) => void choose(options.chooseProjectIcon(identifier, picked), properties)}
+				/>
+			);
+		},
+	};
+
+	const color: Setting = {
+		key: "color",
+		title: () => t("settings.projects.color.label"),
+		description: () => t("settings.projects.color.description"),
+		options: () => PROJECT_COLORS.map((each) => t(`settings.projects.color.${each}`)),
+		control: (properties) => {
+			const shown = follow(current, project);
+
+			return (
+				<ProjectColorPicker
+					label={properties.label}
+					describedBy={properties.describedBy}
+					project={shown()}
+					onPick={(picked) => void choose(options.chooseProjectColor(identifier, picked), properties)}
+				/>
+			);
+		},
+	};
+
 	const name: Setting = {
 		key: "name",
 		title: () => t("settings.projects.name.label"),
@@ -155,6 +216,7 @@ function projectPage(project: Project, options: ProjectPagesOptions, drafts: Dra
 		title: () => project.name,
 		words: () => t("settings.projects.words"),
 		sections: [
+			{ title: () => t("settings.projects.mark"), settings: [icon, color] },
 			{ title: () => t("settings.projects.project"), settings: [name, folder] },
 			{ title: () => t("settings.projects.remove.section"), settings: [removal] },
 		],

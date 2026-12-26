@@ -488,7 +488,7 @@ settings:
     title: Projects
     open: Open the projects
     # The search and the command center also find the page by these, in both languages. Nobody reads them.
-    words: folder directory repository rename remove delete pasta diretório repositório renomear remover excluir
+    words: folder directory repository rename remove delete icon color pasta diretório repositório renomear remover excluir ícone cor
     # The heading over the list.
     all: All projects
     none: There are no projects yet.
@@ -502,6 +502,37 @@ settings:
       description: Its agents work in the folder that you choose.
       # The button, which opens a dialog of the system.
       choose: Choose a folder…
+    # The heading over the icon and the color.
+    mark: Icon and color
+    icon:
+      label: Icon
+      description: Shows beside the name of the project everywhere in Jade.
+      # The first choice, in the place of an icon.
+      letter: The letter %{letter}
+      search: Search icons
+      # The names of the icons are in English.
+      placeholder: Search
+      clear: Clear the search
+      empty: No icon matches “%{search}”.
+      failed: Jade could not read the icons. Open this again to try once more.
+      # What a screen reader says while the person types.
+      found:
+        one: 1 icon
+        several: "%{count} icons"
+      # An icon that a later version of Jade does not have any more.
+      missing: "This version of Jade does not have the icon “%{name}”, so the letter shows. You can choose another one."
+    color:
+      label: Color
+      description: The automatic one comes from the name of the folder.
+      automatic: Automatic
+      red: Red
+      orange: Orange
+      yellow: Yellow
+      green: Green
+      teal: Teal
+      blue: Blue
+      violet: Violet
+      pink: Pink
     # The heading over the name and the folder.
     project: Project
     name:
