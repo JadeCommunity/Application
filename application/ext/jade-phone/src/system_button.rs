@@ -126,7 +126,8 @@ const fn narrow(points: f64) -> f32 {
 	return points.ceil().max(TOUCH) as f32;
 }
 
-fn color(text: &str) -> Option<Retained<UIColor>> {
+/// A color of the theme, as `#rrggbb` or `#rrggbbaa`.
+pub fn color(text: &str) -> Option<Retained<UIColor>> {
 	let digits = text.strip_prefix('#')?;
 	let part = |index: usize| {
 		return digits
