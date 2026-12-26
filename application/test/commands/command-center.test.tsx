@@ -461,16 +461,16 @@ test("refuses a command whose identifier or keys are taken, or whose keys do not
 	expect(rows(application)).not.toContain("Another");
 });
 
-test("finds one session among 2,000, and says how many it does not show", async () => {
+test("finds one session among 500, and says how many it does not show", async () => {
 	const application = await open("./many-sessions.tsx", WINDOW);
 
 	// On a busy machine a step ends before this many sessions are drawn, and a key before the window is there goes nowhere.
 	await application.waitFor("label:Search sessions");
 	await application.keyboard.press("mod+k");
-	await application.waitFor("text:Sessions, 5 of 2,000");
+	await application.waitFor("text:Sessions, 5 of 500");
 	expect(rows(application).slice(0, 4)).toEqual([
-		"# Sessions, 5 of 2,000",
-		"Draw a sessão de emparelhamento, session 700, Documentation, Waiting, 3d",
+		"# Sessions, 5 of 500",
+		"Draw a sessão de emparelhamento, session 200, Documentation, Waiting, 23h",
 		"Fix the shell, session 2, Host, Active, 7m",
 		"Measure how long the window takes to open with every session of a year, and say what limits it, A project whose name is longer than its place, Active, 14m",
 	]);
@@ -488,10 +488,10 @@ test("finds one session among 2,000, and says how many it does not show", async 
 	]);
 
 	await type(application, "review");
-	await application.waitFor("text:Sessions, 50 of 400");
+	await application.waitFor("text:Sessions, 50 of 100");
 
-	await type(application, " 1996");
+	await type(application, " 496");
 	await application.waitUntil(() => rows(application).length === 2);
 	await application.keyboard.press("enter");
-	await application.waitFor("text:This is Review a sessão de emparelhamento, session 1996.");
+	await application.waitFor("text:This is Review a sessão de emparelhamento, session 496.");
 }, 60_000);

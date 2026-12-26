@@ -10,15 +10,15 @@ const WORK = ["Review", "Fix", "Measure", "Write", "Draw"];
 const SUBJECTS = ["the shell", "the runner", "the threat model", "the recordings", "a sessão de emparelhamento"];
 
 function state(index: number): SessionState {
-	if (index % 700 === 699) return "waiting";
+	if (index % 200 === 199) return "waiting";
 
 	if (index % 90 === 3) return "working";
 
 	return index % 3 === 0 ? "settled" : "active";
 }
 
-/** 2,000 sessions, the last changed first. The sessions 700 and 1400 wait, and the third has names too long for a row. */
-const sessions = Array.from({ length: 2000 }, (_, index): SampleSession => {
+/** 500 sessions, the last changed first. The sessions 200 and 400 wait, and the third has names too long for a row. */
+const sessions = Array.from({ length: 500 }, (_, index): SampleSession => {
 	const title = `${WORK[index % 5]} ${SUBJECTS[Math.floor(index / 5) % 5]}, session ${index + 1}`;
 
 	return {

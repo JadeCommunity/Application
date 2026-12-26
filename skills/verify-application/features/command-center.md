@@ -134,7 +134,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   STEPS
   ```
 
-- `center-suggest`, `center-more`, `center-names` and `center-search` with 2,000 sessions, in the smallest window. The end of the list cuts the row of the second command in half.
+- `center-suggest`, `center-more`, `center-names` and `center-search` with 500 sessions, in the smallest window. The end of the list cuts the row of the second command in half.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/center-many" --everywhere --size 720x480 --entry application/test/commands/many-sessions.tsx <<'STEPS'
@@ -174,4 +174,4 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
 - `accessibility()` gives the rows in the order in which NSH made their views, which is not the one on the screen after a search. Compare `layout` for the order.
 - Only the real window cuts a text, so with `--quick` no tooltip shows.
 - The half row shows while the list is at its top. After Down or Page Down the list can end between two rows.
-- With 2,000 sessions each step takes up to 2 s, because the sidebar draws a row for every session.
+- The steps of `center-many` are slower than the others, because the sidebar draws a row for every session.
