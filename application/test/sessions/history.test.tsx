@@ -99,6 +99,17 @@ test("keeps the keyboard on the button that it pressed, and on the other one at 
 	}
 });
 
+test("gives the caret to the composer when the keys dim the button that has the keyboard", async () => {
+	const application = await openAfter([MODEL]);
+
+	// Past the button that hides the sidebar.
+	await application.press("label:Search sessions");
+	for (const key of ["shift+tab", "shift+tab", "mod+["]) await application.keyboard.press(key);
+
+	expect([place(application), ...steps(application)]).toEqual([SHELL, undefined, `Forward to ${MODEL}`]);
+	expect(await hasCaret(application)).toBe(true);
+});
+
 test("counts neither the search, nor the sidebar, nor the folding of a group as a step", async () => {
 	const application = await openAfter([MODEL]);
 

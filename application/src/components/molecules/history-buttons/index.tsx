@@ -13,6 +13,9 @@ import { HISTORY_BUTTONS_TOP, historyButtonsStart } from "./measures";
 
 type HistoryButtonsProperties = {
 	steps: HistorySteps;
+
+	/** Whether the keys are its own. In the main window they are those of the commands, and give the keyboard to what opens. */
+	takesKeys?: boolean;
 };
 
 const DIRECTIONS = [
@@ -36,21 +39,28 @@ export function HistoryButtons(properties: HistoryButtonsProperties) {
 		return place === undefined ? t(`history.${direction}`) : t(`history.${direction}To`, { place });
 	};
 
-	const press = (direction: Direction, opposite: Direction) => {
-		const isKeyboard = inputModality() === "keyboard";
+	/** Whether the keyboard is on one of the buttons. */
+	let hasKeyboard = false;
 
-		properties.steps.take(direction, isKeyboard);
+	const take = (direction: Direction, opposite: Direction, keepsKeyboard: boolean) => {
+		properties.steps.take(direction, keepsKeyboard);
 
 		// A dimmed button loses the keyboard. The other one leads back to where the person just was.
-		if (isKeyboard && properties.steps.title(direction) === undefined)
+		if (keepsKeyboard && properties.steps.title(direction) === undefined)
 			queueMicrotask(() => buttons.get(opposite)?.focus());
 	};
+
+	if (properties.takesKeys)
+		for (const { direction, opposite } of DIRECTIONS)
+			keymap.bind(HISTORY_SHORTCUTS[direction], () => take(direction, opposite, hasKeyboard));
 
 	return (
 		<View
 			role="group"
 			accessibilityLabel={t("history.label")}
 			class={classes().base()}
+			onFocusIn={() => (hasKeyboard = true)}
+			onFocusOut={() => (hasKeyboard = false)}
 			style={{ left: historyButtonsStart(window.titleBar().left), top: HISTORY_BUTTONS_TOP }}
 		>
 			<Each of={DIRECTIONS} key={({ direction }) => direction}>
@@ -65,7 +75,7 @@ export function HistoryButtons(properties: HistoryButtonsProperties) {
 							keys={keymap.label(HISTORY_SHORTCUTS[direction])}
 							tooltipAlign="start"
 							disabled={properties.steps.title(direction) === undefined}
-							onPress={() => press(direction, opposite)}
+							onPress={() => take(direction, opposite, inputModality() === "keyboard")}
 						/>
 					);
 				}}

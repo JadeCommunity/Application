@@ -1,9 +1,10 @@
 import type { HistorySteps } from "../../../navigation/history";
 import type { SettingsPage } from "../../../settings/pages";
+import type { ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { SearchField } from "@jade/components/search-field";
-import { cleanup, computed, effect, keymap, Scroll, signal, Text, View } from "nsh";
+import { cleanup, computed, effect, keymap, Scroll, signal, Text, untracked, View } from "nsh";
 import { Tab, Tabs, TitleBar } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -12,7 +13,6 @@ import { findPages } from "../../../settings/search";
 import { HistoryButtons } from "../../molecules/history-buttons";
 import { SIDE_TITLE_BAR_HEIGHT } from "../../molecules/panel-header/measures";
 import { settingsNavigationClasses } from "./classes";
-import { createListKeyboard } from "./keyboard";
 
 export type SettingsNavigationRef = {
 	/** Moves the keyboard to the page that is marked in the list. */
@@ -46,7 +46,16 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 		return path.findLast((page) => found().includes(page))?.identifier;
 	});
 
-	const keyboard = createListKeyboard(marked);
+	const elements = new Map<string, ViewRef>();
+	const focus = () => queueMicrotask(() => elements.get(untracked(marked) ?? "")?.focus());
+	let hasKeyboard = false;
+
+	// The keyboard stays on the marked page, also when that changes elsewhere, such as with the keys that go back.
+	effect(() => {
+		marked();
+
+		if (hasKeyboard) focus();
+	});
 
 	const openFirst = () => {
 		const [first] = found();
@@ -62,7 +71,7 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 
 		if (page.identifier !== marked()) properties.onSelect(page.identifier);
 
-		keyboard.focus();
+		focus();
 	};
 
 	// Escape clears the words, wherever the focus is in the window.
@@ -72,16 +81,16 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 		if (isSearching()) cleanup(keymap.bind("escape", () => search.set(""), { when: "always" }));
 	});
 
-	properties.ref({ focus: keyboard.focus });
+	properties.ref({ focus });
 
 	// The keys start at the open page, as a field would light up unasked.
-	keyboard.focus();
+	focus();
 
 	return (
 		<View class={classes().base()}>
 			{/* The window's buttons stand here. In full screen it has no title bar to give the row its height. */}
 			<TitleBar style={{ height: SIDE_TITLE_BAR_HEIGHT }} />
-			<HistoryButtons steps={properties.history} />
+			<HistoryButtons steps={properties.history} takesKeys />
 			<SearchField
 				value={search()}
 				label={t("settings.search.label")}
@@ -96,24 +105,23 @@ export function SettingsNavigation(properties: SettingsNavigationProperties) {
 					orientation="vertical"
 					accessibilityLabel={t("settings.title")}
 					class={classes().pagesContent()}
-					onFocusIn={keyboard.enter}
-					onFocusOut={keyboard.leave}
+					onFocusIn={() => (hasKeyboard = true)}
+					onFocusOut={() => (hasKeyboard = false)}
 				>
 					<Each of={found()} key={(page) => page.identifier}>
 						{(page) => {
 							const { identifier } = page();
 
-							cleanup(() => keyboard.elements.delete(identifier));
+							cleanup(() => elements.delete(identifier));
 
 							return (
 								<Tab
-									ref={(element) => keyboard.elements.set(identifier, element)}
+									ref={(element) => elements.set(identifier, element)}
 									selected={identifier === marked()}
+									// While a tab has the keyboard, NSH gives it to another one of the list only when that says so.
+									focusable={identifier === marked() || undefined}
 									class={classes().page()}
-									onPress={() => {
-										keyboard.reach(identifier);
-										properties.onSelect(identifier);
-									}}
+									onPress={() => properties.onSelect(identifier)}
 								>
 									<Icon glyph={page().icon} class={classes().pageIcon()} />
 									<Text class={classes().pageTitle()}>{page().title()}</Text>

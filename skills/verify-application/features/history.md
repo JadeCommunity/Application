@@ -9,7 +9,7 @@ Two buttons after the window's own go back and forward through what the window s
 - `history-gone` passes over what is gone, such as a deleted draft.
 - `history-empty` brings an empty new session back, with its project, although the list forgot it.
 - `history-place` keeps both buttons where they are while the sidebar goes and comes.
-- `history-keyboard` keeps the keyboard on the button that it pressed, or on the other one at an end. After a press of the pointer, the keys and a command, the composer has the caret.
+- `history-keyboard` keeps the keyboard on the button that it pressed, or on the other one at an end, in the settings also after Command+[ and Command+]. In their list it goes with the marked page at once, so an arrow right after a step counts from there. After a press of the pointer, the keys and a command, the composer has the caret.
 - `history-settings` goes through the pages of the settings, each where the person had scrolled it. Closing the settings forgets them.
 - `history-path` goes up with a part of the path in the settings, such as Plugins in Settings / Plugins / Pi. It is a step back when the person came from there.
 
