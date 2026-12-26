@@ -66,6 +66,23 @@ export type CardRoom = {
 };
 
 /**
+ * What a card shows in a view of `height` points that scrolls all of it: everything, with the answers right under what they
+ * allow. An agent writes the names of the answers too. They scroll before they take so much of the view that the end of what
+ * they allow is out of sight beside them (T-0202).
+ */
+export function takeWhole(height: number, { body, foot, isPermission }: CardParts): CardRoom {
+	return {
+		titleLines: Infinity,
+		isTitleCut: false,
+		body,
+		foot: isPermission ? Math.min(foot, Math.max(LEAST_ANSWERS, ANSWERS_SHARE * height)) : foot,
+		goesOn: false,
+		fits: true,
+		need: 0,
+	};
+}
+
+/**
  * The end of what has to show at once: the first lines of the command, and after a short one those of the first part that
  * goes with it. Each is where the layout placed it, if it did.
  */

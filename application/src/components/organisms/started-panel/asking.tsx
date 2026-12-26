@@ -13,6 +13,9 @@ type AskingProperties = {
 	/** The most that the request can take, in points, and what it should not pass while it shows what it asks for. */
 	room: number;
 	wanted: number;
+
+	/** The request scrolls with what is around it, and shows all of itself. */
+	isWhole: boolean;
 };
 
 /**
@@ -43,7 +46,10 @@ export function Asking(properties: AskingProperties) {
 					<RequestCard
 						card={shown()}
 						requests={properties.requests}
-						maxHeight={Math.min(properties.room, Math.max(need(), properties.wanted))}
+						maxHeight={
+							properties.isWhole ? properties.room : Math.min(properties.room, Math.max(need(), properties.wanted))
+						}
+						isWhole={properties.isWhole}
 						onNeed={(points) => need.set(points)}
 						takesAnswers={readiness.isReady(shown())}
 						onEarlyPress={() => readiness.wait()}

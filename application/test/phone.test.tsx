@@ -1,10 +1,16 @@
+import type { Ask } from "jade-client";
 import type { App } from "nsh/test";
 
-import { expect, open, test } from "nsh/test";
+import { describe, expect, open, test } from "nsh/test";
+
+import { WORST } from "./sessions/worst-requests";
 
 // Without a simulator, NSH draws the two columns of iOS over each other, because only UIKit shows one of them at a time.
 // Those of Android are its own.
 const PHONE = { platform: "android", width: 393, height: 852, safeArea: { top: 59, bottom: 34 } } as const;
+
+/** A request takes answers after this time in its place, and a page is in its own. */
+const REST = 1000;
 
 /** The session in front, by the text of its composer, which the list has not. */
 const showsConversation = (application: App) => application.shows("id:composer");
@@ -206,4 +212,63 @@ test("lists the views in a sheet, and goes to one and back", async () => {
 	await application.press("Show the panel");
 	expect(application.shows("Views")).toBe(true);
 	expect(showsSessions()).toBe(false);
+});
+
+describe("the sessions of a session in the sheet", () => {
+	const PANEL = "id:startedPanel";
+
+	const edges = (application: App, selector: string) => {
+		const { y = Number.NaN, height = Number.NaN } = application.layout(selector) ?? {};
+
+		return { top: y, bottom: y + height };
+	};
+
+	const openSessions = async (title: string, height: number = PHONE.height) => {
+		const application = await open("./sessions/levels.tsx", { ...PHONE, height });
+
+		await application.press(`text:${title} >> nth=0`);
+		await application.press("Show the panel");
+		await application.press("text:Sessions");
+		await application.wait(REST);
+
+		return application;
+	};
+
+	test("scroll as one page, with the request and the costs", async () => {
+		const application = await openSessions("Round 6 of Jade", 667);
+		const parts = ["id:request", "text:T-0195 The queue in the composer", "id:startedCosts"];
+		const tops = () => parts.map((part) => edges(application, `${PANEL} >> ${part}`).top);
+		const before = tops();
+
+		await application.scroll(`${PANEL} >> text:T-0186 A permission shows what it approves`, 100);
+		await application.wait(REST);
+
+		const moved = tops().map((top, index) => Math.round(before[index] - top));
+
+		expect(moved[0]).toBeGreaterThan(0);
+		expect(moved).toEqual(parts.map(() => moved[0]));
+	});
+
+	for (const [name, request] of Object.entries(WORST))
+		test(`show the end of what a request allows with its answers: ${name}`, async () => {
+			const application = await openSessions("Documentation of the settings");
+
+			await application.host.send("ask", { session: "two-2", request: request satisfies Ask });
+			await application.wait(REST);
+
+			const [page, body, foot, card] = [PANEL, "id:requestBody", "id:requestFoot", "id:request"].map((part) =>
+				edges(application, part === PANEL ? part : `${PANEL} >> ${part}`),
+			);
+
+			// Nothing of it is out of sight in the card, and no more than half of the page is between its end and the last answer.
+			expect(application.shows(`${PANEL} >> id:requestGoesOn`)).toBe(false);
+			expect(application.shows(`${PANEL} >> id:requestOutOfSight`)).toBe(false);
+			expect(body.bottom - body.top).toBeGreaterThanOrEqual(
+				edges(application, `${PANEL} >> id:requestCommand`).bottom - body.top,
+			);
+
+			expect(foot.top).toBeGreaterThan(body.bottom);
+			expect(foot.bottom).toBeLessThan(card.bottom);
+			expect(foot.bottom - body.bottom).toBeLessThan((page.bottom - page.top) / 2 + 20);
+		});
 });

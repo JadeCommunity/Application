@@ -21,7 +21,7 @@ import { describeQuestionGaps, isKnown } from "./content";
 import { Notice } from "./notice";
 import { PermissionDetails } from "./permission";
 import { hasFoot, hasOnlyAnswers, hasOptions, QuestionFoot, QuestionOptions } from "./question";
-import { divideRoom, endOfSeen, SPACE } from "./room";
+import { divideRoom, endOfSeen, SPACE, takeWhole } from "./room";
 
 type RequestCardProperties = {
 	card: AttachedCard;
@@ -29,6 +29,12 @@ type RequestCardProperties = {
 
 	/** The most that the card can take of the screen, in points. Its parts that can be long scroll. */
 	maxHeight: number;
+
+	/**
+	 * What is around the card scrolls all of it, so that the card is as high as what it says. `maxHeight` is then what shows
+	 * of it at once. Only a change that is too long to be drawn whole and answers without an end still scroll by themselves.
+	 */
+	isWhole?: boolean;
 
 	/** Tells the least height with which the card shows what it asks for. */
 	onNeed: (points: number) => void;
@@ -166,8 +172,8 @@ export function RequestCard(properties: RequestCardProperties) {
 
 	const hasParts = () => permission()?.content?.some(isKnown) === true;
 
-	const room = computed(() =>
-		divideRoom(properties.maxHeight, {
+	const room = computed(() => {
+		const parts = {
 			note: properties.card.answeredElsewhere ? heights.note() : 0,
 			title: heights.title(),
 			body: hasContent() ? contentHeight() : 0,
@@ -176,9 +182,12 @@ export function RequestCard(properties: RequestCardProperties) {
 				: LEAST_QUESTION,
 			foot: showsFoot() ? heights.foot() : 0,
 			isPermission: permission() !== undefined,
-		}),
-	);
+		};
 
+		return properties.isWhole ? takeWhole(properties.maxHeight, parts) : divideRoom(properties.maxHeight, parts);
+	});
+
+	const titleLines = () => (room().titleLines === Infinity ? undefined : room().titleLines);
 	const isTitleCut = computed(() => room().isTitleCut);
 	const hasBody = computed(() => hasContent() || isTitleCut());
 
@@ -239,6 +248,62 @@ export function RequestCard(properties: RequestCardProperties) {
 		body?.scrollTo({ y: 0, animated: false });
 	});
 
+	const drawBody = () => (
+		<>
+			<If when={notices().length > 0}>
+				<View class={classes().bodyContent()} onLayout={measure(heights.notices)}>
+					<Each of={notices()}>{(text) => <Notice text={text()} />}</Each>
+				</View>
+			</If>
+			<If when={question() && isTitleCut()}>
+				<Text class={classes().wholeTitle()}>{title()}</Text>
+			</If>
+			<If when={hasContent()}>
+				<View
+					class={classes().bodyContent()}
+					onLayout={({ bounds }) =>
+						place(() => {
+							content.top.set(bounds.origin.y);
+							content.height.set(bounds.size.height);
+						})
+					}
+				>
+					<If when={permission()}>
+						{(asked) => (
+							<PermissionDetails
+								request={asked()}
+								// A change that scrolls by itself leaves half of the page to the finger that scrolls that.
+								room={properties.isWhole ? properties.maxHeight / 2 : room().body}
+								onPlace={(what, bounds) => place(() => seen[what].set(bounds))}
+							/>
+						)}
+					</If>
+					<If when={question()?.detail}>
+						{(detail) => <Text class={classes().detail()}>{showHidden(detail())}</Text>}
+					</If>
+					<If when={question()}>
+						{(asked) => (
+							<QuestionOptions
+								question={asked()}
+								draft={properties.requests.draftOf(asked())}
+								places={places}
+								onDraftChange={(draft: AnswerDraft) => properties.requests.setDraft(asked(), draft)}
+								onAnswer={(answer) => answerQuestion(asked(), answer)}
+							/>
+						)}
+					</If>
+				</View>
+			</If>
+			{/* The words of the agent come last, so that they never push away what it asks for. */}
+			<If when={permission() && isTitleCut()}>
+				<View class={classes().wholeDetail()}>
+					<Text class={classes().noteText()}>{t("request.wholeDetail")}</Text>
+					<Text class={classes().wholeDetailText()}>{title()}</Text>
+				</View>
+			</If>
+		</>
+	);
+
 	return (
 		<View
 			testID="request"
@@ -246,7 +311,7 @@ export function RequestCard(properties: RequestCardProperties) {
 			accessibilityLabel={request() ? title() : answeredText(properties.card)}
 			class={classes().base()}
 			// Without the room for what it says, it goes on behind the header, with its answers in sight.
-			style={{ maxHeight: isOutOfSight() ? undefined : properties.maxHeight }}
+			style={{ maxHeight: isOutOfSight() || properties.isWhole ? undefined : properties.maxHeight }}
 			onTouchStart={() => {
 				if (!properties.takesAnswers) properties.onEarlyPress();
 			}}
@@ -269,7 +334,7 @@ export function RequestCard(properties: RequestCardProperties) {
 				<View class={classes().titleLine()}>
 					<View class={classes().dot()} />
 					<View class={classes().titleColumn()}>
-						<Text class={classes().title()} style={{ numberOfLines: room().titleLines }}>
+						<Text class={classes().title()} style={{ numberOfLines: titleLines() }}>
 							{title()}
 						</Text>
 						{/* It is not drawn, and tells how high all of the title is at this width. */}
@@ -303,68 +368,32 @@ export function RequestCard(properties: RequestCardProperties) {
 				)}
 			</If>
 			<If when={hasBody()}>
-				<ScrollRegion
-					ref={(scroll) => (body = scroll)}
-					label={title()}
-					testID="requestBody"
-					// Without a height, it takes no space of its own between the parts either.
-					class={classes().body({ class: isOutOfSight() ? "-mt-3" : undefined })}
-					contentClass={classes().bodyContent()}
-					style={{ height: bodyHeight() }}
-					onContentHeight={(height) => heights.body.set(height)}
-					onEndHidden={(isHidden) => hasMoreBelow.set(isHidden)}
-				>
-					<If when={notices().length > 0}>
-						<View class={classes().bodyContent()} onLayout={measure(heights.notices)}>
-							<Each of={notices()}>{(text) => <Notice text={text()} />}</Each>
-						</View>
-					</If>
-					<If when={question() && isTitleCut()}>
-						<Text class={classes().wholeTitle()}>{title()}</Text>
-					</If>
-					<If when={hasContent()}>
-						<View
-							class={classes().bodyContent()}
-							onLayout={({ bounds }) =>
-								place(() => {
-									content.top.set(bounds.origin.y);
-									content.height.set(bounds.size.height);
-								})
-							}
+				<If
+					when={properties.isWhole}
+					else={
+						<ScrollRegion
+							ref={(scroll) => (body = scroll)}
+							label={title()}
+							testID="requestBody"
+							// Without a height, it takes no space of its own between the parts either.
+							class={classes().body({ class: isOutOfSight() ? "-mt-3" : undefined })}
+							contentClass={classes().bodyContent()}
+							style={{ height: bodyHeight() }}
+							onContentHeight={(height) => heights.body.set(height)}
+							onEndHidden={(isHidden) => hasMoreBelow.set(isHidden)}
 						>
-							<If when={permission()}>
-								{(asked) => (
-									<PermissionDetails
-										request={asked()}
-										room={room().body}
-										onPlace={(what, bounds) => place(() => seen[what].set(bounds))}
-									/>
-								)}
-							</If>
-							<If when={question()?.detail}>
-								{(detail) => <Text class={classes().detail()}>{showHidden(detail())}</Text>}
-							</If>
-							<If when={question()}>
-								{(asked) => (
-									<QuestionOptions
-										question={asked()}
-										draft={properties.requests.draftOf(asked())}
-										places={places}
-										onDraftChange={(draft: AnswerDraft) => properties.requests.setDraft(asked(), draft)}
-										onAnswer={(answer) => answerQuestion(asked(), answer)}
-									/>
-								)}
-							</If>
-						</View>
-					</If>
-					{/* The words of the agent come last, so that they never push away what it asks for. */}
-					<If when={permission() && isTitleCut()}>
-						<View class={classes().wholeDetail()}>
-							<Text class={classes().noteText()}>{t("request.wholeDetail")}</Text>
-							<Text class={classes().wholeDetailText()}>{title()}</Text>
-						</View>
-					</If>
-				</ScrollRegion>
+							{drawBody()}
+						</ScrollRegion>
+					}
+				>
+					<View
+						testID="requestBody"
+						class={classes().bodyContent()}
+						onLayout={({ bounds }) => heights.body.set(bounds.size.height)}
+					>
+						{drawBody()}
+					</View>
+				</If>
 			</If>
 			<If when={permission() && room().goesOn && !isOutOfSight()}>
 				{/* It keeps its place at the end, so that nothing moves while the person scrolls. */}
