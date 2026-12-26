@@ -181,6 +181,104 @@ fn a_damaged_draft_is_put_aside_and_the_others_are_there() -> TestResult {
 }
 
 #[test]
+fn a_damaged_draft_never_goes_when_the_next_process_joins_two_copies() -> TestResult {
+	// The next process goes on in one of both folders, so each of them has the damaged draft once.
+	for (damaged, whole) in [("first", "second"), ("second", "first")] {
+		let directory = tempdir()?;
+		drop(two_copies(directory.path())?);
+		fs::write(directory.path().join(damaged).join("one/draft.json"), "Half a")?;
+
+		assert_eq!(DraftFolder::claim(directory.path())?.read()?, [draft("one", whole)]);
+		assert_eq!(fs::read_to_string(directory.path().join("damaged/one/draft.json"))?, "Half a");
+	}
+
+	return Ok(());
+}
+
+#[test]
+fn a_damaged_draft_that_cannot_be_moved_stays_and_nothing_takes_its_place() -> TestResult {
+	let directory = tempdir()?;
+	drop(two_copies(directory.path())?);
+
+	let files = ["first", "second"].map(|name| return directory.path().join(name).join("one/draft.json"));
+
+	for file in &files {
+		fs::write(file, "Half a")?;
+	}
+
+	let blocker = directory.path().join("damaged");
+	fs::write(&blocker, "a file in the place of the folder")?;
+
+	let mut folder = DraftFolder::claim(directory.path())?;
+	assert_eq!(folder.read()?, []);
+	let written = folder.write(&draft("one", "Another text"));
+	let removed = folder.remove("one");
+	folder.write(&draft("two", "Of another session"))?;
+
+	for file in &files {
+		assert_eq!(fs::read_to_string(file)?, "Half a");
+	}
+
+	assert!(written.is_err() && removed.is_err());
+
+	// Once it can be moved, the text of the person takes the place.
+	fs::remove_file(blocker)?;
+	folder.write(&draft("one", "Another text"))?;
+	assert_eq!(
+		texts(folder.read()?),
+		[("one".to_owned(), "Another text".to_owned()), ("two".to_owned(), "Of another session".to_owned())]
+	);
+
+	return Ok(());
+}
+
+#[tokio::test]
+async fn a_folder_that_cannot_be_listed_once_keeps_its_drafts_beside_the_next_ones() -> TestResult {
+	for is_parent in [true, false] {
+		let directory = tempdir()?;
+		let parent = directory.path().join("drafts");
+		DraftFolder::claim(&parent)?.write(&draft("one", "Before"))?;
+
+		// It takes files, and does not tell which ones it has.
+		let locked = if is_parent { parent.clone() } else { path_of(&parent)? };
+		fs::set_permissions(&locked, Permissions::from_mode(0o300))?;
+		let keeper = DraftKeeper::new(parent.clone());
+		assert_eq!(keeper.read().await, []);
+		fs::set_permissions(&locked, Permissions::from_mode(0o700))?;
+
+		sleep(Duration::from_millis(20));
+		keeper.keep(draft("one", "After"));
+		keeper.keep(draft("two", "Sent"));
+		keeper.flush().await;
+		assert!(*keeper.watch().borrow());
+
+		keeper.remove("two".to_owned());
+		drop(keeper);
+		assert_eq!(DraftFolder::claim(&parent)?.read()?, [draft("one", "Before\n\nAfter")]);
+	}
+
+	return Ok(());
+}
+
+#[test]
+fn a_folder_that_can_never_be_listed_does_not_hide_the_others() -> TestResult {
+	for (locked, open) in [("first", "second"), ("second", "first")] {
+		let directory = tempdir()?;
+		drop(two_copies(directory.path())?);
+		fs::set_permissions(directory.path().join(locked), Permissions::from_mode(0o000))?;
+
+		for _ in 0..2 {
+			assert_eq!(DraftFolder::claim(directory.path())?.read()?, [draft("one", open)]);
+		}
+
+		fs::set_permissions(directory.path().join(locked), Permissions::from_mode(0o700))?;
+		assert_eq!(DraftFolder::claim(directory.path())?.read()?, [draft("one", "first\n\nsecond")]);
+	}
+
+	return Ok(());
+}
+
+#[test]
 fn an_identifier_never_leads_out_of_the_folder() -> TestResult {
 	let directory = tempdir()?;
 	let mut folder = DraftFolder::claim(directory.path())?;
@@ -287,14 +385,17 @@ async fn a_folder_that_cannot_be_made_never_stops_the_application() -> TestResul
 }
 
 /// The process that the test below starts and kills. By itself it does nothing.
-#[test]
-fn writes_until_it_is_killed() {
+#[tokio::test]
+async fn writes_until_it_is_killed() {
 	let Some(parent) = env::var_os(WRITER_VARIABLE) else {
 		return;
 	};
 
 	let keeper = DraftKeeper::new(PathBuf::from(&parent));
 	let mut text = String::new();
+
+	// The application reads before it writes, and has the draft of the round before.
+	keeper.read().await;
 
 	// A person who types fast, in a text with an image that changes.
 	for key in 0_u32..100_000 {
@@ -376,6 +477,24 @@ fn many_drafts_come_back_together() -> TestResult {
 	println!("200 drafts took {:?}", started.elapsed());
 
 	return Ok(());
+}
+
+/// Two copies of the application with a draft for the same session. Their folders are `first` and `second`, which is also
+/// what the drafts say. The first one is the older one, also for a disk that counts time in coarse steps.
+fn two_copies(parent: &Path) -> Result<[DraftFolder; 2], Box<dyn Error>> {
+	let begin = |name: &str| -> Result<DraftFolder, Box<dyn Error>> {
+		// A process takes the folder of a lock that nobody holds.
+		fs::write(parent.join(name).with_extension("lock"), "")?;
+		let mut folder = DraftFolder::claim(parent)?;
+		folder.write(&draft("one", name))?;
+
+		return Ok(folder);
+	};
+
+	let first = begin("first")?;
+	sleep(Duration::from_millis(20));
+
+	return Ok([first, begin("second")?]);
 }
 
 /// The folder of the only process that has one in `parent`.

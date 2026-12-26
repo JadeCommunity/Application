@@ -39,6 +39,9 @@ enum Request {
 /// What the thread has.
 struct Desk {
 	parent: PathBuf,
+
+	/// The folder of this process. It never has a draft that the application did not get, because the next change would take
+	/// the place of that one.
 	folder: Option<DraftFolder>,
 
 	/// The last state of what is not on the disk yet, by the identifier of its session. `None` removes it.
@@ -64,7 +67,8 @@ impl DraftKeeper {
 		return Self { requests: Some(requests), thread, saved };
 	}
 
-	/// The drafts on the disk, those of processes that ended included. Without a folder there are none.
+	/// The drafts on the disk, those of processes that ended included. When they cannot be read there are none. They stay on
+	/// the disk then, and the next process brings them together with what this one keeps.
 	pub async fn read(&self) -> Vec<Draft> {
 		let (sender, receiver) = oneshot::channel();
 		self.send(Request::Read(sender));
@@ -150,7 +154,13 @@ impl Desk {
 	}
 
 	fn read(&mut self) -> Vec<Draft> {
-		return self.open().and_then(|folder| return folder.read()).unwrap_or_default();
+		let drafts = self.open(DraftFolder::claim).and_then(|folder| return folder.read());
+
+		if drafts.is_err() {
+			self.folder = None;
+		}
+
+		return drafts.unwrap_or_default();
 	}
 
 	/// Writes the changes. One that fails waits for the next try, and the draft before it is still on the disk.
@@ -163,7 +173,7 @@ impl Desk {
 
 		let mut changes = std::mem::take(&mut self.changes);
 
-		if let Ok(folder) = self.open() {
+		if let Ok(folder) = self.open(DraftFolder::create) {
 			changes.retain(|identifier, draft| {
 				let written = match draft {
 					Some(draft) => folder.write(draft),
@@ -181,11 +191,11 @@ impl Desk {
 			.send_if_modified(|saved| return std::mem::replace(saved, is_saved) != is_saved);
 	}
 
-	/// The folder of this process, which is taken the first time that one can be.
-	fn open(&mut self) -> io::Result<&mut DraftFolder> {
+	/// The folder of this process. Without one, `begin` gives it.
+	fn open(&mut self, begin: fn(&Path) -> io::Result<DraftFolder>) -> io::Result<&mut DraftFolder> {
 		let folder = match self.folder.take() {
 			Some(folder) => folder,
-			None => DraftFolder::claim(Path::new(&self.parent))?,
+			None => begin(&self.parent)?,
 		};
 
 		return Ok(self.folder.insert(folder));

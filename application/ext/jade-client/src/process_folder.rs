@@ -69,6 +69,13 @@ impl ProcessFolder {
 		return fs::remove_file(&self.lock_path);
 	}
 
+	/// Removes the folder once nothing is in it. One that still has something stays for the next process.
+	pub fn remove_empty(&self) -> io::Result<()> {
+		fs::remove_dir(&self.path)?;
+
+		return fs::remove_file(&self.lock_path);
+	}
+
 	/// Takes the folder of the lock `lock_path`, and makes both when they are not there. `None` while another process has it.
 	fn take(lock_path: PathBuf) -> io::Result<Option<Self>> {
 		let lock = OpenOptions::new()
