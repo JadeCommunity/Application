@@ -53,6 +53,8 @@ started:
     waiting: Aguardando você
     working: Em andamento
     stopped: Paradas
+    # On a phone, whose header has no room for them.
+    origins: Vem de
   # What a session that rests waits for, in the line under its title.
   waitsFor: "Aguarda %{count} sessões"
   waitsForOne: Aguarda uma sessão

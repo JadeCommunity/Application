@@ -1,0 +1,40 @@
+[package]
+name = "jade-phone"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+nsh-core.workspace = true
+
+[target.'cfg(target_os = "ios")'.dependencies]
+nsh-platform-ios.workspace = true
+objc2.workspace = true
+objc2-foundation = { workspace = true, features = ["NSArray", "NSObject", "NSString"] }
+objc2-ui-kit = { workspace = true, features = [
+	"UIAccessibility",
+	"UIBarButtonItem",
+	"UIBarItem",
+	"UIImage",
+	"UINavigationController",
+	"UINavigationItem",
+	"UIResponder",
+	"UISearchBar",
+	"UISearchController",
+	"UISearchTextField",
+	"UITextField",
+	"UIView",
+	"UIViewController",
+] }
+serde_json.workspace = true
+
+# As in the workspace, except that a class of UIKit cannot be made without unsafe code. Each place says why it holds.
+[lints.clippy]
+needless_return = "allow"
+
+nursery = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "deny"

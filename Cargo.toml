@@ -1,5 +1,5 @@
 [workspace]
-members = ["application/ext/jade-client"]
+members = ["application/ext/jade-client", "application/ext/jade-phone"]
 resolver = "3"
 
 [workspace.package]
@@ -16,6 +16,12 @@ jade-host = { git = "https://github.com/JadeCommunity/Host", rev = "dfb9fe6315cf
 jade-protocol = { git = "https://github.com/JadeCommunity/Host", rev = "dfb9fe6315cfd69e9cc0b1e2d415efda39cfc77f" }
 kamadak-exif = "0.6"
 nsh-core = "0.11.0"
+# It takes that very version of nsh-core.
+nsh-platform-ios = { version = "=0.11.0", default-features = false }
+# The ones that nsh-platform-ios has, because both hand each other the objects of UIKit.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std"] }
 # The one that jade-protocol makes the JSON Schema of its types with.
 schemars = { version = "1.2", default-features = false }
 serde = "1"

@@ -1,6 +1,6 @@
 # Application
 
-The Jade application for macOS, iOS and Android, written in TSX on NSH (https://nsh.dev, D-0111). It is a Bun workspace with the application in `application/` and its packages in `packages/`, and a Cargo workspace with `jade-client` in `application/ext/`. It is one of the repositories of the Jade workspace.
+The Jade application for macOS, iOS and Android, written in TSX on NSH (https://nsh.dev, D-0111). It is a Bun workspace with the application in `application/` and its packages in `packages/`, and a Cargo workspace with `jade-client` and `jade-phone` in `application/ext/`. It is one of the repositories of the Jade workspace.
 
 - Write code, comments, commit messages, file names and documentation in English.
 - Never abbreviate a word in a name the project defines: `configuration`, not `conf`.

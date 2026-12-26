@@ -6,6 +6,12 @@
       "version": "0.1.0",
       "path": "application/ext/jade-client",
       "module": "jade-client"
+    },
+    {
+      "name": "jade-phone",
+      "version": "0.1.0",
+      "path": "application/ext/jade-phone",
+      "module": "jade-phone"
     }
   ]
 }

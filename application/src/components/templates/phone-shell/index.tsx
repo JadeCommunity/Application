@@ -1,4 +1,4 @@
-import type { JSX } from "nsh";
+import type { HeaderItem, JSX } from "nsh";
 import type { ColumnVisibility } from "nsh/base";
 
 import { IconButton } from "@jade/components/icon-button";
@@ -8,6 +8,8 @@ import { createNavStack, Dialog, NavPage, NavStack, SplitView } from "nsh/base";
 import { t } from "nsh/i18n";
 import { BackHandler } from "nsh/mobile";
 
+import { ListBar } from "../../atoms/list-bar";
+import { closeItem, HAS_SYSTEM_BUTTONS } from "../../header-items";
 import { phoneShellClasses } from "./classes";
 
 type PhoneShellProperties = {
@@ -22,14 +24,24 @@ type PhoneShellProperties = {
 	/** The title over the list. Without one it is that of the application. */
 	sidebarTitle?: string;
 
-	/** The screen of the list. */
+	/** The screen of the list, and what its bars have on iOS. Elsewhere the screen has that itself. */
 	sidebar: JSX.Element;
+	canStartSession: boolean;
+	onNewSession: () => void;
+	search: string;
+	onSearch: (text: string) => void;
+	onOpenSettings: () => void;
 
 	/** The title over the panel. */
 	panelName: string;
 
-	/** What stands at the end of that header. */
+	/** What stands at the end of that header: the buttons of the system on iOS, and views elsewhere. */
+	panelItems: HeaderItem[];
 	panelActions: JSX.Element;
+
+	/** What stands over what is open, such as that the host is away, and whether anything does. */
+	notices: JSX.Element;
+	hasNotices: boolean;
 
 	/** The screen of what is open. */
 	panel: JSX.Element;
@@ -47,29 +59,17 @@ type PhoneShellProperties = {
 	viewPanel: JSX.Element;
 };
 
-type ScreenProperties = {
-	column: "list" | "panel";
-	children: JSX.Element;
-};
-
-/**
- * A screen under a header of the system. It keeps clear of the edges that the device reserves, and of the keyboard, which
- * covers the lower one.
- */
-function Screen(properties: ScreenProperties) {
-	const classes = () => phoneShellClasses({ column: properties.column, hasKeyboard: keyboardFrame().height > 0 });
-
-	return <View class={classes().screen()}>{properties.children}</View>;
-}
-
 /**
  * The layout of a phone and of a tablet (D-0124): the list and what is open are two columns of the system, which shows one
  * after the other where they have no room, and the view panel is a sheet of it. The system draws the headers, the way back
- * and the swipe from the edge.
+ * and the swipe from the edge. A header has no color of ours, because that would hide its glass, so a screen begins at the
+ * top of its page and keeps its content clear of the header by itself.
  */
 export function PhoneShell(properties: PhoneShellProperties) {
 	const listStack = createNavStack(["list"]);
 	const panelStack = createNavStack(["panel"]);
+	const classes = () =>
+		phoneShellClasses({ hasKeyboard: keyboardFrame().height > 0, hasNotices: properties.hasNotices });
 
 	const isCompact = () => horizontalSizeClass() === "compact";
 
@@ -96,21 +96,41 @@ export function PhoneShell(properties: PhoneShellProperties) {
 		return leavesPanel;
 	});
 
-	const listClasses = () => phoneShellClasses({ column: "list" });
-	const panelClasses = () => phoneShellClasses({ column: "panel" });
+	const listItems = (): HeaderItem[] => [
+		{
+			key: "newSession",
+			systemItem: "add",
+			label: t("sessionList.newSession"),
+			disabled: !properties.canStartSession,
+			onPress: properties.onNewSession,
+		},
+	];
 
 	return (
 		<>
 			<SplitView
 				testID="phoneShell"
-				class={panelClasses().base()}
+				class={classes().base()}
 				columnVisibility={columns()}
 				onColumnVisibilityChange={({ columnVisibility }) => changeColumns(columnVisibility)}
 				sidebar={
 					<NavStack state={listStack}>
 						{() => (
-							<NavPage title={properties.sidebarTitle ?? t("window.title")} headerClass={listClasses().header()}>
-								<Screen column="list">{properties.sidebar}</Screen>
+							<NavPage
+								title={properties.sidebarTitle ?? t("window.title")}
+								headerLargeTitle
+								ios={{ headerRightItems: listItems() }}
+							>
+								<View class={classes().list()}>
+									{properties.sidebar}
+									<If when={HAS_SYSTEM_BUTTONS}>
+										<ListBar
+											search={properties.search}
+											onSearch={properties.onSearch}
+											onOpenSettings={properties.onOpenSettings}
+										/>
+									</If>
+								</View>
 							</NavPage>
 						)}
 					</NavStack>
@@ -120,21 +140,28 @@ export function PhoneShell(properties: PhoneShellProperties) {
 						{() => (
 							<NavPage
 								title={properties.panelName}
-								headerClass={panelClasses().header()}
+								headerTransparent
+								hidesBottomBarWhenPushed
+								ios={{ headerRightItems: properties.panelItems }}
 								headerRight={
-									<View class={panelClasses().actions()}>
-										{properties.panelActions}
-										<If when={properties.canShowViewPanel}>
-											<IconButton
-												icon={layersIcon}
-												label={t("viewPanel.show")}
-												onPress={() => properties.onViewPanelOpenChange(true)}
-											/>
-										</If>
-									</View>
+									HAS_SYSTEM_BUTTONS ? undefined : (
+										<View class={classes().actions()}>
+											{properties.panelActions}
+											<If when={properties.canShowViewPanel}>
+												<IconButton
+													icon={layersIcon}
+													label={t("viewPanel.show")}
+													onPress={() => properties.onViewPanelOpenChange(true)}
+												/>
+											</If>
+										</View>
+									)
 								}
 							>
-								<Screen column="panel">{properties.panel}</Screen>
+								<View class={classes().panel()}>
+									<View class={classes().notices()}>{properties.notices}</View>
+									{properties.panel}
+								</View>
 							</NavPage>
 						)}
 					</NavStack>
@@ -161,7 +188,7 @@ type ViewPanelSheetProperties = {
 /** The view panel as a sheet of the system over the conversation. */
 function ViewPanelSheet(properties: ViewPanelSheetProperties) {
 	const stack = createNavStack(["views"]);
-	const classes = () => phoneShellClasses({ column: "panel" });
+	const classes = () => phoneShellClasses();
 
 	return (
 		<Dialog
@@ -179,11 +206,15 @@ function ViewPanelSheet(properties: ViewPanelSheetProperties) {
 				{() => (
 					<NavPage
 						title={properties.title}
-						headerClass={classes().header()}
-						headerRight={<IconButton icon={xIcon} label={t("viewPanel.hide")} onPress={properties.onClose} />}
-						ios={{ headerRightSystemItem: "close" }}
+						headerTransparent
+						ios={{ headerRightItems: [closeItem(t("viewPanel.hide"), properties.onClose)] }}
+						headerRight={
+							HAS_SYSTEM_BUTTONS ? undefined : (
+								<IconButton icon={xIcon} label={t("viewPanel.hide")} onPress={properties.onClose} />
+							)
+						}
 					>
-						<Screen column="panel">{properties.children}</Screen>
+						<View class={classes().views()}>{properties.children}</View>
 					</NavPage>
 				)}
 			</NavStack>

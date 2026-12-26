@@ -3,11 +3,13 @@ import type { SettingsPage } from "../../../settings/pages";
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { chevronRightIcon, xIcon } from "@jade/icons";
-import { cleanup, Scroll, Text } from "nsh";
+import { cleanup, Scroll, Text, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { findPage, pathTo } from "../../../settings/pages";
+import { closeItem, HAS_SYSTEM_BUTTONS } from "../../header-items";
+import { createSoftEdges, HAS_SOFT_EDGES } from "../../soft-edges";
 import { SettingsSections } from "../settings-sections";
 import { settingsStackClasses } from "./classes";
 
@@ -43,7 +45,11 @@ export function SettingsStack(properties: SettingsStackProperties) {
 		}),
 	);
 
-	const close = () => <IconButton icon={xIcon} label={t("settings.close")} onPress={properties.onClose} />;
+	/** The button of Android. That of iOS is one of the system. */
+	const close = () =>
+		HAS_SYSTEM_BUTTONS ? undefined : (
+			<IconButton icon={xIcon} label={t("settings.close")} onPress={properties.onClose} />
+		);
 
 	return (
 		<NavStack
@@ -51,34 +57,44 @@ export function SettingsStack(properties: SettingsStackProperties) {
 			class={classes().base()}
 			onChange={({ routes: [, ...pages] }) => properties.onPageChange(pages.at(-1))}
 		>
-			{(route) => (
-				<NavPage
-					title={find(route)?.title() ?? t("settings.title")}
-					headerClass={classes().header()}
-					headerRight={close()}
-					ios={{ headerRightSystemItem: "close" }}
-					class={classes().screen()}
-				>
-					<Scroll class={classes().content()} contentClass={classes().contentInside()}>
-						<If
-							when={find(route)}
-							else={
-								<Each of={properties.pages.filter((page) => page.parent === undefined)} key={(page) => page.identifier}>
-									{(page) => (
-										<Button class={classes().page()} onPress={() => properties.onPageChange(page().identifier)}>
-											<Icon glyph={page().icon} size={20} />
-											<Text class={classes().pageTitle()}>{page().title()}</Text>
-											<Icon glyph={chevronRightIcon} class={classes().pageArrow()} />
-										</Button>
-									)}
-								</Each>
-							}
-						>
-							{(page) => <SettingsSections sections={page().sections} onOpen={properties.onPageChange} />}
+			{(route) => {
+				const edges = createSoftEdges();
+
+				return (
+					<NavPage
+						title={find(route)?.title() ?? t("settings.title")}
+						headerTransparent
+						headerRight={close()}
+						ios={{ headerRightItems: [closeItem(t("settings.close"), properties.onClose)] }}
+						class={classes().screen()}
+					>
+						<Scroll ref={edges.keep} class={classes().content()} contentClass={classes().contentInside()}>
+							<If
+								when={find(route)}
+								else={
+									<Each
+										of={properties.pages.filter((page) => page.parent === undefined)}
+										key={(page) => page.identifier}
+									>
+										{(page) => (
+											<Button class={classes().page()} onPress={() => properties.onPageChange(page().identifier)}>
+												<Icon glyph={page().icon} size={20} />
+												<Text class={classes().pageTitle()}>{page().title()}</Text>
+												<Icon glyph={chevronRightIcon} class={classes().pageArrow()} />
+											</Button>
+										)}
+									</Each>
+								}
+							>
+								{(page) => <SettingsSections sections={page().sections} onOpen={properties.onPageChange} />}
+							</If>
+						</Scroll>
+						<If when={HAS_SOFT_EDGES}>
+							<View ios={edges.over("top")} class={classes().header()} style={{ pointerEvents: "none" }} />
 						</If>
-					</Scroll>
-				</NavPage>
-			)}
+					</NavPage>
+				);
+			}}
 		</NavStack>
 	);
 }

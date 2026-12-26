@@ -8,7 +8,7 @@ import type { InputRef, ScrollRef, ViewRef } from "nsh";
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { linkIcon, trash2Icon } from "@jade/icons";
-import { announce, computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
+import { announce, computed, effect, platform, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { isReady } from "../../../sessions/starting";
@@ -16,6 +16,7 @@ import { ImageDropArea } from "../../molecules/image-drop-area";
 import { NoAgent } from "../../molecules/no-agent";
 import { fadeWithLessMotion } from "../../motion";
 import { bindPageKeys, PAGE } from "../../page-keys";
+import { createSoftEdges, HAS_SOFT_EDGES } from "../../soft-edges";
 import { Composer } from "../composer";
 import { newSessionClasses } from "./classes";
 
@@ -72,7 +73,8 @@ export function NewSession(properties: NewSessionProperties) {
 	let height = 0;
 	let top = 0;
 
-	const classes = () => newSessionClasses();
+	const classes = () => newSessionClasses({ isPhone: !platform.desktop });
+	const edges = createSoftEdges();
 	const linkPrompt = computed(() => properties.draft.linkPrompt);
 	const notice = signal<ViewRef>();
 
@@ -107,7 +109,10 @@ export function NewSession(properties: NewSessionProperties) {
 	return (
 		<ImageDropArea images={properties.images} onDrop={() => input?.focus()}>
 			<Scroll
-				ref={(element) => (scroll = element)}
+				ref={(element) => {
+					scroll = element;
+					edges.keep(element);
+				}}
 				onLayout={({ bounds }) => (height = bounds.size.height)}
 				onScroll={({ offset }) => (top = offset.y)}
 				class={classes().base()}
@@ -159,6 +164,9 @@ export function NewSession(properties: NewSessionProperties) {
 					/>
 				</View>
 			</Scroll>
+			<If when={HAS_SOFT_EDGES}>
+				<View ios={edges.over("top")} class={classes().header()} style={{ pointerEvents: "none" }} />
+			</If>
 		</ImageDropArea>
 	);
 }

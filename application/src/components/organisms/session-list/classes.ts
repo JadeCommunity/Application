@@ -12,4 +12,13 @@ export const sessionListClasses = tv({
 		empty: "text-tertiary px-2 pt-6 text-[13px]",
 		footer: "px-2 pb-2",
 	},
+	variants: {
+		// The system keeps the content clear of its bars, and not of the keyboard.
+		hasBars: {
+			true: {
+				sessionsContent:
+					"pr-[calc(env(safe-area-inset-right)+8px)] pb-[calc(env(keyboard-inset-height)+16px)] pl-[calc(env(safe-area-inset-left)+8px)]",
+			},
+		},
+	},
 });

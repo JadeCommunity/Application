@@ -53,6 +53,8 @@ started:
     waiting: Waiting for you
     working: Working
     stopped: Stopped
+    # On a phone, whose header has no room for them.
+    origins: Comes from
   # What a session that rests waits for, in the line under its title.
   waitsFor: "Waits for %{count} sessions"
   waitsForOne: Waits for a session

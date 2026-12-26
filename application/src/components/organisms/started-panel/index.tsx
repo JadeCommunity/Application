@@ -3,10 +3,11 @@ import type { SessionViewProperties } from "../../../views/registry";
 import type { Accessor, ScrollRef } from "nsh";
 
 import { Button } from "@jade/components/button";
-import { computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
+import { computed, effect, platform, Scroll, signal, Text, untracked, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { originsOf } from "../../../sessions/family";
 import { formatCount } from "../../../sessions/format";
 import { groupStarted } from "../../../sessions/started";
 import { OpeningArrow } from "../../atoms/opening-arrow";
@@ -45,6 +46,9 @@ export function StartedPanel(properties: SessionViewProperties) {
 	const costHeight = signal(0);
 
 	const family = computed(() => tools.families().under.get(parent));
+
+	/** The sessions that the open one comes from. The header of a desktop has them, and that of a phone has no room. */
+	const origins = computed(() => (platform.desktop ? [] : originsOf(properties.session, others.find)));
 	const started = computed(() => tools.started(parent));
 	const workOf = (session: string) => started().work.get(session);
 
@@ -89,7 +93,7 @@ export function StartedPanel(properties: SessionViewProperties) {
 
 	const stops = createStops({
 		order: () => {
-			const shown = [asking(), ...GROUPS.flatMap(listed)].flatMap((session) => session?.identifier ?? []);
+			const shown = [...origins(), asking(), ...GROUPS.flatMap(listed)].flatMap((session) => session?.identifier ?? []);
 			const rest = showsFinished() ? finished().map(({ identifier }) => identifier) : [];
 
 			return [...shown, ...(finished().length > 0 ? [FINISHED] : []), ...rest];
@@ -137,7 +141,7 @@ export function StartedPanel(properties: SessionViewProperties) {
 		);
 	};
 
-	const heading = (name: (typeof GROUPS)[number]) => (
+	const heading = (name: (typeof GROUPS)[number] | "origins") => (
 		<Text role="header" accessibilityLevel={2} class={classes().heading()}>
 			{t(`started.groups.${name}`)}
 		</Text>
@@ -145,6 +149,16 @@ export function StartedPanel(properties: SessionViewProperties) {
 
 	return (
 		<View testID="startedPanel" class={classes().base()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
+			<If when={origins().length > 0}>
+				<View class={classes().asking()}>
+					{heading("origins")}
+					<View class={classes().items()}>
+						<Each of={origins()} key={({ identifier }) => identifier}>
+							{(session) => <StartedItem session={session()} stops={stops} />}
+						</Each>
+					</View>
+				</View>
+			</If>
 			<If when={groups()} else={<Text class={classes().none()}>{t("started.none")}</Text>}>
 				<Each of={[asking()].filter((session) => session !== undefined)} key={({ identifier }) => identifier}>
 					{(session) => (
