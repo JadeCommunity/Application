@@ -1,6 +1,7 @@
 import type { Background } from "./background";
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { StartedTools } from "./components/started-tools";
+import type { PanelPage } from "./components/templates/phone-shell";
 import type { WindowPart } from "./components/templates/shell";
 import type { SettingsTools, WindowInFront } from "./menu/application-menu";
 import type { Direction } from "./navigation/history";
@@ -44,6 +45,7 @@ import {
 	untracked,
 	windowSize,
 } from "nsh";
+import { createNavStack } from "nsh/base";
 import { currentWindow, focusedWindow, Menu } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
@@ -60,6 +62,7 @@ import { HostStatus } from "./components/molecules/host-status";
 import { SessionPath } from "./components/molecules/session-path";
 import { CommandCenter } from "./components/organisms/command-center";
 import { Conversation } from "./components/organisms/conversation";
+import { ImagePages } from "./components/organisms/image-pages";
 import { ImageViewer } from "./components/organisms/image-viewer";
 import { NewSession } from "./components/organisms/new-session";
 import { SessionList } from "./components/organisms/session-list";
@@ -155,6 +158,22 @@ export function Application(properties: ApplicationProperties) {
 
 	/** The images that the person looks at large. */
 	const imageView = signal<ImageView>();
+
+	// A phone shows the images as a page over what is open, which the system can take away too.
+	const panelPages = createNavStack<PanelPage>(["opened"]);
+
+	const openImages = (view: ImageView) => {
+		imageView.set(view);
+
+		if (!platform.desktop) panelPages.push("images");
+	};
+
+	const takeImagesAway = () => {
+		imageView.set(undefined);
+		panelPages.popToRoot();
+	};
+
+	const moveImages = (index: number) => imageView.update((view) => view && { ...view, index });
 	const links = createLinks(sessions, drafts, navigation, () => confirmDiscard("link"));
 
 	/** Whether the list has a row for what is open, with the search as it is. */
@@ -350,7 +369,7 @@ export function Application(properties: ApplicationProperties) {
 			if (!sessions.find(identifier)) return;
 
 			// The large image would cover what the agent asks.
-			imageView.set(undefined);
+			takeImagesAway();
 			openSession(identifier);
 		});
 	});
@@ -381,7 +400,7 @@ export function Application(properties: ApplicationProperties) {
 		// The keyboard goes back to the image that it opened by itself.
 		const wasPointer = pointerPressed();
 
-		imageView.set(undefined);
+		takeImagesAway();
 
 		if (wasPointer) composerInput?.focus();
 	};
@@ -389,6 +408,19 @@ export function Application(properties: ApplicationProperties) {
 	/** Says why nothing was copied or saved over the conversation, which the large image would cover. */
 	const closeOnFailure = () => {
 		if (actions.failure()) closeImages();
+	};
+
+	/** What a person does with a large image, wherever it shows. */
+	const imageActions = {
+		read: (owner: string, image: string) => sessions.readImage(owner, image),
+		isAway: () => isAway(),
+		onCopy: async (file: string) => {
+			await actions.copyImage(file);
+			closeOnFailure();
+
+			return actions.failure() === undefined;
+		},
+		onSave: (file: string, name: string) => void actions.saveImage(file, name).then(closeOnFailure),
 	};
 
 	/** Goes back or forward through what the window showed. */
@@ -829,6 +861,11 @@ export function Application(properties: ApplicationProperties) {
 		<OtherSessionsContext.Provider value={{ find: sessions.find, open: openSession }}>
 			<StartedToolsContext.Provider value={startedTools}>
 				<Layout
+					panelPages={panelPages}
+					onPanelPagesChange={(pages) => {
+						if (!pages.includes("images")) imageView.set(undefined);
+					}}
+					images={<ImagePages {...imageActions} view={imageView()} onMove={moveImages} />}
 					panelInFront={navigation.sessionInFront()}
 					onPanelInFrontChange={navigation.setSessionInFront}
 					panelName={newSession() ? t("newSession.title") : (session()?.title ?? "")}
@@ -1053,7 +1090,7 @@ export function Application(properties: ApplicationProperties) {
 															images={images()}
 															readImage={(image) => sessions.readImage(identifier, image)}
 															onOpenImages={(shownImages, index) =>
-																imageView.set({ session: identifier, images: shownImages, index })
+																openImages({ session: identifier, images: shownImages, index })
 															}
 															onCopyImage={(file) => void actions.copyImage(file)}
 															onSaveImage={(file, name) => void actions.saveImage(file, name)}
@@ -1106,7 +1143,7 @@ export function Application(properties: ApplicationProperties) {
 													choices={choices()}
 													images={images()}
 													onOpenImages={(shownImages, index) =>
-														imageView.set({ session: identifier, images: shownImages, index })
+														openImages({ session: identifier, images: shownImages, index })
 													}
 													agents={sessions.areAgentsLoaded() ? sessions.agents() : undefined}
 													refreshAgents={refreshAgents()}
@@ -1162,20 +1199,9 @@ export function Application(properties: ApplicationProperties) {
 					}
 					viewPanel={platform.desktop ? viewPanels() : viewSheet()}
 				/>
-				<ImageViewer
-					view={imageView()}
-					read={(owner, image) => sessions.readImage(owner, image)}
-					isAway={isAway}
-					onMove={(index) => imageView.update((view) => view && { ...view, index })}
-					onClose={closeImages}
-					onCopy={async (file) => {
-						await actions.copyImage(file);
-						closeOnFailure();
-
-						return actions.failure() === undefined;
-					}}
-					onSave={(file, name) => void actions.saveImage(file, name).then(closeOnFailure)}
-				/>
+				<If when={platform.desktop}>
+					<ImageViewer {...imageActions} view={imageView()} onMove={moveImages} onClose={closeImages} />
+				</If>
 				<ContextSheet
 					open={isContextOpen()}
 					usage={openUsage()}

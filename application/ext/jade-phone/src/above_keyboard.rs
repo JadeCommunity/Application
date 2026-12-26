@@ -67,6 +67,13 @@ impl Follower {
 		let Some(moved) = self.moved.borrow().as_ref().and_then(Weak::load) else { return };
 
 		let guide = page.keyboardLayoutGuide();
+
+		// Under another page, and until the layout after that one went, the guide has no place. It would say that the keyboard
+		// covers all of the page.
+		if page.window().is_none() || guide.layoutFrame().size.width <= 0.0 {
+			return;
+		}
+
 		let spare = self.spare.get();
 		let rest = page.bounds().size.height - spare;
 		let covered = (rest - guide.layoutFrame().origin.y).max(0.0);
@@ -251,6 +258,11 @@ impl Anchor {
 		}
 
 		ivars.follower.follow(&page, false);
+
+		// The keyboard can have gone while another page was over this one.
+		if let Some(probe) = ivars.probe.borrow().as_ref() {
+			probe.setNeedsLayout();
+		}
 	}
 
 	fn detach(&self) {

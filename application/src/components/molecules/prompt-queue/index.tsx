@@ -3,8 +3,8 @@ import type { ReadImage } from "../../../sessions/shown-images";
 import type { LayoutAnimationAnimation, ViewRef } from "nsh";
 
 import { Button } from "@jade/components/button";
+import { createEdgeFade } from "@jade/components/edge-fade";
 import { IconButton } from "@jade/components/icon-button";
-import { createScrollExtent } from "@jade/components/scroll-extent";
 import {
 	chevronDownIcon,
 	chevronUpIcon,
@@ -105,8 +105,8 @@ type PromptQueueProperties = {
 export function PromptQueue(properties: PromptQueueProperties) {
 	let card: ViewRef | undefined;
 	let list: ViewRef | undefined;
-	const extent = createScrollExtent("vertical");
 
+	const fade = createEdgeFade("vertical", FADE);
 	const prompts = computed(() => properties.queue.prompts);
 	const reports = computed(() => properties.queue.reports, { equals: areSame });
 	const paused = computed(() => properties.queue.paused);
@@ -406,14 +406,17 @@ export function PromptQueue(properties: PromptQueueProperties) {
 					<If when={showsRows()}>
 						<Scroll
 							ref={reorder.setScroll}
-							scrollable={extent.scrollable()}
+							scrollable={fade.scrollable()}
 							role="group"
 							accessibilityLabel={t("queue.label")}
-							fadingEdgeLength={FADE}
+							fadingEdgeLength={fade.length}
 							class={classes().rows()}
-							style={{ height: height.rows(), maxHeight: properties.maxHeight }}
-							onLayout={({ bounds }) => extent.setViewport(bounds.size)}
-							onScroll={({ offset }) => reorder.scrolled(offset.y)}
+							style={{ height: height.rows(), maxHeight: properties.maxHeight, maskImage: fade.mask() }}
+							onLayout={({ bounds }) => fade.setViewport(bounds.size)}
+							onScroll={({ offset }) => {
+								fade.scrolled(offset);
+								reorder.scrolled(offset.y);
+							}}
 							onFocusIn={() => {
 								hasLeft = false;
 								stops.enter();
@@ -431,7 +434,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 							<View
 								ref={(element) => (list = element)}
 								class={classes().rowsContent()}
-								onLayout={({ bounds }) => extent.setContent(bounds.size)}
+								onLayout={({ bounds }) => fade.setContent(bounds.size)}
 							>
 								<Each of={rows()} key={(prompt) => prompt.identifier}>
 									{(prompt, index) => {

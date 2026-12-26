@@ -1,13 +1,16 @@
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { Accessor, ViewRef } from "nsh";
+import type { MenuButtonItem } from "nsh/base";
 
 import { Icon } from "@jade/components/icon";
 import { Tooltip } from "@jade/components/tooltip";
 import { copyIcon, downloadIcon, imageOffIcon } from "@jade/icons";
-import { Image, Text, untracked, View } from "nsh";
+import { Image, platform, Text, untracked, View } from "nsh";
 import { Button, ContextMenu, MenuItem } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { imageElement } from "../../../sessions/shown-images";
+import { ImagePlace } from "../../atoms/image-place";
 import { createImageFile } from "../../image-file";
 import { imageThumbnailClasses } from "./classes";
 import { thumbnailSize } from "./size";
@@ -58,11 +61,19 @@ export function ImageThumbnail(properties: ImageThumbnailProperties) {
 		if (source !== undefined) act(source);
 	};
 
+	/** What the menu of the system has, which a finger that stays on the image opens. */
+	const phoneItems = (): MenuButtonItem[] => [
+		{ id: "copy", label: t("images.copy"), icon: "doc.on.doc" },
+		{ id: "share", label: t("images.share"), icon: "square.and.arrow.up" },
+	];
+
 	return (
 		<ContextMenu
 			popupClass={classes().menu()}
 			popupEndingClass={classes().menuEnding()}
 			disabled={file.source() === undefined}
+			items={platform.desktop ? undefined : phoneItems()}
+			onSelect={({ id }) => withFile(id === "copy" ? properties.onCopy : properties.onSave)}
 			trigger={
 				<Button
 					ref={(button) => (element = button)}
@@ -81,6 +92,7 @@ export function ImageThumbnail(properties: ImageThumbnailProperties) {
 						{(source) => (
 							<Image
 								src={source()}
+								sharedElement={platform.desktop ? undefined : imageElement(properties.image)}
 								class={classes().image()}
 								style={{
 									width: size().width,
@@ -91,6 +103,7 @@ export function ImageThumbnail(properties: ImageThumbnailProperties) {
 							/>
 						)}
 					</If>
+					<ImagePlace name={imageElement(properties.image)} fills={size().fills} />
 					<If when={file.hasFailed()}>
 						<Icon glyph={imageOffIcon} class={classes().failed()} />
 					</If>

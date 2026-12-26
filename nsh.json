@@ -15,14 +15,27 @@
 		"notifications": true,
 		"openUrl": { "schemes": ["http", "https", "x-apple.systempreferences"] },
 		"clipboard": true,
+		"share": true,
+		"statusBar": true,
 		"fs": { "read": ["${cacheDir}/session-images", "${dataDir}/drafts"] },
 		"process": { "execute": ["/usr/bin/defaults"], "env": ["JADE_STATE_DIRECTORY"] }
 	},
 	"application": {
 		"quitMode": "explicit"
 	},
+	"ios": {
+		"infoPlist": {
+			"NSPhotoLibraryAddUsageDescription": "Jade adds an image of a conversation to your photos when you save it."
+		},
+		"infoPlistStrings": {
+			"pt": {
+				"NSPhotoLibraryAddUsageDescription": "O Jade adiciona uma imagem de uma conversa às suas fotos quando você a salva."
+			}
+		}
+	},
 	"dependencies": {
 		"jade-client": { "path": "application/ext/jade-client" },
-		"jade-phone": { "path": "application/ext/jade-phone" }
+		"jade-phone": { "path": "application/ext/jade-phone" },
+		"nsh-extra": { "version": "0.11.0", "features": ["share"] }
 	}
 }

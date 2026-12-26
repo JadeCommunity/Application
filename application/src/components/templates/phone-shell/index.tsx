@@ -1,5 +1,5 @@
 import type { HeaderItem, JSX } from "nsh";
-import type { ColumnVisibility } from "nsh/base";
+import type { ColumnVisibility, NavStackState } from "nsh/base";
 
 import { IconButton } from "@jade/components/icon-button";
 import { layersIcon } from "@jade/icons";
@@ -12,6 +12,9 @@ import { ListBar } from "../../atoms/list-bar";
 import { HAS_SYSTEM_BUTTONS } from "../../header-items";
 import { looksSame } from "../../same-look";
 import { phoneShellClasses } from "./classes";
+
+/** A page of the panel, by what it shows. */
+export type PanelPage = "opened" | "images";
 
 type PhoneShellProperties = {
 	/** Whether the list shows beside the panel, where both have room, as on a tablet. */
@@ -47,6 +50,13 @@ type PhoneShellProperties = {
 	/** The screen of what is open. */
 	panel: JSX.Element;
 
+	/** The pages of the panel: what is open, and the images over it while they show. */
+	panelPages: NavStackState<PanelPage>;
+	onPanelPagesChange: (pages: readonly PanelPage[]) => void;
+
+	/** The page of the images. */
+	images: JSX.Element;
+
 	/** Whether what is open has something to show in the view panel. */
 	canShowViewPanel: boolean;
 
@@ -65,7 +75,6 @@ type PhoneShellProperties = {
  */
 export function PhoneShell(properties: PhoneShellProperties) {
 	const listStack = createNavStack(["list"]);
-	const panelStack = createNavStack(["panel"]);
 	const classes = () => phoneShellClasses({ hasNotices: properties.hasNotices });
 
 	const isCompact = () => horizontalSizeClass() === "compact";
@@ -86,7 +95,8 @@ export function PhoneShell(properties: PhoneShellProperties) {
 
 	// iOS goes back from one column to the other by itself. The back of Android ends the application there.
 	BackHandler.on("press", () => {
-		const leavesPanel = isCompact() && properties.panelInFront && !properties.viewPanelOpen;
+		const isOnPanel = properties.panelInFront && properties.panelPages.routes().length === 1;
+		const leavesPanel = isCompact() && isOnPanel && !properties.viewPanelOpen;
 
 		if (leavesPanel) properties.onPanelInFrontChange(false);
 
@@ -139,34 +149,38 @@ export function PhoneShell(properties: PhoneShellProperties) {
 					</NavStack>
 				}
 				detail={
-					<NavStack state={panelStack}>
-						{() => (
-							<NavPage
-								title={properties.panelName}
-								headerTransparent
-								hidesBottomBarWhenPushed
-								ios={{ headerRightItems: panelItems() }}
-								headerRight={
-									HAS_SYSTEM_BUTTONS ? undefined : (
-										<View class={classes().actions()}>
-											{properties.panelActions}
-											<If when={properties.canShowViewPanel}>
-												<IconButton
-													icon={layersIcon}
-													label={t("viewPanel.show")}
-													onPress={() => properties.onViewPanelOpenChange(true)}
-												/>
-											</If>
-										</View>
-									)
-								}
-							>
-								<View class={classes().panel()}>
-									<View class={classes().notices()}>{properties.notices}</View>
-									{properties.panel}
-								</View>
-							</NavPage>
-						)}
+					<NavStack state={properties.panelPages} onChange={({ routes }) => properties.onPanelPagesChange(routes)}>
+						{(page) =>
+							page === "images" ? (
+								properties.images
+							) : (
+								<NavPage
+									title={properties.panelName}
+									headerTransparent
+									hidesBottomBarWhenPushed
+									ios={{ headerRightItems: panelItems() }}
+									headerRight={
+										HAS_SYSTEM_BUTTONS ? undefined : (
+											<View class={classes().actions()}>
+												{properties.panelActions}
+												<If when={properties.canShowViewPanel}>
+													<IconButton
+														icon={layersIcon}
+														label={t("viewPanel.show")}
+														onPress={() => properties.onViewPanelOpenChange(true)}
+													/>
+												</If>
+											</View>
+										)
+									}
+								>
+									<View class={classes().panel()}>
+										<View class={classes().notices()}>{properties.notices}</View>
+										{properties.panel}
+									</View>
+								</NavPage>
+							)
+						}
 					</NavStack>
 				}
 			/>
