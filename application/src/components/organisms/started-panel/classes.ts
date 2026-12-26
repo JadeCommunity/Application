@@ -31,6 +31,8 @@ export const startedPanelClasses = tv({
 	variants: {
 		/** More that waits follows it in the list, whose heading is over both. */
 		isFollowed: { true: { asking: "pb-0", listContent: "pt-0.5" } },
+		/** A finger needs 44 points. */
+		touch: { true: { finished: "h-11" } },
 	},
 });
 
@@ -64,5 +66,7 @@ export const startedItemClasses = tv({
 		showsStop: { true: { number: "opacity-0" } },
 		/** It stands alone, so all of its corners are those of an end. */
 		isAlone: { true: { base: "corner-squircle rounded-2xl" } },
+		/** A finger needs 44 points, which one line has with this around it. */
+		touch: { true: { session: "py-[13px]", stop: "top-2.5" } },
 	},
 });

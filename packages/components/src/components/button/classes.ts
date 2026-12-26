@@ -31,6 +31,15 @@ export const buttonClasses = tv({
 		},
 		// An icon has space of its own around it.
 		hasIcon: { true: { base: "pl-2.5" } },
+		/** A finger needs 44 points. */
+		touch: {
+			true: {
+				base: "corner-squircle min-h-11 rounded-xl",
+				ring: "corner-squircle rounded-xl",
+				// The button is higher than a line, so the first one is not where it starts.
+				icon: "mt-0 self-center",
+			},
+		},
 	},
 	defaultVariants: { variant: "secondary" },
 });

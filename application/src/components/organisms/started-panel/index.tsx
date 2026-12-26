@@ -94,7 +94,7 @@ export function StartedPanel(properties: SessionViewProperties) {
 			(asking() === undefined && GROUPS.every((name) => listed(name).length === 0)),
 	);
 	const isFollowed = () => asking() !== undefined && listed("waiting").length > 0;
-	const classes = () => startedPanelClasses({ isFollowed: isFollowed() });
+	const classes = () => startedPanelClasses({ isFollowed: isFollowed(), touch: !platform.desktop });
 
 	const costs = computed(() => costLines({ count: tools.count(parent), total: started().total }, tools.costOf(parent)));
 

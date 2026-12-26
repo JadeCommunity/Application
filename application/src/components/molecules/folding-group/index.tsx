@@ -2,7 +2,7 @@ import type { JSX, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { chevronRightIcon } from "@jade/icons";
-import { Text, View } from "nsh";
+import { platform, Text, View } from "nsh";
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -45,7 +45,7 @@ type FoldingGroupProperties = {
 export function FoldingGroup(properties: FoldingGroupProperties) {
 	const isOpen = () => properties.open || properties.fixed;
 	const marked = () => properties.holdsOpen && !isOpen();
-	const classes = () => foldingGroupClasses({ holdsOpen: marked() });
+	const classes = () => foldingGroupClasses({ holdsOpen: marked(), touch: !platform.desktop });
 	const count = () => formatCount(properties.count);
 
 	/** What a screen reader says in the place of the label and the count, because it does not see the mark. */

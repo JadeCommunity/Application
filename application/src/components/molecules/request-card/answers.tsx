@@ -1,10 +1,11 @@
 import type { Glyph } from "@jade/icons";
 import type { PermissionOption } from "jade-client";
+import type { Accessor } from "nsh";
 
 import { Button } from "@jade/components/button";
 import { ScrollRegion } from "@jade/components/scroll-region";
 import { banIcon, checkCheckIcon, checkIcon, circleQuestionMarkIcon, xIcon } from "@jade/icons";
-import { computed, signal, View } from "nsh";
+import { computed, platform, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { isBlank, showHidden } from "../../../hidden-characters";
@@ -42,6 +43,9 @@ type PermissionAnswersProperties = {
 	onAnswer: (option: PermissionOption) => void;
 };
 
+/** The least height of the answers, in points: a row of them, and where the next one starts. */
+export const LEAST_ANSWERS = platform.desktop ? 44 : 60;
+
 /** What the classes add around the answers for the ring of each, in points. The region reaches as far over its place. */
 const RINGS = 8;
 
@@ -53,6 +57,9 @@ export function rejects({ kind }: PermissionOption): boolean {
 /**
  * The answers to a permission, with a mark for what each does. The one that refuses stands beside the others, which can be
  * many and long, so that it is in reach however far they scroll.
+ *
+ * On a phone the one that allows once and the one that refuses share the first row, and each of the others has a row under
+ * it. A finger that slips off "Allow" then does not allow for good.
  */
 export function PermissionAnswers(properties: PermissionAnswersProperties) {
 	const classes = () => requestCardClasses();
@@ -70,6 +77,44 @@ export function PermissionAnswers(properties: PermissionAnswersProperties) {
 		properties.onContentHeight(Math.max(heights.others(), heights.rejection()) - RINGS);
 	};
 
+	const button = (option: Accessor<PermissionOption>, place?: string) => (
+		<Button
+			label={names().get(option()) ?? ""}
+			icon={ICONS[knownKind(option())]}
+			hint={t(`request.kinds.${knownKind(option())}`)}
+			variant={option().kind === "allowOnce" ? "primary" : "secondary"}
+			disabled={!properties.canAllow && !rejects(option())}
+			class={place}
+			onPress={() => properties.onAnswer(option())}
+		/>
+	);
+
+	const once = computed(() => properties.options.find(({ kind }) => kind === "allowOnce"));
+	const pair = computed(() => [once(), rejection()].filter((option) => option !== undefined));
+	const rest = computed(() => others().filter((option) => option !== once()));
+
+	const drawRows = () => (
+		<ScrollRegion
+			label={properties.label}
+			testID="requestAnswers"
+			class={classes().answersRegion()}
+			contentClass={classes().answerRows()}
+			style={{ maxHeight: properties.height + RINGS }}
+			onContentHeight={(height) => properties.onContentHeight(height - RINGS)}
+		>
+			<If when={pair().length > 0}>
+				<View class={classes().answerPair()}>
+					<Each of={pair()} key={({ identifier }, index) => `${index}/${identifier}`}>
+						{(option) => button(option, classes().pairedAnswer())}
+					</Each>
+				</View>
+			</If>
+			<Each of={rest()} key={({ identifier }, index) => `${index}/${identifier}`}>
+				{(option) => button(option)}
+			</Each>
+		</ScrollRegion>
+	);
+
 	const group = (part: keyof typeof heights, options: () => readonly PermissionOption[]) => (
 		<ScrollRegion
 			label={properties.label}
@@ -80,19 +125,12 @@ export function PermissionAnswers(properties: PermissionAnswersProperties) {
 			onContentHeight={measure(part)}
 		>
 			<Each of={options()} key={({ identifier }, index) => `${index}/${identifier}`}>
-				{(option) => (
-					<Button
-						label={names().get(option()) ?? ""}
-						icon={ICONS[knownKind(option())]}
-						hint={t(`request.kinds.${knownKind(option())}`)}
-						variant={option().kind === "allowOnce" ? "primary" : "secondary"}
-						disabled={!properties.canAllow && !rejects(option())}
-						onPress={() => properties.onAnswer(option())}
-					/>
-				)}
+				{(option) => button(option)}
 			</Each>
 		</ScrollRegion>
 	);
+
+	if (!platform.desktop) return drawRows();
 
 	return (
 		<View class={classes().answersLine()}>

@@ -6,7 +6,7 @@ import type { Accessor, JSX } from "nsh";
 import { Icon } from "@jade/components/icon";
 import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
-import { cleanup, computed, keymap, signal, View } from "nsh";
+import { cleanup, computed, keymap, platform, signal, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -16,6 +16,9 @@ import { AgentMark } from "../../atoms/agent-mark";
 import { OpeningArrow } from "../../atoms/opening-arrow";
 import { ProjectMark } from "../../atoms/project-mark";
 import { listedSessionClasses } from "./classes";
+
+/** How far around the fold a finger can press it, in points: 44 in both ways, inside of its row. */
+const FOLD_TOUCH = { top: 16, right: 16, bottom: 4, left: 4 };
 
 type Look = ReturnType<typeof listedSessionClasses>;
 
@@ -184,6 +187,7 @@ export function ListedSession(properties: ListedSessionProperties) {
 							expanded={fold().isOpen}
 							accessibilityLabel={foldLabel()}
 							tooltip={foldTooltip}
+							hitSlop={platform.desktop ? undefined : FOLD_TOUCH}
 							class={look().fold()}
 							onPress={() => fold().onChange(!fold().isOpen)}
 						>
