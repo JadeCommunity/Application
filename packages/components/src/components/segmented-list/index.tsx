@@ -111,6 +111,19 @@ export function SegmentedList(properties: SegmentedListProperties) {
  * stays as it was made.
  */
 export function SegmentedListItem(properties: SegmentedListItemProperties) {
+	const place = ({ bounds }: { bounds: Bounds }) => properties.onPlace?.(bounds);
+
+	if (platform.desktop) return drawItem(properties, place);
+
+	return (
+		<View class={segmentedListItemClasses().frame()} onLayout={place}>
+			{drawItem(properties)}
+		</View>
+	);
+}
+
+/** The item itself, which is alone in its frame on a phone. */
+function drawItem(properties: SegmentedListItemProperties, place?: (event: { bounds: Bounds }) => void) {
 	const kind = kindOf(properties, SingleChoice());
 
 	// Each read of the children would make them again.
@@ -122,10 +135,10 @@ export function SegmentedListItem(properties: SegmentedListItemProperties) {
 			pressable: kind !== "row",
 			tall: Boolean(free),
 			touch: !platform.desktop,
+			framed: !platform.desktop,
 		});
 
 	const base = () => classes().base({ class: properties.class });
-	const place = ({ bounds }: { bounds: Bounds }) => properties.onPlace?.(bounds);
 
 	const content = () => (
 		<>

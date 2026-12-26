@@ -13,9 +13,12 @@ export const segmentedListClasses = tv({
 // 12 under the pointer, and 16 while it is held, has the keyboard or is selected.
 export const segmentedListItemClasses = tv({
 	slots: {
+		// The place of an item on a phone. It cuts off what goes over its corners, which stay while those of the item inside
+		// move. iOS animates only corners that are alike: from others they start at 0, and to others they jump.
+		frame: "corner-squircle overflow-hidden rounded-sm first:rounded-t-2xl last:rounded-b-2xl",
 		base: [
 			// A veil and no color of its own, so that the item stands out as much from a card as from the panel.
-			"group bg-foreground/7 corner-squircle flex-row items-center gap-3 rounded-sm first:rounded-t-2xl last:rounded-b-2xl",
+			"group bg-foreground/7 corner-squircle flex-row items-center gap-3 rounded-sm",
 			// Only the corners move. A fill that fades would run behind the rest of the window as the theme changes. A duration
 			// alone moves everything, so it has the same condition.
 			"motion-safe:transition-[border-radius] motion-safe:duration-150 motion-safe:ease-out",
@@ -29,6 +32,7 @@ export const segmentedListItemClasses = tv({
 		detail: "text-muted-foreground group-checked:text-foreground",
 	},
 	variants: {
+		framed: { true: {}, false: { base: "corner-squircle first:rounded-t-2xl last:rounded-b-2xl" } },
 		kind: {
 			// The control goes under the texts, and beside them where the list has room for both.
 			row: {
