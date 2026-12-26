@@ -47,6 +47,19 @@ test("keeps the number of each line, and the ends of lines of Windows", () => {
 	expect(showHiddenInLines("a\r\n\n\n\n\n\u200Bb\r\nc\rd")).toBe("a\r\n\n\n\n\n⟨U+200B⟩b\r\nc⟨U+000D⟩d");
 });
 
+test("leaves the end of a line of Windows alone after a character that it marks", () => {
+	expect(showHidden("ls\u200B\r\nrm")).toBe("ls⟨U+200B⟩\r\nrm");
+});
+
+test("marks every place of a text with very many, the first ones by name", () => {
+	const pieces = markHidden("a\u200B".repeat(1000));
+	const shown = pieces.map(({ text }) => text).join("");
+
+	expect(pieces.length).toBeLessThan(1000);
+	expect(shown.startsWith("a⟨U+200B⟩a⟨U+200B⟩")).toBe(true);
+	expect(shown.match(/a⟨(?:U\+200B|…)⟩/g)).toHaveLength(1000);
+});
+
 test("tells a mark from the same signs in the text", () => {
 	expect(markHidden("⟨↵ ×40⟩\u200B")).toEqual([
 		{ text: "⟨↵ ×40⟩", isMark: false },
