@@ -77,9 +77,10 @@ export function createStarting({ all, agents, projects, hostName }: SessionSourc
 		findProject,
 
 		projectAfter: (open) => {
-			const { project } = open ?? byAge().find((session) => session.project !== undefined) ?? {};
+			// Two projects can have the same name, so the name does not say which one it is.
+			const { projectIdentifier } = open ?? byAge().find((session) => session.project !== undefined) ?? {};
 
-			return project === undefined ? undefined : findProject(project);
+			return projects().find(({ identifier }) => identifier === projectIdentifier)?.identifier;
 		},
 
 		complete: (settings) => {
