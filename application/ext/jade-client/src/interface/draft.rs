@@ -99,8 +99,8 @@ pub struct HostEditDraft {
 	pub original_images: Vec<String>,
 }
 
-/// Gives a draft of the disk to TSX. Its images become ones of this process, as those that the person adds now. One whose
-/// file is gone is left out.
+/// Gives a draft of the disk to TSX. Its images can go into a prompt, as those that the person adds now. One whose file is
+/// gone is left out.
 pub async fn bring(draft: Draft, files: &ImageFiles) -> HostDraft {
 	let mut images = Vec::with_capacity(draft.images.len());
 
@@ -109,7 +109,7 @@ pub async fn bring(draft: Draft, files: &ImageFiles) -> HostDraft {
 			.add_kept(file, ImageMediaType::from(media_type.clone()), (width, height))
 			.await;
 
-		if let Ok(image) = kept {
+		if let Some(image) = kept {
 			images.push(HostDraftImage { file: image.path.display().to_string(), media_type, width, height, name });
 		}
 	}
@@ -217,5 +217,81 @@ impl From<HostEditDraft> for EditDraft {
 			original_text: edit.original_text,
 			original_images: edit.original_images,
 		};
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::bring;
+	use crate::drafts::Draft;
+	use crate::drafts::DraftImage;
+	use crate::drafts::DraftKeeper;
+	use crate::images::ImageFiles;
+	use base64::Engine;
+	use base64::prelude::BASE64_STANDARD;
+	use std::error::Error;
+	use std::fs;
+	use std::path::Path;
+	use std::path::PathBuf;
+	use tempfile::tempdir;
+
+	#[tokio::test]
+	async fn an_image_that_cannot_be_taken_in_stays_in_its_draft_and_goes_with_the_prompt() -> Result<(), Box<dyn Error>>
+	{
+		let directory = tempdir()?;
+		let parent = directory.path().join("drafts");
+		let contents = ["The first", "The second"];
+		let mut draft = Draft { identifier: "one".to_owned(), ..Draft::default() };
+
+		for (number, content) in contents.iter().enumerate() {
+			let file = directory.path().join(format!("{number}.png"));
+			fs::write(&file, content)?;
+			draft.images.push(image(file));
+		}
+
+		let keeper = DraftKeeper::new(parent.clone());
+		keeper.keep(draft);
+		drop(keeper);
+
+		// The folder of the images of this process cannot be made.
+		let blocked = directory.path().join("images");
+		fs::write(&blocked, "a file in its place")?;
+		let files = ImageFiles::new(blocked);
+		let keeper = DraftKeeper::new(parent.clone());
+		let mut brought = bring(keeper.read().await.remove(0), &files).await;
+
+		for text in ["L", "Lo"] {
+			text.clone_into(&mut brought.text);
+			keeper.keep(brought.clone().into());
+			keeper.flush().await;
+		}
+
+		let kept = DraftKeeper::new(parent.clone());
+		drop(keeper);
+		assert_eq!(kept.read().await[0].text, "Lo");
+
+		let on_disk: Vec<String> = kept.read().await[0]
+			.images
+			.iter()
+			.map(|image| return fs::read_to_string(&image.file))
+			.collect::<Result<_, _>>()?;
+		assert_eq!(on_disk, contents);
+
+		for (image, content) in brought.images.iter().zip(contents) {
+			let sent = files.read(Path::new(&image.file)).await?;
+			assert_eq!(sent.data, BASE64_STANDARD.encode(content));
+
+			assert!(files.has(Path::new(&image.file)));
+
+			// The file goes with the draft.
+			files.forget(vec![PathBuf::from(&image.file)]).await;
+			assert!(Path::new(&image.file).exists());
+		}
+
+		return Ok(());
+	}
+
+	fn image(file: PathBuf) -> DraftImage {
+		return DraftImage { file, media_type: "image/png".to_owned(), width: 4, height: 3, name: None };
 	}
 }

@@ -97,7 +97,8 @@ impl Host {
 		let claim = Claim::take().ok_or("another engine of this process holds the host")?;
 		let state_directory = host_state_directory().ok_or("no state directory: set HOME")?;
 
-		// `nsh.json` lets `Image` read the folder with this name. Without a cache directory, as in a test, no image shows.
+		// `nsh.json` lets `Image` read the folder with this name, and that of the drafts. Without a cache directory, as in a
+		// test, no image shows.
 		let images = cache_dir().unwrap_or_else(temp_dir).join(IMAGE_DIRECTORY);
 		let drafts = draft_directory(&data_dir().unwrap_or_else(|| return state_directory.clone()), &state_directory);
 		let connection = Connection::start(claim, state_directory, Folders { images, drafts });

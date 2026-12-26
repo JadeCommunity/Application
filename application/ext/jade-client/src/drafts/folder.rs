@@ -260,8 +260,15 @@ fn written_at(folder: &Path) -> io::Result<SystemTime> {
 	return fs::metadata(folder.join(DRAFT_FILE))?.modified();
 }
 
-/// Puts the image `file` into `folder` under a name that nothing there has. `None` when the file is gone.
+/// Puts the image `file` into `folder` under a name that nothing there has. One that is there already keeps its name. `None`
+/// when the file is gone.
 fn keep_image(file: &Path, folder: &Path) -> io::Result<Option<String>> {
+	if file.parent() == Some(folder) {
+		let name = file.file_name().map(|name| return name.to_string_lossy().into_owned());
+
+		return Ok(name.filter(|_| return file.try_exists().unwrap_or(true)));
+	}
+
 	let extension = file.extension().unwrap_or_default().to_string_lossy();
 
 	for number in 0_u64.. {
