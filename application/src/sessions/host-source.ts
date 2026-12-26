@@ -1,6 +1,7 @@
 import type { OpenHostSession } from "./host-open-session";
 import type { Session } from "./session";
 import type { SessionSource } from "./source";
+import type { ToldSessions } from "./started";
 import type { Agent, HostConnection, Session as HostSession, Project, RequestFailure } from "jade-client";
 
 import { cleanup, computed, effect, signal, untracked } from "nsh";
@@ -14,7 +15,7 @@ import { createHostDrafts } from "./host-drafts";
 import { applySessionChanges, UNOPENED_SESSION } from "./host-open-session";
 import { keepUnchanged, toSession } from "./host-session";
 import { IMAGE_EXTENSIONS } from "./images";
-import { NOTHING_STARTED } from "./started";
+import { applyStartedChanges, NOTHING_STARTED, NOTHING_TOLD, readStarted } from "./started";
 
 /** How often the ages of the sessions go on without a change of the host. */
 const AGE_INTERVAL_MILLISECONDS = 30_000;
@@ -128,6 +129,24 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		});
 	});
 
+	/** What the host told of the sessions that the open one started. */
+	const told = signal<{ identifier?: string; sessions: ToldSessions }>({ sessions: NOTHING_TOLD });
+	const started = computed(() => readStarted(told().sessions, now()));
+
+	// As above.
+	effect(() => {
+		const identifier = followed();
+
+		if (identifier === undefined) return undefined;
+
+		return connection.openStarted(identifier, (changes) => {
+			told.update((current) => ({
+				identifier,
+				sessions: applyStartedChanges(current.identifier === identifier ? current.sessions : NOTHING_TOLD, changes),
+			}));
+		});
+	});
+
 	return {
 		all,
 		isLoaded,
@@ -154,8 +173,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 
 			return current?.identifier === identifier ? current.session : UNOPENED_SESSION;
 		},
-		// The host has no topic for it yet (T-0200), so the panel shows what the list has.
-		started: () => NOTHING_STARTED,
+		started: (identifier) => (told().identifier === identifier ? started() : NOTHING_STARTED),
 		summarizeSession: (session) => connection.summarizeSession(session),
 		createSession: (start) => connection.createSession(start),
 		sendPrompt: (session, text, images) => connection.sendPrompt(session, text, images),

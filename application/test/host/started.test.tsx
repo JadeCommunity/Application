@@ -6,6 +6,11 @@ const STARTED = { timeout: 30_000 };
 /** The line of a report ends with how long the work took. */
 const REPORT = "role:button[/^Report from Letters, /]";
 
+const ALLOW = "id:startedPanel >> role:button[Allow]";
+
+/** A request takes answers after this time in its place. */
+const REST = 1000;
+
 test("shows what the agents of sessions write to each other through a real host", async () => {
 	const application = await open("./main.tsx", { platform: "macos", width: 1200, height: 780 });
 
@@ -30,7 +35,27 @@ test("shows what the agents of sessions write to each other through a real host"
 	// The way in the header goes back.
 	await application.press("role:link[Have others count.]");
 	await application.waitFor("id:restLine");
-	await application.press("role:button[Stop all 2]");
+});
+
+test("answers a session from the panel of the one that started it, and stops the rest", async () => {
+	const application = await open("./main.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	await application.waitFor("role:button[Words, Waiting for you]", STARTED);
+	await application.press("text:Have others count.");
+	await application.keyboard.press("mod+alt+b");
+
+	await application.waitFor(ALLOW, STARTED);
+	expect(application.shows("id:startedPanel >> text:Run a command")).toBe(true);
+	await application.wait(REST);
+	await application.press(ALLOW);
+	await application.waitFor(ALLOW, { state: "gone", ...STARTED });
+
+	// Its report comes back like that of any other.
+	await application.waitFor("role:button[/^Report from Words, /]", STARTED);
+	await application.press("role:button[Stop the other one]");
 	await application.waitFor("text:3 finished", STARTED);
+
+	// The one that worked was stopped, which only the host knows.
+	await application.waitFor("id:startedPanel >> role:button[/^Lines, Pi was stopped before it finished./]", STARTED);
 	expect(application.count("id:restLine")).toBe(0);
 });
