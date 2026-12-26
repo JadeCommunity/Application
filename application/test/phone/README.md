@@ -26,17 +26,20 @@ Nothing here reaches a host or a session of yours. The samples start again each 
 
 ## What only your hand and eye tell
 
-| Do this                                                                                            | Look for                                                                   |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Open "A transcript of 300 entries" and throw it up and down                                        | Whether it is as smooth as Messages, and whether parts come in late        |
-| Open "An agent that never stops", scroll up while it writes, and go back to the end with the arrow | Whether the text stays where you read                                      |
-| Write two sentences there, with the keyboard of the phone                                          | Whether a letter comes late, and whether the field moves with the keyboard |
-| Swipe back slowly from the left edge, and let go halfway                                           | Whether the list comes with the finger and goes back                       |
-| "Draw the shell on NSH": answer the permission and the four questions, one with the keyboard open  | Whether you would approve a command like this on a phone                   |
-| Lock the phone for a minute in "An agent that never stops", and take a call or play one            | Whether it goes on where it was                                            |
-| Hold the phone after ten minutes of "An agent that never stops"                                    | Whether it gets warm                                                       |
-| Settings, Accessibility, VoiceOver, for one minute in the list and one in a conversation           | Whether it reads one column alone                                          |
-| Settings, Display & Brightness, Text Size, two steps up                                            | The rows of the list, whose height is fixed                                |
+| Do this                                                                                            | Look for                                                                    |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Open "A transcript of 300 entries" and throw it up and down                                        | Whether it is as smooth as Messages, and whether parts come in late         |
+| Open "An agent that never stops", scroll up while it writes, and go back to the end with the arrow | Whether the text stays where you read                                       |
+| Write two sentences there, with the keyboard of the phone                                          | Whether a letter comes late, and whether the field moves with the keyboard  |
+| With the keyboard open, drag the text down slowly, stop halfway, and let go                        | Whether the composer stays on the keyboard, as in Messages                  |
+| Search in the bar under the list, open a result, and go back                                       | Whether the bar is where Mail has it, and whether the search is still there |
+| The two buttons at the top of a conversation                                                       | Whether you know what each one is without a word beside it                  |
+| Swipe back slowly from the left edge, and let go halfway                                           | Whether the list comes with the finger and goes back                        |
+| "Draw the shell on NSH": answer the permission and the four questions, one with the keyboard open  | Whether you would approve a command like this on a phone                    |
+| Lock the phone for a minute in "An agent that never stops", and take a call or play one            | Whether it goes on where it was                                             |
+| Hold the phone after ten minutes of "An agent that never stops"                                    | Whether it gets warm                                                        |
+| Settings, Accessibility, VoiceOver, for one minute in the list and one in a conversation           | Whether it reads one column alone                                           |
+| Settings, Display & Brightness, Text Size, two steps up                                            | The rows of the list, whose height is fixed                                 |
 
 ## Films and numbers
 
