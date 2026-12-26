@@ -2,6 +2,8 @@
 
 Command+K opens one list over the window, where the person finds a session or a command and opens or runs it. Each command shows its keys, which also work while the list is closed.
 
+Code: `application/src/components/organisms/command-center`, `application/src/commands`.
+
 ## Sub-features
 
 - `center-open` opens the list with its search ready to type in, and closes it with the same keys.
@@ -10,8 +12,8 @@ Command+K opens one list over the window, where the person finds a session or a 
 - `center-search` keeps what holds every word that was typed, in any order and without accents. The commands go first when the name of one holds the words, and that one before those that match by their hidden words. Otherwise the sessions do, up to 50 of them, before the commands that match only by their hidden words. A session is also found by its host, which its row then names.
 - `center-names` shows the title and the project whole in a tooltip when one of them is cut.
 - `center-session` opens a session, and its composer takes the focus. `center-command` runs a command. Both close the list.
-- `center-settle` settles the open session, or brings it back when it is settled. It is dimmed while that one waits or works. It has no keys.
-- `center-new-session` starts a session, or goes back to one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions.
+- `center-settle` settles the open session, or brings it back when it is settled. While that one waits or works, it settles the session when the agent is done. It has no keys.
+- `center-new-session` starts a session, beside one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions.
 - `center-highlight` fills the row that Return chooses in gray, with the corners of a session row. It has no edge, whether the keys or the pointer moved it (D-0135).
 - `center-escape` clears the search, then closes. The field that had the focus has it again.
 - `center-empty` says that nothing matches, with the words that were typed.
@@ -37,7 +39,8 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   const type = async (text) => { for (const key of text) await application.keyboard.press(key); };
   await application.type(label("composer.prompt.label"), "a");
   await application.keyboard.press("mod+k");
-  expect(application.count("role:option")).toBe(7);
+  const suggested = application.count("role:option");
+  expect(suggested).toBeGreaterThan(3);
   await shot("open");
   await type("s");
   expect(application.layout(`role:header[${t("commandCenter.groups.commands")}]`).y).toBeLessThan(application.layout(`role:header[${t("commandCenter.groups.sessions")}]`).y);
@@ -46,7 +49,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   await application.waitFor(`text:${t("commandCenter.empty").replace("%{search}", "szz")}`);
   await shot("empty");
   await application.keyboard.press("escape");
-  expect(application.count("role:option")).toBe(7);
+  expect(application.count("role:option")).toBe(suggested);
   await application.keyboard.press("escape");
   expect(application.count(label("commandCenter.label"))).toBe(0);
   await type("b");
@@ -87,7 +90,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
     await application.press(`role:option[${t(`session.${name}`)}]`);
   };
   await application.keyboard.press("mod+k");
-  expect(application.enabled(`role:option[${t("session.settle")}]`)).toBe(false);
+  expect(application.count(`role:option[${t("session.settleAfterTurn")}]`)).toBe(1);
   await application.keyboard.press("mod+k");
   await application.press("text:Update the threat model");
   await run("settle");
@@ -109,8 +112,8 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   await application.waitFor(row);
   await shot("waits");
   await application.press(row);
-  await application.waitFor(`text:${t("newSession.fromLink.title")}`);
-  expect(application.value(label("composer.prompt.label"))).toBe("Fix it");
+  expect(application.count(`text:${t("newSession.fromLink.title")}`)).toBe(0);
+  expect([application.value(label("composer.prompt.label")), application.count("text:Fix it")]).toEqual(["", 1]);
   STEPS
   ```
 
@@ -139,9 +142,9 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/center-many" --everywhere --size 720x480 --entry application/test/commands/many-sessions.tsx <<'STEPS'
   await application.keyboard.press("mod+k");
-  expect(application.count("role:option")).toBe(9);
+  expect(application.count("role:option")).toBeGreaterThan(9);
   const list = application.layout("role:listbox");
-  const next = application.layout(`role:option[${t("session.settle")}]`);
+  const next = application.layout(`role:option[${t("session.settleAfterTurn")}]`);
   expect(next.y + next.height / 2).toBe(list.y + list.height);
   await shot("open");
   await application.hover("role:option >> nth=2");

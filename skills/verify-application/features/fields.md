@@ -2,6 +2,8 @@
 
 A press anywhere in the search field or the composer puts the caret in it. Each one shows when the pointer is over it and when it has the focus, and every other control shows a ring when Tab reaches it.
 
+Code: `packages/components/src/components/search-field`, `packages/components/src/components/text-field`.
+
 ## Sub-features
 
 - `field-press` focuses the input from the icon, the padding or the texts of the field. A button in the field keeps its own press.

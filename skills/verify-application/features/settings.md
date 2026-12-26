@@ -2,6 +2,8 @@
 
 A person picks the appearance, a theme for each appearance and the language, and changes the settings of the plugins of the host. Each choice shows at once and is there when the application opens again. The settings are a window of their own on a desktop, the sheet of the system on iOS and a full screen on Android. The window opens over the middle of the main one, at 80% of its size, and later where the person left it.
 
+Code: `application/src/components/organisms/settings`, `application/src/components/organisms/settings-columns`, `application/src/components/organisms/settings-navigation`, `application/src/components/organisms/settings-sections`, `application/src/components/organisms/settings-stack`, `application/src/preferences`, `application/src/settings`.
+
 ## Sub-features
 
 - `settings-sections` shows the settings of a page under headings, each group as one segmented list and each setting with what it does, and the path of the page above them.
@@ -121,6 +123,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   const front = (page) => application.count(`role:tabpanel[${t(page)}]`);
   await application.press(label("sessionList.settings"));
   await application.waitFor(search);
+  const pages = application.count("role:tab");
   await application.keyboard.press("a");
   expect(application.value(search)).toBe("");
   await application.press(search);
@@ -131,7 +134,7 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await shot("list", "settings");
   expect(front("settings.language.title")).toBe(1);
   await application.keyboard.press("escape");
-  expect([application.value(search), application.count("role:tab")]).toEqual(["", 3]);
+  expect([application.value(search), application.count("role:tab")]).toEqual(["", pages]);
   await application.press(search);
   for (const key of "volcano") await application.keyboard.press(key);
   await shot("empty", "settings");

@@ -2,6 +2,8 @@
 
 Two buttons after the window's own go back and forward through what the window showed, as in a browser. In the main window that is the sessions, the drafts and the new sessions. The window of the settings has a history of its own, with its pages and the plugins that open in them.
 
+Code: `application/src/components/molecules/history-buttons`, `application/src/navigation`.
+
 ## Sub-features
 
 - `history-steps` goes back and forward. Opening something after a step back drops what was forward.

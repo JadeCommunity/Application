@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 import type { Message, Region, Settings, Variant } from "./protocol";
+import type { Recipe } from "./recipes";
 // Drives the application for whoever verifies it. SKILL.md says when to use each command.
 import type { ChildProcess } from "node:child_process";
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import * as files from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { text } from "node:stream/consumers";
@@ -12,18 +13,23 @@ import { parseArgs } from "node:util";
 import { fail, Failure, output, readTexts, root, say } from "./checkout";
 import { build, film, pictures, stopFilming } from "./pictures";
 import { SHEET_FRAMES } from "./protocol";
+import { chooseForChanges, findRecipes } from "./recipes";
 import { run, withScratch } from "./run";
 import { currentSession, listSessions, start, stop } from "./session";
 
 const USAGE = `verify.ts doctor
-verify.ts drive <folder> [--quick | --visible | --attach] [--everywhere]
+verify.ts recipes <folder> --changed [--base origin/main]
+verify.ts recipes <folder> <feature or behavior>...   or all
+verify.ts drive <folder> [--quick | --visible | --attach]
 verify.ts motion <folder> [--live] [--region x,y,width,height]
 verify.ts compare <folder before> <folder after>
 verify.ts start [--language pt-BR]
 verify.ts stop   ends that session and removes what a run that was killed left behind
 
+recipes runs those of the feature map, several at once, in English and light.
 drive and motion take steps from standard input, and --dark, --language pt-BR, --size 1200x780, --less-motion,
---entry <file> and --timeout <seconds>. drive writes pictures to the folder, and motion contact sheets.`;
+--entry <file> and --timeout <seconds>. drive writes pictures to the folder, and motion contact sheets.
+All three take --languages, --appearances, and --everywhere for both.`;
 
 const { values: options, positionals } = parseArgs({
 	allowPositionals: true,
@@ -32,11 +38,15 @@ const { values: options, positionals } = parseArgs({
 		visible: { type: "boolean", default: false },
 		attach: { type: "boolean", default: false },
 		everywhere: { type: "boolean", default: false },
+		languages: { type: "boolean", default: false },
+		appearances: { type: "boolean", default: false },
+		changed: { type: "boolean", default: false },
+		base: { type: "string", default: "origin/main" },
 		dark: { type: "boolean", default: false },
 		language: { type: "string", default: "en" },
 		size: { type: "string", default: "1200x780" },
 		"less-motion": { type: "boolean", default: false },
-		timeout: { type: "string", default: "60" },
+		timeout: { type: "string" },
 		entry: { type: "string", default: "application/src/samples.tsx" },
 		live: { type: "boolean", default: false },
 		region: { type: "string", default: "window" },
@@ -45,6 +55,10 @@ const { values: options, positionals } = parseArgs({
 
 /** The file of a folder of pictures that names what always moves in each. */
 const MOVING_FILE = "moving.json";
+
+/** How long the steps of one language and appearance may take, in seconds. A motion takes 20 pictures for each record. */
+const STEPS_SECONDS = 60;
+const MOTION_SECONDS = 180;
 
 const SHEET_COLUMNS = 4;
 const SHEET_FRAME_WIDTH = 400;
@@ -57,14 +71,17 @@ function variants(language: string): Variant[] {
 
 	if (chosen === undefined) fail(`locales/ has ${[...texts.keys()].join(" and ")}, not ${language}.`);
 
-	if (!options.everywhere) return [{ language, appearance: options.dark ? "dark" : "light", texts: chosen }];
+	const languages =
+		options.everywhere || options.languages
+			? [...texts.values()].map((each) => ({ language: each.language, texts: each }))
+			: [{ language, texts: chosen }];
+	const appearances: Variant["appearance"][] =
+		options.everywhere || options.appearances ? ["light", "dark"] : [options.dark ? "dark" : "light"];
 
-	return [...texts.values()].flatMap((each) =>
-		(["light", "dark"] as const).map((appearance) => ({ language: each.language, appearance, texts: each })),
-	);
+	return languages.flatMap((each) => appearances.map((appearance) => ({ ...each, appearance })));
 }
 
-function settings(folder: string | null, language: string): Settings {
+function settings(folder: string | null, language: string, seconds = STEPS_SECONDS): Settings {
 	const [width, height] = options.size.split("x").map(Number);
 
 	return {
@@ -75,7 +92,7 @@ function settings(folder: string | null, language: string): Settings {
 		height,
 		lessMotion: options["less-motion"],
 		attached: options.attach,
-		timeout: Number(options.timeout) * 1000,
+		timeout: Number(options.timeout ?? seconds) * 1000,
 	};
 }
 
@@ -83,6 +100,11 @@ function readMoving(folder: string): Record<string, Region[]> {
 	const file = join(folder, MOVING_FILE);
 
 	return files.existsSync(file) ? (JSON.parse(files.readFileSync(file, "utf8")) as Record<string, Region[]>) : {};
+}
+
+/** While the screen is locked, the window server gives no picture, so nothing can be filmed. */
+function isScreenLocked(): boolean {
+	return /"CGSSessionScreenIsLocked"\s*=\s*Yes/.test(output("ioreg", "-n", "Root", "-d1"));
 }
 
 /** The last line of a run whose pictures are not those of the screen, so that nobody judges a look by them. */
@@ -124,6 +146,88 @@ async function drive(folder: string) {
 	if (drawnInProcess) sayDrawnInProcess();
 
 	if (!succeeded) process.exitCode = 1;
+}
+
+/** A recipe spends its time waiting for motions and pictures, and not on the processor, so six take as long as one. */
+const RECIPES_AT_ONCE = 6;
+
+/** Runs a recipe as its feature file has it, in the languages and the appearances of this run. */
+async function runRecipe(recipe: Recipe, folder: string, variantOptions: string): Promise<boolean> {
+	// What says `--everywhere` holds in each language and appearance. The others hold in the one that they name.
+	const call = recipe.call.replace(" --everywhere", variantOptions);
+	const begin = Date.now();
+	const shell = spawn("bash", ["-c", `${call} <<'STEPS'\n${recipe.steps}\nSTEPS`], {
+		cwd: root,
+		env: { ...process.env, evidence: folder },
+		stdio: ["ignore", "pipe", "pipe"],
+	});
+
+	const [log, errors, status] = await Promise.all([
+		text(shell.stdout),
+		text(shell.stderr),
+		new Promise<number | null>((settle) => shell.on("close", settle)),
+	]);
+
+	const place = join(folder, `${recipe.name}.log`);
+	files.writeFileSync(place, log + errors);
+
+	const seconds = ((Date.now() - begin) / 1000).toFixed(1);
+
+	if (status === 0) {
+		say(`ok      ${recipe.name}, ${seconds} s`);
+
+		return true;
+	}
+
+	const reasons = (log + errors).split("\n").filter((line) => !/^(✓|warn|Building|These pictures)|\.png$/.test(line));
+	say(`FAILED  ${recipe.name} of ${recipe.feature}, ${seconds} s, ${place}\n${reasons.join("\n").trimEnd()}`);
+
+	return false;
+}
+
+async function runRecipes(folder: string, names: string[]) {
+	if (options.changed === names.length > 0) fail("Name what to run, or give --changed.");
+
+	const chosen = options.changed ? chooseForChanges(options.base) : undefined;
+	const wanted = chosen?.recipes ?? findRecipes(names);
+
+	for (const reason of chosen?.reasons ?? []) say(reason);
+
+	const isLocked = isScreenLocked();
+	const recipes = wanted.filter(({ call }) => !(isLocked && call.includes(" --live")));
+
+	for (const recipe of wanted)
+		if (!recipes.includes(recipe)) say(`not run ${recipe.name}: it films the window, and the screen is locked`);
+
+	if (recipes.length === 0) return say("No recipe to run.");
+
+	const languages = options.everywhere || options.languages || chosen?.languages;
+	const appearances = options.everywhere || options.appearances || chosen?.appearances;
+	const variantOptions = `${languages ? " --languages" : ""}${appearances ? " --appearances" : ""}`;
+
+	files.mkdirSync(folder, { recursive: true });
+
+	const begin = Date.now();
+
+	// A motion takes longest, so it starts early and does not run alone at the end.
+	const isMotion = ({ call }: Recipe) => call.includes("verify.ts motion");
+	const [first, ...others] = [...recipes.filter((recipe) => !isMotion(recipe)), ...recipes.filter(isMotion)];
+	others.sort((one, other) => Number(isMotion(other)) - Number(isMotion(one)));
+
+	// The first one builds the host of the application when it has to, which the others would all wait for.
+	const results = [await runRecipe(first, folder, variantOptions)];
+	const run = async () => {
+		for (let recipe = others.shift(); recipe !== undefined; recipe = others.shift())
+			results.push(await runRecipe(recipe, folder, variantOptions));
+	};
+
+	await Promise.all(Array.from({ length: RECIPES_AT_ONCE }, run));
+
+	const failed = results.filter((succeeded) => !succeeded).length;
+	const seconds = Math.round((Date.now() - begin) / 1000);
+	say(`${results.length} recipes in ${seconds} s, ${failed} failed. Their pictures are in ${folder}.`);
+
+	if (failed > 0) process.exitCode = 1;
 }
 
 /** The filmed frames that were on the screen at moments an equal time apart, each once. */
@@ -172,7 +276,7 @@ async function motion(folder: string) {
 		let recorder: ChildProcess | undefined;
 		const { succeeded, messages, drawnInProcess } = await run(
 			steps,
-			{ ...settings(folder, options.language), frames: options.live ? "filmed" : { folder: frames } },
+			{ ...settings(folder, options.language, MOTION_SECONDS), frames: options.live ? "filmed" : { folder: frames } },
 			{
 				folder: scratch,
 				platform: "host",
@@ -265,7 +369,7 @@ function doctor() {
 
 	check(
 		"the screen is unlocked",
-		!/"CGSSessionScreenIsLocked"\s*=\s*Yes/.test(output("ioreg", "-n", "Root", "-d1")),
+		!isScreenLocked(),
 		"pictures lack the window's buttons and most of the edge of the composer, and only the person can unlock it",
 	);
 
@@ -286,6 +390,8 @@ async function main() {
 	if (command === "start") return start(options.language);
 
 	if (command === "stop") return stop();
+
+	if (command === "recipes" && first) return runRecipes(first, folders.slice(1));
 
 	if (command === "drive" && first) return drive(first);
 
