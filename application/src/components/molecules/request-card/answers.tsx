@@ -62,6 +62,7 @@ export function PermissionAnswers(properties: PermissionAnswersProperties) {
 		() => properties.options.find(({ kind }) => kind === "rejectOnce") ?? properties.options.find(rejects),
 	);
 
+	const names = computed(() => describeNames(properties.options));
 	const others = computed(() => properties.options.filter((option) => option !== rejection()));
 
 	const measure = (part: keyof typeof heights) => (height: number) => {
@@ -81,7 +82,7 @@ export function PermissionAnswers(properties: PermissionAnswersProperties) {
 			<Each of={options()} key={({ identifier }, index) => `${index}/${identifier}`}>
 				{(option) => (
 					<Button
-						label={describeName(option(), properties.options)}
+						label={names().get(option()) ?? ""}
 						icon={ICONS[knownKind(option())]}
 						hint={t(`request.kinds.${knownKind(option())}`)}
 						variant={option().kind === "allowOnce" ? "primary" : "secondary"}
@@ -105,18 +106,20 @@ function knownKind({ kind }: PermissionOption): keyof typeof ICONS {
 	return isOneOf(KINDS, kind) ? kind : "other";
 }
 
-/** The name of an answer, with what it does when another one has the same name or when it has none. */
-function describeName(option: PermissionOption, options: readonly PermissionOption[]): string {
-	const name = showHidden(option.name).trim();
-	const kind = t(`request.kinds.${knownKind(option)}`);
+/** The name of each answer, with what it does when another one has the same name or when it has none. */
+function describeNames(options: readonly PermissionOption[]): ReadonlyMap<PermissionOption, string> {
+	const shown = options.map((option) => ({ option, name: showHidden(option.name).trim() }));
+	const counts = new Map<string, number>();
 
-	if (isBlank(name)) return kind;
+	for (const { name } of shown) counts.set(name.toLowerCase(), (counts.get(name.toLowerCase()) ?? 0) + 1);
 
-	const isShared = options.some((other) => other !== option && isAlike(other.name, option.name));
+	return new Map(
+		shown.map(({ option, name }) => {
+			const kind = t(`request.kinds.${knownKind(option)}`);
 
-	return isShared ? t("request.sameName", { name, kind }) : name;
-}
+			if (isBlank(name)) return [option, kind];
 
-function isAlike(name: string, other: string): boolean {
-	return showHidden(name).trim().toLowerCase() === showHidden(other).trim().toLowerCase();
+			return [option, (counts.get(name.toLowerCase()) ?? 0) > 1 ? t("request.sameName", { name, kind }) : name];
+		}),
+	);
 }

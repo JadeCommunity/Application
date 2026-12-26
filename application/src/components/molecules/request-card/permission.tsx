@@ -2,18 +2,17 @@ import type { KnownPart } from "./content";
 import type { PermissionRequest } from "jade-client";
 import type { Bounds, ViewRef } from "nsh";
 
-import { Icon } from "@jade/components/icon";
-import { triangleAlertIcon } from "@jade/icons";
 import { computed, inputModality, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
-import { isBlank, markHidden, showHidden } from "../../../hidden-characters";
+import { isBlank, markHidden, showHidden, textOf } from "../../../hidden-characters";
 import { formatCount } from "../../../sessions/format";
 import { FormattedText } from "../formatted-text";
 import { CodeBlock } from "../formatted-text/code-block";
 import { Change } from "../step-details/change";
 import { requestCardClasses } from "./classes";
 import { describeGaps, describePart, describeScope, isKnown, showChange, showPlan } from "./content";
+import { Notice } from "./notice";
 
 type PermissionDetailsProperties = {
 	request: PermissionRequest;
@@ -31,26 +30,27 @@ type PermissionDetailsProperties = {
  */
 export function PermissionDetails(properties: PermissionDetailsProperties) {
 	const classes = () => requestCardClasses();
-	const name = () => (isBlank(properties.request.title) ? t("request.unnamed") : properties.request.title);
+
+	// The title can have 129 KiB, so everything here reads it once.
+	const command = computed(() =>
+		markHidden(isBlank(properties.request.title) ? t("request.unnamed") : properties.request.title),
+	);
+
+	const commandText = computed(() => textOf(command()));
 	const parts = computed(() => (properties.request.content ?? []).filter(isKnown));
 
 	return (
 		<>
 			<Each of={describeGaps(properties.request)} key={(text) => text}>
-				{(text) => (
-					<View class={classes().note()}>
-						<Icon glyph={triangleAlertIcon} class={classes().failureIcon()} />
-						<Text class={classes().failureText()}>{text()}</Text>
-					</View>
-				)}
+				{(text) => <Notice text={text()} />}
 			</Each>
 			<View
 				testID="requestCommand"
 				class={classes().command()}
 				onLayout={({ bounds }) => properties.onPlace("command", bounds)}
 			>
-				<Text accessibilityLabel={showHidden(name())} class={classes().commandText()}>
-					<Each of={markHidden(name())} key={(_, index) => String(index)}>
+				<Text accessibilityLabel={commandText()} class={classes().commandText()}>
+					<Each of={command()} key={(_, index) => String(index)}>
 						{(piece) => (
 							<Text class={piece().isMark ? classes().mark() : undefined}>{keepFlagsWhole(piece().text)}</Text>
 						)}
@@ -61,7 +61,7 @@ export function PermissionDetails(properties: PermissionDetailsProperties) {
 				{(part, index) => (
 					<Part
 						part={part()}
-						title={properties.request.title}
+						title={commandText()}
 						room={properties.room}
 						onPlace={index() === 0 ? (bounds) => properties.onPlace("part", bounds) : undefined}
 					/>
@@ -74,7 +74,7 @@ export function PermissionDetails(properties: PermissionDetailsProperties) {
 type PartProperties = {
 	part: KnownPart;
 
-	/** The title of the request, which can end with the path of a change already. */
+	/** The title of the request as it shows, which can end with the path of a change already. */
 	title: string;
 
 	/** The height of what scrolls around it, in points. */
@@ -103,7 +103,7 @@ function Part(properties: PartProperties) {
 						<If when={describeScope(proposed())}>{(scope) => <Text class={classes().noteText()}>{scope()}</Text>}</If>
 						<Change
 							change={proposed()}
-							path={showHidden(properties.title).endsWith(` ${proposed().path}`) ? undefined : proposed().path}
+							path={properties.title.endsWith(` ${proposed().path}`) ? undefined : proposed().path}
 							label={describePart(proposed())}
 							room={properties.room}
 						/>
