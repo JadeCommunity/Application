@@ -20,7 +20,7 @@ import { DuringPress } from "./during-press";
 import { openStorage } from "./storage";
 
 const store = await openStorage();
-const [preferences, drafts] = await Promise.all([openPreferences("Default"), store.read()]);
+const [preferences, drafts] = await Promise.all([openPreferences(), store.read()]);
 
 /** A picture as a message names it. The samples show an image from what names it. */
 function picture({ file, width, height }: (typeof pictures)[keyof typeof pictures], copy: number): ImageContent {

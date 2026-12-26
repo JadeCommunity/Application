@@ -13,7 +13,7 @@ import { openPreferences } from "../../src/preferences/state";
 import { agents, newProjects, sessions } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
 
-const preferences = await openPreferences("Default");
+const preferences = await openPreferences();
 
 const names = ["Application", "Host", "Plugins", "Documentation"];
 

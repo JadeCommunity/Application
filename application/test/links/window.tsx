@@ -11,7 +11,7 @@ import { openPreferences } from "../../src/preferences/state";
 import { sessions } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
 
-const preferences = await openPreferences("Default");
+const preferences = await openPreferences();
 
 let open: (link: string) => void;
 

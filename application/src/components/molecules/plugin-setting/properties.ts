@@ -22,7 +22,7 @@ export type ControlProperties<Type extends ControlType = ControlType> = {
 	onChange: (value?: SettingValue) => Promise<RequestOutcome>;
 };
 
-/** Whether the profile keeps a value, which the person can take back. */
+/** Whether the host keeps a value that the person set, and can take back. */
 export function canReset(setting: Setting): boolean {
-	return setting.source === "profile";
+	return setting.source !== "default" && setting.source !== "file";
 }

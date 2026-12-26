@@ -16,7 +16,7 @@ import { agentMessage, personMessage } from "../../src/sessions/messages";
 import { copyPicture, pictures } from "../../src/sessions/pictures";
 import { createSamples } from "../../src/sessions/samples";
 
-const preferences = await openPreferences("Default");
+const preferences = await openPreferences();
 
 /** A picture as a transcript names it. The samples show an image from what names it. */
 function sent({ file, width, height }: (typeof pictures)[keyof typeof pictures], copy?: number): ImageContent {

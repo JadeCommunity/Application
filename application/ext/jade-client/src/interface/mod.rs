@@ -67,11 +67,8 @@ mod values;
 const IMAGE_DIRECTORY: &str = "session-images";
 
 /// The folder of what the person wrote and did not send, in the data directory of the application, where NSH keeps the
-/// preferences too.
-const DRAFT_DIRECTORY: &str = "drafts";
-
-/// The profile that a host serves until a person can make others (D-0036).
-const PROFILE: &str = "Default";
+/// preferences too. The drafts of a person are there already, so it stays as it is.
+const DRAFT_DIRECTORY: &str = "drafts/Default";
 
 /// The host of this computer.
 #[module]
@@ -114,7 +111,7 @@ impl Host {
 fn draft_directory(data_directory: &Path, state_directory: &Path) -> PathBuf {
 	let host = state_directory.to_string_lossy().replace('/', "%");
 
-	return data_directory.join(DRAFT_DIRECTORY).join(PROFILE).join(host);
+	return data_directory.join(DRAFT_DIRECTORY).join(host);
 }
 
 #[cfg(test)]
@@ -123,7 +120,7 @@ mod tests {
 	use std::path::Path;
 
 	#[test]
-	fn the_drafts_of_each_host_have_a_folder_of_their_own_in_the_profile() {
+	fn the_drafts_of_each_host_have_a_folder_of_their_own() {
 		assert_eq!(
 			draft_directory(Path::new("/data"), Path::new("/Users/person/.local/state/jade")),
 			Path::new("/data/drafts/Default/%Users%person%.local%state%jade"),

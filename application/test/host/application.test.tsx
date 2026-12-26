@@ -76,7 +76,7 @@ test("says nothing of the sessions before the host has given them", async () => 
 	await application.host.send("lists", { projects: [], sessions: [] });
 	expect(application.shows("text:Connecting to the host…")).toBe(false);
 
-	// A profile without a session opens on a new one.
+	// A host without a session opens on a new one.
 	expect(application.count("text:New session")).toBe(2);
 });
 

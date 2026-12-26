@@ -13,7 +13,7 @@ Code: `application/src/components/organisms/command-center`, `application/src/co
 - `center-names` shows the title and the project whole in a tooltip when one of them is cut.
 - `center-session` opens a session, and its composer takes the focus. `center-command` runs a command. Both close the list.
 - `center-settle` settles the open session, or brings it back when it is settled. While that one waits or works, it settles the session when the agent is done. It has no keys.
-- `center-new-session` starts a session, beside one that waits with a text, such as that of a [link](links.md). It is dimmed in a profile without sessions.
+- `center-new-session` starts a session, beside one that waits with a text, such as that of a [link](links.md). It is dimmed on a host without sessions.
 - `center-highlight` fills the row that Return chooses in gray, with the corners of a session row. It has no edge, whether the keys or the pointer moved it (D-0135).
 - `center-escape` clears the search, then closes. The field that had the focus has it again.
 - `center-empty` says that nothing matches, with the words that were typed.

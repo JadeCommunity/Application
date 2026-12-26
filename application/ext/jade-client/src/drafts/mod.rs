@@ -3,8 +3,8 @@
 //! Each draft has a folder with one JSON file and its images, so that a change of one never writes another. The file is
 //! replaced as a whole, after its images are there: a crash, a kill or a full disk leaves the last good state.
 //!
-//! A folder of drafts belongs to one process while that runs, which holds a lock on it. Another copy of the application on
-//! the same profile makes a folder of its own, so neither can write over the drafts of the other or send one twice. The
+//! A folder of drafts belongs to one process while that runs, which holds a lock on it. Another copy of the application for
+//! the same host makes a folder of its own, so neither can write over the drafts of the other or send one twice. The
 //! next process to start takes the folders of those that ended, and puts their drafts together ([`DraftFolder`]).
 //!
 //! [`DraftKeeper`] writes away from the engine, a moment after a change.

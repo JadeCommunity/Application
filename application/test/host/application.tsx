@@ -229,7 +229,7 @@ host.on<{ failure?: RequestFailure; session?: HostSession }>("answer", ({ failur
 	unanswered.shift()?.(failure ? { kind: "failed", failure } : { kind: "done" });
 });
 
-const preferences = await openPreferences("Default");
+const preferences = await openPreferences();
 const source = createHostSessions(connection);
 
 mount(() => (

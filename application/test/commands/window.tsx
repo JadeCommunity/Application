@@ -42,7 +42,7 @@ host.on<SentCommand>("register", ({ label, unavailable, ...command }) => {
 
 host.on<string>("remove", (identifier) => removals.get(identifier)?.());
 
-const preferences = await openPreferences("Default");
+const preferences = await openPreferences();
 
 mount(() => (
 	<Window id="main" title="Jade" titleBar={{ style: "hidden", controlsOffset: WINDOW_BUTTONS_OFFSET }}>
