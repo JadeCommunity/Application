@@ -552,6 +552,48 @@ test("shows the texts of the standard settings in Portuguese, and those of a plu
 		expect([text, application.shows(`text:${text}`)]).toEqual([text, true]);
 });
 
+for (const platform of ["ios", "android"] as const) {
+	const openPlugin = async (name: string) => {
+		const application = await open("./plugins-window.tsx", { platform, width: 390, height: 844 });
+
+		await application.openWithUrl("jade://settings/plugins");
+		await application.press(`text:${name}`);
+
+		return application;
+	};
+
+	test(`calls each plugin by what its row says on ${platform}`, async () => {
+		const application = await open("./plugins-window.tsx", { platform, width: 390, height: 844 });
+
+		await application.openWithUrl("jade://settings/plugins");
+		expect(application.count("label:Claude Code, Ready")).toBe(1);
+		expect(application.count("label:Pi, Needs you to sign in, Run pi and use /login.")).toBe(1);
+	});
+
+	// Only a system draws its menus, so no test here opens that of a choice.
+	test(`says what each setting is set to at the end of its row on ${platform}`, async () => {
+		const application = await openPlugin("Assistant");
+		const middleOf = (selector: string) => {
+			const { y = 0, height = 0 } = application.layout(selector) ?? {};
+
+			return Math.round(y + height / 2);
+		};
+
+		expect(middleOf("text:Ask first")).toBe(middleOf("text:Permissions"));
+		expect(middleOf("label:Temperature")).toBe(middleOf("text:Temperature"));
+	});
+
+	test(`has the arguments in rows of their own on ${platform}`, async () => {
+		const application = await openPlugin("Claude Code");
+
+		await application.press("text:Add an argument");
+		await application.type("label:Argument 1", "--verbose");
+		await application.press("label:Remove argument 1");
+		expect(application.shows("text:--verbose")).toBe(true);
+		expect(application.shows("label:Argument 1")).toBe(false);
+	});
+}
+
 for (const platform of ["ios", "android"] as const)
 	test(`goes back from a plugin to the list and then to the pages on ${platform}`, async () => {
 		const application = await open("./plugins-window.tsx", { platform, width: 390, height: 844 });

@@ -6,12 +6,12 @@ import type { Accessor } from "nsh";
 import { Button } from "@jade/components/button";
 import { folderIcon, foldersIcon, triangleAlertIcon } from "@jade/icons";
 import { findGlyph } from "@jade/icons/names";
-import { computed, signal } from "nsh";
+import { computed, platform, signal } from "nsh";
 import { t } from "nsh/i18n";
 
 import { ProjectMark } from "../components/atoms/project-mark";
 import { SettingNote } from "../components/atoms/setting-note";
-import { IconPicker } from "../components/molecules/icon-picker";
+import { IconPage, IconPicker, nameIcon } from "../components/molecules/icon-picker";
 import { ProjectColorPicker } from "../components/molecules/project-color-picker";
 import { ProjectName } from "../components/molecules/project-name";
 import { titleIcon } from "../icon-catalogue";
@@ -76,7 +76,11 @@ function listPage(options: ProjectPagesOptions, drafts: Drafts): SettingsPage {
 			{
 				title: () => t("settings.projects.all"),
 				description: reason,
-				settings: [...projects.map((project) => projectLink(project, drafts)), addSetting(options)],
+				settings: [
+					...projects.map((project) => projectLink(project, drafts)),
+					// A phone cannot pick a folder of the computer.
+					...(platform.desktop ? [addSetting(options)] : []),
+				],
 			},
 		],
 	};
@@ -99,6 +103,10 @@ function projectLink(project: Project, drafts: Drafts): SettingsLink {
 				</If>
 			</>
 		),
+		facts: () => [
+			...(project.folderExists ? [] : [t("settings.projects.missing")]),
+			...(drafts.hasProblem(project.identifier) ? [t("settings.projects.unsent")] : []),
+		],
 	};
 }
 
@@ -126,7 +134,10 @@ function projectPage(project: Project, options: ProjectPagesOptions, drafts: Dra
 	const { identifier } = project;
 	const current = () => options.projects().find((candidate) => candidate.identifier === identifier);
 
-	const choose = async (chosen: Promise<RequestOutcome>, { onProblem }: SettingControlProperties) => {
+	const choose = async (
+		chosen: Promise<RequestOutcome>,
+		{ onProblem }: Pick<SettingControlProperties, "onProblem">,
+	) => {
 		onProblem();
 
 		const outcome = await chosen;
@@ -142,6 +153,21 @@ function projectPage(project: Project, options: ProjectPagesOptions, drafts: Dra
 			project.icon === undefined || findGlyph(project.icon)
 				? undefined
 				: t("settings.projects.icon.missing", { name: titleIcon(project.icon) }),
+		ownPage: ({ onProblem }) => {
+			const shown = () => current() ?? project;
+
+			return {
+				value: () => nameIcon(shown()),
+				mark: () => <ProjectMark project={shown()} />,
+				content: () => (
+					<IconPage
+						label={t("settings.projects.icon.label")}
+						project={shown()}
+						onPick={(picked) => void choose(options.chooseProjectIcon(identifier, picked), { onProblem })}
+					/>
+				),
+			};
+		},
 		control: (properties) => {
 			const shown = follow(current, project);
 
@@ -158,6 +184,7 @@ function projectPage(project: Project, options: ProjectPagesOptions, drafts: Dra
 
 	const color: Setting = {
 		key: "color",
+		isUnder: true,
 		title: () => t("settings.projects.color.label"),
 		description: () => t("settings.projects.color.description"),
 		options: () => PROJECT_COLORS.map((each) => t(`settings.projects.color.${each}`)),
@@ -206,7 +233,14 @@ function projectPage(project: Project, options: ProjectPagesOptions, drafts: Dra
 		key: "remove",
 		title: () => t("settings.projects.remove.label"),
 		description: () => t("settings.projects.remove.description"),
-		control: (properties) => <RemoveProject project={project} options={options} onProblem={properties.onProblem} />,
+		action: ({ onProblem }) => ({
+			label: () => t("settings.projects.remove.button"),
+			isDestructive: true,
+			run: createRemoval(project, options, onProblem),
+		}),
+		control: ({ onProblem }) => (
+			<Button label={t("settings.projects.remove.button")} onPress={createRemoval(project, options, onProblem)} />
+		),
 	};
 
 	return {
@@ -223,28 +257,27 @@ function projectPage(project: Project, options: ProjectPagesOptions, drafts: Dra
 	};
 }
 
-type RemoveProjectProperties = Pick<SettingControlProperties, "onProblem"> & {
-	project: Project;
-	options: ProjectPagesOptions;
-};
-
-/** The button that takes a project out of Jade, once the person knows what goes with it. */
-function RemoveProject(properties: RemoveProjectProperties) {
+/** Gives what takes a project out of Jade, once the person knows what goes with it. */
+function createRemoval(
+	removed: Project,
+	options: ProjectPagesOptions,
+	onProblem: SettingControlProperties["onProblem"],
+): () => void {
 	const isRunning = signal(false);
 
 	const remove = async () => {
-		const { all, hasDraft, leave, projects, removeProject } = properties.options;
-		const { identifier } = properties.project;
+		const { all, hasDraft, leave, projects, removeProject } = options;
+		const { identifier } = removed;
 
 		// Another press while the first one still asks or runs would ask again.
 		if (isRunning()) return;
 
 		isRunning.set(true);
-		properties.onProblem();
+		onProblem();
 
 		const sessions = all().filter((session) => session.projectIdentifier === identifier);
 		const isConfirmed = await confirmRemoval({
-			project: projects().find((project) => project.identifier === identifier)?.name ?? properties.project.name,
+			project: projects().find((project) => project.identifier === identifier)?.name ?? removed.name,
 			sessions: sessions.length,
 			unfinished: sessions.filter(({ state }) => state === "working" || state === "waiting").length,
 			hasDrafts: sessions.some((session) => hasDraft(session.identifier)),
@@ -255,10 +288,10 @@ function RemoveProject(properties: RemoveProjectProperties) {
 		isRunning.set(false);
 
 		if (outcome?.kind === "failed")
-			return properties.onProblem(explainFailure({ action: "removeProject", reason: outcome.failure }));
+			return onProblem(explainFailure({ action: "removeProject", reason: outcome.failure }));
 
-		if (outcome) leave(pageOf(properties.project));
+		if (outcome) leave(pageOf(removed));
 	};
 
-	return <Button label={t("settings.projects.remove.button")} onPress={() => void remove()} />;
+	return () => void remove();
 }

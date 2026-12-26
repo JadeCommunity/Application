@@ -3,7 +3,7 @@ import { tv } from "tailwind-variants/lite";
 
 export const projectColorPickerClasses = tv({
 	slots: {
-		base: "flex-row flex-wrap gap-0.5",
+		base: "flex-row",
 		// The edge of the picked one stands apart from the mark in it, so that no color hides it. The pointer changes the
 		// edge too, because a fill would leave some colors less than 3 to 1.
 		color: [
@@ -13,8 +13,9 @@ export const projectColorPickerClasses = tv({
 	},
 	variants: {
 		// The one that nobody chose stands apart from the set.
-		automatic: { true: { color: "mr-2" } },
-		// Nine of them fit beside each other on a phone.
-		touch: { true: { color: "h-9 w-9" }, false: { color: "h-7 w-7" } },
+		automatic: { true: {} },
+		// Nine of them share the width of a phone, so that none stands alone in a second row.
+		touch: { true: { color: "h-9 flex-1" }, false: { base: "flex-wrap gap-0.5", color: "h-7 w-7" } },
 	},
+	compoundVariants: [{ automatic: true, touch: false, class: { color: "mr-2" } }],
 });

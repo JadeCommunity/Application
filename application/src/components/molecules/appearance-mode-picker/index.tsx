@@ -2,7 +2,7 @@ import type { AppearanceMode } from "../../../preferences/preferences";
 import type { Themes } from "../../../themes/theme";
 import type { ViewRef } from "nsh";
 
-import { Text, View } from "nsh";
+import { platform, Text, View } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -56,7 +56,15 @@ export function AppearanceModePicker(properties: AppearanceModePickerProperties)
 								</View>
 							</View>
 						</If>
-						<Text class={classes().name()}>{t(`settings.appearance.mode.${mode()}`)}</Text>
+						<Text
+							class={classes().name()}
+							// A word of a large text would break in its middle under a picture.
+							adjustsFontSizeToFit={!platform.desktop}
+							minimumFontScale={0.4}
+							style={platform.desktop ? undefined : { numberOfLines: 1 }}
+						>
+							{t(`settings.appearance.mode.${mode()}`)}
+						</Text>
 					</Radio>
 				)}
 			</Each>

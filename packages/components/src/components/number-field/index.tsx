@@ -1,7 +1,7 @@
 import type { ViewRef } from "nsh";
 
 import { chevronDownIcon, chevronUpIcon } from "@jade/icons";
-import { platform } from "nsh";
+import { nativeComponent, platform, View } from "nsh";
 import { NumberInput } from "nsh/base";
 
 import { Icon } from "../icon";
@@ -40,9 +40,59 @@ type NumberFieldProperties = {
 	onBlur?: () => void;
 };
 
-/** A field for a number, which the person types or steps. Once they leave it, it holds the number between its limits. */
+/** The stepper of UIKit, from `jade-phone`. */
+const NativeStepper = nativeComponent<
+	{ look: { label: string; value: number; minimum: number; maximum: number; step: number } },
+	{ change: { value: number } }
+>("jade.stepper", { props: ["look"], events: ["change"] });
+
+/** How far a stepper goes that has no limit of its own. */
+const FARTHEST = 1e9;
+
+const HAS_SYSTEM_STEPPER = platform.os === "ios";
+
+const decimalsOf = (value: number | null) =>
+	String(value ?? 0)
+		.split(".")
+		.at(1)?.length ?? 0;
+
+/**
+ * A field for a number, which the person types or steps. Once they leave it, it holds the number between its limits. An
+ * iPhone has the stepper of its system beside it.
+ */
 export function NumberField(properties: NumberFieldProperties) {
-	const classes = () => numberFieldClasses({ touch: !platform.desktop, invalid: properties.invalid });
+	if (!HAS_SYSTEM_STEPPER) return NumberInputField(properties);
+
+	const step = (value: number) => {
+		// The system adds as computers do, where 0.7 and 0.1 are 0.7999….
+		const decimals = Math.max(decimalsOf(properties.step ?? 1), decimalsOf(properties.value));
+
+		properties.onChange(Number(value.toFixed(decimals)));
+		properties.onSubmit?.();
+	};
+
+	return (
+		<View class={numberFieldClasses().beside({ class: properties.class })}>
+			<NumberInputField {...properties} class={undefined} />
+			<View accessible={false} onPress={() => {}}>
+				<NativeStepper
+					look={{
+						label: properties.label,
+						value: properties.value ?? 0,
+						minimum: properties.minimum ?? -FARTHEST,
+						maximum: properties.maximum ?? FARTHEST,
+						step: properties.step ?? 1,
+					}}
+					onChange={({ value }) => step(value)}
+				/>
+			</View>
+		</View>
+	);
+}
+
+function NumberInputField(properties: NumberFieldProperties) {
+	const classes = () =>
+		numberFieldClasses({ touch: !platform.desktop, invalid: properties.invalid, isPlain: HAS_SYSTEM_STEPPER });
 
 	return (
 		<NumberInput

@@ -12,6 +12,11 @@ import { BooleanControl, NumberControl, TextControl } from "./single";
 /** The types that have a control here. */
 const KNOWN_TYPES = ["text", "number", "integer", "boolean", "arguments", "variables"] as const;
 
+/** Whether a type has a control here. A newer host can have others. */
+export function hasControl(type: ControlType): boolean {
+	return isOneOf(KNOWN_TYPES, type);
+}
+
 /** Whether the control of a type has more to show than the end of a row has room for. */
 export function isWideControl(type: ControlType): boolean {
 	return type === "arguments" || type === "variables";
@@ -24,7 +29,7 @@ export function isWideControl(type: ControlType): boolean {
 export function PluginSetting(properties: ControlProperties) {
 	const { control, source } = properties.setting;
 
-	if (source === "file" && isOneOf(KNOWN_TYPES, control.type)) return <ReadOnlyValue setting={properties.setting} />;
+	if (source === "file" && hasControl(control.type)) return <ReadOnlyValue setting={properties.setting} />;
 
 	switch (control.type) {
 		case "text":

@@ -6,13 +6,14 @@ import type { Accessor } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { puzzleIcon, triangleAlertIcon } from "@jade/icons";
-import { computed, signal } from "nsh";
+import { computed, platform, signal } from "nsh";
 import { t } from "nsh/i18n";
 
 import { AgentMark } from "../components/atoms/agent-mark";
 import { SettingNote } from "../components/atoms/setting-note";
-import { AgentStatus } from "../components/molecules/agent-status";
-import { isWideControl, PluginSetting } from "../components/molecules/plugin-setting";
+import { AgentStatus, describeStatus } from "../components/molecules/agent-status";
+import { hasControl, isWideControl, PluginSetting } from "../components/molecules/plugin-setting";
+import { canReset } from "../components/molecules/plugin-setting/properties";
 import { RefreshAgents } from "../components/molecules/refresh-agents";
 import { agentsOf, describeSetting, namePlugin, nameSetting } from "../plugins/names";
 import { findAgent } from "../sessions/agents";
@@ -81,7 +82,8 @@ function pluginLink(plugin: PluginSettings, options: PluginPagesOptions): Settin
 	return {
 		page: pageOf(plugin),
 		title: () => namePlugin(plugin.plugin, options.agents()),
-		description: () => t("settings.plugins.version", { version: plugin.version }),
+		// A phone has it on the page of the plugin.
+		description: () => (platform.desktop ? t("settings.plugins.version", { version: plugin.version }) : ""),
 		mark: () => (
 			<If when={findAgent(plugin.plugin) !== "unknown"} else={<Icon glyph={puzzleIcon} />}>
 				<AgentMark agent={findAgent(plugin.plugin)} />
@@ -97,6 +99,10 @@ function pluginLink(plugin: PluginSettings, options: PluginPagesOptions): Settin
 				</If>
 			</>
 		),
+		facts: () => [
+			...agents().flatMap((agent) => describeStatus(agent, agents().length > 1)),
+			...(options.plugins.drafts.hasProblem(plugin.plugin) ? [t("settings.plugins.unsent")] : []),
+		],
 	};
 }
 
@@ -138,31 +144,45 @@ function agentSetting(agent: Agent, options: PluginPagesOptions): Setting {
 
 			return <AgentStatus agent={current()} />;
 		},
-		control: (properties) => <AgentControl refresh={options.refreshAgents} onProblem={properties.onProblem} />,
+		value: () => agent.version ?? "",
+		action: ({ onProblem }) => {
+			const { isRunning, run } = createRefresh(options.refreshAgents, onProblem);
+
+			return {
+				label: () => t(isRunning() ? "agent.refreshing" : "agent.refresh"),
+				isRunning,
+				run,
+			};
+		},
+		control: (properties) => {
+			const { isRunning, run } = createRefresh(options.refreshAgents, properties.onProblem);
+
+			return <RefreshAgents refresh={{ isRunning: isRunning(), run }} />;
+		},
 	};
 }
 
-type AgentControlProperties = Pick<SettingControlProperties, "onProblem"> & {
-	refresh: SessionSource["refreshAgents"];
-};
-
-function AgentControl(properties: AgentControlProperties) {
+/** Has the host look for its agents again, once at a time. */
+function createRefresh(
+	refresh: SessionSource["refreshAgents"],
+	onProblem: SettingControlProperties["onProblem"],
+): { isRunning: Accessor<boolean>; run: () => void } {
 	const isRunning = signal(false);
 
-	const refresh = async () => {
+	const look = async () => {
 		if (isRunning()) return;
 
 		isRunning.set(true);
-		properties.onProblem();
+		onProblem();
 
-		const outcome = await properties.refresh();
+		const outcome = await refresh();
 
 		isRunning.set(false);
 
-		if (outcome.kind === "failed") properties.onProblem(explainFailure({ action: "refresh", reason: outcome.failure }));
+		if (outcome.kind === "failed") onProblem(explainFailure({ action: "refresh", reason: outcome.failure }));
 	};
 
-	return <RefreshAgents refresh={{ isRunning: isRunning(), run: () => void refresh() }} />;
+	return { isRunning, run: () => void look() };
 }
 
 /** What the row of a setting shows besides its control. */
@@ -205,6 +225,42 @@ export function hostSetting(
 		description,
 		options: () => (control.type === "text" ? control.choices.map((choice) => choice.label) : []),
 		wide: isWideControl(control.type),
+		isList: isWideControl(control.type) && !isInFile,
+		isUnder: !hasControl(control.type) || (isWideControl(control.type) && isInFile),
+		choice:
+			control.type === "text" && control.choices.length > 0 && !isInFile
+				? ({ onProblem }) => {
+						const current = follow(() => find()?.settings.find((candidate) => candidate.key === key), setting);
+						const text = () => {
+							const shown = current().control;
+
+							return shown.type === "text" ? shown : control;
+						};
+
+						const change = async (value: string | undefined) => {
+							onProblem();
+
+							const outcome = await source.changeSetting(
+								plugin,
+								key,
+								value === undefined ? undefined : { type: "text", value },
+							);
+
+							if (outcome.kind === "failed") onProblem(explainFailure({ action: "setting", reason: outcome.failure }));
+						};
+
+						return {
+							options: () => text().choices.map(({ value, label }) => ({ value, title: label })),
+							value: () => text().value,
+							pick: (value) => void change(value),
+							reset: () => {
+								if (!canReset(current())) return undefined;
+
+								return { label: t("settings.plugins.reset"), run: () => void change(undefined) };
+							},
+						};
+					}
+				: undefined,
 		problem,
 		note: () => (isInFile ? t("settings.plugins.setInFile", { key: place }) : undefined),
 		control: (properties) => {

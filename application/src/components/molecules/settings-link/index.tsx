@@ -22,11 +22,18 @@ export function SettingsLink(properties: SettingsLinkProperties) {
 	const classes = () => settingsLinkClasses();
 	const { mark: Mark, details: Details } = properties.link;
 
+	const name = () => {
+		const { title, description, facts } = properties.link;
+
+		return [title(), description(), ...(facts?.() ?? [])].filter(Boolean).join(", ");
+	};
+
 	return (
 		<SegmentedListItem
 			ref={properties.ref}
 			title={properties.link.title()}
-			detail={properties.link.description()}
+			label={name()}
+			detail={properties.link.description() || undefined}
 			leading={
 				Mark && (
 					<View class={classes().mark()}>

@@ -11,12 +11,16 @@ import { AppearanceModePicker } from "../components/molecules/appearance-mode-pi
 import { appearanceModes } from "../preferences/preferences";
 import { findTheme, installedThemes } from "../themes/installed";
 
+const optionsOf = (kind: ThemeKind) =>
+	installedThemes(kind).map(({ identifier, theme }) => ({ value: identifier, title: theme.name }));
+
 /** The page where a person picks the appearance and the theme of each kind (D-0108). */
 export function appearancePage({ preferences, change }: PreferencesState): SettingsPage {
 	const picked = (kind: ThemeKind) => findTheme(kind, preferences().themes[kind]);
 
 	const mode: Setting = {
 		wide: true,
+		isPicture: true,
 		title: () => t("settings.appearance.mode.label"),
 		description: () => t("settings.appearance.mode.description"),
 		options: () => appearanceModes.map((value) => t(`settings.appearance.mode.${value}`)),
@@ -35,14 +39,17 @@ export function appearancePage({ preferences, change }: PreferencesState): Setti
 		title: () => t(`settings.appearance.themes.${kind}.label`),
 		description: () => t(`settings.appearance.themes.${kind}.description`),
 		options: () => installedThemes(kind).map((installed) => installed.theme.name),
+		choice: () => ({
+			options: () => optionsOf(kind),
+			value: () => picked(kind).identifier,
+			mark: (identifier) => <ThemeSwatch theme={findTheme(kind, identifier).theme} />,
+			pick: (identifier) => change({ themes: { ...preferences().themes, [kind]: identifier } }),
+		}),
 		control: (properties) => (
 			<Select
 				label={properties.label}
 				describedBy={properties.describedBy}
-				options={installedThemes(kind).map((installed) => ({
-					value: installed.identifier,
-					title: installed.theme.name,
-				}))}
+				options={optionsOf(kind)}
 				mark={(identifier) => <ThemeSwatch theme={findTheme(kind, identifier).theme} />}
 				value={picked(kind).identifier}
 				onChange={(identifier) => change({ themes: { ...preferences().themes, [kind]: identifier } })}

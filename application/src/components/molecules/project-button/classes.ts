@@ -1,3 +1,3 @@
 import { tv } from "tailwind-variants/lite";
 
-export const projectButtonClasses = tv({ slots: { none: "text-muted-foreground px-4 text-sm" } });
+export const projectButtonClasses = tv({ slots: { none: "text-muted-foreground text-subheadline px-4" } });

@@ -401,10 +401,10 @@ for (const platform of ["ios", "android"] as const)
 		const application = await openProjects(undefined, { platform, width: 390, height: 844 });
 
 		await application.press(folderText("/Users/person/Developer/Empty"));
-		await application.press(ICON);
+		await application.press("text:Icon");
 		await application.press("role:option[Activity]");
-		await application.waitFor(SEARCH, { state: "gone" });
-		expect(application.count("label:Icon: Activity")).toBe(1);
+		await application.back();
+		expect(application.shows("text:Activity")).toBe(true);
 
 		await application.press("role:radio[Teal]");
 		expect(application.accessibility("role:radio[Teal]")?.checked).toBe("true");

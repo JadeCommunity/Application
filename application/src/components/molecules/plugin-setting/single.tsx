@@ -117,6 +117,7 @@ export function TextControl(properties: ControlProperties<"text">) {
 			) : (
 				<TextField
 					verbatim
+					atEnd
 					label={properties.label}
 					describedBy={properties.describedBy}
 					value={draft.value()}
