@@ -8,6 +8,7 @@ import { t } from "nsh/i18n";
 
 import { nameNeed } from "../../../sessions/agents";
 import { isReady } from "../../../sessions/starting";
+import { besideLine } from "../../text-size";
 import { agentStatusClasses } from "./classes";
 
 type AgentStatusProperties = {
@@ -42,7 +43,9 @@ export function AgentStatus(properties: AgentStatusProperties) {
 	return (
 		<View class={classes().base()}>
 			<View class={classes().state()}>
-				<Icon glyph={canStart() ? circleCheckIcon : triangleAlertIcon} size={12} class={classes().stateIcon()} />
+				<View class={classes().iconPlace()} style={besideLine(20)}>
+					<Icon glyph={canStart() ? circleCheckIcon : triangleAlertIcon} size={12} class={classes().stateIcon()} />
+				</View>
 				<Text class={classes().stateText()}>{nameState(properties.agent, properties.named)}</Text>
 			</View>
 			<If when={canStart() ? undefined : properties.agent.hint}>

@@ -6,6 +6,7 @@ import { SegmentedListItem } from "@jade/components/segmented-list";
 import { chevronRightIcon } from "@jade/icons";
 import { View } from "nsh";
 
+import { besideLine } from "../../text-size";
 import { settingsLinkClasses } from "./classes";
 
 type SettingsLinkProperties = {
@@ -36,7 +37,7 @@ export function SettingsLink(properties: SettingsLinkProperties) {
 			detail={properties.link.description() || undefined}
 			leading={
 				Mark && (
-					<View class={classes().mark()}>
+					<View class={classes().mark()} style={besideLine(22)}>
 						<Mark />
 					</View>
 				)

@@ -10,6 +10,7 @@ import { t } from "nsh/i18n";
 
 import { findPage, pathTo } from "../../../settings/pages";
 import { SheetPage } from "../../molecules/sheet-page";
+import { isTextLarge } from "../../text-size";
 import { SettingsForm } from "../settings-form";
 import { settingsStackClasses } from "./classes";
 
@@ -97,7 +98,8 @@ export function SettingsStack(properties: SettingsStackProperties) {
 										{(page) => (
 											<SegmentedListItem
 												title={page().title()}
-												leading={<Icon glyph={page().icon} size={20} />}
+												// A long name in large text needs the room, or it would break in its middle.
+												leading={isTextLarge() ? undefined : <Icon glyph={page().icon} size={20} />}
 												trailing={<Icon glyph={chevronRightIcon} class={classes().arrow()} />}
 												onPress={() => properties.onPageChange(page().identifier)}
 											/>

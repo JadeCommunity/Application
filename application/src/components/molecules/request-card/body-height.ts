@@ -2,14 +2,16 @@ import type { Bounds } from "nsh";
 
 import { signal } from "nsh";
 
+import { growing } from "../../text-size";
+
 /** The least of a longer body that shows, in points, which is about one item. */
 const SMALLEST = 40;
 
 /** How much of an item shows at least, in points, so that its title can be read through the fade. */
-const SEEN = 28;
+const seen = () => growing(20) + 8;
 
 /** From the top of a list to the middle of the last line over it: the space between both, and half of the line. */
-const LAST_LINE = 22;
+const lastLine = () => 12 + growing(20) / 2;
 
 /** The places of the items of a list in the body of a card. */
 export type ItemPlaces = {
@@ -37,8 +39,10 @@ export function createItemPlaces(): ItemPlaces {
 			if (content <= room) return content;
 
 			const top = above + listTop();
-			const middles = [...items().values()].map(({ origin, size }) => top + origin.y + Math.max(SEEN, size.height / 2));
-			const fitting = [top - LAST_LINE, ...middles].filter((place) => place > 0 && place <= room);
+			const middles = [...items().values()].map(
+				({ origin, size }) => top + origin.y + Math.max(seen(), size.height / 2),
+			);
+			const fitting = [top - lastLine(), ...middles].filter((place) => place > 0 && place <= room);
 
 			return Math.min(content, Math.max(SMALLEST, fitting.length > 0 ? Math.max(...fitting) : room));
 		},

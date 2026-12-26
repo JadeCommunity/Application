@@ -17,6 +17,10 @@ export const stepRunClasses = tv({
 		room: "min-w-0 flex-1",
 		count: "text-tertiary pointer-coarse:text-footnote shrink-0 text-xs tabular-nums @max-md/run:hidden",
 	},
+	variants: {
+		/** It goes on in another line. */
+		isLarge: { true: { asks: "shrink" } },
+	},
 });
 
 export const runMarkClasses = tv({

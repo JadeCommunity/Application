@@ -2,14 +2,14 @@ import type { JSX } from "nsh";
 
 import { createMotion, View } from "nsh";
 
+import { openingLineHeight } from "../../text-size";
 import { railClasses } from "./classes";
 
 /** How far each level goes in, which is the room of a mark, and where the rail stands in that, in points. */
 const LEVEL = 22;
 const RAIL = 6;
 
-/** The middle of a line of the conversation, and the part of an elbow that is round. */
-const MIDDLE = 14;
+/** The part of an elbow that is round. */
 const BEND = 7;
 
 // better-motion: what comes every second or two only fades, in 150 ms at most.
@@ -56,7 +56,7 @@ type RailRowProperties = {
 export function RailRow(properties: RailRowProperties) {
 	const classes = () => railClasses();
 	const depth = () => Math.max(0, properties.goesOn.length - 1);
-	const middle = () => properties.middle ?? MIDDLE;
+	const middle = () => properties.middle ?? openingLineHeight() / 2;
 
 	const motion = properties.arrives ? createMotion({ enter: "fadeIn", duration: ARRIVING_MILLISECONDS }) : undefined;
 

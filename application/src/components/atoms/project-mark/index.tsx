@@ -34,7 +34,9 @@ export function ProjectMark(properties: ProjectMarkProperties) {
 						when={findGlyph(project().icon ?? "")}
 						else={
 							<View testID="projectMark" class={classes().tile()} style={{ backgroundColor: automatic(0.45) }}>
-								<Text class={classes().letter()}>{formatInitial(project().name)}</Text>
+								<Text allowFontScaling={false} class={classes().letter()}>
+									{formatInitial(project().name)}
+								</Text>
 							</View>
 						}
 					>

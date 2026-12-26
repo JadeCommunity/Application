@@ -14,6 +14,7 @@ import { t } from "nsh/i18n";
 import { isBlank, showHidden } from "../../../hidden-characters";
 import { explainReason } from "../../../sessions/failures";
 import { formatCount } from "../../../sessions/format";
+import { besideLine, MOST_SCALE } from "../../text-size";
 import { LEAST_ANSWERS, PermissionAnswers, rejects } from "./answers";
 import { createItemPlaces } from "./body-height";
 import { requestCardClasses } from "./classes";
@@ -333,7 +334,9 @@ export function RequestCard(properties: RequestCardProperties) {
 			</If>
 			<If when={request()}>
 				<View class={classes().titleLine()}>
-					<View class={classes().dot()} />
+					<View class={classes().dotPlace()} style={besideLine(22)}>
+						<View class={classes().dot()} />
+					</View>
 					<View class={classes().titleColumn()}>
 						<Text class={classes().title()} style={{ numberOfLines: titleLines() }}>
 							{title()}
@@ -345,18 +348,24 @@ export function RequestCard(properties: RequestCardProperties) {
 							</Text>
 						</View>
 					</View>
-					<If when={count() > 1}>
-						<Text class={classes().position()}>{t("request.position", { position: 1, count: count() })}</Text>
-					</If>
-					<If when={question()}>
-						{(asked) => (
-							<IconButton
-								icon={xIcon}
-								label={t("request.dismiss")}
-								class={classes().dismiss()}
-								onPress={() => answerQuestion(asked(), { type: "dismissed" })}
-							/>
-						)}
+					<If when={count() > 1 || question() !== undefined}>
+						<View class={classes().ends()} style={besideLine(22)}>
+							<If when={count() > 1}>
+								<Text maxFontSizeMultiplier={MOST_SCALE} class={classes().position()}>
+									{t("request.position", { position: 1, count: count() })}
+								</Text>
+							</If>
+							<If when={question()}>
+								{(asked) => (
+									<IconButton
+										icon={xIcon}
+										label={t("request.dismiss")}
+										class={classes().dismiss()}
+										onPress={() => answerQuestion(asked(), { type: "dismissed" })}
+									/>
+								)}
+							</If>
+						</View>
 					</If>
 				</View>
 			</If>
@@ -404,7 +413,9 @@ export function RequestCard(properties: RequestCardProperties) {
 					accessibilityElementsHidden={!hasMoreBelow()}
 				>
 					<Icon glyph={chevronDownIcon} size={14} class={classes().moreIcon()} />
-					<Text class={classes().moreText()}>{goesOnText()}</Text>
+					<Text maxFontSizeMultiplier={MOST_SCALE} class={classes().moreText()}>
+						{goesOnText()}
+					</Text>
 				</View>
 			</If>
 			<If when={showsFoot()}>

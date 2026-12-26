@@ -25,6 +25,9 @@ type AppearanceModePickerProperties = {
 	onChange: (value: AppearanceMode) => void;
 };
 
+/** The largest text size in which the longest of the names has room under its picture. */
+const MOST_NAME_SCALE = 1.5;
+
 // NSH has no class for a clip. The left half goes on a little under the right one, so that nothing shows between them.
 const LEFT_HALF = "inset(0 49% 0 0)";
 const RIGHT_HALF = "inset(0 0 0 50%)";
@@ -58,7 +61,8 @@ export function AppearanceModePicker(properties: AppearanceModePickerProperties)
 						</If>
 						<Text
 							class={classes().name()}
-							// A word of a large text would break in its middle under a picture.
+							// A word of a large text would break in its middle under a picture, and the three keep one size.
+							maxFontSizeMultiplier={platform.desktop ? undefined : MOST_NAME_SCALE}
 							adjustsFontSizeToFit={!platform.desktop}
 							minimumFontScale={0.4}
 							style={platform.desktop ? undefined : { numberOfLines: 1 }}

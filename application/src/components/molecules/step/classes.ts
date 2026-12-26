@@ -43,10 +43,10 @@ export const commandPartsClasses = tv({
 	slots: {
 		// In a narrow run the words need the room, and the whole command is behind the line.
 		base: "shrink-0 flex-row items-center gap-1 @max-md/run:hidden",
-		part: "bg-foreground/6 corner-squircle h-[18px] flex-row items-center gap-1 rounded-[5px] px-1.5",
+		part: "bg-foreground/6 corner-squircle h-[18px] flex-row items-center gap-1 rounded-[5px] px-1.5 pointer-coarse:h-auto pointer-coarse:min-h-[18px]",
 		// A file is a part of what the line says, so it stays in a narrow run and gives way there.
-		file: "bg-foreground/6 corner-squircle h-[18px] min-w-0 shrink flex-row items-center gap-1 rounded-[5px] px-1.5",
-		more: "border-border corner-squircle h-[18px] justify-center rounded-[5px] border px-1.5",
+		file: "bg-foreground/6 corner-squircle h-[18px] min-w-0 shrink flex-row items-center gap-1 rounded-[5px] px-1.5 pointer-coarse:h-auto pointer-coarse:min-h-[18px]",
+		more: "border-border corner-squircle h-[18px] justify-center rounded-[5px] border px-1.5 pointer-coarse:h-auto pointer-coarse:min-h-[18px]",
 		icon: "text-tertiary shrink-0",
 		name: "text-muted-foreground pointer-coarse:text-caption min-w-0 shrink truncate font-mono text-[11px]/[14px] tabular-nums",
 	},

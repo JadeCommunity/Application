@@ -255,6 +255,64 @@ describe("the title of a session", () => {
 	});
 });
 
+describe("the largest text of the system", () => {
+	const LARGEST = { ...PHONE, fontScale: 3.1 };
+
+	/** Where the views that `selector` finds begin and end, from the top. */
+	const places = (application: App, selector: string) =>
+		Array.from({ length: application.count(selector) }, (_, index) => {
+			const { x = 0, y = 0, width = 0, height = 0 } = application.layout(`${selector} >> nth=${index}`) ?? {};
+
+			return { top: y, bottom: y + height, right: x + width };
+		});
+
+	test("keeps the lines of the list apart, with the age under the title", async () => {
+		const application = await open("./sessions/levels.tsx", LARGEST);
+		const rows = places(application, "id:startedRow");
+
+		for (const [index, { top }] of rows.entries())
+			if (index > 0) expect(top).toBeGreaterThanOrEqual(rows[index - 1].bottom);
+
+		const [title] = places(application, "text:T-0186 A permission shows what it approves");
+		const [age] = places(application, "id:startedRow >> text:6m");
+
+		expect(age.top).toBeGreaterThanOrEqual(title.bottom);
+	});
+
+	test("keeps the steps of an open run apart", async () => {
+		const application = await open("../src/samples.tsx", LARGEST);
+
+		await application.press("text:Run plugins in JavaScript >> nth=0");
+		await application.press("id:runLine >> nth=0");
+		await application.wait(REST);
+
+		const lines = [...places(application, "id:runLine").slice(0, 1), ...places(application, "id:step")];
+
+		expect(lines.length).toBeGreaterThan(2);
+
+		// A line of 20 points is 62 high in this size.
+		for (const { top, bottom } of lines) expect(bottom - top).toBeGreaterThanOrEqual(60);
+
+		for (const [index, { top }] of lines.entries())
+			if (index > 0) expect(top).toBeGreaterThanOrEqual(lines[index - 1].bottom);
+	});
+
+	test("shows more of what a request allows than the answers take, and no answer in two lines", async () => {
+		const application = await open("../src/samples.tsx", LARGEST);
+
+		await application.press("Draw the shell on NSH");
+		await application.wait(REST);
+
+		const [body] = places(application, "id:requestBody");
+		const [answers] = places(application, "id:requestFoot");
+		const [reject] = places(application, "id:request >> text:Reject");
+
+		expect(body.bottom - body.top).toBeGreaterThan(answers.bottom - answers.top);
+		expect(reject.bottom - reject.top).toBeLessThanOrEqual(40);
+		expect(reject.right).toBeLessThanOrEqual(PHONE.width);
+	});
+});
+
 describe("the images of a message", () => {
 	const openFirst = async () => {
 		const application = await open("./sessions/images.tsx", PHONE);

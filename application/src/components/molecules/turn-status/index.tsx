@@ -11,6 +11,7 @@ import { t } from "nsh/i18n";
 
 import { isOneOf } from "../../../host/known";
 import { nameAgent } from "../../../sessions/agents";
+import { besideLine } from "../../text-size";
 import { RefreshAgents } from "../refresh-agents";
 import { turnStatusClasses } from "./classes";
 import { TOLD_REASONS } from "./reasons";
@@ -97,7 +98,7 @@ export function TurnStatus(properties: TurnStatusProperties) {
 			{(shown) => (
 				<View testID="turnStatus" class={classes().base()}>
 					<View class={classes().line()}>
-						<View class={classes().mark()}>
+						<View class={classes().mark()} style={besideLine(20)}>
 							<If when={shown().kind === "working"}>
 								<View testID="workingMark" class={classes().working()} />
 							</If>
