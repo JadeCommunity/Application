@@ -76,6 +76,14 @@ Use `--quick` while you search for the steps, and run the same steps without it 
 
 `application.touch`, `dragAndHold`, `wheel`, `openWithUrl`, `setLocaleSettings` and `keyboard.down` work only with `--quick`, because NSH does not have them for macOS. A drag in the real window goes in one straight line and ends, so a drag that comes back needs `touch`. Say so in the report.
 
+### What VoiceOver gets on a phone
+
+```sh
+skills/verify-application/scripts/phone/read-answers.sh
+```
+
+NSH can draw a view on iOS and keep it from screen readers, and no test of `nsh test` sees that. This script opens a permission and a question in a simulator of its own, over the composer and in the sheet of the sessions, and fails when an answer or the command is missing in the tree that VoiceOver reads. Run it after a change of a request, of `ScrollRegion` or of the version of NSH. It took 2.5 minutes on the owner's Mac once the Rust for iOS was built. No check of CI runs it.
+
 ### A session that stays open
 
 ```sh
