@@ -182,7 +182,7 @@ test("searches the row of a new session as the others", async () => {
 	await application.press("label:New session");
 	await application.type("Search sessions", "app new");
 	expect(rows(application)).toEqual(["> New session. Application, Claude Code on MacBook Pro"]);
-	expect(application.count("text:No session matches “app new”.")).toBe(0);
+	expect(application.count("text:No session matches “app new”")).toBe(0);
 
 	await application.clear("Search sessions");
 	await application.type("Search sessions", "threat");

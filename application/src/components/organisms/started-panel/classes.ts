@@ -21,7 +21,6 @@ export const startedPanelClasses = tv({
 		],
 		finishedLabel: "text-tertiary pointer-coarse:text-footnote text-xs",
 		finishedCount: "text-tertiary pointer-coarse:text-footnote flex-1 text-xs tabular-nums",
-		none: "text-muted-foreground pointer-coarse:text-subheadline m-auto max-w-64 p-6 text-center text-[13px]",
 		costs: "border-border shrink-0 gap-1 border-t px-4 py-3",
 		cost: "flex-row items-baseline justify-between gap-3",
 		costName: "text-muted-foreground pointer-coarse:text-footnote min-w-0 shrink text-xs",

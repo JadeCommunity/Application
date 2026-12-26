@@ -1,10 +1,10 @@
 import type { SessionSource } from "../sessions/source";
 import type { Setting, SettingControlProperties, SettingsLink, SettingsPage } from "./pages";
 import type { Project, RequestOutcome } from "jade-client";
-import type { Accessor } from "nsh";
+import type { Accessor, Signal } from "nsh";
 
 import { Button } from "@jade/components/button";
-import { folderIcon, foldersIcon, triangleAlertIcon } from "@jade/icons";
+import { folderIcon, folderPlusIcon, foldersIcon, triangleAlertIcon } from "@jade/icons";
 import { findGlyph } from "@jade/icons/names";
 import { computed, platform, signal } from "nsh";
 import { t } from "nsh/i18n";
@@ -50,21 +50,44 @@ type Drafts = ReturnType<typeof createDraftMemory>;
 export function projectPages(options: ProjectPagesOptions): Accessor<SettingsPage[]> {
 	const drafts = createDraftMemory();
 
+	/** Why the first project is not there. With others, the row for a new one says it. */
+	const problem = signal<string>();
+
 	return computed(() => [
-		listPage(options, drafts),
+		listPage(options, drafts, problem),
 		...options.projects().map((project) => projectPage(project, options, drafts)),
 	]);
 }
 
 const pageOf = (project: Pick<Project, "identifier">) => `${PROJECTS_PAGE}/${project.identifier}`;
 
-function listPage(options: ProjectPagesOptions, drafts: Drafts): SettingsPage {
+function listPage(options: ProjectPagesOptions, drafts: Drafts, problem: Signal<string | undefined>): SettingsPage {
 	const projects = options.projects();
 
-	const reason = () => {
-		if (projects.length > 0) return "";
+	const reason = () => (projects.length > 0 || options.isLoaded() ? "" : t("settings.projects.away"));
 
-		return t(options.isLoaded() ? "settings.projects.none" : "settings.projects.away");
+	/** What the page says while the host has none, with the button that the row for a new project has otherwise. */
+	const empty = () => {
+		if (projects.length > 0 || !options.isLoaded()) return undefined;
+
+		const about = { glyph: foldersIcon, title: t("emptyState.projects.title") };
+
+		// A phone cannot pick a folder of the computer.
+		if (!platform.desktop) return { ...about, text: t("emptyState.projects.elsewhere") };
+
+		return {
+			...about,
+			text: problem() ?? t("emptyState.projects.text"),
+			actions: [
+				{
+					name: "addProject",
+					label: t("settings.projects.add.choose"),
+					symbol: "folder.badge.plus",
+					glyph: folderPlusIcon,
+					run: () => void addProject(options, (reason) => problem.set(reason)),
+				},
+			],
+		};
 	};
 
 	return {
@@ -76,6 +99,7 @@ function listPage(options: ProjectPagesOptions, drafts: Drafts): SettingsPage {
 			{
 				title: () => t("settings.projects.all"),
 				description: reason,
+				empty,
 				settings: [
 					...projects.map((project) => projectLink(project, drafts)),
 					// A phone cannot pick a folder of the computer.
@@ -110,23 +134,31 @@ function projectLink(project: Project, drafts: Drafts): SettingsLink {
 	};
 }
 
-function addSetting({ newProject, open }: ProjectPagesOptions): Setting {
-	const add = async ({ onProblem }: SettingControlProperties) => {
-		onProblem();
+type AddingOptions = Pick<ProjectPagesOptions, "newProject" | "open">;
 
-		const outcome = await newProject();
+/** Has the person pick a folder for a new project, and says what went wrong. */
+async function addProject({ newProject, open }: AddingOptions, onProblem: (problem?: string) => void) {
+	onProblem(undefined);
 
-		if (outcome?.kind === "failed") return onProblem(explainFailure({ action: "project", reason: outcome.failure }));
+	const outcome = await newProject();
 
-		// It can be one that was there before, which the list alone would not say.
-		if (outcome) open(pageOf(outcome.project));
-	};
+	if (outcome?.kind === "failed") return onProblem(explainFailure({ action: "project", reason: outcome.failure }));
 
+	// It can be one that was there before, which the list alone would not say.
+	if (outcome) open(pageOf(outcome.project));
+}
+
+function addSetting(options: ProjectPagesOptions): Setting {
 	return {
 		key: "add",
 		title: () => t("settings.projects.add.label"),
 		description: () => t("settings.projects.add.description"),
-		control: (properties) => <Button label={t("settings.projects.add.choose")} onPress={() => void add(properties)} />,
+		control: (properties) => (
+			<Button
+				label={t("settings.projects.add.choose")}
+				onPress={() => void addProject(options, properties.onProblem)}
+			/>
+		),
 	};
 }
 

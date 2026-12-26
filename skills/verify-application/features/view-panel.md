@@ -40,7 +40,7 @@ Preconditions: `--entry application/test/views/window.tsx`, which registers thre
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/view-panel" --everywhere --entry application/test/views/window.tsx <<'STEPS'
   await application.press(label("viewPanel.show"));
-  expect(application.shows(`text:${t("viewPanel.choose")}`)).toBe(true);
+  expect(application.shows(`text:${t("emptyState.choose.title")}`)).toBe(true);
   await shot("choose");
   await application.press("text:Files");
   expect(application.layout("id:viewPanel")).toMatchObject({ width: 440 });
@@ -149,7 +149,7 @@ Preconditions: `--entry application/test/views/window.tsx`, which registers thre
   }
   await application.press("text:Stop the browser");
   await application.press("role:tab[Browser]");
-  await application.waitFor(`text:${t("viewPanel.missing")}`);
+  await application.waitFor(`text:${t("emptyState.missing.title")}`);
   await shot("missing");
   STEPS
   ```
@@ -160,7 +160,7 @@ Preconditions: `--entry application/test/views/window.tsx`, which registers thre
   skills/verify-application/scripts/verify.ts drive "$evidence/view-panel-restart" --everywhere --entry application/test/views/restarting-view.tsx <<'STEPS'
   await application.press(label("viewPanel.show"));
   await application.press("text:Restart the notes");
-  const parts = () => [application.count(`text:${t("viewPanel.missing")}`), application.count("role:tab[Notes]"), application.count(label("viewPanel.open"))];
+  const parts = () => [application.count(`text:${t("emptyState.missing.title")}`), application.count("role:tab[Notes]"), application.count(label("viewPanel.open"))];
   await application.waitUntil(() => parts().join() === "1,1,0");
   await shot("away");
   await application.waitFor("text:Restart the notes");

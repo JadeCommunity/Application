@@ -59,12 +59,10 @@ sessionList:
   # Other names for the command, in both languages.
   words: iniciar começar criar start create begin new session
   settings: Configurações
-  empty: Ainda não há sessões.
   search:
     label: Buscar sessões
     placeholder: Buscar
     clear: Limpar a busca
-    empty: Nenhuma sessão corresponde a “%{search}”.
     # Other names for the command, in both languages.
     words: procurar encontrar achar filtrar find filter look search
   groups:
@@ -345,10 +343,10 @@ turn:
   refused: "%{agent} se recusou a continuar. Mude o que você pediu e envie de novo."
   agentExited: "%{agent} parou no meio do trabalho. Envie uma mensagem para iniciar de novo."
   hostStopped: "O host parou enquanto %{agent} trabalhava. Envie uma mensagem para continuar."
-noSession:
-  text: Nenhuma sessão está aberta.
 # Over the composer of a new session, when no agent of the host can start. What each one needs follows.
 noAgent:
+  # O nome da lista deles, para um leitor de tela.
+  agents: Agentes
   title: Nenhum agente consegue iniciar ainda
   text: O Jade trabalha com agentes instalados no computador do host. Faça o que um destes precisa e depois procure os agentes de novo.
   # When the host has no agent at all. A button opens the page of the plugins.
@@ -436,7 +434,6 @@ settings:
     label: Buscar configurações
     placeholder: Buscar
     clear: Limpar a busca
-    empty: Nenhuma configuração corresponde a “%{search}”.
   general:
     title: Geral
     # The search of the settings also finds the page by these, in both languages. Nobody reads them.
@@ -515,8 +512,7 @@ settings:
     words: pasta diretório repositório renomear remover excluir ícone cor folder directory repository rename remove delete icon color
     # The heading over the list.
     all: Todos os projetos
-    none: Ainda não há projetos.
-    # The host has none, or Jade does not know them yet.
+    # Jade does not know them yet.
     away: Os projetos aparecem aqui quando o Jade se conecta ao host.
     missing: A pasta não está no lugar, então nenhuma sessão pode começar aqui. Coloque a pasta de volta ou remova o projeto.
     # In the row of a project in the list, after the person left its page.
@@ -590,8 +586,7 @@ settings:
     words: extensões agentes programa argumentos variáveis ambiente extensions agents program arguments variables environment
     builtIn: Incluídos no Jade
     others: Outros plugins
-    # The host has none, or Jade does not know them yet.
-    none: O host não tem plugins.
+    # Jade does not know them yet.
     away: Os plugins aparecem aqui quando o Jade estiver conectado ao host.
     failed:
       title: Não carregaram
@@ -677,8 +672,6 @@ viewPanel:
   tabs: Visualizações
   open: Abrir uma visualização
   closeTab: Fechar a aba
-  choose: Escolha uma visualização para abrir.
-  missing: Esta visualização não está disponível. Ela volta quando o plugin dela estiver em execução.
 # A folha de um telefone com as visualizações, que é o painel à direita em um computador.
 viewSheet:
   show: Mostrar as visualizações

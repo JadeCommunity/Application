@@ -13,7 +13,8 @@ export const sessionListClasses = tv({
 		end: "pb-[env(safe-area-inset-bottom)]",
 		group: "pt-6",
 		groupLabel: "text-tertiary pointer-coarse:text-footnote px-2 pb-2 text-xs",
-		empty: "text-tertiary pointer-coarse:text-subheadline px-2 pt-6 text-[13px]",
+		// In the middle between the bars of a phone.
+		empty: "grow",
 		footer: "px-2 pb-2",
 	},
 	variants: {
@@ -21,7 +22,7 @@ export const sessionListClasses = tv({
 		hasBars: {
 			true: {
 				sessionsContent:
-					"pt-[env(safe-area-inset-top)] pr-[calc(env(safe-area-inset-right)+8px)] pl-[calc(env(safe-area-inset-left)+8px)]",
+					"min-h-full pt-[env(safe-area-inset-top)] pr-[calc(env(safe-area-inset-right)+8px)] pl-[calc(env(safe-area-inset-left)+8px)]",
 			},
 		},
 	},

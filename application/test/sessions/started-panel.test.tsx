@@ -69,7 +69,7 @@ describe("the panel of the sessions that one started", () => {
 
 		await application.press(`${ITEM} >> text:A test that fails sometimes`);
 		await application.wait(REST);
-		expect(application.shows(`${PANEL} >> text:This session started no others.`)).toBe(true);
+		expect(application.shows(`${PANEL} >> text:No other sessions`)).toBe(true);
 
 		await application.press("role:link[Release 0.6]");
 		await application.wait(REST);

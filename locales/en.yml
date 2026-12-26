@@ -41,12 +41,10 @@ sessionList:
   # The command center also finds the command by these. Nobody reads them.
   words: start create begin
   settings: Settings
-  empty: There are no sessions yet.
   search:
     label: Search sessions
     placeholder: Search
     clear: Clear the search
-    empty: No session matches “%{search}”.
     # The command center also finds the command by these. Nobody reads them.
     words: find filter look
   groups:
@@ -328,10 +326,10 @@ turn:
   refused: "%{agent} refused to go on. Change what you asked for, and send it again."
   agentExited: "%{agent} ended in the middle of its work. Send a message to start it again."
   hostStopped: "The host stopped while %{agent} was working. Send a message to go on."
-noSession:
-  text: No session is open.
 # Over the composer of a new session, when no agent of the host can start. What each one needs follows.
 noAgent:
+  # What the list of them is called, for a screen reader.
+  agents: Agents
   title: No agent can start yet
   text: Jade works with agents that are installed on the computer of the host. Do what one of these needs, then look for the agents again.
   # When the host has no agent at all. A button opens the page of the plugins.
@@ -419,7 +417,6 @@ settings:
     label: Search settings
     placeholder: Search
     clear: Clear the search
-    empty: No setting matches “%{search}”.
   general:
     title: General
     # The search of the settings also finds the page by these, in both languages. Nobody reads them.
@@ -498,8 +495,7 @@ settings:
     words: folder directory repository rename remove delete icon color pasta diretório repositório renomear remover excluir ícone cor
     # The heading over the list.
     all: All projects
-    none: There are no projects yet.
-    # The host has none, or Jade does not know them yet.
+    # Jade does not know them yet.
     away: The projects show here once Jade is connected to the host.
     missing: The folder is not in its place, so no session can start here. Put it back, or remove the project.
     # In the row of a project in the list, after the person left its page.
@@ -573,8 +569,7 @@ settings:
     words: extensions agents program arguments variables environment extensões agentes programa argumentos variáveis ambiente
     builtIn: Included with Jade
     others: Other plugins
-    # The host has none, or Jade does not know them yet.
-    none: The host has no plugins.
+    # Jade does not know them yet.
     away: The plugins show here once Jade is connected to the host.
     failed:
       title: Did not load
@@ -660,8 +655,6 @@ viewPanel:
   tabs: Views
   open: Open a view
   closeTab: Close the tab
-  choose: Choose a view to open.
-  missing: This view is not available. It comes back when its plugin runs again.
 # The sheet of a phone with the views, which is the panel at the right of a computer.
 viewSheet:
   show: Show the views

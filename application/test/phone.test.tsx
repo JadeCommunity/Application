@@ -214,7 +214,9 @@ test("starts a line with Return, because the keyboard has no other key for it", 
 test("leaves the keyboard away while no agent can start, because it would cover what helps", async () => {
 	const application = await open("./sessions/without-agents.tsx", PHONE);
 
-	if (!application.shows("id:noAgent")) await application.press("New session");
+	// The first screen of a new person says what a session is, and has the button that starts one.
+	expect(application.shows("No sessions yet")).toBe(true);
+	await application.press("id:emptyState >> New session");
 
 	await application.keyboard.press("k");
 	expect([application.shows("id:noAgent"), application.value("Prompt")]).toEqual([true, ""]);

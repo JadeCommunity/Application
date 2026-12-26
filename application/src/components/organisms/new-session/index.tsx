@@ -22,6 +22,9 @@ import { createSoftEdges, HAS_SOFT_EDGES } from "../../soft-edges";
 import { Composer } from "../composer";
 import { newSessionClasses } from "./classes";
 
+/** In a page lower than this, in points, what the agents need has no room for a sign over it. */
+const LOW_PAGE = 520;
+
 type NewSessionProperties = {
 	draft: NewSessionDraft;
 
@@ -87,6 +90,7 @@ export function NewSession(properties: NewSessionProperties) {
 	const isAtBottom = () => !platform.desktop && linkPrompt() === undefined;
 	const { under, spare } = createComposerPlace();
 	const composerHeight = signal(0);
+	const isLow = signal(false);
 
 	effect(() => {
 		if (linkPrompt() === undefined) return;
@@ -152,7 +156,10 @@ export function NewSession(properties: NewSessionProperties) {
 					scroll = element;
 					edges.keep(element);
 				}}
-				onLayout={({ bounds }) => (height = bounds.size.height)}
+				onLayout={({ bounds }) => {
+					height = bounds.size.height;
+					isLow.set(height < LOW_PAGE);
+				}}
 				onScroll={({ offset }) => (top = offset.y)}
 				keyboardDismissMode={platform.desktop ? "none" : "interactive"}
 				class={classes().base()}
@@ -179,11 +186,16 @@ export function NewSession(properties: NewSessionProperties) {
 									properties.refreshAgents.run();
 								},
 							}}
+							withoutSign={isLow()}
 							onOpenPlugins={properties.onOpenPlugins}
 						/>
 					</If>
 					<If when={!isAtBottom()}>{drawComposer()}</If>
 				</View>
+				{/* The composer stands over the end of the page, which keeps clear of it. */}
+				<If when={isAtBottom()}>
+					<View style={{ height: composerHeight() }} />
+				</If>
 			</Scroll>
 			<If when={HAS_SOFT_EDGES}>
 				<View ios={edges.over("top")} class={classes().header()} style={{ pointerEvents: "none" }} />

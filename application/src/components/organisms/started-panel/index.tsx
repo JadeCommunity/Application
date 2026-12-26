@@ -3,6 +3,7 @@ import type { SessionViewProperties } from "../../../views/registry";
 import type { Accessor, ScrollRef } from "nsh";
 
 import { Button } from "@jade/components/button";
+import { layersIcon } from "@jade/icons";
 import { computed, effect, platform, Scroll, signal, Text, untracked, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -11,6 +12,7 @@ import { originsOf } from "../../../sessions/family";
 import { formatCount } from "../../../sessions/format";
 import { groupStarted } from "../../../sessions/started";
 import { OpeningArrow } from "../../atoms/opening-arrow";
+import { EmptyState } from "../../molecules/empty-state";
 import { ROW_BUTTON } from "../../molecules/listed-session";
 import { OtherSessionsContext } from "../../other-sessions";
 import { createSoftEdges, HAS_SOFT_EDGES } from "../../soft-edges";
@@ -251,7 +253,14 @@ export function StartedPanel(properties: SessionViewProperties) {
 		</If>
 	);
 
-	const none = () => <Text class={classes().none()}>{t("started.none")}</Text>;
+	const none = () => (
+		<EmptyState
+			place="page"
+			glyph={layersIcon}
+			title={t("emptyState.started.title")}
+			text={t("emptyState.started.text")}
+		/>
+	);
 
 	return (
 		<View testID="startedPanel" class={classes().base()} onLayout={({ bounds }) => height.set(bounds.size.height)}>

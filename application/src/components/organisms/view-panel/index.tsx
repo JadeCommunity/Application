@@ -3,11 +3,14 @@ import type { Session } from "../../../sessions/session";
 import type { SessionView } from "../../../views/registry";
 
 import { Icon } from "@jade/components/icon";
+import { panelRightIcon } from "@jade/icons";
 import { Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { tabTitle } from "../../../navigation/panels";
+import { EmptyPage } from "../../molecules/empty-state";
+import { MissingView } from "../../molecules/missing-view";
 import { viewPanelClasses } from "./classes";
 
 type ViewPanelProperties = {
@@ -51,17 +54,14 @@ export function ViewPanel(properties: ViewPanelProperties) {
 								}}
 							</Each>
 							<If when={views().length === 0}>
-								<View class={classes().message()}>
-									<Text class={classes().messageText()}>{t("viewPanel.missing")}</Text>
-								</View>
+								<MissingView />
 							</If>
 						</View>
 					);
 				}}
 			</Each>
 			<If when={properties.panel.tabs.length === 0}>
-				<View class={classes().message()}>
-					<Text class={classes().messageText()}>{t("viewPanel.choose")}</Text>
+				<EmptyPage glyph={panelRightIcon} title={t("emptyState.choose.title")} text={t("emptyState.choose.text")}>
 					<View class={classes().choices()}>
 						<Each of={properties.offered}>
 							{(view) => (
@@ -72,7 +72,7 @@ export function ViewPanel(properties: ViewPanelProperties) {
 							)}
 						</Each>
 					</View>
-				</View>
+				</EmptyPage>
 			</If>
 		</View>
 	);

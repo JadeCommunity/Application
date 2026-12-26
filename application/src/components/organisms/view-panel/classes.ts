@@ -6,9 +6,7 @@ export const viewPanelClasses = tv({
 	slots: {
 		base: "flex-1",
 		view: "flex-1",
-		message: "flex-1 items-center justify-center p-6",
-		messageText: "text-muted-foreground max-w-64 text-center text-[13px]",
-		choices: "w-full max-w-64 pt-4",
+		choices: "w-full max-w-64",
 		choice: [
 			focusRing,
 			// The choices touch, so the ring goes inside.

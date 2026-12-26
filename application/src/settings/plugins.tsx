@@ -60,8 +60,12 @@ function listPage(options: PluginPagesOptions): SettingsPage {
 	if (sections.length === 0)
 		sections.push({
 			title: () => t("settings.plugins.title"),
-			description: () => t(isLoaded() ? "settings.plugins.none" : "settings.plugins.away"),
+			description: () => (isLoaded() ? "" : t("settings.plugins.away")),
 			settings: [],
+			empty: () =>
+				isLoaded()
+					? { glyph: puzzleIcon, title: t("emptyState.plugins.title"), text: t("emptyState.plugins.text") }
+					: undefined,
 		});
 
 	return {

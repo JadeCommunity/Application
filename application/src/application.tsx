@@ -1,4 +1,5 @@
 import type { Background } from "./background";
+import type { EmptyStateProperties } from "./components/molecules/empty-state";
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { StartedTools } from "./components/started-tools";
 import type { PanelPage } from "./components/templates/phone-shell";
@@ -22,6 +23,7 @@ import {
 	circleStopIcon,
 	folderPlusIcon,
 	foldersIcon,
+	messageSquareIcon,
 	panelLeftIcon,
 	panelRightIcon,
 	pencilIcon,
@@ -51,11 +53,12 @@ import { t } from "nsh/i18n";
 
 import { createCommandCenter } from "./commands/center";
 import { registerCommands } from "./commands/registry";
-import { NoSession } from "./components/atoms/no-session";
 import { conversationWidth } from "./components/conversation-width";
 import { HAS_SYSTEM_BUTTONS } from "./components/header-items";
 import { ContextRing } from "./components/molecules/context-ring";
 import { contextItem, ContextSheet } from "./components/molecules/context-sheet";
+import { EmptyPage } from "./components/molecules/empty-state";
+import { hostState } from "./components/molecules/empty-state/host";
 import { HostBanner } from "./components/molecules/host-banner";
 import { HostProblem } from "./components/molecules/host-problem";
 import { HostStatus } from "./components/molecules/host-status";
@@ -344,11 +347,37 @@ export function Application(properties: ApplicationProperties) {
 	const hasNotices = () =>
 		hasHostBanner() || !sessions.drafts.isSaved() || bannerFailure() !== undefined || links.message() !== undefined;
 
-	/** Why there is no conversation. Nothing says so before the sessions are there, or before the wait for them is long. */
-	const emptyPanelText = () => {
-		if (sessions.isLoaded()) return t("noSession.text");
+	const hostActions = {
+		get trying() {
+			return host?.state().kind === "connecting";
+		},
+		onTryAgain: () => host?.tryAgain(),
+		onOpenLog: () => host?.openLog(),
+	};
 
-		return host?.notice()?.kind === "connecting" ? t("host.connecting") : "";
+	/** Why there is no conversation. Nothing says so before the sessions are there, or before the wait for them is long. */
+	const emptyPanel = (): Omit<EmptyStateProperties, "place"> | undefined => {
+		const notice = host?.notice();
+
+		if (!sessions.isLoaded()) return notice && hostState(notice, hostActions);
+
+		return {
+			glyph: messageSquareIcon,
+			title: t("emptyState.noSession.title"),
+			// The list says the rest while it has none.
+			text: sessions.all().length > 0 ? t("emptyState.noSession.text") : undefined,
+			actions: canStartSession()
+				? [
+						{
+							name: "startSession",
+							label: t("sessionList.newSession"),
+							symbol: "plus",
+							glyph: plusIcon,
+							run: showNewSession,
+						},
+					]
+				: [],
+		};
 	};
 
 	// The composer takes the caret as it shows, or here when it shows already. On a phone the caret brings the keyboard, which
@@ -905,6 +934,7 @@ export function Application(properties: ApplicationProperties) {
 						<SessionList
 							hasBars={HAS_SYSTEM_BUTTONS}
 							notice={listNotice()}
+							isHostAway={host?.notice() !== undefined}
 							sessions={listed()}
 							loaded={sessions.isLoaded()}
 							selected={navigation.session()}
@@ -1045,16 +1075,7 @@ export function Application(properties: ApplicationProperties) {
 										else={
 											<If
 												when={hostProblem()}
-												else={
-													<NoSession
-														text={emptyPanelText()}
-														action={
-															canStartSession()
-																? { label: t("sessionList.newSession"), onPress: showNewSession }
-																: undefined
-														}
-													/>
-												}
+												else={<If when={emptyPanel()}>{(empty) => <EmptyPage {...empty()} />}</If>}
 											>
 												{(problem) => (
 													<HostProblem

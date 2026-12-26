@@ -135,7 +135,8 @@ test("closes a tab and brings the next one to the front, and closes the panel wi
 	expect([sides(application), width(application, "viewPanel")]).toEqual([[true, false], undefined]);
 
 	await application.press("Show the panel");
-	expect(application.shows("Choose a view to open.")).toBe(true);
+	expect(application.shows("Nothing is open here")).toBe(true);
+	expect(application.shows("id:emptySign")).toBe(true);
 });
 
 test("keeps the panel and the tabs of each session, and one width for all", async () => {
@@ -200,7 +201,7 @@ test("keeps the panel and its tab while the only view is away, and says so", asy
 	await application.press("Show the panel");
 	await application.press("Restart the notes");
 	expect([tabs(application), sides(application)]).toEqual([["Notes *"], [true, true]]);
-	expect(application.shows("This view is not available. It comes back when its plugin runs again.")).toBe(true);
+	expect(application.shows("This view is gone for now")).toBe(true);
 	expect(application.count("label:Open a view")).toBe(0);
 
 	await application.waitFor("text:Restart the notes");
@@ -219,7 +220,7 @@ test("says that a view went away, and shows it again when it comes back", async 
 
 	await application.press("Stop the browser");
 	await application.press("role:tab[Browser]");
-	expect(application.shows("This view is not available. It comes back when its plugin runs again.")).toBe(true);
+	expect(application.shows("This view is gone for now")).toBe(true);
 	expect(application.shows("A page")).toBe(false);
 
 	await application.press("role:tab[Simulators and connected devices]");
@@ -521,7 +522,7 @@ test("speaks Portuguese", async () => {
 	const application = await open("./window.tsx", { ...WINDOW, locale: "pt-BR" });
 
 	await application.press("Mostrar o painel");
-	expect(application.shows("Escolha uma visualização para abrir.")).toBe(true);
+	expect(application.shows("Nada aberto aqui")).toBe(true);
 
 	for (const name of ["Ocultar o painel", "Redimensionar o painel", "Abrir uma visualização"])
 		expect(names(application)).toContain(name);

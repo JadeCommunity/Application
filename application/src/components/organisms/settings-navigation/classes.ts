@@ -16,6 +16,5 @@ export const settingsNavigationClasses = tv({
 		],
 		pageIcon: "group-selected:text-foreground",
 		pageTitle: "text-muted-foreground group-selected:text-foreground min-w-0 flex-1 truncate text-[13px]",
-		empty: "text-tertiary px-2 text-[13px]",
 	},
 });

@@ -51,7 +51,6 @@ started:
   stopOther: Parar a outra
   # The view in the panel beside the conversation, with what each session does.
   title: Sessões
-  none: Esta sessão não iniciou outras.
   answer: Responder
   groups:
     waiting: Aguardando você
