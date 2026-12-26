@@ -1,6 +1,8 @@
 import type { Families, Family } from "./family";
 import type { Session } from "./session";
-import type { Ask, Cost, StopReason } from "jade-client";
+import type { Ask, Cost, EndedTurn, StartedChanges, StartedEntry } from "jade-client";
+
+const MILLISECONDS_PER_MINUTE = 60_000;
 
 /** What the host says of a session that the open one started, besides what the list has of every session (T-0204). */
 export type StartedWork = {
@@ -15,8 +17,8 @@ export type StartedWork = {
 	/** What its agent waits for, whole, so that the person can answer from here. */
 	waiting: readonly Ask[];
 
-	/** How its last turn ended. Absent while one runs. */
-	stopReason?: StopReason;
+	/** How its last turn ended. Absent while one runs, and before the first one. */
+	lastTurn?: EndedTurn;
 };
 
 /** The sessions that the open one started itself, as far as the host has brought them. */
@@ -29,6 +31,40 @@ export type StartedSessions = {
 
 /** A host that does not say it, or has not yet. The list still has the sessions, with their titles and states. */
 export const NOTHING_STARTED: StartedSessions = { work: new Map(), total: [] };
+
+/** What a host told of them so far, by the session. */
+export type ToldSessions = {
+	entries: ReadonlyMap<string, StartedEntry>;
+	total: readonly Cost[];
+};
+
+export const NOTHING_TOLD: ToldSessions = { entries: new Map(), total: [] };
+
+export function applyStartedChanges({ entries, total }: ToldSessions, changes: StartedChanges): ToldSessions {
+	const next = new Map(entries);
+
+	for (const session of changes.removed) next.delete(session);
+
+	for (const entry of changes.changed) next.set(entry.session, entry);
+
+	return { entries: next, total: changes.total ?? total };
+}
+
+/** What the screens show of that at `now`, in milliseconds. */
+export function readStarted({ entries, total }: ToldSessions, now: number): StartedSessions {
+	const readWork = ({ activity, since, cost, permissionRequests, questions, lastTurn }: StartedEntry): StartedWork => ({
+		activity,
+		minutes: since === undefined ? undefined : Math.floor(Math.max(0, now - since) / MILLISECONDS_PER_MINUTE),
+		cost,
+		waiting: [
+			...permissionRequests.map((request) => ({ kind: "permission" as const, ...request })),
+			...questions.map((question) => ({ kind: "question" as const, ...question })),
+		],
+		lastTurn,
+	});
+
+	return { work: new Map([...entries].map(([session, entry]) => [session, readWork(entry)])), total };
+}
 
 /** What the panel shows of the sessions under one, in its order. */
 export type StartedGroups = {
@@ -43,9 +79,9 @@ export type StartedGroups = {
 
 export function groupStarted({ waiting, working, finished }: Family, { work }: StartedSessions): StartedGroups {
 	const isStopped = ({ identifier }: Session) => {
-		const stopReason = work.get(identifier)?.stopReason;
+		const lastTurn = work.get(identifier)?.lastTurn;
 
-		return stopReason !== undefined && stopReason !== "turnEnded";
+		return lastTurn !== undefined && lastTurn.stopReason !== "turnEnded";
 	};
 
 	return {

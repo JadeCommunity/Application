@@ -99,6 +99,7 @@ const connection: HostConnection = {
 
 		return () => {};
 	},
+	openStarted: () => () => {},
 	openSession: (session, listener) => {
 		void call(`open ${session}`);
 		listeners.session = listener;

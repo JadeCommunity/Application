@@ -77,6 +77,7 @@ const fn is_snapshot(update: &Update) -> bool {
 			| Update::ProjectsSnapshot(_)
 			| Update::SessionSnapshot(_)
 			| Update::SettingsSnapshot(_)
+			| Update::StartedSnapshot(_)
 	);
 }
 

@@ -69,11 +69,14 @@ export function StartedItem(properties: StartedItemProperties) {
 
 	/** Why its turn ended before its answer, as its own conversation says it. */
 	const ending = () => {
-		const reason = properties.work?.stopReason;
+		const { lastTurn } = properties.work ?? {};
+		const agent = nameAgent(properties.session.agent);
 
-		return standing() === undefined && isOneOf(TOLD_REASONS, reason)
-			? t(`turn.${reason}`, { agent: nameAgent(properties.session.agent) })
-			: undefined;
+		if (standing() !== undefined || !lastTurn || lastTurn.stopReason === "turnEnded") return undefined;
+
+		return isOneOf(TOLD_REASONS, lastTurn.stopReason)
+			? t(`turn.${lastTurn.stopReason}`, { agent })
+			: t("notifications.failed.other", { agent });
 	};
 
 	const doing = () => {

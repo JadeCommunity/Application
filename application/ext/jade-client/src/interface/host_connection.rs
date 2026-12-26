@@ -19,6 +19,7 @@ use super::request::SessionOutcome;
 use super::request::send;
 use super::session_summary::SessionSummary;
 use super::share::ListChanges;
+use super::started::StartedChanges;
 use super::values::HostState;
 use crate::Client;
 use crate::drafts::DraftKeeper;
@@ -144,7 +145,14 @@ impl HostConnection {
 	/// is one open session: opening another ends this one, and so does the function that this returns.
 	#[must_use]
 	pub fn open_session(&self, session: String, listener: Callback<Plain<OpenSessionChanges>>) -> Stop {
-		return self.connection.open_session.open(SessionIdentifier::new(session), listener);
+		return self.connection.open.session.open(SessionIdentifier::new(session), listener);
+	}
+
+	/// Follows what the sessions do that one started: what each does now, its cost and what it asks. As with
+	/// `open_session`, it is of one session at a time. A host that does not tell it brings nothing.
+	#[must_use]
+	pub fn open_started(&self, session: String, listener: Callback<Plain<StartedChanges>>) -> Stop {
+		return self.connection.open.started.open(SessionIdentifier::new(session), listener);
 	}
 
 	/// Tells how the last turn of a session ended and what waits for the person, for a notification. The session need not be

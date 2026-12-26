@@ -29,6 +29,7 @@ export function createLostConnection(reason: string): HostConnection {
 		onProjects: () => stop,
 		onSessions: () => stop,
 		openSession: () => stop,
+		openStarted: () => stop,
 		summarizeSession: () => Promise.resolve(null),
 		createSession: refuse,
 		sendPrompt: refuse,
