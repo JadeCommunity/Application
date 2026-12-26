@@ -221,6 +221,7 @@ export function StartedPanel(properties: SessionViewProperties) {
 						testID="finishedStarted"
 						focusable={stops.isCurrent(FINISHED)}
 						expanded={showsFinished()}
+						accessibilityLabel={`${t("started.finished")} ${formatCount(finished().length)}`}
 						class={classes().finished()}
 						onFocusIn={stops.enter}
 						onFocusOut={() => void stops.leave()}

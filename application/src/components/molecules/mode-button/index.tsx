@@ -57,6 +57,9 @@ export function ModeButton(properties: ModeButtonProperties) {
 							<SegmentedListItem
 								title={mode().name}
 								detail={mode().description}
+								label={[mode().name, mode().description, mode().unrestricted && t("modePicker.unrestricted")]
+									.filter(Boolean)
+									.join(", ")}
 								checked={mode().value === properties.choice.mode?.value}
 								onChange={() => {
 									properties.choice.pick(mode().value);

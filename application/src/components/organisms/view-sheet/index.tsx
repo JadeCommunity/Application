@@ -114,7 +114,7 @@ function ViewStack(properties: ViewStackProperties) {
 			{(route) => (
 				<SheetPage
 					title={find(route).at(0)?.title() ?? t("viewPanel.tabs")}
-					closeLabel={t("viewPanel.hide")}
+					closeLabel={t("viewSheet.close")}
 					onClose={properties.onClose}
 					isWhole={route !== LIST}
 					fillsPage={find(route).at(0)?.fillsPage}

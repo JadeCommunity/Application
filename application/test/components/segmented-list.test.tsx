@@ -182,10 +182,10 @@ test("presses an item with Return and with the pointer, anywhere in it", async (
 	for (let stop = 0; stop < 6; stop += 1) await application.keyboard.press("tab");
 
 	await application.keyboard.press("enter");
-	expect(application.count("id:panel >> role:button[Plugins Pressed 1]")).toBe(1);
+	expect(application.count("id:panel >> role:button[Plugins, Pressed 1]")).toBe(1);
 
 	await application.press("id:panel >> text:Plugins");
-	expect(application.count("id:panel >> role:button[Plugins Pressed 2]")).toBe(1);
+	expect(application.count("id:panel >> role:button[Plugins, Pressed 2]")).toBe(1);
 });
 
 test("tells screen readers what each list and each item is", async () => {

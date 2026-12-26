@@ -150,6 +150,16 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 
 	const base = () => classes().base({ class: properties.class });
 
+	/**
+	 * What it is called while it can be pressed. NSH would make that from what is in it, also from the character of a hidden
+	 * icon. Only who gives it children knows what those say.
+	 */
+	const name = () => {
+		if (properties.label !== undefined || free) return properties.label;
+
+		return [properties.title, properties.value, properties.detail].filter(Boolean).join(", ");
+	};
+
 	const texts = (place?: string) => (
 		<View class={classes().texts({ class: place })}>
 			<Text class={classes().title()}>{properties.title}</Text>
@@ -201,6 +211,7 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 				<Button
 					ref={properties.ref}
 					testID={properties.testID}
+					accessibilityLabel={name()}
 					class={base()}
 					onLayout={place}
 					onPress={() => properties.onPress?.()}
@@ -213,6 +224,7 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 				<Button
 					testID={properties.testID}
 					role="radio"
+					accessibilityLabel={name()}
 					accessibilityState={{ checked: properties.checked }}
 					class={base()}
 					onLayout={place}

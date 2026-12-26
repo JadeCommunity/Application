@@ -99,6 +99,7 @@ import { createRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
 import { createSessionHistory } from "./sessions/session-history";
 import { countStarted } from "./sessions/started";
+import { isReady } from "./sessions/starting";
 import { createSessions, lookOf, sessionText } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
 import { PLUGINS_PAGE } from "./settings/plugins";
@@ -383,10 +384,15 @@ export function Application(properties: ApplicationProperties) {
 		if (opened !== undefined && isFocused()) untracked(() => properties.background?.see(opened));
 	});
 
-	const openNewSession = (identifier: string, focusComposer = true) => {
-		navigation.openNewSession(identifier, focusComposer);
+	/** Whether a new session waits for a text. The keyboard of a phone would cover what helps while no agent can start one. */
+	const isForWriting = () => platform.desktop || !sessions.areAgentsLoaded() || sessions.agents().some(isReady);
 
-		if (focusComposer) composerInput?.focus();
+	const openNewSession = (identifier: string, focusComposer = true) => {
+		const takesCaret = focusComposer && isForWriting();
+
+		navigation.openNewSession(identifier, takesCaret);
+
+		if (takesCaret) composerInput?.focus();
 	};
 
 	// A press of the pointer on a button takes the caret out of the composer and gives it to nothing, so what the press did
@@ -817,7 +823,7 @@ export function Application(properties: ApplicationProperties) {
 					{
 						key: "views",
 						symbol: "square.stack.3d.up",
-						label: t("viewPanel.show"),
+						label: t("viewSheet.show"),
 						disabled: !canShowViewPanel(),
 						onPress: () => navigation.setPanelOpen(true),
 					},

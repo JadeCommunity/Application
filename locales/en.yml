@@ -662,6 +662,10 @@ viewPanel:
   closeTab: Close the tab
   choose: Choose a view to open.
   missing: This view is not available. It comes back when its plugin runs again.
+# The sheet of a phone with the views, which is the panel at the right of a computer.
+viewSheet:
+  show: Show the views
+  close: Close
 viewTab:
   close: Close %{title}
   closeAction: Close

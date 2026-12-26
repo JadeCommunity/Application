@@ -183,7 +183,7 @@ export function PhoneShell(properties: PhoneShellProperties) {
 												<If when={properties.canShowViewPanel}>
 													<IconButton
 														icon={layersIcon}
-														label={t("viewPanel.show")}
+														label={t("viewSheet.show")}
 														onPress={() => properties.onViewPanelOpenChange(true)}
 													/>
 												</If>
