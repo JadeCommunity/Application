@@ -372,6 +372,48 @@ fn a_request_has_what_it_approves_also_when_this_version_cannot_show_all_of_it()
 	return Ok(());
 }
 
+/// The host counts what the texts of a request lack beside those of its content
+/// (T-0206).
+#[test]
+fn what_a_permission_or_a_question_lacks_arrives_with_it() -> TestResult {
+	let mut topic = Topic::live(20)?;
+	let mut share = Follower::of(&topic);
+
+	topic.receive(json!({
+		"kind": "session/permissionRequest",
+		"session": "session-1",
+		"request": "request-1",
+		"title": "Run ls…",
+		"charactersLeftOut": 3,
+		"options": [{ "identifier": "allow", "name": "Allow…", "kind": "allowOnce", "charactersLeftOut": 4 }],
+		"status": "pending",
+	}))?;
+	topic.receive(json!({
+		"kind": "session/question",
+		"session": "session-1",
+		"question": "question-1",
+		"title": "Which one…",
+		"charactersLeftOut": 5,
+		"input": {
+			"type": "choice",
+			"multiple": false,
+			"options": [{ "identifier": "one", "label": "One…", "charactersLeftOut": 6 }],
+		},
+		"status": "pending",
+	}))?;
+
+	let changes = to_json(&share.0.update(&topic.reading).ok_or("both came")?)?;
+	let [request, question] = [&changes["waiting"][0], &changes["waiting"][1]];
+
+	assert_eq!((&request["charactersLeftOut"], &request["options"][0]["charactersLeftOut"]), (&json!(3), &json!(4)));
+	assert_eq!(
+		(&question["charactersLeftOut"], &question["input"]["options"][0]["charactersLeftOut"]),
+		(&json!(5), &json!(6))
+	);
+
+	return Ok(());
+}
+
 #[test]
 fn a_request_waits_until_a_client_answers_it() -> TestResult {
 	let mut topic = Topic::live(20)?;
