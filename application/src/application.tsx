@@ -61,7 +61,7 @@ import { newSessionChoices, sessionChoices } from "./sessions/choices";
 import { createDraftRows } from "./sessions/draft-rows";
 import { createDrafts } from "./sessions/drafts";
 import { explainFailure, isAboutQueue } from "./sessions/failures";
-import { countLive, originsOf, readFamilies } from "./sessions/family";
+import { countLive, countStoppable, originsOf, readFamilies } from "./sessions/family";
 import { formatCount } from "./sessions/format";
 import { groupSessions } from "./sessions/groups";
 import { createComposerImages } from "./sessions/images";
@@ -834,6 +834,7 @@ export function Application(properties: ApplicationProperties) {
 															onSend={(text) => void actions.send(shown().identifier, text)}
 															onStop={actions.stopOf(shown().identifier)}
 															liveUnder={countLive(families().under.get(shown().identifier))}
+															stoppableUnder={countStoppable(families().under.get(shown().identifier))}
 															onStopAll={() => void actions.stopAll(shown().identifier)}
 														/>
 													);

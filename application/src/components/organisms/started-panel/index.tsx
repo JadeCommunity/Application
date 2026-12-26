@@ -47,7 +47,6 @@ export function StartedPanel(properties: SessionViewProperties) {
 	const family = computed(() => tools.families().under.get(parent));
 	const started = computed(() => tools.started(parent));
 	const workOf = (session: string) => started().work.get(session);
-	const showsFinished = () => tools.folds.showsFinished(parent);
 
 	const groups = computed(() => {
 		const held = family();
@@ -74,6 +73,13 @@ export function StartedPanel(properties: SessionViewProperties) {
 		groups()?.[group].filter(({ identifier }) => identifier !== asking()?.identifier) ?? [];
 
 	const finished = () => groups()?.finished ?? [];
+
+	/** The finished ones are behind a line, unless there is nothing else to look at. */
+	const showsFinished = computed(
+		() =>
+			tools.folds.showsFinished(parent) ??
+			(asking() === undefined && GROUPS.every((name) => listed(name).length === 0)),
+	);
 	const isFollowed = () => asking() !== undefined && listed("waiting").length > 0;
 	const classes = () => startedPanelClasses({ isFollowed: isFollowed() });
 

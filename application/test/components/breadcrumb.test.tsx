@@ -42,6 +42,17 @@ for (const { depth, width, titles } of [
 		expect(application.layout("role:header")?.clipped).toBe(false);
 	});
 
+test("has a short title of the place where the person is whole, and cuts the long ones before it", async () => {
+	const application = await openPath(3, 900);
+
+	await application.host.send("last", "Middle");
+	const whole = application.layout("role:header")?.width;
+
+	await application.host.send("width", 250);
+	expect(shown(application)).toEqual(["●Jade", RELEASE, "Middle"]);
+	expect(application.layout("role:header")?.width).toBe(whole);
+});
+
 test("goes back to a place by pointer and by keyboard, and never to where the person is", async () => {
 	const application = await openPath(6, 900);
 	const links = () => application.count("role:link");

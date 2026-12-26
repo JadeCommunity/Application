@@ -48,6 +48,17 @@ describe("the panel of the sessions that one started", () => {
 		expect(application.shows(`${ITEM} >> text:T-0030 Notifications`)).toBe(true);
 	});
 
+	test("shows the finished ones at once when there are no others, until the person folds them", async () => {
+		const application = await openPanel("Documentation of the settings");
+
+		await application.host.send("endTurn", "two-2");
+		await application.wait(REST);
+		expect(application.shows(`${ITEM} >> text:Pictures for the pages`)).toBe(true);
+
+		await application.press("id:finishedStarted");
+		expect(application.count(ITEM)).toBe(0);
+	});
+
 	test("opens one in the place of the open one, with its own sessions, down to one that has none", async () => {
 		const application = await openPanel("Release 0.6");
 

@@ -613,6 +613,7 @@ queue:
     # A newer host has a reason that this version does not know.
     other: A fila está em pausa.
   # The same as wokenTooOften, with the number that the host gives.
+  wokenOnce: "Em pausa: uma sessão acordou este agente sem uma mensagem sua."
   wokenTimes: "Em pausa: sessões acordaram este agente %{count} vezes seguidas sem uma mensagem sua."
   # Only a screen reader says these three.
   joined: "Mensagem na fila. Total na fila: %{count}"

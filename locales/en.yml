@@ -595,6 +595,7 @@ queue:
     # A newer host has a reason that this version does not know.
     other: The queue is paused.
   # The same as wokenTooOften, with the number that the host gives.
+  wokenOnce: "Paused: a session woke this agent without a message from you."
   wokenTimes: "Paused: sessions woke this agent %{count} times in a row without a message from you."
   # Only a screen reader says these three.
   joined: "Message queued. In the queue: %{count}"

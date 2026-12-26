@@ -132,7 +132,7 @@ export function SessionList(properties: SessionListProperties) {
 
 	// A search shows all that it found.
 	const isUnfolded = (session: string) => isSearching() || properties.folds.isOpen(session);
-	const showsFinished = (session: string) => isSearching() || properties.folds.showsFinished(session);
+	const showsFinished = (session: string) => isSearching() || properties.folds.showsFinished(session) === true;
 
 	/** What the arrows reach under the row of a session. */
 	const stopsUnder = (session: string) => {
