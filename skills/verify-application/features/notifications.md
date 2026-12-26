@@ -7,7 +7,6 @@ Code: `application/src/notifications`, `application/src/background.ts`.
 ## Sub-features
 
 - `window-close` hides the window with its button or Command+W, and closes the settings with it. What is in the window is the same when it comes back.
-- `open-at-login` opens the application with its window at login. It is off at first.
 - `notify-asks` and `notify-ends` tell of a permission, a question, a turn that finished and a turn that failed. A turn that the person stopped, a turn that a queued message follows and what was there at the start tell nothing.
 - `notify-press` opens the session with the request in sight. It never answers.
 - `notify-several` gives two sessions of one moment a notification each, with one sound. Three or more share one, and a press opens the first of them that waits or failed.
@@ -25,7 +24,7 @@ Code: `application/src/notifications`, `application/src/background.ts`.
 
 ## Driving it with verify.ts
 
-`nsh test` has no notifications of the system, so `application/test/notifications/window.tsx` writes in the storage what would show, and the test presses it. `application/test/notifications/notifications.test.tsx` has every rule above except that of the login.
+`nsh test` has no notifications of the system, so `application/test/notifications/window.tsx` writes in the storage what would show, and the test presses it. `application/test/notifications/notifications.test.tsx` has every rule above.
 
 - `window-close` and `notify-press`, in the real window:
 
@@ -61,7 +60,7 @@ Code: `application/src/notifications`, `application/src/background.ts`.
   rm -r ~/jade-trial ~/Library/Application\ Support/community.jade.application.trial
   ```
 
-  Turn "Open Jade at login" off before that, because the login item belongs to the identifier and outlives the folder.
+  Turn "Open Jade at login" off on the page General before that, because the login item belongs to the identifier and outlives the folder.
 
 ## Gotchas
 

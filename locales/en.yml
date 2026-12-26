@@ -413,6 +413,23 @@ settings:
     placeholder: Search
     clear: Clear the search
     empty: No setting matches “%{search}”.
+  general:
+    title: General
+    # The search of the settings also finds the page by these, in both languages. Nobody reads them.
+    words: language translation idioma língua login startup boot início
+    interface: Interface
+    language:
+      label: Application language
+      description: Changes the text of Jade. Sessions keep the language they were written in.
+      system: System
+      name: English
+    start: Start
+    login:
+      label: Open Jade at login
+      description: Jade opens with its window each time you log in to this Mac.
+      # The system waits for the person after the switch.
+      notApproved: macOS waits for you to allow it. Turn Jade on in System Settings, under Login Items.
+      failed: macOS did not take the change. Try again, or change it in System Settings, under Login Items.
   appearance:
     title: Appearance
     # The search of the settings also finds the page by these, in both languages. Nobody reads them.
@@ -431,18 +448,10 @@ settings:
       dark:
         label: Dark theme
         description: Used in dark mode.
-  language:
-    title: Language
-    words: translation idioma língua
-    interface: Interface
-    label: Application language
-    description: Changes the text of Jade. Sessions keep the language they were written in.
-    system: System
-    name: English
   notifications:
     title: Notifications
     # The search of the settings also finds the page by these, in both languages. Nobody reads them.
-    words: alerts sound banner login startup background avisos alertas som início segundo plano
+    words: alerts sound banner background avisos alertas som segundo plano
     events: Notify me when
     silence: Jade tells you nothing while you are in one of its windows.
     permission:
@@ -461,13 +470,6 @@ settings:
     sound:
       label: Play a sound
       description: Several notifications at the same moment make one sound.
-    start: Start
-    login:
-      label: Open Jade at login
-      description: Jade opens with its window each time you log in to this Mac.
-      # The system waits for the person after the switch.
-      notApproved: macOS waits for you to allow it. Turn Jade on in System Settings, under Login Items.
-      failed: macOS did not take the change. Try again, or change it in System Settings, under Login Items.
     # The person refused them, or turned them off later.
     refused:
       label: macOS does not show the notifications of Jade

@@ -76,6 +76,12 @@ function place(application: App, selector: string) {
 	return layout;
 }
 
+/** Opens the settings with their button, and then the page Appearance. */
+async function openAppearance(application: App) {
+	await application.press("label:Settings");
+	await application.press("role:tab[Appearance]");
+}
+
 const isOpen = (application: App) => application.windowIds().includes("settings");
 
 /** Whether the keyboard is in the window of the settings. */
@@ -122,13 +128,13 @@ for (const [entry, ask] of Object.entries({
 		expect([application.windowIds(), isInFront(application)]).toEqual([["main", "settings"], true]);
 		expect(application.count("label:Search sessions and commands")).toBe(0);
 
-		await application.press("role:tab[Language]");
+		await application.press("role:tab[Appearance]");
 		await application.press("label:Prompt");
 		expect(isInFront(application)).toBe(false);
 
 		await ask(application);
 		expect([application.windowIds(), isInFront(application)]).toEqual([["main", "settings"], true]);
-		expect(application.count("role:tabpanel[Language]")).toBe(1);
+		expect(application.count("role:tabpanel[Appearance]")).toBe(1);
 	});
 
 test("gives the keyboard back to the main window when it closes, and opens at its first page again", async () => {
@@ -140,7 +146,7 @@ test("gives the keyboard back to the main window when it closes, and opens at it
 	expect([isOpen(application), application.window("main").state()?.focused]).toEqual([false, true]);
 
 	await application.keyboard.press("mod+,");
-	expect([isInFront(application), application.count("role:tabpanel[Appearance]")]).toEqual([true, 1]);
+	expect([isInFront(application), application.count("role:tabpanel[General]")]).toEqual([true, 1]);
 });
 
 test("closes with the main window, which hides, and stays closed as that comes back", async () => {
@@ -232,8 +238,24 @@ test("names every control", async () => {
 		"button Forward",
 		"Search settings",
 		"tablist Settings",
+		"tab General on",
+		"tab Appearance",
+		"tab Notifications",
+		"tab Plugins",
+		"tab Host",
+		"tabpanel General",
+		"navigation Path",
+		"header General",
+		"header Interface",
+		"combobox Application language System",
+		"header Start",
+		"switch Open Jade at login",
+	]);
+
+	await application.keyboard.press("down");
+	expect(controls(application).slice(5)).toEqual([
+		"tab General",
 		"tab Appearance on",
-		"tab Language",
 		"tab Notifications",
 		"tab Plugins",
 		"tab Host",
@@ -248,27 +270,23 @@ test("names every control", async () => {
 		"combobox Light theme Jade Light",
 		"combobox Dark theme Jade Dark",
 	]);
+});
 
-	await application.keyboard.press("down");
-	expect(controls(application).slice(5)).toEqual([
-		"tab Appearance",
-		"tab Language on",
-		"tab Notifications",
-		"tab Plugins",
-		"tab Host",
-		"tabpanel Language",
-		"navigation Path",
-		"header Language",
-		"header Interface",
-		"combobox Application language System",
-	]);
+test("says when macOS does not take the start at login, and leaves the switch as it was", async () => {
+	const application = await open("./window.tsx", DESKTOP);
+
+	// Only a package can open at login, so the system refuses it here.
+	await application.press("label:Settings");
+	await application.press("label:Open Jade at login");
+	expect(application.shows("text:/^macOS did not take the change/")).toBe(true);
+	expect(application.accessibility("role:switch")?.checked).toBe("false");
 });
 
 test("changes the appearance at once, and opens in it again", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	expect(look(application)).toBe(`${light.colors.tertiary}ff`);
 
-	await application.press("label:Settings");
+	await openAppearance(application);
 	await application.press("text:Dark");
 	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
 
@@ -283,7 +301,7 @@ test("follows the appearance of the system until the person picks one", async ()
 	await application.setColorScheme("dark");
 	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
 
-	await application.press("label:Settings");
+	await openAppearance(application);
 	await application.press("text:Light");
 	expect(look(application)).toBe(`${light.colors.tertiary}ff`);
 
@@ -299,7 +317,7 @@ test("follows the system after the person goes back to it, also when it changed 
 	const application = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark" });
 	const tertiary = (theme: typeof dark) => `${theme.colors.tertiary}ff`;
 
-	await application.press("label:Settings");
+	await openAppearance(application);
 	await application.press("text:Light");
 	await application.press("text:System");
 	expect(look(application)).toBe(tertiary(dark));
@@ -329,7 +347,7 @@ test("asks the system for its appearance when the person goes back to it", async
 		storage: { "preferences/Default": JSON.stringify({ mode: "light" }) },
 	});
 
-	await application.press("label:Settings");
+	await openAppearance(application);
 	await application.press("text:System");
 	expect(look(application)).toBe(`${dark.colors.tertiary}ff`);
 });
@@ -337,7 +355,6 @@ test("asks the system for its appearance when the person goes back to it", async
 test("keeps the title of a choice in its place as the list opens over it", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.press("label:Settings");
-	await application.press("text:Language");
 
 	const start = application.layout("text:System")?.x ?? 0;
 	expect(start).toBeGreaterThan(0);
@@ -363,7 +380,6 @@ test("changes every text at once with the language, which has its own name, and 
 	const application = await open("./window.tsx", DESKTOP);
 
 	await application.press("label:Settings");
-	await application.press("text:Language");
 	await application.press("label:Application language");
 
 	for (const name of ["System", "English", "Português (Brasil)"]) expect(application.shows(name)).toBe(true);
@@ -379,7 +395,6 @@ test("changes every text at once with the language, which has its own name, and 
 	expect(firstFrame(again)).toEqual(["light", "Ocultar a barra lateral"]);
 
 	await again.press("label:Configurações");
-	await again.press("text:Idioma");
 	await again.press("label:Idioma do aplicativo");
 	await again.press("text:Sistema");
 	expect(again.shows("Settled")).toBe(true);
@@ -390,7 +405,7 @@ for (const preferences of ["{", "null", "7", '"dark"', '{ "mode": "pink", "theme
 		const application = await withPreferences(preferences);
 		expect(firstFrame(application)).toEqual(["light", "Hide the sidebar"]);
 
-		await application.press("label:Settings");
+		await openAppearance(application);
 		await application.press("text:Dark");
 		expect(saved(application)).toMatchObject({ mode: "dark", language: "system" });
 	});
@@ -406,7 +421,7 @@ test("offers the themes of plugins, draws the one that is picked and falls back 
 
 	await application.host.send("theme", night);
 	await application.host.send("theme", broken);
-	await application.press("label:Settings");
+	await openAppearance(application);
 	await application.press("label:Dark theme");
 	expect(["Night", "Broken"].map((name) => application.shows(name))).toEqual([true, false]);
 	await application.press("text:Night");
@@ -415,7 +430,7 @@ test("offers the themes of plugins, draws the one that is picked and falls back 
 	const again = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark", storage: application.storage() });
 	expect(look(again)).toBe(`${dark.colors.tertiary}ff`);
 
-	await again.press("label:Settings");
+	await openAppearance(again);
 	expect(again.shows("text:Jade Dark")).toBe(true);
 	await again.press("text:Dark");
 	expect(saved(again)).toMatchObject({ themes: { dark: night.identifier } });
@@ -431,7 +446,7 @@ test("draws a theme that comes with the application, and keeps it for the next s
 	const mocha = bundledThemes.dark.find(({ theme }) => theme.name === "Catppuccin Mocha")!;
 	const application = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark" });
 
-	await application.press("label:Settings");
+	await openAppearance(application);
 	await application.press("label:Dark theme");
 	await application.press("text:Catppuccin Mocha");
 	expect(look(application)).toBe(`${mocha.theme.colors.tertiary}ff`);
@@ -443,7 +458,7 @@ test("draws a theme that comes with the application, and keeps it for the next s
 
 test("shows the colors of each theme in the list before one is picked, and those of the picked one in the button", async () => {
 	const application = await open("./window.tsx", { ...DESKTOP, colorScheme: "dark" });
-	await application.press("label:Settings");
+	await openAppearance(application);
 
 	const swatches = () =>
 		Array.from(
@@ -470,8 +485,8 @@ test("shows a registered page after its own, and the first one when it goes", as
 
 	await application.host.send("page");
 	expect(controls(application).slice(5, 11)).toEqual([
-		"tab Appearance on",
-		"tab Language",
+		"tab General on",
+		"tab Appearance",
 		"tab Notifications",
 		"tab Plugins",
 		"tab Host",
@@ -484,19 +499,19 @@ test("shows a registered page after its own, and the first one when it goes", as
 	await application.host.send("remove");
 	expect(application.shows("text:Forecast")).toBe(false);
 	expect(controls(application).slice(5, 11)).toEqual([
-		"tab Appearance on",
-		"tab Language",
+		"tab General on",
+		"tab Appearance",
 		"tab Notifications",
 		"tab Plugins",
 		"tab Host",
-		"tabpanel Appearance",
+		"tabpanel General",
 	]);
 });
 
 test("tells screen readers what a setting does, after its name", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.host.send("theme", night);
-	await application.press("label:Settings");
+	await openAppearance(application);
 
 	const descriptions = Object.fromEntries(nodes(application).map(({ name, description }) => [name, description]));
 	expect(descriptions).toMatchObject({
@@ -514,7 +529,7 @@ for (const [width, height, beside] of [
 ] as const)
 	test(`lines the settings up with the heading at ${width} points, with each control ${beside ? "beside" : "under"} its texts`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
-		await application.press("label:Settings");
+		await openAppearance(application);
 
 		const heading = place(application, "text:Colors");
 
@@ -548,7 +563,7 @@ const corners = (application: App) =>
 test("draws each group of settings as one segmented list", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.host.send("page");
-	await application.press("label:Settings");
+	await openAppearance(application);
 	expect(corners(application)).toEqual(["16 16 4 4", "4 4 4 4", "4 4 16 16"]);
 
 	await application.press("role:tab[Weather]");
@@ -556,7 +571,7 @@ test("draws each group of settings as one segmented list", async () => {
 
 	await application.type("label:Search settings", "language");
 	await application.keyboard.press("enter");
-	expect(corners(application)).toEqual(["16 16 16 16"]);
+	expect(corners(application)).toEqual(["16 16 16 16", "16 16 16 16"]);
 });
 
 for (const colorScheme of ["light", "dark"] as const)
@@ -567,20 +582,19 @@ for (const colorScheme of ["light", "dark"] as const)
 		const mint = `${defaultThemes[colorScheme].colors.primary}14`;
 		await application.press("label:Settings");
 
-		const fill = () => application.viewStyle("role:tab[Appearance]")?.backgroundColor;
+		const fill = () => application.viewStyle("role:tab[General]")?.backgroundColor;
 		expect(fill()).toBe(mint);
 
-		await application.hover("role:tab[Appearance]");
+		await application.hover("role:tab[General]");
 		expect(fill()).toBe(mint);
-		expect(application.viewStyle("role:tab[Language]")?.backgroundColor).not.toBe(mint);
+		expect(application.viewStyle("role:tab[Appearance]")?.backgroundColor).not.toBe(mint);
 	});
 
 const MODES = ["System", "Light", "Dark"];
 
 /** Opens the settings with the keyboard on the picked mode. */
 async function openAtModes(application: App) {
-	await application.keyboard.press("mod+,");
-	await application.keyboard.press("tab");
+	for (const key of ["mod+,", "down", "tab"]) await application.keyboard.press(key);
 }
 
 /** The look of the card of a mode: its edge and its fill, and the color of its name. */
@@ -636,7 +650,7 @@ for (const { kind, colors } of [light, dark])
 for (const { kind, colors } of [light, dark])
 	test(`answers the pointer with a fill in the ${kind} theme, and keeps the edge for the picked mode`, async () => {
 		const application = await withPreferences("{}", kind);
-		await application.press("label:Settings");
+		await openAppearance(application);
 
 		for (const mode of MODES) {
 			const before = card(application, mode);
@@ -677,7 +691,7 @@ test("is one stop of the keyboard, where the arrows change the mode", async () =
 test("draws each mode in the themes that the person picked", async () => {
 	const application = await open("./window.tsx", DESKTOP);
 	await application.host.send("theme", night);
-	await application.press("label:Settings");
+	await openAppearance(application);
 
 	const pictures = () =>
 		MODES.map((mode) =>
@@ -704,7 +718,7 @@ for (const [width, height] of [
 ])
 	test(`shares the width of the setting among the modes at ${width} points, under its texts`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
-		await application.press("label:Settings");
+		await openAppearance(application);
 
 		const title = place(application, "text:Mode");
 		const description = place(application, "text:With System, Jade turns light or dark with your device.");
@@ -723,13 +737,21 @@ for (const [width, height] of [
 		}
 	});
 
-for (const [locale, search, page, language, controlsOfPages] of [
-	["en-US", "Search settings", "Language", "Application language", ["label:Mode", "text:Jade Light", "text:Jade Dark"]],
+for (const [locale, search, language, login, page, controlsOfPage] of [
+	[
+		"en-US",
+		"Search settings",
+		"Application language",
+		"Open Jade at login",
+		"Appearance",
+		["label:Mode", "text:Jade Light", "text:Jade Dark"],
+	],
 	[
 		"pt-BR",
 		"Buscar configurações",
-		"Idioma",
 		"Idioma do aplicativo",
+		"Abrir o Jade ao iniciar a sessão do Mac",
+		"Aparência",
 		["label:Modo", "text:Jade Light", "text:Jade Dark"],
 	],
 ] as const)
@@ -738,15 +760,17 @@ for (const [locale, search, page, language, controlsOfPages] of [
 
 		await application.keyboard.press("mod+,");
 
-		for (const control of [`label:${search}`, ...controlsOfPages]) {
+		for (const name of [search, language, login])
+			expect(application.layout(`label:${name}`)).toMatchObject({ clipped: false });
+
+		await application.press(`role:tab[${page}]`);
+
+		for (const control of controlsOfPage) {
 			// The page is longer than the window, so the last control is a scroll away.
-			if (control === controlsOfPages.at(-1)) await application.scroll(control, 200);
+			if (control === controlsOfPage.at(-1)) await application.scroll(control, 200);
 
 			expect(application.layout(control)).toMatchObject({ clipped: false });
 		}
-
-		await application.press(`text:${page}`);
-		expect(application.layout(`label:${language}`)).toMatchObject({ clipped: false });
 	});
 
 for (const [width, height] of [
@@ -756,7 +780,7 @@ for (const [width, height] of [
 ] as const)
 	test(`keeps every control near its title in the window that opens over one of ${width} by ${height}`, async () => {
 		const application = await open("./window.tsx", { ...DESKTOP, width, height });
-		await application.press("label:Settings");
+		await openAppearance(application);
 
 		// The pictures of the modes take the whole row, which has 16 points before and after them.
 		const page = place(application, "role:tabpanel[Appearance]");
@@ -768,7 +792,7 @@ for (const [width, height] of [
 
 test("narrows the column of the pages before the page, in a window that gets smaller", async () => {
 	const application = await open("./window.tsx", DESKTOP);
-	await application.press("label:Settings");
+	await openAppearance(application);
 
 	// Beside the column are the page, with its edge, and 8 points after it.
 	for (const [windowWidth, column] of [
@@ -787,7 +811,7 @@ for (const kind of ["light", "dark"] as const)
 	test(`draws both windows in the ${kind} theme, and changes both at once`, async () => {
 		const application = await withPreferences("{}", kind);
 		const other = kind === "light" ? "dark" : "light";
-		await application.press("label:Settings");
+		await openAppearance(application);
 
 		const looks = () => [application.viewStyle("id:settings")?.backgroundColor, look(application)];
 		const looksOf = ({ colors }: Theme) => [`${colors.sidebar}ff`, `${colors.tertiary}ff`];
@@ -817,8 +841,8 @@ for (const platform of ["ios", "android"] as const) {
 		const list = [
 			...titled("Settings"),
 			"button Close the settings",
+			"button General",
 			"button Appearance",
-			"button Language",
 			"button Plugins",
 			"button Host",
 		];
@@ -853,7 +877,7 @@ for (const platform of ["ios", "android"] as const) {
 	test(`closes from a page on ${platform}, and opens at the list again`, async () => {
 		const application = await openPhone();
 
-		await application.press("text:Language");
+		await application.press("text:General");
 		await application.press("text:Português (Brasil)");
 		await application.press("label:Fechar as configurações");
 		await application.waitUntil(() => controls(application).length === 0);
@@ -862,8 +886,8 @@ for (const platform of ["ios", "android"] as const) {
 		expect(controls(application)).toEqual([
 			...titled("Configurações"),
 			"button Fechar as configurações",
+			"button Geral",
 			"button Aparência",
-			"button Idioma",
 			"button Plugins",
 			"button Host",
 		]);
@@ -873,14 +897,14 @@ for (const platform of ["ios", "android"] as const) {
 test("leaves an open page before the settings when the dialog of Android takes the way back", async () => {
 	const application = await open("./window.tsx", { platform: "android", width: 390, height: 844 });
 	await application.press("label:Settings");
-	await application.press("text:Language");
+	await application.press("text:General");
 
 	// Escape reaches the dialog the way the back button of Android does.
 	await application.keyboard.press("escape");
 	expect(controls(application)).toEqual([
 		"button Close the settings",
+		"button General",
 		"button Appearance",
-		"button Language",
 		"button Plugins",
 		"button Host",
 	]);

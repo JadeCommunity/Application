@@ -501,7 +501,7 @@ test("finds the plugins and their settings with the search, and never a value of
 	const application = await openPlugins();
 	const field = "label:Search settings";
 	const found = () =>
-		["Appearance", "Language", "Plugins", "Claude Code", "Pi", "Assistant"].filter(
+		["General", "Appearance", "Plugins", "Claude Code", "Pi", "Assistant"].filter(
 			(page) => application.count(`role:tab[${page}]`) === 1,
 		);
 
@@ -523,7 +523,7 @@ test("finds the plugins and their settings with the search, and never a value of
 	expect(isOpen(application, "Assistant")).toBe(true);
 
 	await application.keyboard.press("escape");
-	expect([found(), isOpen(application, "Assistant")]).toEqual([["Appearance", "Language", "Plugins"], true]);
+	expect([found(), isOpen(application, "Assistant")]).toEqual([["General", "Appearance", "Plugins"], true]);
 });
 
 test("opens the plugins from the command center and from a link", async () => {
@@ -539,7 +539,7 @@ test("opens the plugins from the command center and from a link", async () => {
 	expect([isOpen(application, "Plugins"), application.window("settings").state()?.focused]).toEqual([true, true]);
 
 	await application.openWithUrl("jade://settings/language");
-	expect(isOpen(application, "Language")).toBe(true);
+	expect(isOpen(application, "General")).toBe(true);
 });
 
 test("shows the texts of the standard settings in Portuguese, and those of a plugin as they are", async () => {
