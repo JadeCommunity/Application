@@ -1,0 +1,7 @@
+{
+	"name": "Examples",
+	"id": "community.jade.examples",
+	"version": "0.1.0",
+	"nsh": ">=0.11.0, <0.12",
+	"entry": "popover-in-header.tsx"
+}
