@@ -26,10 +26,9 @@ import { t } from "nsh/i18n";
 
 import { IMAGE_EXTENSIONS } from "../../../sessions/images";
 import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
+import { AgentPicker } from "../../molecules/agent-picker";
 import { DraftImages } from "../../molecules/draft-images";
 import { EditNotice } from "../../molecules/edit-notice";
-import { ModePicker } from "../../molecules/mode-picker";
-import { ModelPicker } from "../../molecules/model-picker";
 import { ProjectButton } from "../../molecules/project-button";
 import { ProjectPicker } from "../../molecules/project-picker";
 import { PromptQueue } from "../../molecules/prompt-queue";
@@ -557,9 +556,8 @@ export function Composer(properties: ComposerProperties) {
 				{(choice) => <ProjectPicker choice={choice()} placement={placement()} onPick={focus} />}
 			</If>
 			<View class={classes().choices()}>
-				<If when={properties.choices.model}>{(choice) => <ModelPicker choice={choice()} placement={placement()} />}</If>
-				<If when={properties.choices.mode}>
-					{(choice) => <ModePicker choice={choice()} placement={placement()} onPick={focus} />}
+				<If when={properties.choices.model ?? properties.choices.mode}>
+					<AgentPicker model={properties.choices.model} mode={properties.choices.mode} placement={placement()} />
 				</If>
 			</View>
 		</View>

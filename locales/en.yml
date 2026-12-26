@@ -804,6 +804,23 @@ modelPicker:
   effort: Effort
   withoutEffort: This model has no levels of effort.
   none: No model
+# The model, its effort and the permission mode, in one panel under the composer.
+agentPicker:
+  title: Model and permissions
+  addFavorite: Add to the favorites
+  removeFavorite: Remove from the favorites
+  noFavoritesTouch: Hold a model to find it here.
+  clearSearch: Clear the search
+  # What is picked, such as "Opus 5.5, High, Ask".
+  label: "Model, effort and permission mode: %{names}"
+  search: Search models
+  agents: Agents
+  favorites: Favorites
+  everyAgent: Every agent
+  notFound: No model matches “%{search}”.
+  noFavorites: Press the star of a model to find it here.
+  useMode: Use
+  withoutModes: "%{agent} has no permission modes."
 # The button that closes a sheet in which a person chooses something.
 choiceSheet:
   close: Close
