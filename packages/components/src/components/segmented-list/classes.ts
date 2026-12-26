@@ -25,8 +25,13 @@ export const segmentedListItemClasses = tv({
 		],
 		indicator: "border-tertiary group-checked:border-primary h-4 w-4 shrink-0 items-center justify-center border",
 		mark: "opacity-0 group-checked:opacity-100",
+		// It keeps its room, so that the texts stay where they are as another item is taken.
+		check: "h-5 w-5 shrink-0 self-center",
+		checkMark: "text-primary",
 		body: "min-w-0 flex-1",
 		content: "min-w-0",
+		line: "flex-row items-baseline justify-between gap-3",
+		value: "text-muted-foreground shrink-0 tabular-nums",
 		texts: "gap-0.5",
 		title: "text-foreground",
 		detail: "text-muted-foreground group-checked:text-foreground",
@@ -40,6 +45,7 @@ export const segmentedListItemClasses = tv({
 				content: "self-stretch @md:flex-1 @md:self-auto",
 			},
 			button: {},
+			choice: {},
 			radio: { indicator: "rounded-full", mark: "bg-primary h-2 w-2 rounded-full" },
 			checkbox: {
 				indicator: "group-checked:bg-primary corner-squircle rounded-[5px]",
@@ -62,13 +68,21 @@ export const segmentedListItemClasses = tv({
 		// What stands beside free content stays on the line of the title.
 		tall: { true: { base: "items-start" } },
 		touch: {
-			true: { base: "p-4", body: "gap-3", content: "gap-3", title: "text-base", detail: "text-sm" },
+			true: {
+				base: "p-4",
+				body: "gap-3",
+				content: "gap-3",
+				title: "text-base",
+				detail: "text-sm",
+				value: "text-base",
+			},
 			false: {
 				base: "px-4 py-3",
 				body: "gap-2",
 				content: "gap-2",
 				title: "text-[13px] font-medium",
 				detail: "text-xs/[17px]",
+				value: "text-[13px]",
 			},
 		},
 	},

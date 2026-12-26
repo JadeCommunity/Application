@@ -17,10 +17,6 @@ import { ChoiceSheet } from "../choice-sheet";
 import { RefreshAgents } from "../refresh-agents";
 import { modelButtonClasses } from "./classes";
 
-/** A menu with more models than this is longer than a screen shows at once. */
-const MODELS_IN_MENU = 6;
-
-const MODEL = "model/";
 const EFFORT = "effort/";
 
 type ModelButtonProperties = {
@@ -41,37 +37,9 @@ function menuOfEfforts({ efforts, effort }: ModelChoice): MenuButtonItem[] {
 	}));
 }
 
-/** The few models of one agent with their efforts, as the menu of the system. More of them, or several agents, have a sheet. */
-function menuOf(choice: ModelChoice): MenuButtonItem[] | undefined {
-	const [agent, ...others] = choice.agents;
-	const models = agent?.models ?? [];
-
-	if (!agent || others.length > 0 || !isReady(agent) || models.length > MODELS_IN_MENU) return undefined;
-
-	const efforts = menuOfEfforts(choice);
-
-	return [
-		{
-			id: "models",
-			label: t("modelPicker.models"),
-			inline: true,
-			singleSelection: true,
-			items: models.map(({ value, name }) => ({
-				id: MODEL + value,
-				label: name,
-				checked: value === choice.model?.value,
-			})),
-		},
-		...(efforts.length > 0
-			? [{ id: "efforts", label: t("modelPicker.effort"), inline: true, singleSelection: true, items: efforts }]
-			: []),
-	];
-}
-
-/** The model that answers and its effort on a phone, in one button that opens a menu or a sheet with both (D-0140). */
+/** The model that answers and its effort on a phone, in one button that opens a sheet with both (D-0140). */
 export function ModelButton(properties: ModelButtonProperties) {
 	const isOpen = signal(false);
-	const menu = () => menuOf(properties.choice);
 
 	const name = () => {
 		const { model, effort } = properties.choice;
@@ -79,17 +47,6 @@ export function ModelButton(properties: ModelButtonProperties) {
 		if (!model) return t("modelPicker.none");
 
 		return effort ? t("modelPicker.name", { model: model.name, effort: effort.name }) : model.name;
-	};
-
-	const select = (item: string) => {
-		const { agents, pickModel, pickEffort } = properties.choice;
-
-		if (item.startsWith(EFFORT)) return pickEffort(item.slice(EFFORT.length));
-
-		const [agent] = agents;
-		const model = agent.models?.find(({ value }) => MODEL + value === item);
-
-		if (model) pickModel(agent, model);
 	};
 
 	return (
@@ -100,10 +57,8 @@ export function ModelButton(properties: ModelButtonProperties) {
 				label={t("modelPicker.label", { name: name() })}
 				title={properties.choice.model?.name ?? t("modelPicker.none")}
 				detail={properties.choice.effort?.name}
-				menu={menu()}
 				onWidth={properties.onWidth}
 				class={properties.class}
-				onSelect={select}
 				onPress={() => isOpen.set(true)}
 			/>
 			<ChoiceSheet title={t("modelPicker.models")} open={isOpen()} onClose={() => isOpen.set(false)}>

@@ -36,6 +36,12 @@ type ItemContent = {
 	/** Takes the element of the detail, such as to describe the control of a row by it. */
 	detailRef?: (element: ViewRef) => void;
 
+	/** A short text at the end of the line of the title, such as what a setting is set to. */
+	value?: string;
+
+	/** What screen readers say for all of a row, which holds no control then. */
+	label?: string;
+
 	/** What stands before the texts, such as an icon. */
 	leading?: JSX.Element;
 
@@ -107,7 +113,7 @@ export function SegmentedList(properties: SegmentedListProperties) {
 
 /**
  * An item of a `SegmentedList`. With `onPress` it is a button. With `checked` it is a choice: a radio in a list of a single
- * choice, and otherwise a checkbox. Without either it is a row, which holds a control and answers no press itself. What it is
+ * choice, which on a phone has a check mark at its end while it is the one, and otherwise a checkbox. Without either it is a row, which holds a control and answers no press itself. What it is
  * stays as it was made.
  */
 export function SegmentedListItem(properties: SegmentedListItemProperties) {
@@ -115,9 +121,13 @@ export function SegmentedListItem(properties: SegmentedListItemProperties) {
 
 	if (platform.desktop) return drawItem(properties, place);
 
+	// Made here and once. An expression in the frame would make it again with each value of `checked`, also with the same one,
+	// and a finger that is on it would press nothing.
+	const item = drawItem(properties);
+
 	return (
 		<View class={segmentedListItemClasses().frame()} onLayout={place}>
-			{drawItem(properties)}
+			{item}
 		</View>
 	);
 }
@@ -140,21 +150,32 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 
 	const base = () => classes().base({ class: properties.class });
 
+	const texts = (place?: string) => (
+		<View class={classes().texts({ class: place })}>
+			<Text class={classes().title()}>{properties.title}</Text>
+			<If when={properties.detail}>
+				{(detail) => (
+					<Text ref={properties.detailRef} class={classes().detail()}>
+						{detail()}
+					</Text>
+				)}
+			</If>
+		</View>
+	);
+
 	const content = () => (
 		<>
 			{properties.leading}
 			<View class={classes().body()}>
 				<View class={classes().content()}>
-					<View class={classes().texts()}>
-						<Text class={classes().title()}>{properties.title}</Text>
-						<If when={properties.detail}>
-							{(detail) => (
-								<Text ref={properties.detailRef} class={classes().detail()}>
-									{detail()}
-								</Text>
-							)}
-						</If>
-					</View>
+					<If when={properties.value} else={texts()}>
+						{(value) => (
+							<View class={classes().line()}>
+								{texts("min-w-0 shrink")}
+								<Text class={classes().value()}>{value()}</Text>
+							</View>
+						)}
+					</If>
 					{free}
 				</View>
 				{properties.trailing}
@@ -165,7 +186,13 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 	switch (kind) {
 		case "row":
 			return (
-				<View testID={properties.testID} class={base()} onLayout={place}>
+				<View
+					testID={properties.testID}
+					accessible={properties.label === undefined ? undefined : true}
+					accessibilityLabel={properties.label}
+					class={base()}
+					onLayout={place}
+				>
 					{content()}
 				</View>
 			);
@@ -179,6 +206,25 @@ function drawItem(properties: SegmentedListItemProperties, place?: (event: { bou
 					onPress={() => properties.onPress?.()}
 				>
 					{content()}
+				</Button>
+			);
+		case "choice":
+			return (
+				<Button
+					testID={properties.testID}
+					role="radio"
+					accessibilityState={{ checked: properties.checked }}
+					class={base()}
+					onLayout={place}
+					// The one that is checked answers too, because a person can press it to leave with it.
+					onPress={() => properties.onChange?.(true)}
+				>
+					{content()}
+					<View class={classes().check()}>
+						<If when={properties.checked}>
+							<Icon glyph={checkIcon} size={20} class={classes().checkMark()} />
+						</If>
+					</View>
 				</Button>
 			);
 		case "radio":
@@ -218,5 +264,7 @@ function kindOf(properties: SegmentedListItemProperties, isSingleChoice: boolean
 
 	if (properties.checked === undefined) return "row";
 
-	return isSingleChoice ? "radio" : "checkbox";
+	if (!isSingleChoice) return "checkbox";
+
+	return platform.desktop ? "radio" : "choice";
 }

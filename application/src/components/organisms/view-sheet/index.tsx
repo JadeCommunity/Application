@@ -61,7 +61,6 @@ export function ViewSheet(properties: ViewSheetProperties) {
 			open={properties.open}
 			animation="slide"
 			presentation="pageSheet"
-			grabber
 			closeOnEscape={platform.os === "ios"}
 			accessibilityLabel={t("viewPanel.tabs")}
 			class={classes().base()}

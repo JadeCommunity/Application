@@ -173,7 +173,6 @@ function SettingsDialog(properties: FormProperties) {
 			open={properties.open}
 			animation="slide"
 			presentation="pageSheet"
-			grabber
 			closeOnEscape={!leavesPage()}
 			accessibilityLabel={t("settings.title")}
 			class={classes().dialog()}

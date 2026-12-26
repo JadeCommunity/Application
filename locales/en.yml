@@ -198,6 +198,8 @@ context:
     messages: Messages
     toolUses: Tool use
     other: Other
+  # The button of the sheet of a phone.
+  close: Close
   # The numbers stand at the end of a line, after the title or the name of the cost.
   card:
     title: Context

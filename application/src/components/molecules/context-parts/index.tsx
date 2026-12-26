@@ -14,11 +14,22 @@ type ContextPartsProperties = {
 	parts: readonly ContextPart[];
 };
 
-/**
- * What fills the context of a session: a bar of the tokens in use, broken into its parts, and a row for each part. Screen
- * readers skip the bar, because the rows say all of it.
- */
+/** What fills the context of a session: a bar of the tokens in use, broken into its parts, and a row for each part. */
 export function ContextParts(properties: ContextPartsProperties) {
+	return (
+		<View class={contextPartsClasses().base()}>
+			<ContextBar parts={properties.parts} />
+			<View>
+				<Each of={properties.parts} key={(part) => part.key}>
+					{(part) => <Row part={part()} />}
+				</Each>
+			</View>
+		</View>
+	);
+}
+
+/** The tokens in use, broken into the parts. Screen readers skip it, because the rows beside it say all of it. */
+export function ContextBar(properties: ContextPartsProperties) {
 	let bar: ViewRef | undefined;
 
 	const classes = () => contextPartsClasses();
@@ -40,17 +51,10 @@ export function ContextParts(properties: ContextPartsProperties) {
 	});
 
 	return (
-		<View class={classes().base()}>
-			<View ref={(element) => (bar = element)} testID="contextBar" accessibilityElementsHidden class={classes().bar()}>
-				<Each of={properties.parts} key={(part) => part.key}>
-					{(part) => <Segment part={part()} tokens={reduceMotion() ? part().tokens : (drawn().get(part().key) ?? 0)} />}
-				</Each>
-			</View>
-			<View>
-				<Each of={properties.parts} key={(part) => part.key}>
-					{(part) => <Row part={part()} />}
-				</Each>
-			</View>
+		<View ref={(element) => (bar = element)} testID="contextBar" accessibilityElementsHidden class={classes().bar()}>
+			<Each of={properties.parts} key={(part) => part.key}>
+				{(part) => <Segment part={part()} tokens={reduceMotion() ? part().tokens : (drawn().get(part().key) ?? 0)} />}
+			</Each>
 		</View>
 	);
 }

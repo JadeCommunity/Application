@@ -3,13 +3,14 @@ import type { ColumnVisibility } from "nsh/base";
 
 import { IconButton } from "@jade/components/icon-button";
 import { layersIcon } from "@jade/icons";
-import { horizontalSizeClass, View } from "nsh";
+import { computed, horizontalSizeClass, View } from "nsh";
 import { createNavStack, NavPage, NavStack, SplitView } from "nsh/base";
 import { t } from "nsh/i18n";
 import { BackHandler } from "nsh/mobile";
 
 import { ListBar } from "../../atoms/list-bar";
 import { HAS_SYSTEM_BUTTONS } from "../../header-items";
+import { looksSame } from "../../same-look";
 import { phoneShellClasses } from "./classes";
 
 type PhoneShellProperties = {
@@ -92,15 +93,20 @@ export function PhoneShell(properties: PhoneShellProperties) {
 		return leavesPanel;
 	});
 
-	const listItems = (): HeaderItem[] => [
-		{
-			key: "newSession",
-			systemItem: "add",
-			label: t("sessionList.newSession"),
-			disabled: !properties.canStartSession,
-			onPress: properties.onNewSession,
-		},
-	];
+	const listItems = computed(
+		(): HeaderItem[] => [
+			{
+				key: "newSession",
+				systemItem: "add",
+				label: t("sessionList.newSession"),
+				disabled: !properties.canStartSession,
+				onPress: () => properties.onNewSession(),
+			},
+		],
+		{ equals: looksSame },
+	);
+
+	const panelItems = computed(() => properties.panelItems, { equals: looksSame });
 
 	return (
 		<>
@@ -114,7 +120,7 @@ export function PhoneShell(properties: PhoneShellProperties) {
 						{() => (
 							<NavPage
 								title={properties.sidebarTitle ?? t("window.title")}
-								headerLargeTitle
+								headerTransparent={HAS_SYSTEM_BUTTONS}
 								ios={{ headerRightItems: listItems() }}
 							>
 								<View class={classes().list()}>
@@ -139,7 +145,7 @@ export function PhoneShell(properties: PhoneShellProperties) {
 								title={properties.panelName}
 								headerTransparent
 								hidesBottomBarWhenPushed
-								ios={{ headerRightItems: properties.panelItems }}
+								ios={{ headerRightItems: panelItems() }}
 								headerRight={
 									HAS_SYSTEM_BUTTONS ? undefined : (
 										<View class={classes().actions()}>

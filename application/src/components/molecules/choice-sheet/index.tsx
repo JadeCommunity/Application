@@ -31,7 +31,6 @@ export function ChoiceSheet(properties: ChoiceSheetProperties) {
 			animation="slide"
 			presentation="pageSheet"
 			detents={["medium", "large"]}
-			grabber
 			accessibilityLabel={properties.title}
 			class={classes().base()}
 			onOpenChange={({ open }) => {
