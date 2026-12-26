@@ -1,3 +1,5 @@
+import type { ProjectLook } from "../../../sessions/project-look";
+
 import { Icon } from "@jade/components/icon";
 import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
@@ -17,8 +19,8 @@ const GAP = 4;
 const TOOLTIP_WIDTH = 360;
 
 type ProjectOptionProperties = {
-	/** The name of the project, or nothing for no project at all. */
-	project?: string;
+	/** The project, or nothing for no project at all. */
+	project?: ProjectLook;
 
 	title: string;
 

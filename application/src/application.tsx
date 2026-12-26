@@ -92,7 +92,7 @@ import { createRequests } from "./sessions/requests";
 import { settlingName, settlingOf } from "./sessions/session";
 import { createSessionHistory } from "./sessions/session-history";
 import { countStarted } from "./sessions/started";
-import { createSessions, sessionText } from "./sessions/state";
+import { createSessions, lookOf, sessionText } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
 import { PLUGINS_PAGE } from "./settings/plugins";
 import { PROJECTS_PAGE } from "./settings/projects";
@@ -825,7 +825,7 @@ export function Application(properties: ApplicationProperties) {
 								<If when={session()}>
 									{(open) => (
 										<SessionPath
-											project={open().project}
+											project={lookOf(open())}
 											title={open().title}
 											origins={originsOf(open(), sessions.find)}
 											onOpen={openOrigin}
@@ -836,7 +836,7 @@ export function Application(properties: ApplicationProperties) {
 						>
 							{(open) => (
 								<SessionPath
-									project={starting.describe(open().settings, open().projectName).project}
+									project={lookOf(starting.describe(open().settings, open().projectName))}
 									title={t("newSession.title")}
 								/>
 							)}

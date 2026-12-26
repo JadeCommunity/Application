@@ -3,6 +3,7 @@ use jade_protocol::PermissionAnswerError;
 use jade_protocol::ProjectAddError;
 use jade_protocol::ProjectRemoveError;
 use jade_protocol::ProjectRenameError;
+use jade_protocol::ProjectSetMarkError;
 use jade_protocol::QuestionAnswerError;
 use jade_protocol::QueueContinueError;
 use jade_protocol::QueueEditError;
@@ -49,6 +50,7 @@ pub enum RequestFailure {
 	QueueContinue(#[from] QueueContinueError),
 	ProjectAdd(#[from] ProjectAddError),
 	ProjectRename(#[from] ProjectRenameError),
+	ProjectSetMark(#[from] ProjectSetMarkError),
 	ProjectRemove(#[from] ProjectRemoveError),
 	SettingSet(#[from] SettingSetError),
 }

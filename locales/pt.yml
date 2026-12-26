@@ -897,6 +897,7 @@ failures:
     projectNotFound: O host não tem mais este projeto. Escolha outro.
     projectFolderMissing: "A pasta do projeto não está no lugar: %{folder}. Coloque a pasta de volta ou escolha outro projeto."
     folderNotFound: "O computador do host não tem a pasta %{folder}. Escolha outra."
+    markNameInvalid: O host não aceita o nome deste ícone ou desta cor. Escolha outro.
     nameEmpty: O projeto precisa de um nome com pelo menos uma letra.
     agentNotFound: O host não tem mais este agente. Escolha um modelo de outro.
     agentNotReady: O agente não consegue iniciar. Escolha um modelo de outro.

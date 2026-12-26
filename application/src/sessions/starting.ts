@@ -104,12 +104,17 @@ export function createStarting({ all, agents, projects, hostName }: SessionSourc
 		// The mode is not kept: one that asks for less is a choice for one session.
 		remember: ({ agent, model }) => memory.keep({ agent, model }),
 
-		describe: ({ project, agent }, projectName) => ({
-			// A project that went away keeps its identifier as its name, as in a session.
-			project: projects().find((candidate) => candidate.identifier === project)?.name ?? projectName ?? project,
-			title: t("newSession.title"),
-			host: hostName(),
-			agent: findAgent(agent),
-		}),
+		describe: ({ project, agent }, projectName) => {
+			const look = projects().find((candidate) => candidate.identifier === project);
+
+			return {
+				// A project that went away keeps its identifier as its name, as in a session.
+				project: look?.name ?? projectName ?? project,
+				projectLook: look,
+				title: t("newSession.title"),
+				host: hostName(),
+				agent: findAgent(agent),
+			};
+		},
 	};
 }

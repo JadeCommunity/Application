@@ -11,7 +11,7 @@ import { Button } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { nameAgent } from "../../../sessions/agents";
-import { nameProject } from "../../../sessions/state";
+import { lookOf, nameProject } from "../../../sessions/state";
 import { AgentMark } from "../../atoms/agent-mark";
 import { OpeningArrow } from "../../atoms/opening-arrow";
 import { ProjectMark } from "../../atoms/project-mark";
@@ -138,7 +138,7 @@ export function ListedSession(properties: ListedSessionProperties) {
 			onAccessibilityAction={() => properties.action?.run()}
 		>
 			<View class={look().heading()}>
-				<ProjectMark project={properties.session.project} />
+				<ProjectMark project={lookOf(properties.session)} />
 				<SingleLine text={project()} class={look().project()} onCutChange={(isCut) => cutProject.set(isCut)} />
 				{properties.marks(look)}
 			</View>

@@ -190,6 +190,8 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		settleSession: (session) => connection.settleSession(session),
 		bringBackSession: (session) => connection.bringBackSession(session),
 		renameProject: (project, name) => connection.renameProject(project, name),
+		chooseProjectIcon: (project, icon) => connection.chooseProjectIcon(project, icon),
+		chooseProjectColor: (project, color) => connection.chooseProjectColor(project, color),
 		removeProject: (project) => connection.removeProject(project),
 		refreshAgents: () => connection.refreshAgents(),
 		addImage: (bytes) => connection.addImage(bytes),

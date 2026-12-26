@@ -24,6 +24,7 @@ const REASONS: Record<RequestFailure["reason"], RequestFailure> = {
 	projectNotFound: { reason: "projectNotFound", project: "p-1" },
 	projectFolderMissing: { reason: "projectFolderMissing", project: "p-1", folder: FOLDER },
 	folderNotFound: { reason: "folderNotFound", folder: FOLDER },
+	markNameInvalid: { reason: "markNameInvalid" },
 	nameEmpty: { reason: "nameEmpty" },
 	agentNotFound: { reason: "agentNotFound", agent: "pi" },
 	agentNotReady: { reason: "agentNotReady", agent: "pi", state: "missing" },

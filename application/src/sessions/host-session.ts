@@ -1,5 +1,6 @@
+import type { ProjectLook } from "./project-look";
 import type { Session, SessionState } from "./session";
-import type { Session as HostSession, Project } from "jade-client";
+import type { Session as HostSession } from "jade-client";
 
 import { findAgent } from "./agents";
 import { nameImages } from "./shown-images";
@@ -8,7 +9,7 @@ const MILLISECONDS_PER_MINUTE = 60_000;
 
 /** What the screens show of a session that the session does not say itself. */
 export type HostContext = {
-	projects: ReadonlyMap<string, Pick<Project, "name" | "folder">>;
+	projects: ReadonlyMap<string, ProjectLook>;
 
 	/** Whether the host can take a request now. */
 	isConnected: boolean;
@@ -35,6 +36,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 		// A project that the host does not list any more keeps its identifier as its name.
 		project: project?.name ?? session.project,
 		projectIdentifier: session.project,
+		projectLook: project,
 		folder: project?.folder,
 		title: session.title ? translateTitle(session.title) : context.untitled,
 		host: context.host,

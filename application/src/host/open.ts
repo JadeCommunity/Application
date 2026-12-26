@@ -62,6 +62,8 @@ export function createLostConnection(reason: string): HostConnection {
 		onDraftsSaved: () => stop,
 		addProject: refuse,
 		renameProject: refuse,
+		chooseProjectIcon: refuse,
+		chooseProjectColor: refuse,
 		removeProject: refuse,
 		tryAgain: nothing,
 		openLog: nothing,

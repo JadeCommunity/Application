@@ -42,6 +42,8 @@ type SessionRequests = Pick<
 	| "settleSession"
 	| "bringBackSession"
 	| "renameProject"
+	| "chooseProjectIcon"
+	| "chooseProjectColor"
 	| "removeProject"
 	| "refreshAgents"
 	| "addImage"

@@ -1,3 +1,5 @@
+import type { ProjectLook } from "./project-look";
+
 /** An agent that the application knows, or `unknown` for one of a plugin that it does not. */
 export type AgentName = "claudeCode" | "pi" | "unknown";
 
@@ -45,6 +47,9 @@ export type Session = {
 	/** The identifier of its project. Two projects can have the same name. */
 	projectIdentifier?: string;
 
+	/** What its mark is drawn from. It is the same object while the project does not change. */
+	projectLook?: ProjectLook;
+
 	/** The absolute path of the folder of its project, on its host. */
 	folder?: string;
 
@@ -72,4 +77,4 @@ export type Session = {
 };
 
 /** A session that waits for its first message, as the list names it. */
-export type UnstartedSession = Pick<Session, "project" | "title" | "host" | "agent">;
+export type UnstartedSession = Pick<Session, "project" | "projectLook" | "title" | "host" | "agent">;

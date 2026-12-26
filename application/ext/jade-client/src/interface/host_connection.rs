@@ -43,6 +43,7 @@ use jade_protocol::ProjectAddParameters;
 use jade_protocol::ProjectIdentifier;
 use jade_protocol::ProjectRemoveParameters;
 use jade_protocol::ProjectRenameParameters;
+use jade_protocol::ProjectSetMarkParameters;
 use jade_protocol::PromptContent;
 use jade_protocol::QuestionAnswerParameters;
 use jade_protocol::QuestionIdentifier;
@@ -70,6 +71,7 @@ use jade_protocol::method::PermissionAnswer;
 use jade_protocol::method::ProjectAdd;
 use jade_protocol::method::ProjectRemove;
 use jade_protocol::method::ProjectRename;
+use jade_protocol::method::ProjectSetMark;
 use jade_protocol::method::QuestionAnswer;
 use jade_protocol::method::QueueContinue;
 use jade_protocol::method::QueueEdit;
@@ -424,6 +426,23 @@ impl HostConnection {
 		let parameters = ProjectRenameParameters { project: ProjectIdentifier::new(project), name };
 
 		return request::<ProjectRename>(this, parameters).await;
+	}
+
+	/// Chooses the icon in the mark of a project by its name, or takes that choice back without one. The host keeps the name
+	/// and does not know the icons.
+	pub async fn choose_project_icon(this: Instance<Self>, project: String, icon: Option<String>) -> RequestOutcome {
+		let parameters =
+			ProjectSetMarkParameters { project: ProjectIdentifier::new(project), icon: Some(icon), color: None };
+
+		return request::<ProjectSetMark>(this, parameters).await;
+	}
+
+	/// Chooses the color of the mark of a project, as with its icon.
+	pub async fn choose_project_color(this: Instance<Self>, project: String, color: Option<String>) -> RequestOutcome {
+		let parameters =
+			ProjectSetMarkParameters { project: ProjectIdentifier::new(project), icon: None, color: Some(color) };
+
+		return request::<ProjectSetMark>(this, parameters).await;
 	}
 
 	/// Removes a project, with its sessions and their transcripts, and ends their agents (D-0045). The folder and what the

@@ -36,6 +36,8 @@ type Values = {
 	folder?: string;
 	name?: string;
 	project?: string;
+	icon?: string;
+	color?: string;
 	plugin?: string;
 	key?: string;
 	value?: SettingValue;
@@ -90,6 +92,30 @@ test("adds a folder as a project once, and gives it another name", async () => {
 	expect(projects(application)).toEqual([...PROJECTS, "System"]);
 });
 
+test("keeps the icon and the color that a person chose for a project, each by itself", async () => {
+	const application = await openWindow();
+	const mark = () =>
+		application
+			.texts()
+			.find((text) => text.startsWith("Host | "))
+			?.split(" | ")
+			.slice(2);
+
+	expect(mark()).toEqual([]);
+
+	expect(await ask(application, "chooseProjectIcon", { project: "host", icon: "square-pen" })).toEqual(DONE);
+	expect(await ask(application, "chooseProjectColor", { project: "host", color: "violet" })).toEqual(DONE);
+	await application.waitUntil(() => mark()?.length === 2);
+	expect(mark()).toEqual(["square-pen", "violet"]);
+
+	expect(await ask(application, "chooseProjectIcon", { project: "host" })).toEqual(DONE);
+	await application.waitUntil(() => mark()?.length === 1);
+	expect(mark()).toEqual(["violet"]);
+
+	expect(await ask(application, "chooseProjectColor", { project: "host" })).toEqual(DONE);
+	await application.waitUntil(() => mark()?.length === 0);
+});
+
 test("says why it does not add or change a project", async () => {
 	const application = await openWindow();
 	const failed = (reason: string, details = {}) => ({ kind: "failed", failure: { reason, ...details } });
@@ -101,6 +127,10 @@ test("says why it does not add or change a project", async () => {
 	expect(await ask(application, "renameProject", { project: "host", name: " " })).toEqual(failed("nameEmpty"));
 	expect(await ask(application, "renameProject", { project: "nothing", name: "A" })).toMatchObject(
 		failed("projectNotFound"),
+	);
+
+	expect(await ask(application, "chooseProjectIcon", { project: "host", icon: "Square Pen" })).toEqual(
+		failed("markNameInvalid"),
 	);
 
 	expect(await ask(application, "removeProject", { project: "nothing" })).toMatchObject(failed("projectNotFound"));

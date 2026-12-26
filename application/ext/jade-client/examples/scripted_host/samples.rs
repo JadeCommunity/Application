@@ -80,6 +80,8 @@ pub fn add_projects(store: &SessionStore, folder: &Path) -> Result<(), Failure> 
 			name: sample.project.to_owned(),
 			folder,
 			created_at: Timestamp(position),
+			icon: None,
+			color: None,
 		})?;
 	}
 

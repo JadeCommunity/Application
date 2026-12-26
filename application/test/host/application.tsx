@@ -196,6 +196,8 @@ const connection: HostConnection = {
 	onDraftsSaved: () => () => {},
 	addProject: (folder) => refuse(`add ${folder}`),
 	renameProject: (project) => refuse(`rename ${project}`),
+	chooseProjectIcon: (project) => refuse(`icon of ${project}`),
+	chooseProjectColor: (project) => refuse(`color of ${project}`),
 	removeProject: (project) => refuse(`remove ${project}`),
 	tryAgain: () => {
 		listeners.state({ kind: "connecting" });

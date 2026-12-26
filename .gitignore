@@ -15,4 +15,6 @@ ext/*/target
 node_modules/
 dist/
 /packages/icons/src/generated.ts
+/packages/icons/src/generated-names.ts
+/packages/icons/src/catalogue.json
 /application/theme.json

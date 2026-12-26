@@ -879,6 +879,7 @@ failures:
     projectNotFound: The host does not have this project any more. Choose another one.
     projectFolderMissing: "The folder of the project is not in its place: %{folder}. Put it back, or choose another project."
     folderNotFound: "The computer of the host does not have the folder %{folder}. Choose another one."
+    markNameInvalid: The host does not take the name of this icon or color. Choose another one.
     nameEmpty: The project needs a name with at least one letter.
     agentNotFound: The host does not have this agent any more. Choose a model of another one.
     agentNotReady: The agent cannot start. Choose a model of another one.

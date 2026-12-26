@@ -9,7 +9,7 @@ import { Command, Popover } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { holdsWords, searchable } from "../../../search";
-import { nameProject } from "../../../sessions/state";
+import { lookOf, nameProject } from "../../../sessions/state";
 import { ProjectMark } from "../../atoms/project-mark";
 import { createPickerRoom, PICKER_MARGIN } from "../../picker-room";
 import { PickerButton } from "../picker-button";
@@ -143,7 +143,7 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 					placement={properties.placement}
 					align="start"
 				>
-					<ProjectMark project={properties.choice.name} />
+					<ProjectMark project={lookOf({ project: properties.choice.name, projectLook: properties.choice.look })} />
 					<Text class={classes().name()}>{nameProject(properties.choice.name)}</Text>
 				</PickerButton>
 			}
@@ -189,7 +189,7 @@ export function ProjectPicker(properties: ProjectPickerProperties) {
 								}
 							>
 								<ProjectOption
-									project={project()?.name}
+									project={project()}
 									title={nameProject(project()?.name)}
 									detail={detail()}
 									marked={isOpen() && marked() === id}

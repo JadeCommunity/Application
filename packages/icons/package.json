@@ -10,6 +10,11 @@
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
 		},
+		"./names": {
+			"types": "./dist/names.d.ts",
+			"default": "./dist/names.js"
+		},
+		"./catalogue.json": "./dist/catalogue.json",
 		"./lucide.woff2": "./dist/lucide.woff2"
 	},
 	"scripts": {
