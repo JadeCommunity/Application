@@ -69,6 +69,18 @@ describe("the sessions under another one", () => {
 		expect(rowsUnder(deep("active"), "one")).toEqual({ waiting: [], working: [], finished: ["two"] });
 	});
 
+	test("bring one that the host paused to the top too, because only the person lets it go on", () => {
+		const paused = deep("active").map((each) => (each.identifier === "four" ? { ...each, wokenTooOften: true } : each));
+		const family = readFamilies(paused).under.get("one");
+
+		expect(names(family?.waiting)).toEqual(["four"]);
+		expect(groupSessions(paused)[0].state).toBe("waiting");
+
+		// Once the person settled it, it is out of the way.
+		const settled = [{ ...session("paused", undefined, "settled"), wokenTooOften: true }];
+		expect(groupSessions(settled)[0].state).toBe("settled");
+	});
+
 	test("are counted at every level", () => {
 		const { under } = readFamilies([...deep("waiting"), session("other", "three", "working"), session("done", "one")]);
 		const family = under.get("one");

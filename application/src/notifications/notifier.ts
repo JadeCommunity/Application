@@ -181,7 +181,7 @@ export function createNotifier(options: NotifierOptions): Notifier {
 		for (const [identifier, session] of now) {
 			const last = before.get(identifier);
 
-			if (last?.state === session.state) continue;
+			if (last?.state === session.state && last.wokenTooOften === session.wokenTooOften) continue;
 
 			withdraw(identifier);
 

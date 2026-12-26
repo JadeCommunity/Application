@@ -10,7 +10,7 @@ import { t } from "nsh/i18n";
 
 import { ageOf, countLive, standingOf } from "../../../sessions/family";
 import { describeAge, formatAge, formatCount } from "../../../sessions/format";
-import { settlingName, settlingOf } from "../../../sessions/session";
+import { needsPerson, settlingName, settlingOf } from "../../../sessions/session";
 import { StateMark } from "../../atoms/state-mark";
 import { SETTLING_ICONS } from "../../settling-icons";
 import { summarizeFamily } from "../../summarize-family";
@@ -65,7 +65,7 @@ export function SessionRow(properties: SessionRowProperties) {
 	const standing = computed(() => {
 		const { session, family } = properties;
 
-		if (properties.isUnfolded !== true) return standingOf(session, family);
+		if (properties.isUnfolded !== true || needsPerson(session)) return standingOf(session, family);
 
 		return session.state === "active" && countLive(family) > 0 ? "resting" : session.state;
 	});
@@ -102,7 +102,8 @@ export function SessionRow(properties: SessionRowProperties) {
 
 		if (settlesAfterTurn()) names.push(t("sessionRow.settlesAfterTurn"));
 
-		if (isPaused()) names.push(t("sessionRow.queuePaused"));
+		if (isPaused())
+			names.push(t(properties.session.wokenTooOften === true ? "sessionRow.wokenTooOften" : "sessionRow.queuePaused"));
 
 		if (showsDraft()) names.push(t("sessionRow.draft"));
 

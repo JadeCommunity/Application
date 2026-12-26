@@ -32,7 +32,7 @@ import { createReorder, SWAP } from "./reorder";
 import { QueuedPrompt, ROW_BUTTONS } from "./row";
 
 /** The pauses with a text of their own. A newer host can have others. */
-const TOLD_PAUSES = ["turnNotFinished", "hostStopped", "imagesNotTaken", "notReadable"] as const;
+const TOLD_PAUSES = ["turnNotFinished", "hostStopped", "imagesNotTaken", "notReadable", "wokenTooOften"] as const;
 
 /** The lines over the rows. */
 const PROBLEM = "queueProblem";
@@ -173,6 +173,9 @@ export function PromptQueue(properties: PromptQueueProperties) {
 
 	const pauseText = () => {
 		const reason = paused();
+		const { wakes } = properties.queue;
+
+		if (reason === "wokenTooOften" && wakes !== undefined) return t("queue.wokenTimes", { count: formatCount(wakes) });
 
 		return reason && t(`queue.paused.${isOneOf(TOLD_PAUSES, reason) ? reason : "other"}`);
 	};

@@ -139,6 +139,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 			...session,
 			folder: folderOf(session.project),
 			queuePaused: queues[session.identifier]?.paused !== undefined,
+			wokenTooOften: queues[session.identifier]?.paused === "wokenTooOften",
 		})),
 	);
 
@@ -222,12 +223,16 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	const queueOf = (identifier: string) => details().get(identifier)?.queue ?? { prompts: [] };
 
 	/** An empty queue is never paused, as in a host. */
-	const setQueue = (identifier: string, { prompts, reports = [], paused }: PromptQueue) =>
+	const setQueue = (identifier: string, { prompts, reports = [], paused, wakes }: PromptQueue) =>
 		batch(() => {
 			const isPaused = prompts.length + reports.length > 0 && paused !== undefined;
 
-			changeDetails(identifier, () => ({ queue: { prompts, reports, paused: isPaused ? paused : undefined } }));
-			change(identifier, (session) => ({ ...session, queuePaused: isPaused }));
+			changeDetails(identifier, () => ({ queue: { prompts, reports, paused: isPaused ? paused : undefined, wakes } }));
+			change(identifier, (session) => ({
+				...session,
+				queuePaused: isPaused,
+				wokenTooOften: isPaused && paused === "wokenTooOften",
+			}));
 		});
 
 	/** Takes a prompt out of the queue, adds its message to the transcript and starts its turn, all at the same time. */

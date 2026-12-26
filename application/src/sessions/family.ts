@@ -1,5 +1,7 @@
 import type { Session, SessionState } from "./session";
 
+import { needsPerson } from "./session";
+
 /** The sessions under another one: those that its agent started, those that these started, and so on (T-0204). */
 export type Family = {
 	/** Those at any level that wait for the person. The one that waits the longest comes first. */
@@ -62,7 +64,7 @@ export function readFamilies(sessions: readonly Session[]): Families {
 
 		const all = members.map((session) => ({ session, family: read(session.identifier) }));
 		const waiting = all.flatMap(({ session, family }) => [
-			...(session.state === "waiting" ? [session] : []),
+			...(needsPerson(session) ? [session] : []),
 			...(family?.waiting ?? []),
 		]);
 
@@ -70,7 +72,7 @@ export function readFamilies(sessions: readonly Session[]): Families {
 		const finished: Session[] = [];
 
 		for (const { session, family } of all) {
-			if (session.state === "waiting") continue;
+			if (needsPerson(session)) continue;
 
 			const goesOn = session.state === "working" || countLive(family) > 0;
 
@@ -117,7 +119,7 @@ export function countLive(family: Family | undefined): number {
 export function standingOf(session: Session, family: Family | undefined): SessionState {
 	if (isSettled(session)) return "settled";
 
-	if (session.state === "waiting" || count(family).waiting > 0) return "waiting";
+	if (needsPerson(session) || count(family).waiting > 0) return "waiting";
 
 	return count(family).working > 0 ? "working" : session.state;
 }
@@ -128,7 +130,7 @@ export function ageOf(session: Session, family: Family | undefined): number {
 
 	if (longest === undefined) return session.ageMinutes;
 
-	return session.state === "waiting" ? Math.max(session.ageMinutes, longest.ageMinutes) : longest.ageMinutes;
+	return needsPerson(session) ? Math.max(session.ageMinutes, longest.ageMinutes) : longest.ageMinutes;
 }
 
 /** What a session stands under, from the nearest one to the top. */

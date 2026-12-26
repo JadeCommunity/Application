@@ -8,6 +8,7 @@
 		"waitingForPerson": false,
 		"settlesAfterTurn": false,
 		"queuePaused": false,
+		"wokenTooOften": false,
 		"createdAt": 1781000000000,
 		"updatedAt": 1781000004000,
 		"linesAdded": 0,

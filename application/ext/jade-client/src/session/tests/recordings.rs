@@ -419,6 +419,7 @@ impl Conversion {
 			waiting_for_person: None,
 			settles_after_turn: None,
 			queue_paused: None,
+			woken_too_often: None,
 			error: None,
 			updated_at,
 			lines_added: None,

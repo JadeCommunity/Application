@@ -61,7 +61,7 @@ export function StartedItem(properties: StartedItemProperties) {
 	const family = () => tools.families().under.get(identifier);
 	const standing = computed(() => standingUnder(properties.session, family()));
 	const size = () => sizeOf(family());
-	const canStop = () => standing() === "waiting" || standing() === "working";
+	const canStop = () => properties.session.state === "waiting" || properties.session.state === "working";
 	const showsStop = computed(() => canStop() && (hasPointer() || hasKeyboard()));
 
 	const classes = () =>
@@ -78,6 +78,8 @@ export function StartedItem(properties: StartedItemProperties) {
 
 	const doing = () => {
 		if (properties.isAsking === true) return undefined;
+
+		if (properties.session.wokenTooOften === true) return t("sessionRow.wokenTooOften");
 
 		if (standing() === "waiting") return properties.work?.waiting.at(0)?.title;
 

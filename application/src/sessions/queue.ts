@@ -77,6 +77,9 @@ export type SessionQueue = {
 	/** Why they wait for the person, and not for the turn alone. */
 	paused?: QueuePause;
 
+	/** How many times in a row other sessions woke the agent, when that is why. */
+	wakes?: number;
+
 	/** The prompt that goes as soon as the turn that it cancelled ended. */
 	sending?: string;
 
@@ -327,6 +330,7 @@ export function createQueue(
 		prompts: prompts(),
 		reports: queue().reports ?? [],
 		paused: queue().paused,
+		wakes: queue().wakes,
 		sending: sending(),
 		edit: edit(),
 		isSent: (prompt) => sentText(source.opened(session), prompt) !== undefined,
