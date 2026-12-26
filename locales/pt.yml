@@ -215,6 +215,8 @@ context:
     messages: Mensagens
     toolUses: Uso de ferramentas
     other: Outros
+  # The button of the sheet of a phone.
+  close: Fechar
   # The numbers stand at the end of a line, after the title or the name of the cost.
   card:
     title: Contexto

@@ -2,9 +2,10 @@ import type { Glyph } from "@jade/icons";
 import type { MenuButtonItem } from "nsh/base";
 
 import { Icon } from "@jade/components/icon";
-import { fontScale, nativeComponent, platform, Text, token, View } from "nsh";
+import { computed, fontScale, nativeComponent, platform, Text, token, View } from "nsh";
 import { Button, MenuButton } from "nsh/base";
 
+import { looksSame } from "../../same-look";
 import { systemButtonClasses } from "./classes";
 
 /** How much a button stands out: the one that a person looks for, one beside it, one that warns, or one that floats. */
@@ -119,6 +120,24 @@ export function SystemButton(properties: SystemButtonProperties) {
 		return properties.disabled ? "disabled" : "ready";
 	};
 
+	const look = computed<Look>(
+		() => ({
+			label: properties.label,
+			identifier: properties.testID,
+			symbol: properties.symbol,
+			title: properties.title,
+			detail: properties.detail,
+			...colorsOf(properties.tone),
+			isGlass: properties.tone === "glass",
+			isBrief: properties.brief === true,
+			state: state(),
+			scale: fontScale(),
+		}),
+		{ equals: looksSame },
+	);
+
+	const menu = computed(() => properties.menu, { equals: looksSame });
+
 	return (
 		<If when={platform.os === "ios"} else={<DrawnButton {...properties} />}>
 			{/* NSH does not know that a native button took a press, which would reach what is around it too. */}
@@ -130,19 +149,8 @@ export function SystemButton(properties: SystemButtonProperties) {
 				onPress={() => {}}
 			>
 				<NativeButton
-					look={{
-						label: properties.label,
-						identifier: properties.testID,
-						symbol: properties.symbol,
-						title: properties.title,
-						detail: properties.detail,
-						...colorsOf(properties.tone),
-						isGlass: properties.tone === "glass",
-						isBrief: properties.brief === true,
-						state: state(),
-						scale: fontScale(),
-					}}
-					menu={properties.menu}
+					look={look()}
+					menu={menu()}
 					class={systemButtonClasses().native()}
 					onPress={() => properties.onPress?.()}
 					onSelect={({ id }) => properties.onSelect?.(id)}

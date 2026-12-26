@@ -2,12 +2,28 @@ import type { StartedCosts } from "../../started-costs";
 import type { Usage } from "jade-client";
 import type { HeaderItem } from "nsh";
 
-import { View } from "nsh";
+import { SegmentedList, SegmentedListItem } from "@jade/components/segmented-list";
+import { computed, Text, View } from "nsh";
+import { createNavStack, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { describeUsage, filledPart, isAlmostFull } from "../../../sessions/usage";
+import { formatCost, formatPreciseCount, formatShare } from "../../../sessions/format";
+import {
+	contextParts,
+	describeContext,
+	describeCost,
+	describeEstimate,
+	describePart,
+	describeUsage,
+	filledPart,
+	isAlmostFull,
+	summarizeContext,
+} from "../../../sessions/usage";
 import { LastingDialog } from "../../atoms/lasting-dialog";
-import { ContextCard } from "../context-ring/card";
+import { costLines } from "../../started-costs";
+import { ContextBar } from "../context-parts";
+import { contextPartsClasses } from "../context-parts/classes";
+import { SheetPage } from "../sheet-page";
 import { contextSheetClasses } from "./classes";
 
 /** The gauges of SF Symbols, each with the part from which on it stands for a context. */
@@ -51,6 +67,10 @@ type ContextSheetProperties = {
 /** What fills the context of a session and what it cost, in a sheet of the system over half of the screen. */
 export function ContextSheet(properties: ContextSheetProperties) {
 	const classes = () => contextSheetClasses();
+	const parts = computed(() => contextParts(properties.usage));
+	const title = () => t(isAlmostFull(properties.usage) ? "context.card.almostFull" : "context.card.title");
+
+	const costs = () => (properties.started ? costLines(properties.started, properties.usage.cost) : []);
 
 	return (
 		<LastingDialog
@@ -58,15 +78,70 @@ export function ContextSheet(properties: ContextSheetProperties) {
 			animation="slide"
 			presentation="pageSheet"
 			detents={["medium", "large"]}
-			grabber
-			accessibilityLabel={t("context.card.title")}
+			accessibilityLabel={title()}
+			class={classes().base()}
 			onOpenChange={({ open }) => {
 				if (!open) properties.onClose();
 			}}
 		>
-			<View class={classes().content()}>
-				<ContextCard usage={properties.usage} started={properties.started} />
-			</View>
+			<NavStack state={createNavStack(["context"])} class={classes().base()}>
+				{() => (
+					<SheetPage title={title()} closeLabel={t("context.close")} onClose={properties.onClose}>
+						<If when={summarizeContext(properties.usage)}>
+							{(summary) => (
+								<View class={classes().group()}>
+									<SegmentedList>
+										<SegmentedListItem title={summary()} label={describeContext(properties.usage).join(", ")}>
+											<If when={parts().length > 0}>
+												<ContextBar parts={parts()} />
+											</If>
+										</SegmentedListItem>
+										<Each of={parts()} key={(part) => part.key}>
+											{(part) => (
+												<SegmentedListItem
+													title={part().name}
+													value={`${formatPreciseCount(part().tokens)} · ${formatShare(part().share)}`}
+													label={describePart(part())}
+													leading={
+														<View
+															class={classes().mark({ class: contextPartsClasses({ kind: part().kind }).mark() })}
+														/>
+													}
+												/>
+											)}
+										</Each>
+									</SegmentedList>
+									<If when={parts().length > 0 ? describeEstimate(properties.usage) : undefined}>
+										{(estimate) => <Text class={classes().note()}>{estimate()}</Text>}
+									</If>
+								</View>
+							)}
+						</If>
+						<If when={properties.usage.cost !== undefined || costs().length > 0}>
+							<SegmentedList>
+								<If when={properties.usage.cost}>
+									{(cost) => (
+										<SegmentedListItem
+											title={t("context.card.cost")}
+											value={formatCost(cost())}
+											label={describeCost(cost())}
+										/>
+									)}
+								</If>
+								<Each of={costs()} key={({ name }) => name}>
+									{(line) => (
+										<SegmentedListItem
+											title={line().name}
+											value={line().amount}
+											label={`${line().name}, ${line().amount}`}
+										/>
+									)}
+								</Each>
+							</SegmentedList>
+						</If>
+					</SheetPage>
+				)}
+			</NavStack>
 		</LastingDialog>
 	);
 }

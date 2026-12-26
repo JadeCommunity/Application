@@ -1,7 +1,7 @@
 import type { ThemeKind } from "../../src/themes/theme";
 import type { App } from "nsh/test";
 
-import { expect, open, test } from "nsh/test";
+import { describe, expect, open, test } from "nsh/test";
 
 import { defaultThemes } from "../../src/themes/theme";
 import { contrast, over } from "../colors";
@@ -48,6 +48,25 @@ const FIRST = "16 16 4 4";
 const MIDDLE = "4 4 4 4";
 const LAST = "4 4 16 16";
 const HOVERED = "12 12 12 12";
+
+describe("an item on a phone", () => {
+	const openItem = () => open("./told-again.tsx", { platform: "ios", width: 393, height: 852 });
+
+	test("stays under a finger while its value is told again", async () => {
+		const application = await openItem();
+
+		await application.host.send("change");
+		await application.host.send("change");
+		expect(application.shows("made 1")).toBe(true);
+	});
+
+	test("answers a press also when it is the one that is taken", async () => {
+		const application = await openItem();
+
+		await application.press("text:Taken");
+		expect(application.shows("pressed 1")).toBe(true);
+	});
+});
 
 test("rounds the outer corners of the first and of the last item, with 2 points between two", async () => {
 	const application = await openLists();
