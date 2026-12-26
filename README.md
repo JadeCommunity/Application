@@ -48,6 +48,8 @@ To stop the host of Jade:
 
 `jade stop` and `jade restart` refuse while a session works or waits for you, and `--force` ends that work. Without `--state-directory` they take the directory in `JADE_STATE_DIRECTORY`, which the shell of a checkout sets to that of the copy in development, and then `~/.local/state/jade`. They name the directory before they end a host.
 
+A host that you stop stays away until Jade opens again or you start one with `jade serve` or `jade restart`. One that crashes comes back by itself while Jade is open.
+
 ## Access to folders
 
 macOS asks before a program reads the Desktop, Documents, Downloads or another disk. The agents run under the host, so the question has the name of what started the host: Jade when its window did, and the terminal when `application:install` restarted it. A project outside of those folders, as in `~/Developer`, never asks.
