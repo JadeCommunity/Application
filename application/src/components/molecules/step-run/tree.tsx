@@ -2,23 +2,24 @@ import type { Branch, StepRow } from "../../../sessions/step-rows";
 import type { Chosen, Step as StepContent, StepForm } from "../../../sessions/transcript";
 import type { Accessor, JSX, ViewRef } from "nsh";
 
-import { computed, createMotion, inputModality, signal, Text, untracked, View } from "nsh";
+import { computed, inputModality, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
 import { readBranches, startBefore } from "../../../sessions/step-rows";
+import { RailPast, RailRow, RailStart } from "../../atoms/rail";
 import { createReveal } from "../../reveal";
 import { OpeningLine } from "../opening-line";
 import { Step } from "../step";
 import { stepTreeClasses } from "./classes";
 import { excerptedThought } from "./excerpt";
 
-/** How far each level goes in, which is the room of a mark, and where the rail stands in that, in points. */
-const LEVEL = 22;
-const RAIL = 6;
+/** Where the rail begins under the mark of the line of the run, and the end of that line, in points. */
+const UNDER_MARK = 23;
+const LINE_HEIGHT = 28;
 
-// better-motion: what comes every second or two only fades, in 150 ms at most.
-const ARRIVING_MILLISECONDS = 150;
+/** The rail of the earlier steps goes on to those that show. */
+const GOES_ON = [true];
 
 type StepTreeProperties = {
 	rows: readonly StepRow[];
@@ -104,7 +105,7 @@ export function StepTree(properties: StepTreeProperties) {
 				else={
 					<View onLayout={({ bounds }) => excerptHeight.set(bounds.size.height)}>
 						<If when={place().isOnRail}>
-							<View class={classes().rail()} style={{ left: RAIL }} />
+							<RailPast />
 						</If>
 						{properties.excerpt}
 					</View>
@@ -145,18 +146,14 @@ export function StepTree(properties: StepTreeProperties) {
 	return (
 		<>
 			<If when={isThere() && !isAlone()}>
-				<View class={classes().start()} />
+				<RailStart from={UNDER_MARK} to={LINE_HEIGHT} />
 			</If>
 			<View testID="stepTree" class={classes().room()} style={{ height: roomHeight() }}>
 				<View class={classes().rows()} onLayout={({ bounds }) => height.set(bounds.size.height)}>
 					<If when={hiddenCount() > 0}>
-						<View>
-							<View class={classes().railAfterElbow()} style={{ left: RAIL }} />
-							<View class={classes().elbow()} style={{ left: RAIL }} />
-							<View style={{ marginLeft: LEVEL }}>
-								<EarlierLine count={hiddenCount()} onPress={showEarlier} onReach={properties.onReach} />
-							</View>
-						</View>
+						<RailRow goesOn={GOES_ON}>
+							<EarlierLine count={hiddenCount()} onPress={showEarlier} onReach={properties.onReach} />
+						</RailRow>
 					</If>
 					<Each of={places()} key={({ key }) => key}>
 						{drawPlace}
@@ -181,32 +178,14 @@ type TreeRowProperties = {
 
 /** A step at its level of the tree, with the rails that go past it. */
 function TreeRow(properties: TreeRowProperties) {
-	const classes = () => stepTreeClasses();
-	const depth = computed(() => properties.branch.depth);
-
 	const rails = computed(() => (properties.isOnRail ? properties.branch.goesOn : []), {
 		equals: (one, other) => one.length === other.length && one.every((goesOn, level) => goesOn === other[level]),
 	});
 
-	const motion = properties.arrives() ? createMotion({ enter: "fadeIn", duration: ARRIVING_MILLISECONDS }) : undefined;
-
 	return (
-		<View style={motion?.style}>
-			<Each of={rails()} key={(_, level) => level}>
-				{(goesOn, level) => (
-					<If when={goesOn()}>
-						<View
-							class={level() === depth() ? classes().railAfterElbow() : classes().rail()}
-							style={{ left: level() * LEVEL + RAIL }}
-						/>
-					</If>
-				)}
-			</Each>
-			<If when={properties.isOnRail}>
-				<View class={classes().elbow()} style={{ left: depth() * LEVEL + RAIL }} />
-			</If>
-			<View style={{ marginLeft: (depth() + 1) * LEVEL }}>{properties.children}</View>
-		</View>
+		<RailRow goesOn={rails()} arrives={properties.arrives()}>
+			{properties.children}
+		</RailRow>
 	);
 }
 

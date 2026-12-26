@@ -34,13 +34,6 @@ export const stepTreeClasses = tv({
 	slots: {
 		room: "justify-end",
 		rows: "shrink-0",
-		// The rail begins under the mark of the line.
-		start: "bg-foreground/15 absolute top-[23px] left-1.5 h-[5px] w-px",
-		rail: "bg-foreground/15 absolute inset-y-0 w-px",
-		// It goes on from where the elbow turns away, because two of them would be stronger in the same place.
-		railAfterElbow: "bg-foreground/15 absolute top-[7px] bottom-0 w-px",
-		// It ends in the middle of the line, whatever is open under that.
-		elbow: "border-foreground/15 corner-squircle absolute top-0 h-3.5 w-2.5 rounded-bl-[7px] border-b border-l",
 		earlier: "text-tertiary min-w-0 flex-1 text-[13px]",
 	},
 	variants: {
