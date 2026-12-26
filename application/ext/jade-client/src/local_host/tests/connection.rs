@@ -8,6 +8,7 @@ use super::support::serve;
 use super::support::stop;
 use super::support::wait_for;
 use crate::local_host::HostFailure;
+use crate::local_host::HostTrace;
 use crate::local_host::LocalHost;
 use crate::local_host::LocalHostState;
 use jade_protocol::NoCommonVersion;
@@ -39,7 +40,7 @@ async fn connection_uses_the_host_that_runs_and_starts_no_other() -> TestResult 
 #[tokio::test]
 async fn connection_starts_a_host_when_none_answers_and_shows_connected() -> TestResult {
 	let directory = TempDir::new()?;
-	let launcher = ServingLauncher::new(directory.path());
+	let launcher = ServingLauncher::new(directory.path(), HostTrace::Stopped);
 	let starts = launcher.starts.clone();
 
 	assert!(!directory.path().join("host.sock").exists());
@@ -74,7 +75,7 @@ async fn connection_shows_connecting_while_the_host_that_it_started_has_not_serv
 #[tokio::test]
 async fn connection_connects_to_the_same_host_when_the_application_opens_again() -> TestResult {
 	let directory = TempDir::new()?;
-	let first = ServingLauncher::new(directory.path());
+	let first = ServingLauncher::new(directory.path(), HostTrace::Stopped);
 	let first_starts = first.starts.clone();
 
 	let connection = LocalHost::start(configuration(directory.path()), first);
@@ -171,10 +172,10 @@ async fn connection_shows_reconnecting_when_the_host_goes_away_and_connected_whe
 }
 
 #[tokio::test]
-async fn connection_shows_reconnecting_and_starts_no_second_host_when_the_host_that_it_started_goes_away() -> TestResult
+async fn connection_shows_reconnecting_and_starts_no_second_host_when_the_host_that_it_started_is_stopped() -> TestResult
 {
 	let directory = TempDir::new()?;
-	let launcher = ServingLauncher::new(directory.path());
+	let launcher = ServingLauncher::new(directory.path(), HostTrace::Stopped);
 	let starts = launcher.starts.clone();
 	let hosts = launcher.hosts.clone();
 
@@ -187,6 +188,28 @@ async fn connection_shows_reconnecting_and_starts_no_second_host_when_the_host_t
 
 	wait_for(&mut states, |state| return *state == LocalHostState::Reconnecting { log_file: None }).await?;
 
+	assert_eq!(starts.count(), 1);
+
+	return Ok(());
+}
+
+#[tokio::test]
+async fn connection_brings_back_a_host_that_crashed_whoever_started_it() -> TestResult {
+	let directory = TempDir::new()?;
+	let host = serve(directory.path())?;
+	let launcher = ServingLauncher::new(directory.path(), HostTrace::Crashed);
+	let starts = launcher.starts.clone();
+
+	let connection = LocalHost::start(configuration(directory.path()), launcher);
+	let mut states = connection.watch();
+
+	wait_for(&mut states, |state| return *state == LocalHostState::Connected).await?;
+	assert_eq!(starts.count(), 0);
+
+	stop(host).await;
+
+	wait_for(&mut states, |state| return *state == LocalHostState::Reconnecting { log_file: None }).await?;
+	wait_for(&mut states, |state| return *state == LocalHostState::Connected).await?;
 	assert_eq!(starts.count(), 1);
 
 	return Ok(());

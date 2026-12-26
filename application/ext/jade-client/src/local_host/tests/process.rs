@@ -31,7 +31,7 @@ async fn run_to_the_end(process: &HostProcess) -> HostFailure {
 	let started = Instant::now();
 
 	loop {
-		let failure = process.start().await;
+		let failure = process.start().await.failure;
 
 		if !failure.reason.contains("busy") || started.elapsed() > PATIENCE {
 			return failure;
@@ -100,6 +100,21 @@ async fn process_gives_the_reason_and_the_log_file_of_a_host_that_exits_on_start
 }
 
 #[tokio::test]
+async fn process_tells_a_host_that_was_stopped_from_one_that_failed() -> TestResult {
+	let directory = TempDir::new()?;
+
+	for (body, was_stopped) in [("exit 0", true), ("exit 1", false), ("kill -9 $$", false)] {
+		let program = script(directory.path(), body)?;
+		let process = HostProcess::new(Some(program), directory.path().join("state"));
+
+		run_to_the_end(&process).await;
+		assert_eq!(process.start().await.was_stopped, was_stopped, "{body}");
+	}
+
+	return Ok(());
+}
+
+#[tokio::test]
 async fn process_shows_only_what_this_host_wrote_to_the_log_file() -> TestResult {
 	let directory = TempDir::new()?;
 	let state_directory = directory.path().join("state");
@@ -143,7 +158,10 @@ async fn process_says_when_the_program_cannot_start() -> TestResult {
 
 	fs::write(&program, "not a program")?;
 
-	let failure = HostProcess::new(Some(program), directory.path().join("state")).start().await;
+	let failure = HostProcess::new(Some(program), directory.path().join("state"))
+		.start()
+		.await
+		.failure;
 
 	assert!(failure.reason.starts_with("cannot start "), "{}", failure.reason);
 	assert!(failure.log_file.is_some());
@@ -159,7 +177,7 @@ async fn process_says_when_the_log_file_cannot_be_opened() -> TestResult {
 	fs::write(&blocker, "a file, not a folder")?;
 
 	let program = script(directory.path(), "exit 0")?;
-	let failure = HostProcess::new(Some(program), blocker.join("state")).start().await;
+	let failure = HostProcess::new(Some(program), blocker.join("state")).start().await.failure;
 
 	assert!(failure.reason.starts_with("cannot open the log file "), "{}", failure.reason);
 
@@ -225,7 +243,7 @@ async fn process_names_the_command_that_builds_a_missing_program() -> TestResult
 	let program = directory.path().join("jade");
 	let state_directory = directory.path().join("state");
 
-	let failure = HostProcess::new(Some(program.clone()), &state_directory).start().await;
+	let failure = HostProcess::new(Some(program.clone()), &state_directory).start().await.failure;
 
 	assert!(failure.reason.contains(&program.display().to_string()), "{}", failure.reason);
 	assert!(failure.reason.contains("devenv tasks run application:host"), "{}", failure.reason);
@@ -241,7 +259,7 @@ async fn process_names_the_setting_when_no_program_is_set() -> TestResult {
 	let state_directory = directory.path().join("state");
 	let process = HostProcess::new(None, &state_directory);
 
-	let failure = process.start().await;
+	let failure = process.start().await.failure;
 
 	assert!(failure.reason.contains(PROGRAM_VARIABLE), "{}", failure.reason);
 	assert_eq!(failure.log_file, None);

@@ -1,4 +1,4 @@
-use super::HostFailure;
+use super::HostEnd;
 use super::HostLauncher;
 use super::LocalHostState;
 use super::progress::Progress;
@@ -6,9 +6,13 @@ use crate::Client;
 use crate::ClientConfiguration;
 use std::future::pending;
 use std::pin::Pin;
+use std::sync::Arc;
 use tokio::select;
+use tokio::sync::Notify;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
+use tokio::time::Instant;
+use tokio::time::sleep_until;
 
 /// The connection to the host of this computer, and the state of it that an interface shows.
 ///
@@ -18,25 +22,33 @@ use tokio::task::JoinHandle;
 pub struct LocalHost {
 	client: Client,
 	states: watch::Receiver<LocalHostState>,
+	again: Arc<Notify>,
 	supervisor: JoinHandle<()>,
 }
 
 impl LocalHost {
-	/// Connects to the host of `configuration`, and starts one with `launcher` when the first attempt finds none.
-	/// Returns at once. It must be called inside a Tokio runtime.
+	/// Connects to the host of `configuration`, and starts one with `launcher` when the first attempt finds none, and again
+	/// when it crashes. Returns at once. It must be called inside a Tokio runtime.
 	#[must_use]
 	pub fn start(configuration: ClientConfiguration, launcher: impl HostLauncher + 'static) -> Self {
 		let client = Client::start(configuration);
 		let (sender, states) = watch::channel(LocalHostState::Connecting);
-		let supervisor = tokio::spawn(supervise(client.clone(), launcher, sender));
+		let again = Arc::new(Notify::new());
+		let supervisor = tokio::spawn(supervise(client.clone(), launcher, sender, Arc::clone(&again)));
 
-		return Self { client, states, supervisor };
+		return Self { client, states, again, supervisor };
 	}
 
 	/// The client of the connection, for the requests and the lists.
 	#[must_use]
 	pub const fn client(&self) -> &Client {
 		return &self.client;
+	}
+
+	/// Starts a host again after [`LocalHostState::NotStarted`]. The client stays, so what follows it goes on with the next
+	/// host. In another state it does nothing.
+	pub fn try_again(&self) {
+		self.again.notify_one();
 	}
 
 	/// A receiver that tells when the state of the connection changes.
@@ -53,18 +65,27 @@ impl Drop for LocalHost {
 	}
 }
 
-type Launch<'launcher> = Pin<Box<dyn Future<Output = HostFailure> + Send + 'launcher>>;
+type Launch<'launcher> = Pin<Box<dyn Future<Output = HostEnd> + Send + 'launcher>>;
 
-async fn supervise(client: Client, launcher: impl HostLauncher, shown: watch::Sender<LocalHostState>) {
+async fn supervise(
+	client: Client,
+	launcher: impl HostLauncher,
+	shown: watch::Sender<LocalHostState>,
+	again: Arc<Notify>,
+) {
 	let mut states = client.watch_state();
 	let mut progress = Progress::default();
 	let mut launch: Option<Launch<'_>> = None;
+	let mut state = *states.borrow_and_update();
+
+	progress.observe(&state, Instant::now());
 
 	loop {
-		let state = *states.borrow_and_update();
-
-		if progress.observe(&state) {
+		if launch.is_none() && progress.is_start_due(&state, &launcher, Instant::now()) {
 			launch = Some(Box::pin(launcher.start()));
+
+			// After some failed attempts the client waits for seconds, and a host listens much sooner.
+			client.connect_now();
 		}
 
 		let display = progress.display(&state, launcher.log_file());
@@ -84,18 +105,30 @@ async fn supervise(client: Client, launcher: impl HostLauncher, shown: watch::Se
 				if changed.is_err() {
 					return;
 				}
+
+				state = *states.borrow_and_update();
+				progress.observe(&state, Instant::now());
 			}
-			failure = ended(&mut launch), if launch.is_some() => {
+			end = ended(&mut launch), if launch.is_some() => {
 				launch = None;
-				progress.record(failure);
+				progress.record(end, launcher.trace());
 			}
+			() = until(progress.due()) => {}
+			() = again.notified() => progress.try_again(),
 		}
 	}
 }
 
-async fn ended(launch: &mut Option<Launch<'_>>) -> HostFailure {
+async fn ended(launch: &mut Option<Launch<'_>>) -> HostEnd {
 	return match launch {
 		Some(launch) => launch.await,
+		None => pending().await,
+	};
+}
+
+async fn until(due: Option<Instant>) {
+	return match due {
+		Some(due) => sleep_until(due).await,
 		None => pending().await,
 	};
 }

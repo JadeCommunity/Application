@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-/// How a host that the application started ended before it served.
+/// Why the host that the application started is not there.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HostFailure {
 	/// What the host said, or how it ended.

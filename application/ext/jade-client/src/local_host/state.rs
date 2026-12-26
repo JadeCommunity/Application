@@ -13,7 +13,8 @@ pub enum LocalHostState {
 
 	Connected,
 
-	/// The host was there and went away. The client keeps trying to reach it.
+	/// The host was there and went away. The client keeps trying to reach it, and the application brings it back when it
+	/// crashed.
 	Reconnecting {
 		log_file: Option<PathBuf>,
 	},
@@ -24,7 +25,7 @@ pub enum LocalHostState {
 		log_file: Option<PathBuf>,
 	},
 
-	/// No host answers, and the one that the application started ended before it served. The client keeps trying, so a
-	/// host that a person starts by hand still connects.
+	/// No host answers, and the application does not start another by itself: the one that it started ended before it
+	/// served, or crashed again and again. The client keeps trying, so a host that a person starts by hand still connects.
 	NotStarted(HostFailure),
 }

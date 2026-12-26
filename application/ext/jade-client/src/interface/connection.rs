@@ -102,11 +102,14 @@ impl Connection {
 		});
 	}
 
-	/// Connects again from the start, when the last connection came to an end. It must be called in a task of the engine.
+	/// Starts a host again, or connects again from the start when the client stopped for good. It must be called in a task
+	/// of the engine.
 	pub fn try_again(&self) {
 		let state = self.host.borrow().watch();
 
-		if !matches!(*state.borrow(), LocalHostState::NotStarted(_) | LocalHostState::VersionNotSupported { .. }) {
+		if !matches!(*state.borrow(), LocalHostState::VersionNotSupported { .. }) {
+			self.host.borrow().try_again();
+
 			return;
 		}
 

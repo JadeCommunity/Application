@@ -1,6 +1,6 @@
 # Host
 
-The application lists the sessions of the host of the computer, and starts one when none runs. It says when the host is away, when it did not start and when its version is not supported.
+The application lists the sessions of the host of the computer, starts one when none runs, and brings back one that crashed. It says when the host is away, when it did not start and when its version is not supported.
 
 ## Sub-features
 
@@ -9,13 +9,14 @@ The application lists the sessions of the host of the computer, and starts one w
 - `host-turn` follows a turn: the answer as it comes, what the agent asks, and the button that stops it. A window that opens in the middle of a turn finds it again.
 - `host-settle` settles a session on the host, and brings it back.
 - `host-away` shows a banner under the header once the host has been away for 2 seconds, with a button that opens the log. It goes when the host is back. What the person reads and writes stays.
+- `host-crash` brings back a host that crashed, with the draft and the open session as they were. It tries three times in a row, after 0, 1 and 4 seconds, and then says what is wrong, as `host-not-started` does. The count starts again after a host that was connected for a minute. A host that was stopped stays away.
 - `host-not-started` says in the middle of the panel why no host started, where the log is, and offers to try again and to open the log. The button says while it tries.
 - `host-version` says which side is the older one, in the middle of the panel, or in the banner when a session is open.
 
 ## How to get to it (user POV)
 
 - Start the application. Without a host it starts the one that `JADE_HOST_PROGRAM` names, or the one inside the installed application.
-- `jade stop` in a terminal takes the host away, and `jade serve` brings one back.
+- `jade stop` in a terminal takes the host away, and `jade serve` brings one back. `kill -9` with the number in `host.lock` of the state directory is a crash.
 - Until `devenv tasks run application:host` has built the program of the checkout, the application says that there is none and names that command. "Try again" finds it afterwards.
 
 ## Driving it with verify.ts
