@@ -7,7 +7,19 @@ import type { Accessor, InputRef, ScrollRef } from "nsh";
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
 import { plusIcon, settingsIcon } from "@jade/icons";
-import { announce, batch, computed, effect, reduceMotion, Scroll, signal, Text, untracked, View } from "nsh";
+import {
+	announce,
+	batch,
+	computed,
+	effect,
+	reduceMotion,
+	safeAreaInsets,
+	Scroll,
+	signal,
+	Text,
+	untracked,
+	View,
+} from "nsh";
 import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
@@ -22,6 +34,7 @@ import { SessionRow } from "../../molecules/session-row";
 import { finishedStop, StartedRows, startedStop, startedStops } from "../../molecules/started-rows";
 import { fadeWithLessMotion } from "../../motion";
 import { createPressHold } from "../../press-hold";
+import { createSoftEdges } from "../../soft-edges";
 import { createStops } from "../../stops";
 import { sessionListClasses } from "./classes";
 
@@ -202,12 +215,15 @@ export function SessionList(properties: SessionListProperties) {
 	});
 
 	let list: ScrollRef | undefined;
+	const edges = createSoftEdges();
+	const insets = safeAreaInsets();
 
 	const show = (stop: string, animated = false) => {
 		stops.element(stop)?.reveal({ vertical: "nearest", animated });
 	};
 
-	const showTop = () => list?.scrollTo({ y: 0, animated: false });
+	/** Under a header of the system the top is before the start of the content, by the height of that header. */
+	const showTop = () => list?.scrollTo({ y: properties.hasBars ? -insets().top : 0, animated: false });
 
 	/** Brings the stop that the keyboard reached in sight with those beside it, so that its ring is clear of the fade. */
 	const showAround = (stop: string) => {
@@ -443,7 +459,10 @@ export function SessionList(properties: SessionListProperties) {
 				</View>
 			</If>
 			<Scroll
-				ref={(element) => (list = element)}
+				ref={(element) => {
+					list = element;
+					edges.keep(element);
+				}}
 				// Under bars of the system the content fades by itself.
 				fadingEdgeLength={properties.hasBars ? 0 : 12}
 				keyboardDismissMode={properties.hasBars ? "on-drag" : "none"}
@@ -532,6 +551,9 @@ export function SessionList(properties: SessionListProperties) {
 					</If>
 				</View>
 			</Scroll>
+			<If when={properties.hasBars}>
+				<View ios={edges.over("top")} class={classes().header()} style={{ pointerEvents: "none" }} />
+			</If>
 			<If when={!properties.hasBars}>
 				<View class={classes().footer()}>
 					<IconButton
