@@ -2,6 +2,7 @@ import type { Background } from "./background";
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { StartedTools } from "./components/started-tools";
 import type { WindowPart } from "./components/templates/shell";
+import type { SettingsTools, WindowInFront } from "./menu/application-menu";
 import type { Direction } from "./navigation/history";
 import type { PreferencesState } from "./preferences/state";
 import type { SessionQueue } from "./sessions/queue";
@@ -12,16 +13,20 @@ import type { Reading } from "./sessions/transcript";
 import type { SessionView } from "./views/registry";
 import type { HostDraft } from "jade-client";
 import type { Accessor, InputRef } from "nsh";
+import type { MenuItem } from "nsh/desktop";
 
 import { Banner } from "@jade/components/banner";
 import {
 	arrowUpIcon,
+	circleStopIcon,
+	folderPlusIcon,
 	panelLeftIcon,
 	panelRightIcon,
 	pencilIcon,
 	playIcon,
 	plusIcon,
 	puzzleIcon,
+	searchIcon,
 	settingsIcon,
 	xIcon,
 } from "@jade/icons";
@@ -38,9 +43,10 @@ import {
 	untracked,
 	windowSize,
 } from "nsh";
-import { currentWindow } from "nsh/desktop";
+import { currentWindow, focusedWindow, Menu } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
+import { createCommandCenter } from "./commands/center";
 import { registerCommands } from "./commands/registry";
 import { NoSession } from "./components/atoms/no-session";
 import { conversationWidth } from "./components/conversation-width";
@@ -65,6 +71,7 @@ import { BOTH_SIDES_WIDTH } from "./components/templates/shell/widths";
 import { confirmDiscard } from "./discard-question";
 import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
+import { showApplicationMenu } from "./menu/application-menu";
 import { registerHistoryCommands } from "./navigation/history-commands";
 import { tabTitle } from "./navigation/panels";
 import { createNavigation } from "./navigation/state";
@@ -107,6 +114,9 @@ type ApplicationProperties = {
 
 	/** What goes on while the window is closed. Without it, as in a test of the window alone, nothing does. */
 	background?: Background;
+
+	/** Shows the menu of the application on a Mac. Without it, as in a test of the window alone, that of the system stays. */
+	showMenu?: (items: MenuItem[]) => void;
 };
 
 /** The sessions, listed in the sidebar of the shell, and the open one in its panel, with its views beside it. */
@@ -387,16 +397,32 @@ export function Application(properties: ApplicationProperties) {
 		navigation.openSettings(page);
 	};
 
-	/** Begins a new session, in the project of the open one or in the last one used. An empty one that is open stays. */
-	const showNewSession = () => {
+	/**
+	 * Begins a new session, in `chosen`, or in the project of the open one or the last one used. An empty one that is open
+	 * stays, and goes to the chosen project.
+	 */
+	const beginSession = (chosen?: string) => {
 		const open = newSession();
 
-		if (open && open.linkPrompt === undefined && !drafts.has(open.identifier)) return openNewSession(open.identifier);
+		if (open && open.linkPrompt === undefined && !drafts.has(open.identifier)) {
+			if (chosen !== undefined) changeSettings(open.identifier, { ...open.settings, project: chosen });
 
-		const project = open ? open.settings.project : starting.projectAfter(session());
+			return openNewSession(open.identifier);
+		}
+
+		const project = chosen ?? (open ? open.settings.project : starting.projectAfter(session()));
 		const settings = starting.complete({ project });
 
 		openNewSession(drafts.begin({ settings, projectName: starting.describe(settings).project }));
+	};
+
+	const showNewSession = () => beginSession();
+
+	/** Lets the person add a project, and begins a session in it. */
+	const addProject = async () => {
+		const project = await actions.createProject();
+
+		if (project) beginSession(project.identifier);
 	};
 
 	/** Whether the list has the whole screen, as on a phone, which starts there. */
@@ -467,6 +493,13 @@ export function Application(properties: ApplicationProperties) {
 
 	const hasWaiting = () => (waiting()?.prompts.length ?? 0) > 0;
 
+	/** Ends the turn of the open session, while it has one. */
+	const stopTurn = () => {
+		const open = session();
+
+		return open && actions.stopOf(open.identifier);
+	};
+
 	/**
 	 * Runs a command of the queue. The composer has the caret at once, as after a press on the queue itself, because a host
 	 * can answer long after the person went on somewhere else.
@@ -479,6 +512,19 @@ export function Application(properties: ApplicationProperties) {
 	};
 
 	let viewTabs: ViewTabsRef | undefined;
+
+	/** The search of the sidebar. */
+	let sessionSearch: InputRef | undefined;
+
+	const searchSessions = () => {
+		navigation.setSidebarOpen(true);
+
+		// The sidebar takes the keyboard only once it shows.
+		queueMicrotask(() => sessionSearch?.focus());
+	};
+
+	const commandCenter = createCommandCenter();
+	let settingsTools: SettingsTools | undefined;
 
 	/** Where the keyboard is, or was before the command center took it. */
 	let keyboardPart: WindowPart | undefined;
@@ -516,9 +562,19 @@ export function Application(properties: ApplicationProperties) {
 			icon: plusIcon,
 			label: () => t("sessionList.newSession"),
 			words: () => t("sessionList.words"),
+			menuLabel: () => t("menu.newSession"),
 			shortcut: "mod+n",
 			available: canStartSession,
 			run: showNewSession,
+		},
+		{
+			identifier: "project.add",
+			icon: folderPlusIcon,
+			label: () => t("project.add"),
+			menuLabel: () => t("menu.addProject"),
+			words: () => t("project.words"),
+			available: () => canStartSession() && !isAway(),
+			run: () => void addProject(),
 		},
 		{
 			identifier: "session.settle",
@@ -527,6 +583,7 @@ export function Application(properties: ApplicationProperties) {
 			},
 			// Without one to settle, or while the host is away, it says what cannot be done.
 			label: () => t(`session.${settlingName(session())}`),
+			menuLabel: () => t(`menu.${settlingName(session())}`),
 			words: () => t("session.words"),
 			available: () => settlingOf(session()) !== undefined,
 			run: () => {
@@ -537,9 +594,20 @@ export function Application(properties: ApplicationProperties) {
 			},
 		},
 		{
+			identifier: "session.stop",
+			icon: circleStopIcon,
+			label: () => t("session.stop"),
+			menuLabel: () => t("menu.stop"),
+			words: () => t("session.stopWords"),
+			exists: () => stopTurn() !== undefined,
+			available: () => !isAway(),
+			run: () => stopTurn()?.(),
+		},
+		{
 			identifier: "queue.continue",
 			icon: playIcon,
 			label: () => t("queue.commands.continue"),
+			menuLabel: () => t("menu.continueQueue"),
 			words: () => t("queue.commands.words"),
 			exists: () => waiting()?.paused !== undefined,
 			available: () => !isAway(),
@@ -549,6 +617,7 @@ export function Application(properties: ApplicationProperties) {
 			identifier: "queue.sendNext",
 			icon: arrowUpIcon,
 			label: () => t("queue.commands.sendNext"),
+			menuLabel: () => t("menu.sendNext"),
 			words: () => t("queue.commands.words"),
 			exists: hasWaiting,
 			available: () => !isAway(),
@@ -558,6 +627,7 @@ export function Application(properties: ApplicationProperties) {
 			identifier: "queue.changeLast",
 			icon: pencilIcon,
 			label: () => t("queue.commands.changeLast"),
+			menuLabel: () => t("menu.changeLast"),
 			words: () => t("queue.commands.words"),
 			exists: () => waiting()?.prompts.some(({ senders = [] }) => senders.length === 0) === true,
 			// It can ask first, and then the caret is for the message.
@@ -572,14 +642,26 @@ export function Application(properties: ApplicationProperties) {
 			identifier: "sidebar.toggle",
 			icon: panelLeftIcon,
 			label: () => t(navigation.sidebarOpen() ? "sidebar.hide" : "sidebar.show"),
+			menuLabel: () => t(navigation.sidebarOpen() ? "menu.hideSidebar" : "menu.showSidebar"),
 			words: () => t("sidebar.words"),
 			shortcut: "mod+b",
 			run: () => navigation.setSidebarOpen(!navigation.sidebarOpen()),
 		},
 		{
+			identifier: "sessions.search",
+			icon: searchIcon,
+			label: () => t("sessionList.search.label"),
+			menuLabel: () => t("menu.searchSessions"),
+			words: () => t("sessionList.search.words"),
+			// Mail and Notes search their lists with these keys. Command+F stays free for a search in the conversation.
+			shortcut: "mod+alt+f",
+			run: searchSessions,
+		},
+		{
 			identifier: "settings.open",
 			icon: settingsIcon,
 			label: () => t("settings.open"),
+			menuLabel: () => t("menu.settings"),
 			words: () => t("settings.words"),
 			shortcut: "mod+,",
 			run: () => navigation.openSettings(),
@@ -595,6 +677,7 @@ export function Application(properties: ApplicationProperties) {
 			identifier: "viewPanel.toggle",
 			icon: panelRightIcon,
 			label: () => t(navigation.panelOpen() ? "viewPanel.hide" : "viewPanel.show"),
+			menuLabel: () => t(navigation.panelOpen() ? "menu.hidePanel" : "menu.showPanel"),
 			words: () => t("viewPanel.words"),
 			shortcut: "mod+alt+b",
 			exists: canShowViewPanel,
@@ -604,6 +687,7 @@ export function Application(properties: ApplicationProperties) {
 			identifier: "viewPanel.closeTab",
 			icon: xIcon,
 			label: () => t("viewPanel.closeTab"),
+			menuLabel: () => t("menu.closeTab"),
 			shortcut: "mod+w",
 			exists: showsTab,
 			run: closeTab,
@@ -615,6 +699,31 @@ export function Application(properties: ApplicationProperties) {
 	// Without a tab, macOS closes the window with Command+W by itself. It also does it for the repeats of a held one, which
 	// may have just closed the last tab, and a binding hears only a new press.
 	if (platform.os === "macos") keymap.bind("mod+w", closeWindow);
+
+	const windowInFront = (): WindowInFront => {
+		if (focusedWindow()?.id === "settings") return "settings";
+
+		return window.state()?.visible === true ? "main" : undefined;
+	};
+
+	/** A window that is none of ours, such as About Jade, closes as macOS has it. */
+	const closeWindowInFront = () => {
+		const front = focusedWindow();
+
+		if (!front) return Menu.perform("close");
+
+		return front.id === "settings" ? navigation.closeSettings() : closeWindow();
+	};
+
+	if (properties.showMenu)
+		showApplicationMenu({
+			show: properties.showMenu,
+			inFront: windowInFront,
+			showWindow: () => window.focus(),
+			closeWindow: closeWindowInFront,
+			commandCenter,
+			settings: () => settingsTools,
+		});
 
 	const openView = (view: SessionView) => {
 		navigation.openView(view);
@@ -660,6 +769,7 @@ export function Application(properties: ApplicationProperties) {
 							loaded={sessions.isLoaded()}
 							selected={navigation.session()}
 							search={sessions.search()}
+							searchRef={(input) => (sessionSearch = input)}
 							onSearch={(text) => sessions.search.set(text)}
 							onSelect={openSession}
 							hasDraft={drafts.has}
@@ -994,7 +1104,12 @@ export function Application(properties: ApplicationProperties) {
 					}}
 					onSave={(file, name) => void actions.saveImage(file, name).then(closeOnFailure)}
 				/>
-				<CommandCenter sessions={sessions.all()} selected={navigation.session()} onSelect={openSession} />
+				<CommandCenter
+					state={commandCenter}
+					sessions={sessions.all()}
+					selected={navigation.session()}
+					onSelect={openSession}
+				/>
 				<Settings
 					open={navigation.settingsOpen()}
 					page={navigation.settingsPage()}
@@ -1003,6 +1118,7 @@ export function Application(properties: ApplicationProperties) {
 					access={platform.desktop ? properties.background?.access : undefined}
 					onPageChange={navigation.showSettingsPage}
 					onPage={navigation.onSettingsPage}
+					onTools={(tools) => (settingsTools = tools)}
 					onClose={navigation.closeSettings}
 				/>
 			</StartedToolsContext.Provider>

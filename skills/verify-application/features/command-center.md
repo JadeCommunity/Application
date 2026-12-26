@@ -22,7 +22,7 @@ Code: `application/src/components/organisms/command-center`, `application/src/co
 
 ## How to get to it (user POV)
 
-- Press Command+K anywhere in the window. No button opens it.
+- Press Command+K anywhere in the window, or choose Command Center in the menu View. No button opens it.
 - Type, move with the arrows and press Return, or press a row.
 - Press Command+N for a new session.
 - Press Command+B for the command that hides and shows the sidebar.
@@ -144,7 +144,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   await application.keyboard.press("mod+k");
   expect(application.count("role:option")).toBeGreaterThan(9);
   const list = application.layout("role:listbox");
-  const next = application.layout(`role:option[${t("session.settleAfterTurn")}]`);
+  const next = application.layout(`role:option[${t("project.add")}]`);
   expect(next.y + next.height / 2).toBe(list.y + list.height);
   await shot("open");
   await application.hover("role:option >> nth=2");

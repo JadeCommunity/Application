@@ -1,3 +1,4 @@
+import type { SettingsTools } from "../../../menu/application-menu";
 import type { NotificationAccess } from "../../../notifications/system";
 import type { PreferencesState } from "../../../preferences/state";
 import type { SessionSource } from "../../../sessions/source";
@@ -40,6 +41,9 @@ type SettingsProperties = {
 	/** Calls `listener` with each page that they go to, whoever asks for it, until the function that it returns is called. */
 	onPage: (listener: (page: string | undefined) => void) => () => void;
 
+	/** Gives what the menu of the application does in the window of a desktop. */
+	onTools?: (tools: SettingsTools) => void;
+
 	onClose: () => void;
 };
 
@@ -76,6 +80,7 @@ export function Settings(properties: SettingsProperties) {
 			page={properties.page}
 			onPageChange={properties.onPageChange}
 			onPage={properties.onPage}
+			onTools={properties.onTools}
 			onClose={properties.onClose}
 		/>
 	);
@@ -129,6 +134,7 @@ function SettingsWindow(properties: FormProperties) {
 				page={properties.page}
 				history={history}
 				onPageChange={properties.onPageChange}
+				onTools={properties.onTools}
 			/>
 		</Window>
 	);

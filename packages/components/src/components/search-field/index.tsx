@@ -8,6 +8,9 @@ import { IconButton } from "../icon-button";
 import { searchFieldClasses } from "./classes";
 
 type SearchFieldProperties = {
+	/** Gives the input, to move the keyboard to it. */
+	ref?: (input: InputRef) => void;
+
 	value: string;
 	label: string;
 	placeholder: string;
@@ -40,7 +43,10 @@ export function SearchField(properties: SearchFieldProperties) {
 
 	return (
 		<Field
-			ref={(element) => (input = element)}
+			ref={(element) => {
+				input = element;
+				properties.ref?.(element);
+			}}
 			value={properties.value}
 			label={properties.label}
 			placeholder={properties.placeholder}

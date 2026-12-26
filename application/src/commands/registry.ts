@@ -16,6 +16,9 @@ export type Command = {
 	/** What it does, in the language that shows. It may follow a state, such as to hide or to show. */
 	readonly label: () => string;
 
+	/** What the menu of the application calls it, short and in capitals as macOS writes them. Without it, that is the label. */
+	readonly menuLabel?: () => string;
+
 	/** More words that find it, in one text: other names for what it does. */
 	readonly words?: () => string;
 
@@ -84,6 +87,16 @@ export const commandRegistry: Registry<Command> = {
 		return commands.register(command);
 	},
 };
+
+/** A command by its identifier, also while it does not exist, because a menu dims it then. */
+export function findCommand(identifier: string): Command | undefined {
+	return commands.entries().find((command) => command.identifier === identifier);
+}
+
+/** Whether a command exists and can run now. */
+export function canRun({ exists, available }: Command): boolean {
+	return (exists?.() ?? true) && (available?.() ?? true);
+}
 
 /** Registers the commands of a component, which go with it. The command center lists them in this order. */
 export function registerCommands(added: readonly Command[]) {
