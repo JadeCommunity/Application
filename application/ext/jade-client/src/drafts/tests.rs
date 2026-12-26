@@ -18,6 +18,9 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
 use std::process::Stdio;
+use std::sync::atomic::AtomicBool;
+use std::sync::atomic::Ordering;
+use std::thread;
 use std::thread::sleep;
 use std::time::Duration;
 use std::time::Instant;
@@ -457,6 +460,37 @@ fn a_process_that_is_killed_while_the_person_types_loses_only_the_last_moment() 
 		assert!(fs::read_to_string(&drafts[0].images[0].file)?.starts_with("pixels"));
 		assert!(!directory.path().join("drafts/damaged").exists());
 	}
+
+	return Ok(());
+}
+
+#[test]
+fn a_start_right_after_a_quit_has_the_drafts_while_other_programs_start() -> TestResult {
+	let directory = tempdir()?;
+	let parent = directory.path();
+	DraftFolder::claim(parent)?.write(&draft("one", "text"))?;
+
+	let is_over = AtomicBool::new(false);
+
+	let missed = thread::scope(|scope| {
+		for _ in 0..2 {
+			scope.spawn(|| {
+				while !is_over.load(Ordering::Relaxed) {
+					let _ = Command::new("true").status();
+				}
+			});
+		}
+
+		let missed = (0..300)
+			.map(|_| return DraftFolder::claim(parent)?.read())
+			.filter(|read| return !read.as_ref().is_ok_and(|drafts| return drafts.len() == 1))
+			.count();
+		is_over.store(true, Ordering::Relaxed);
+
+		return missed;
+	});
+
+	assert_eq!(missed, 0, "of 300 starts");
 
 	return Ok(());
 }

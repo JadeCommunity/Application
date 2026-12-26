@@ -28,7 +28,7 @@ const PRIVATE_FILE: u32 = 0o600;
 pub struct ProcessFolder {
 	path: PathBuf,
 	lock_path: PathBuf,
-	_lock: File,
+	lock: File,
 }
 
 impl ProcessFolder {
@@ -99,7 +99,15 @@ impl ProcessFolder {
 		let path = lock_path.with_extension("");
 		make_private_folder(&path)?;
 
-		return Ok(Some(Self { path, lock_path, _lock: lock }));
+		return Ok(Some(Self { path, lock_path, lock }));
+	}
+}
+
+/// A program that this process starts at the same moment has a copy of the open file until it runs, and the lock would stay
+/// with that copy. The next process would then take the folder for one in use.
+impl Drop for ProcessFolder {
+	fn drop(&mut self) {
+		let _ = self.lock.unlock();
 	}
 }
 
