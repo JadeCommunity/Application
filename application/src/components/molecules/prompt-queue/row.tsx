@@ -17,7 +17,7 @@ import {
 	undo2Icon,
 } from "@jade/icons";
 import { cleanup, keymap, platform, signal, Text, View } from "nsh";
-import { Button } from "nsh/base";
+import { Button, ContextMenu } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
@@ -25,6 +25,8 @@ import { nameImages } from "../../../sessions/shown-images";
 import { Picture } from "../../atoms/picture";
 import { OtherSessionsContext } from "../../other-sessions";
 import { queueActionClasses, queuedPromptClasses } from "./classes";
+import { queueMenu } from "./menu";
+import { SwipedRow } from "./swiped-row";
 
 /** The images that a row shows. The others are a number. */
 const SHOWN_IMAGES = 3;
@@ -75,17 +77,25 @@ type QueuedPromptProperties = {
 	onPlace: (bounds: Bounds) => void;
 
 	onChange: () => void;
-	onRemove: () => void;
+
+	/** Removes it, and says whether it is gone. */
+	onRemove: () => Promise<boolean>;
 	onRestore: () => void;
 	onSendNow: () => void;
 
 	/** Moves it by one place, up or down. */
 	onStep: (by: 1 | -1) => void;
+
+	/** Whether a finger moved it away from its red button, or any row. */
+	isOpen: boolean;
+	isAnyOpen: boolean;
+	onOpenChange: (isOpen: boolean) => void;
 };
 
 /**
- * A prompt that waits. A press brings it into the composer, or opens the session that wrote it, and the pointer moves it to another place. Its buttons show
- * under the pointer and with the keyboard, over the end of its text. Screen readers have all of it as actions of the row.
+ * A prompt that waits. A press brings it into the composer, or opens the session that wrote it, and the pointer moves it to
+ * another place. Its buttons show under the pointer and with the keyboard, over the end of its text. A finger has them in a
+ * menu, and removes the prompt with a swipe. Screen readers have all of it as actions of the row.
  */
 export function QueuedPrompt(properties: QueuedPromptProperties) {
 	const { identifier } = properties.prompt;
@@ -108,7 +118,8 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 		});
 
 	const showsActions = () =>
-		properties.isRemoved || (canAct() && reorder.held() === undefined && (hasPointer() || hasKeyboard()));
+		platform.desktop &&
+		(properties.isRemoved || (canAct() && reorder.held() === undefined && (hasPointer() || hasKeyboard())));
 
 	const images = () => properties.prompt.images;
 	const text = () => properties.prompt.text || nameImages(images().length);
@@ -156,23 +167,30 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 		return [
 			sendNow,
 			{ name: "change", icon: pencilIcon, label: t("queue.change"), keys: KEYS.change, run: properties.onChange },
-			{ name: "remove", icon: trash2Icon, label: t("queue.remove"), keys: KEYS.remove, run: properties.onRemove },
+			{
+				name: "remove",
+				icon: trash2Icon,
+				label: t("queue.remove"),
+				keys: KEYS.remove,
+				run: () => void properties.onRemove(),
+			},
 		];
 	};
 
-	/** What a screen reader offers for the row. A press changes it already, or takes it back. */
-	const spokenActions = () => {
-		if (!canAct()) return undefined;
-
+	/** All that the row can do now, with the moves. */
+	const offeredActions = () => {
 		const moves = [
 			{ name: "moveUp", label: t("queue.moveUp"), isThere: properties.index > 0 },
 			{ name: "moveDown", label: t("queue.moveDown"), isThere: properties.index < properties.count - 1 },
 		];
 
-		return [...actions().filter(({ name }) => name !== "change"), ...moves.filter(({ isThere }) => isThere)].map(
-			(action) => ({ name: action.name, label: action.label }),
-		);
+		return [...actions(), ...moves.filter(({ isThere }) => isThere)].map(({ name, label }) => ({ name, label }));
 	};
+
+	/** What a screen reader offers for the row. A press changes it already, or takes it back. */
+	const spokenActions = () => (canAct() ? offeredActions().filter(({ name }) => name !== "change") : undefined);
+
+	const canRemove = () => canAct() && properties.prompt.writer === undefined;
 
 	const run = (name: string) => {
 		if (name === "moveUp") return properties.onStep(-1);
@@ -215,6 +233,65 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 		};
 	};
 
+	const menu = () => queueMenu({ actions: new Set(offeredActions().map(({ name }) => name)), sendNow: sendNowLabel() });
+
+	const row = () => (
+		<Button
+			ref={(element) => stops.keep(identifier, element)}
+			focusable={stops.isCurrent(identifier)}
+			accessibilityLabel={label()}
+			accessibilityDescription={properties.isEdited ? t("queue.edit.title") : undefined}
+			accessibilityActions={spokenActions()}
+			class={classes().prompt()}
+			onPress={() => {
+				// As in Mail, a press only closes what a swipe opened.
+				if (properties.isAnyOpen) return properties.onOpenChange(false);
+
+				if (reorder.hasMoved()) return;
+
+				if (properties.isRemoved) return properties.onRestore();
+
+				if (properties.prompt.writer !== undefined) return others.open(properties.prompt.writer);
+
+				properties.onChange();
+			}}
+			onAccessibilityAction={({ actionName }) => run(actionName)}
+		>
+			<View class={classes().mark()}>
+				<If when={properties.isSending} else={<Icon glyph={markIcon()} size={14} class={classes().markIcon()} />}>
+					<View testID="sendingQueued" class={classes().sending()} />
+				</If>
+			</View>
+			<If when={images().length > 0}>
+				<View class={classes().images()}>
+					<Each of={images().slice(0, SHOWN_IMAGES)} key={(image) => image.identifier}>
+						{(image) => (
+							<View class={classes().image()}>
+								<Picture
+									image={image()}
+									read={properties.read}
+									isAway={() => properties.disabled}
+									class={classes().picture()}
+								/>
+								<View class={classes().imageEdge()} />
+							</View>
+						)}
+					</Each>
+					<If when={images().length > SHOWN_IMAGES}>
+						<Text class={classes().moreImages()}>{`+${formatCount(images().length - SHOWN_IMAGES)}`}</Text>
+					</If>
+				</View>
+			</If>
+			<Text class={classes().text()}>
+				<If when={writer()}>{(title) => <Text class={classes().writer()}>{`${title()}  `}</Text>}</If>
+				{text()}
+			</Text>
+			<If when={!platform.desktop && properties.isRemoved}>
+				<Text class={classes().putBack()}>{t("queue.putBack")}</Text>
+			</If>
+		</Button>
+	);
+
 	return (
 		<View
 			testID="queuedPrompt"
@@ -244,54 +321,21 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 				unbind();
 			}}
 		>
-			<Button
-				ref={(element) => stops.keep(identifier, element)}
-				focusable={stops.isCurrent(identifier)}
-				accessibilityLabel={label()}
-				accessibilityDescription={properties.isEdited ? t("queue.edit.title") : undefined}
-				accessibilityActions={spokenActions()}
-				class={classes().prompt()}
-				onPress={() => {
-					if (reorder.hasMoved()) return;
-
-					if (properties.isRemoved) return properties.onRestore();
-
-					if (properties.prompt.writer !== undefined) return others.open(properties.prompt.writer);
-
-					properties.onChange();
-				}}
-				onAccessibilityAction={({ actionName }) => run(actionName)}
-			>
-				<View class={classes().mark()}>
-					<If when={properties.isSending} else={<Icon glyph={markIcon()} size={14} class={classes().markIcon()} />}>
-						<View testID="sendingQueued" class={classes().sending()} />
-					</If>
-				</View>
-				<If when={images().length > 0}>
-					<View class={classes().images()}>
-						<Each of={images().slice(0, SHOWN_IMAGES)} key={(image) => image.identifier}>
-							{(image) => (
-								<View class={classes().image()}>
-									<Picture
-										image={image()}
-										read={properties.read}
-										isAway={() => properties.disabled}
-										class={classes().picture()}
-									/>
-									<View class={classes().imageEdge()} />
-								</View>
-							)}
-						</Each>
-						<If when={images().length > SHOWN_IMAGES}>
-							<Text class={classes().moreImages()}>{`+${formatCount(images().length - SHOWN_IMAGES)}`}</Text>
-						</If>
-					</View>
-				</If>
-				<Text class={classes().text()}>
-					<If when={writer()}>{(title) => <Text class={classes().writer()}>{`${title()}  `}</Text>}</If>
-					{text()}
-				</Text>
-			</Button>
+			<If when={!platform.desktop} else={row()}>
+				<SwipedRow
+					canRemove={canRemove()}
+					isOpen={properties.isOpen}
+					onOpenChange={properties.onOpenChange}
+					onRemove={properties.onRemove}
+				>
+					<ContextMenu
+						disabled={!canAct() || properties.isOpen}
+						items={menu()}
+						trigger={row()}
+						onSelect={({ id }) => run(id)}
+					/>
+				</SwipedRow>
+			</If>
 			<If when={showsActions()}>
 				<View class={classes().actions()}>
 					<View class={classes().actionsFade()} style={{ pointerEvents: "none" }} />

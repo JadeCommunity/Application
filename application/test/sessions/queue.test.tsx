@@ -2,6 +2,8 @@ import type { App, OpenOptions } from "nsh/test";
 
 import { describe, expect, open, test } from "nsh/test";
 
+import { queueMenu } from "../../src/components/molecules/prompt-queue/menu";
+
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 const PROMPT = "label:Prompt";
 const EDIT = "label:Changing a queued message";
@@ -414,6 +416,74 @@ describe("a message that waits", () => {
 
 		expect(application.shows("id:queueProblem >> text:/The agent already has it/")).toBe(true);
 		expect([application.count(`text:${FIRST}`), application.count(ROW)]).toEqual([1, 2]);
+	});
+});
+
+describe("a message that waits, on a phone", () => {
+	const PHONE = { platform: "android", width: 393, height: 852 } as const;
+	const PUT_BACK = "text:Put back";
+
+	/** How far the finger goes, in points: enough to show the button, and more than half of the row. */
+	const SHORT = { x: -80 };
+	const LONG = { x: -300 };
+
+	const openRow = async () => {
+		const application = await openSession("Three messages", PHONE);
+
+		await application.drag(FIRST, SHORT);
+		await application.wait(REST);
+
+		return application;
+	};
+
+	test("goes away with the button behind it, and a press on what is left gives its text back", async () => {
+		const application = await openRow();
+
+		expect(waiting(application)).toEqual(["Run", "Then", "images"]);
+
+		await application.press("id:removeQueued >> nth=0");
+		await application.wait(REST);
+		expect(application.shows(PUT_BACK)).toBe(true);
+		expect(asked(application).join()).toContain("remove");
+
+		await application.press(PUT_BACK);
+		await application.wait(REST);
+		expect(application.value(PROMPT)).toBe(FIRST);
+		expect(waiting(application)).toEqual(["Then", "images"]);
+	});
+
+	test("goes away with a long swipe, and its row with it after a while", async () => {
+		const application = await openSession("Three messages", PHONE);
+
+		await application.drag(FIRST, LONG);
+		await application.wait(REST);
+		expect(application.shows(PUT_BACK)).toBe(true);
+
+		await application.wait(8000);
+		expect(application.shows(PUT_BACK)).toBe(false);
+		expect(waiting(application)).toEqual(["Then", "images"]);
+	});
+
+	test("only closes with a press while its button shows, and changes with the next one", async () => {
+		const application = await openRow();
+
+		await application.press(SECOND);
+		await application.wait(REST);
+		expect(application.shows(EDIT)).toBe(false);
+
+		await application.press(SECOND);
+		await application.wait(REST);
+		expect(application.shows(EDIT)).toBe(true);
+	});
+
+	test("has in its menu what it can do now", () => {
+		const names = (...actions: string[]) =>
+			queueMenu({ actions: new Set(actions), sendNow: "Send now" }).map(({ items }) => items?.map(({ id }) => id));
+
+		expect(names("remove", "moveUp", "change", "sendNow")).toEqual([["change", "sendNow"], ["moveUp"], ["remove"]]);
+
+		// One that the agent of another session wrote.
+		expect(names("sendNow", "moveDown")).toEqual([["sendNow"], ["moveDown"]]);
 	});
 });
 

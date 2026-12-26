@@ -51,7 +51,7 @@ export const queueLineClasses = tv({
 		base: "bg-muted corner-squircle min-h-9 shrink-0 cursor-default flex-row items-start gap-2 rounded-sm py-1 pr-1 pl-3",
 		// On the first line of a text that has two.
 		icon: "mt-[7px] shrink-0",
-		text: "text-foreground min-w-0 flex-1 py-1 text-[13px]/5",
+		text: "text-foreground pointer-coarse:text-subheadline min-w-0 flex-1 py-1 text-[13px]/5",
 	},
 	variants: {
 		attention: { true: { icon: "text-attention" }, false: { icon: "text-tertiary" } },
@@ -70,6 +70,8 @@ export const queuedPromptClasses = tv({
 			focusRing,
 			// The rows nearly touch, so the ring goes inside.
 			"corner-squircle min-h-9 cursor-default flex-row items-start gap-2 rounded-sm px-3 py-2 focus-visible:-outline-offset-2",
+			// A finger needs 44 points. It is opaque, because a red button can be behind it.
+			"pointer-coarse:bg-muted pointer-coarse:min-h-11 pointer-coarse:py-3",
 		],
 		// As high as a line of the text.
 		mark: "h-5 w-3.5 shrink-0 items-center justify-center",
@@ -82,9 +84,10 @@ export const queuedPromptClasses = tv({
 		image: "bg-foreground/8 corner-squircle -my-0.5 h-6 w-6 items-center justify-center overflow-hidden rounded-md",
 		picture: "h-6 w-6",
 		imageEdge: "border-foreground/12 corner-squircle absolute inset-0 rounded-md border",
-		moreImages: "text-muted-foreground text-xs/5 tabular-nums",
-		text: "text-foreground line-clamp-2 min-w-0 flex-1 text-[13px]/5",
+		moreImages: "text-muted-foreground pointer-coarse:text-footnote/5 text-xs/5 tabular-nums",
+		text: "text-foreground pointer-coarse:text-subheadline line-clamp-2 min-w-0 flex-1 text-[13px]/5",
 		writer: "text-muted-foreground",
+		putBack: "text-foreground text-subheadline shrink-0 font-medium",
 		// They cover the end of the text, so that nothing wraps anew as the pointer comes, and leave the ring of the row alone.
 		actions: "absolute top-0.5 right-0.5 bottom-0.5 flex-row items-start",
 		actionsFade: "h-full w-8 bg-linear-to-r",
@@ -103,7 +106,7 @@ export const queuedPromptClasses = tv({
 		 * because alone over the background it is that same gray in some themes.
 		 */
 		isEdited: {
-			true: { prompt: "bg-foreground/10" },
+			true: { prompt: "bg-foreground/10 pointer-coarse:bg-foreground/10" },
 			false: { actionsFade: "from-muted/0 to-muted", actionsButtons: "bg-muted" },
 		},
 		/** The pointer or the keyboard has it, and moves it over the others. */
@@ -114,6 +117,16 @@ export const queuedPromptClasses = tv({
 		/** Only the room of a prompt that left, so that the rows under it stay where they are. */
 		isGone: { true: { prompt: "opacity-0", actions: "opacity-0" } },
 		withoutText: { true: { text: "text-muted-foreground" } },
+	},
+});
+
+/** A row of a phone that moves away from the button behind it. */
+export const swipedRowClasses = tv({
+	slots: {
+		base: "overflow-hidden",
+		behind: "bg-destructive absolute inset-0 items-end",
+		button: "active:bg-foreground/15 h-full items-center justify-center",
+		icon: "text-white",
 	},
 });
 
