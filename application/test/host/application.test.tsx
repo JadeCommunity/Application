@@ -631,3 +631,57 @@ test("shows the plugins of the host in the settings once it is there, and sends 
 	expect(asked(application)).toHaveLength(2);
 	expect(asked(application).at(-1)).toBe("change program of pi to undefined");
 });
+
+/** A phone starts at the list, whose page has none of the notices of a conversation. */
+const PHONE = { platform: "android", width: 393, height: 852, safeArea: { top: 59, bottom: 34 } } as const;
+
+const STATUS = "id:hostStatus";
+
+/** A loss shows after two seconds, so that a short one does not blink (D-0140). */
+const NOTICE_DELAY = 2100;
+
+test("says in the list of a phone why the host did not start, with a way to try again", async () => {
+	const application = await openApplication(PHONE);
+	const failure = { kind: "notStarted", reason: "jade: the configuration: unknown key", logFile: LOG_FILE };
+
+	expect(application.shows(STATUS)).toBe(false);
+
+	await application.host.send("state", failure);
+
+	for (const shown of ["The host did not start", failure.reason])
+		expect(application.shows(`${STATUS} >> text:${shown}`)).toBe(true);
+
+	await application.press(`${STATUS} >> label:Open the log`);
+	await application.press(`${STATUS} >> label:Try again`);
+	expect(application.shows("text:asked: open the log, try again")).toBe(true);
+	expect(application.shows(`${STATUS} >> label:Trying again…`)).toBe(true);
+
+	await application.host.send("state", { kind: "connected" });
+	expect(application.shows(STATUS)).toBe(false);
+});
+
+test("says over the sessions of a phone that the host is away, once that lasts", async () => {
+	const application = await openConnected(SESSIONS, PHONE);
+
+	await application.host.send("state", { kind: "reconnecting" });
+	expect(application.shows(STATUS)).toBe(false);
+
+	await application.wait(NOTICE_DELAY);
+	expect(application.shows(`${STATUS} >> text:Reconnecting to the host…`)).toBe(true);
+	expect(application.shows("text:Waits")).toBe(true);
+
+	// There is nothing to press, because it goes on by itself.
+	expect(application.count(`${STATUS} >> role:button`)).toBe(0);
+
+	await application.host.send("state", { kind: "connected" });
+	expect(application.shows(STATUS)).toBe(false);
+});
+
+test("keeps the notice of the host beside the list where both show", async () => {
+	const application = await openConnected(SESSIONS, { ...PHONE, width: 1100 });
+
+	await application.host.send("state", { kind: "reconnecting" });
+	await application.wait(NOTICE_DELAY);
+	expect(application.shows(STATUS)).toBe(false);
+	expect(application.shows("text:Reconnecting to the host…")).toBe(true);
+});
