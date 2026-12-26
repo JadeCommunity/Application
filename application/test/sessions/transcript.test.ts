@@ -75,6 +75,18 @@ describe("what other sessions wrote", () => {
 		]);
 	});
 
+	test("has the words without the marks of a quotation, and keeps those that the session wrote itself", () => {
+		const quoted = (text: string) =>
+			read([written([`The host.\n\n${text}`], [{ session: "letters", purpose: "brief" }])]);
+
+		expect(quoted("> # Title\n>\n> > a quote\n>   code")).toEqual([
+			"brief | letters | The host. | # Title\n\n> a quote\n  code",
+		]);
+
+		expect(quoted("It wrote nothing.")).toEqual(["brief | letters | The host. | It wrote nothing."]);
+		expect(quoted("> one line\nand another")).toEqual(["brief | letters | The host. | > one line\nand another"]);
+	});
+
 	test("is a message for a purpose that only a newer host knows, and whole without the line of the host", () => {
 		const purpose = "warning" as Unknown;
 
