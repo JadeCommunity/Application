@@ -30,6 +30,7 @@ export function createSessionList(count: number, settled: number): HostSession[]
 		waitingForPerson: false,
 		settlesAfterTurn: false,
 		queuePaused: false,
+		wokenTooOften: false,
 		createdAt: now - index * 600_000,
 		updatedAt: now - index * 600_000,
 		linesAdded: index % 5,

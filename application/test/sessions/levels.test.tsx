@@ -245,3 +245,46 @@ describe("the way in the header", () => {
 		expect(application.shows("id:restLine")).toBe(true);
 	});
 });
+
+describe("a session that others woke too often", () => {
+	const TIMES = "Paused: sessions woke this agent 50 times in a row without a message from you.";
+	const wake = (application: App) =>
+		application.host.send("wakeTooOften", { session: "five-other", by: "five-under-other" });
+
+	test("says why at the composer, and goes on with a press", async () => {
+		const application = await openLevels();
+
+		await wake(application);
+		await openSession(application, "Sockets");
+		expect(application.shows(`id:queueHead >> text:${TIMES}`)).toBe(true);
+		expect(application.shows("id:queueReports >> text:Report from Named pipes")).toBe(true);
+
+		await application.press("role:button[Continue]");
+		await application.wait(REST);
+		expect(application.shows("id:queueHead")).toBe(false);
+		expect(application.shows("role:button[Report from Named pipes]")).toBe(true);
+	});
+
+	test("waits for the person in the list, with the reason", async () => {
+		const application = await openLevels();
+
+		await wake(application);
+		await application.wait(REST);
+		expect(application.shows("text:2 waiting for you · 5 working")).toBe(true);
+		expect(
+			application.shows(
+				rowNamed("Sockets, Waiting for you, Paused: sessions woke it too often without you, 1 under it"),
+			),
+		).toBe(true);
+	});
+
+	test("says the reason in Portuguese", async () => {
+		const application = await openLevels({ locale: "pt-BR" });
+
+		await wake(application);
+		await openSession(application, "Sockets");
+		expect(
+			application.shows("text:Em pausa: sessões acordaram este agente 50 vezes seguidas sem uma mensagem sua."),
+		).toBe(true);
+	});
+});

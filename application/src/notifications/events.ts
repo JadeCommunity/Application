@@ -12,8 +12,9 @@ export type NotifiedEvent = (typeof notifiedEvents)[number];
 /** The events of a session that waits for the person. */
 export const asks = ["permission", "question"] as const;
 
-/** What happened to a session in the list, before the host tells the rest: it asks for something, or its turn ended. */
-export type Happening = "asks" | "ended";
+/** What happened to a session in the list, before the host tells the rest: it asks for something, its turn ended, or the host
+ * paused it because sessions woke it too often. */
+export type Happening = "asks" | "ended" | "paused";
 
 const hasTurn = (session: Session | undefined) => session?.state === "working" || session?.state === "waiting";
 
@@ -23,6 +24,8 @@ const hasTurn = (session: Session | undefined) => session?.state === "working" |
  */
 export function happeningOf(before: Session | undefined, now: Session): Happening | undefined {
 	if (now.state === "waiting") return "asks";
+
+	if (now.wokenTooOften === true && before?.wokenTooOften !== true) return "paused";
 
 	return hasTurn(before) && !hasTurn(now) ? "ended" : undefined;
 }
@@ -46,6 +49,9 @@ export function eventOf(
 	summary: SessionSummary,
 	{ isUnder, family }: Place,
 ): NotifiedEvent | undefined {
+	// Only the person lets it go on, so it is told from any depth.
+	if (happening === "paused") return "failed";
+
 	if (happening === "asks") {
 		const [first] = summary.waiting;
 

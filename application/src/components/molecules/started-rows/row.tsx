@@ -13,6 +13,7 @@ import { t } from "nsh/i18n";
 
 import { countLive, sizeOf } from "../../../sessions/family";
 import { formatAge, formatCount } from "../../../sessions/format";
+import { needsPerson } from "../../../sessions/session";
 import { StateMark } from "../../atoms/state-mark";
 import { ROW_BUTTON } from "../listed-session";
 import { StopStarted } from "../stop-started";
@@ -48,7 +49,9 @@ type StartedRowProperties = {
 
 /** What a session does that others can be under. One that ended does nothing. */
 export function standingUnder(session: Session, family: Family | undefined): Standing | undefined {
-	if (session.state === "waiting" || session.state === "working") return session.state;
+	if (needsPerson(session)) return "waiting";
+
+	if (session.state === "working") return "working";
 
 	return countLive(family) > 0 ? "resting" : undefined;
 }
@@ -64,8 +67,8 @@ export function StartedRow(properties: StartedRowProperties) {
 	const standing = computed(() => standingUnder(properties.session, properties.family));
 	const size = () => sizeOf(properties.family);
 
-	// One that rests has no turn to end. Those under it have a button in its own conversation.
-	const canStop = () => standing() === "waiting" || standing() === "working";
+	// One that rests or that the host paused has no turn to end. Those under it have a button in its own conversation.
+	const canStop = () => properties.session.state === "waiting" || properties.session.state === "working";
 	const showsStop = computed(() => canStop() && (hasPointer() || hasKeyboard()));
 
 	const classes = () =>
@@ -80,6 +83,8 @@ export function StartedRow(properties: StartedRowProperties) {
 	/** What the row says without words, for screen readers and in the tooltip. */
 	const notes = () => {
 		const names: string[] = [];
+
+		if (properties.session.wokenTooOften === true) names.push(t("sessionRow.wokenTooOften"));
 
 		if (properties.startedBy !== undefined) names.push(t("started.under", { title: properties.startedBy }));
 

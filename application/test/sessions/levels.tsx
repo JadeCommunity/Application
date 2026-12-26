@@ -114,6 +114,12 @@ const samples = createSamples(
 	},
 );
 
+/** The host pauses a session that others woke too often, whose last report waits. */
+host.on<{ session: string; by: string }>("wakeTooOften", ({ session: identifier, by }) => {
+	samples.endTurn(identifier);
+	samples.setQueue(identifier, ({ prompts }) => ({ prompts, reports: [by], paused: "wokenTooOften", wakes: 50 }));
+});
+
 host.on<string>("endTurn", (identifier) => samples.endTurn(identifier));
 host.on<{ session: string; request: Ask }>("ask", ({ session: identifier, request }) =>
 	samples.ask(identifier, request),

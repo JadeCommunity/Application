@@ -77,6 +77,10 @@ pub fn apply(state: &mut SessionSnapshot, marks: &mut TranscriptMarks, closed: &
 		| Update::SettingsSnapshot(_)
 		| Update::SessionQueuedPrompt(_)
 		| Update::SessionQueue(_)
+		| Update::StartedSnapshot(_)
+		| Update::StartedSession(_)
+		| Update::StartedSessionRemoved(_)
+		| Update::StartedTotal(_)
 		| Update::Unknown(_) => false,
 	};
 
@@ -120,6 +124,7 @@ fn apply_details(details: &mut Session, update: SessionDetailsUpdate) -> bool {
 	changed |= replace_given(&mut details.waiting_for_person, update.waiting_for_person);
 	changed |= replace_given(&mut details.settles_after_turn, update.settles_after_turn);
 	changed |= replace_given(&mut details.queue_paused, update.queue_paused);
+	changed |= replace_given(&mut details.woken_too_often, update.woken_too_often);
 
 	// `null` clears the error, which is a value of its own.
 	changed |= replace_given(&mut details.error, update.error);
@@ -233,7 +238,18 @@ fn upsert_tool_call(
 	update: ToolCallUpdate,
 ) -> bool {
 	// Every member has its name here, so that the compiler asks for one that Host adds.
-	let ToolCallUpdate { session: _, tool_call, parent, title, command, category, status, content, locations } = update;
+	let ToolCallUpdate {
+		session: _,
+		tool_call,
+		parent,
+		title,
+		command,
+		category,
+		status,
+		content,
+		locations,
+		started_session,
+	} = update;
 
 	let Some((position, held)) = find_tool_call(transcript, &tool_call) else {
 		marks.add();
@@ -246,6 +262,7 @@ fn upsert_tool_call(
 			status: status.unwrap_or(ToolCallStatus::Pending),
 			content: content.unwrap_or_default(),
 			locations: locations.unwrap_or_default(),
+			started_session,
 		}));
 
 		return true;
@@ -258,6 +275,7 @@ fn upsert_tool_call(
 	changed |= replace_given(&mut held.status, status);
 	changed |= replace_given(&mut held.content, content);
 	changed |= replace_given(&mut held.locations, locations);
+	changed |= started_session.is_some_and(|session| return replace(&mut held.started_session, Some(session)));
 
 	if changed {
 		marks.rewrite(position);

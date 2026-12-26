@@ -34,8 +34,11 @@ export function isEnding(event: NotifiedEvent): boolean {
  * answer, because a notification can show on a locked screen.
  */
 export function describeNotice({ session, event, summary }: Notice): NotificationText {
-	const text = describeEvent(event, summary, nameAgent(session.agent));
-	const queue = isEnding(event) && summary && summary.queued > 0 ? ` ${t("notifications.queueWaits")}` : "";
+	const agent = nameAgent(session.agent);
+	const isPaused = session.wokenTooOften === true;
+	const text = isPaused ? t("notifications.wokenTooOften", { agent }) : describeEvent(event, summary, agent);
+	const queue =
+		!isPaused && isEnding(event) && summary && summary.queued > 0 ? ` ${t("notifications.queueWaits")}` : "";
 	const project = session.project === undefined ? "" : `${session.project} · `;
 
 	return { title: session.title, body: project + text + queue };

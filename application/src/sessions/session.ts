@@ -7,6 +7,11 @@ export type AgentName = "claudeCode" | "pi" | "unknown";
  */
 export type SessionState = "waiting" | "active" | "working" | "settled";
 
+/** Whether a session waits for the person: its agent asks for something, or only they let it go on. */
+export function needsPerson({ state, wokenTooOften }: Pick<Session, "state" | "wokenTooOften">): boolean {
+	return state === "waiting" || (state === "active" && wokenTooOften === true);
+}
+
 /** What the person can do with a session: put it out of the way, or take that back. */
 export type Settling = "settle" | "bringBack";
 
@@ -53,6 +58,9 @@ export type Session = {
 
 	/** Its queue is paused, so the prompts in it wait for the person. */
 	queuePaused?: boolean;
+
+	/** The host paused it, because other sessions woke its agent too often without a word of the person. */
+	wokenTooOften?: boolean;
 
 	/** The minutes since the session last changed. */
 	ageMinutes: number;
