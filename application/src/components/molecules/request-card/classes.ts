@@ -5,8 +5,12 @@ export const requestCardClasses = tv({
 		// The texts start near where that of the composer does. index.tsx repeats the space at both ends and between the parts.
 		base: "shrink-0 cursor-default gap-3 px-4 pt-3.5 pb-4",
 		titleLine: "shrink-0 flex-row items-start gap-2",
-		dot: "bg-attention mt-1.5 h-2 w-2 shrink-0 rounded-full pointer-coarse:mt-[7px]",
+		// As high as the first line of the title.
+		dotPlace: "h-5 shrink-0 justify-center",
+		dot: "bg-attention h-2 w-2 rounded-full",
 		titleColumn: "min-w-0 flex-1",
+		// What stands at the end of the first line of the title.
+		ends: "shrink-0 flex-row items-center gap-2",
 		title: "text-foreground pointer-coarse:text-body/5.5 shrink-0 text-sm/5 font-medium",
 		titleMeasure: "absolute inset-x-0 top-0 h-0 overflow-hidden opacity-0",
 		wholeTitle: "text-foreground pointer-coarse:text-body/5.5 pl-4 text-sm/5",
@@ -26,9 +30,9 @@ export const requestCardClasses = tv({
 		body: "shrink",
 		bodyContent: "gap-3",
 		// A line under what shows, with a part of the space over it.
-		more: "-mt-2 h-4 shrink-0 flex-row items-center gap-1.5",
+		more: "-mt-2 h-4 shrink-0 flex-row items-center gap-1.5 pointer-coarse:h-auto pointer-coarse:min-h-4",
 		moreIcon: "text-attention shrink-0",
-		moreText: "text-foreground pointer-coarse:text-footnote/4 text-xs/4",
+		moreText: "text-foreground pointer-coarse:text-footnote/4 min-w-0 shrink text-xs/4",
 		command: "bg-card corner-squircle rounded-lg px-3 py-2",
 		commandText: "text-foreground pointer-coarse:text-footnote/5 font-mono text-xs/5",
 		// The agent can write the same signs, but not in this look.

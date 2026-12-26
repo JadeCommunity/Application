@@ -22,7 +22,7 @@ export const startedPanelClasses = tv({
 		finishedLabel: "text-tertiary pointer-coarse:text-footnote text-xs",
 		finishedCount: "text-tertiary pointer-coarse:text-footnote flex-1 text-xs tabular-nums",
 		costs: "border-border shrink-0 gap-1 border-t px-4 py-3",
-		cost: "flex-row items-baseline justify-between gap-3",
+		cost: "flex-row items-baseline justify-between gap-3 pointer-coarse:flex-wrap pointer-coarse:gap-y-0",
 		costName: "text-muted-foreground pointer-coarse:text-footnote min-w-0 shrink text-xs",
 		costTotal: "text-foreground pointer-coarse:text-footnote min-w-0 shrink text-xs font-medium",
 		amount: "text-muted-foreground pointer-coarse:text-footnote shrink-0 text-xs tabular-nums",
@@ -31,7 +31,7 @@ export const startedPanelClasses = tv({
 		/** More that waits follows it in the list, whose heading is over both. */
 		isFollowed: { true: { asking: "pb-0", listContent: "pt-0.5" } },
 		/** A finger needs 44 points. */
-		touch: { true: { finished: "h-11" } },
+		touch: { true: { finished: "h-auto min-h-11" } },
 	},
 });
 
@@ -65,6 +65,8 @@ export const startedItemClasses = tv({
 		showsStop: { true: { number: "opacity-0" } },
 		/** It stands alone, so all of its corners are those of an end. */
 		isAlone: { true: { base: "corner-squircle rounded-2xl" } },
+		/** With large text the title and what the session does have the whole width, and the numbers go under them. */
+		isLarge: { true: { line: "flex-wrap gap-y-0", title: "basis-full", doing: "basis-full" } },
 		/** A finger needs 44 points, which one line has with this around it. */
 		touch: { true: { session: "py-[11px]", stop: "top-2.5" } },
 	},

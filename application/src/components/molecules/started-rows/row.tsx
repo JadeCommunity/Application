@@ -13,8 +13,9 @@ import { t } from "nsh/i18n";
 import { countLive, sizeOf } from "../../../sessions/family";
 import { formatAge, formatCount } from "../../../sessions/format";
 import { needsPerson } from "../../../sessions/session";
-import { SessionTitle } from "../../atoms/session-title";
+import { CutText } from "../../atoms/cut-text";
 import { StateMark } from "../../atoms/state-mark";
+import { besideLine, isTextLarge } from "../../text-size";
 import { ROW_BUTTON } from "../listed-session";
 import { StopStarted } from "../stop-started";
 import { startedRowClasses } from "./classes";
@@ -81,9 +82,12 @@ export function StartedRow(properties: StartedRowProperties) {
 
 	const showsDraft = computed(() => properties.hasDraft && !properties.selected);
 
+	const showsAge = () => standing() === "waiting" || standing() === undefined;
+
 	const classes = () =>
 		startedRowClasses({
 			isPhone: !platform.desktop,
+			isStacked: isTextLarge() && (showsAge() || size() > 0),
 			isMarked: standing() === "waiting" && (properties.selected || properties.holdsOpen),
 			isFinished: standing() === undefined,
 			holdsOpen: properties.holdsOpen,
@@ -136,22 +140,26 @@ export function StartedRow(properties: StartedRowProperties) {
 				onPress={properties.onPress}
 				onAccessibilityAction={properties.onStop}
 			>
-				<SessionTitle
-					title={properties.session.title}
+				<CutText
+					text={properties.session.title}
+					lines={2}
+					largeLines={4}
 					class={classes().title()}
 					onCutChange={(cut) => isCut.set(cut)}
 				/>
 				<If when={size() > 0}>
-					<View testID="startedSize" class={classes().size()}>
+					<View testID="startedSize" class={classes().size()} style={besideLine(20)}>
 						<Icon glyph={layersIcon} size={12} />
 						<Text class={classes().sizeText()}>{formatCount(size())}</Text>
 					</View>
 				</If>
 				<If when={showsDraft()}>
-					<Icon glyph={pencilIcon} size={12} class={classes().draft()} />
+					<View class={classes().draftPlace()} style={besideLine(20)}>
+						<Icon glyph={pencilIcon} size={12} class={classes().draft()} />
+					</View>
 				</If>
-				<View class={classes().marks()}>
-					<If when={standing() === "waiting" || standing() === undefined}>
+				<View class={classes().marks()} style={besideLine(20)}>
+					<If when={showsAge()}>
 						<Text class={classes().age()}>{formatAge(properties.session.ageMinutes)}</Text>
 					</If>
 					<If when={standing()}>

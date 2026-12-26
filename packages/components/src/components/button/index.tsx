@@ -29,6 +29,12 @@ type ButtonProperties = {
 	onPress: () => void;
 };
 
+/**
+ * The text size at which a label stops on a phone. HIG asks for 200 percent, and two buttons beside each other have no room
+ * for more.
+ */
+const MOST_SCALE = platform.desktop ? undefined : 2;
+
 /** A button that says what it does in words. `IconButton` is the one for a place without room for them. */
 export function Button(properties: ButtonProperties) {
 	const classes = () =>
@@ -49,7 +55,9 @@ export function Button(properties: ButtonProperties) {
 			onPress={properties.onPress}
 		>
 			<If when={properties.icon}>{(glyph) => <Icon glyph={glyph()} size={12} class={classes().icon()} />}</If>
-			<Text class={classes().label()}>{properties.label}</Text>
+			<Text maxFontSizeMultiplier={MOST_SCALE} class={classes().label()}>
+				{properties.label}
+			</Text>
 			<View class={classes().ring()} />
 		</BaseButton>
 	);

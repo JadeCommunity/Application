@@ -9,6 +9,7 @@ import { t } from "nsh/i18n";
 
 import { findAgent } from "../../../sessions/agents";
 import { AgentMark } from "../../atoms/agent-mark";
+import { besideLine } from "../../text-size";
 import { AgentNeed } from "../agent-need";
 import { EmptyState } from "../empty-state";
 import { noAgentClasses } from "./classes";
@@ -75,7 +76,7 @@ export function NoAgent(properties: NoAgentProperties) {
 								<SegmentedListItem
 									title={agent().name}
 									leading={
-										<View class={classes().mark()}>
+										<View class={classes().mark()} style={besideLine(22)}>
 											<If when={findAgent(agent().identifier) !== "unknown"} else={<Icon glyph={terminalIcon} />}>
 												<AgentMark agent={findAgent(agent().identifier)} />
 											</If>

@@ -2,6 +2,8 @@ import type { Bounds } from "nsh";
 
 import { platform } from "nsh";
 
+import { growing, growingShort, isTextLarge } from "../../text-size";
+
 /** The space that the classes put between two parts of the card, and of its body, in points. */
 export const SPACE = 12;
 
@@ -9,13 +11,16 @@ export const SPACE = 12;
 const PADDING = 30;
 
 /** A line of the title, in points. */
-const TITLE_LINE = platform.desktop ? 20 : 22;
+const titleLine = () => Math.ceil(growing(platform.desktop ? 20 : 22));
 
 /** The most lines of a title, those of one that is cut, and those that a draft gives way to. */
 const TITLE_LINES = { most: 5, cut: 3, wanted: 2 };
 
+/** With large text one line of a cut title takes as much as several, and all of it is in the body. */
+const cutLines = () => (isTextLarge() ? 1 : TITLE_LINES.cut);
+
 /** The line that says that more is below, with what its place takes from the space over it. */
-const MORE = 20;
+const more = () => 4 + growingShort(16);
 
 /** How much shows at least of a command and of what goes with it, in points: three lines and the start of the next. */
 const SEEN = 84;
@@ -103,7 +108,9 @@ export function divideRoom(
 	room: number,
 	{ note, title, body, seen, foot, leastAnswers, isPermission }: CardParts,
 ): CardRoom {
-	const more = isPermission ? MORE : 0;
+	const line = titleLine();
+	const cut = cutLines();
+	const goesOnLine = isPermission ? more() : 0;
 	const leastFoot = isPermission ? Math.min(foot, leastAnswers) : foot;
 	const withTitle = body === 0 ? title : body + SPACE + title;
 
@@ -114,28 +121,28 @@ export function divideRoom(
 		return PADDING + note + Math.max(0, parts - 1) * SPACE;
 	};
 
-	const leastOf = (height: number) => Math.min(height, seen + more);
+	const leastOf = (height: number) => Math.min(height, seen + goesOnLine);
 	const linesOver = (height: number) =>
-		Math.max(1, Math.floor((room - around(height) - leastOf(height) - leastFoot) / TITLE_LINE));
+		Math.max(1, Math.floor((room - around(height) - leastOf(height) - leastFoot) / line));
 
-	const needOfWhole = title > TITLE_LINES.most * TITLE_LINE ? Infinity : around(body) + title + body + leastFoot;
+	const needOfWhole = title > TITLE_LINES.most * line ? Infinity : around(body) + title + body + leastFoot;
 	const needOfCut =
-		around(withTitle) + leastOf(withTitle) + leastFoot + Math.min(title, TITLE_LINES.wanted * TITLE_LINE);
+		around(withTitle) + leastOf(withTitle) + leastFoot + Math.min(title, Math.min(cut, TITLE_LINES.wanted) * line);
 
 	let titleLines = TITLE_LINES.most;
 	let height = body;
 
 	if (needOfWhole > room + ROUNDING) {
 		// Over what the person allows a title is cut sooner, so that more of that shows.
-		titleLines = Math.min(isPermission ? TITLE_LINES.cut : TITLE_LINES.most, linesOver(body));
+		titleLines = Math.min(isPermission ? cut : TITLE_LINES.most, linesOver(body));
 
-		if (title > titleLines * TITLE_LINE) {
+		if (title > titleLines * line) {
 			height = withTitle;
-			titleLines = Math.min(TITLE_LINES.cut, linesOver(withTitle));
+			titleLines = Math.min(cut, linesOver(withTitle));
 		}
 	}
 
-	const left = room - around(height) - Math.min(title, titleLines * TITLE_LINE);
+	const left = room - around(height) - Math.min(title, titleLines * line);
 	const least = leastOf(height);
 	const mostFoot = Math.max(left - height, Math.min(left - least, ANSWERS_SHARE * room));
 	const footHeight = Math.max(leastFoot, Math.min(foot, mostFoot));
@@ -145,8 +152,8 @@ export function divideRoom(
 
 	return {
 		titleLines,
-		isTitleCut: title > titleLines * TITLE_LINE,
-		body: goesOn ? bodyRoom - more : bodyRoom,
+		isTitleCut: title > titleLines * line,
+		body: goesOn ? bodyRoom - goesOnLine : bodyRoom,
 		foot: footHeight,
 		goesOn,
 		fits: left - leastFoot >= least - ROUNDING,

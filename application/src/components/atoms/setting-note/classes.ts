@@ -4,7 +4,8 @@ export const settingNoteClasses = tv({
 	slots: {
 		base: "flex-row items-start gap-1.5",
 		// In the middle of the first line.
-		icon: "mt-[2.5px]",
+		iconPlace: "h-[17px] shrink-0 justify-center",
+		icon: "",
 		text: "min-w-0 flex-1",
 	},
 	variants: {

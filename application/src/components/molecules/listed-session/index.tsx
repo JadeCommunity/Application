@@ -13,13 +13,17 @@ import { t } from "nsh/i18n";
 import { nameAgent } from "../../../sessions/agents";
 import { lookOf, nameProject } from "../../../sessions/state";
 import { AgentMark } from "../../atoms/agent-mark";
+import { CutText } from "../../atoms/cut-text";
 import { OpeningArrow } from "../../atoms/opening-arrow";
 import { ProjectMark } from "../../atoms/project-mark";
-import { SessionTitle } from "../../atoms/session-title";
+import { growing, isTextLarge } from "../../text-size";
 import { listedSessionClasses } from "./classes";
 
 /** How far around the fold a finger can press it, in points: 44 in both ways, inside of its row. */
 const FOLD_TOUCH = { top: 16, right: 16, bottom: 4, left: 4 };
+
+/** The last line of a row, in points, whose start has the arrow. */
+const LAST_LINE = 18;
 
 type Look = ReturnType<typeof listedSessionClasses>;
 
@@ -146,20 +150,27 @@ export function ListedSession(properties: ListedSessionProperties) {
 				<SingleLine text={project()} class={look().project()} onCutChange={(isCut) => cutProject.set(isCut)} />
 				{properties.marks(look)}
 			</View>
-			<SessionTitle
-				title={properties.session.title}
+			<CutText
+				text={properties.session.title}
+				lines={2}
+				largeLines={4}
 				class={look().title()}
 				onCutChange={(isCut) => cutTitle.set(isCut)}
 			/>
 			<View class={look().details()}>
-				<SingleLine
+				<CutText
 					text={properties.summary ?? properties.session.host}
+					lines={1}
+					largeLines={2}
 					class={look().host()}
 					onCutChange={(isCut) => cutHost.set(isCut)}
 				/>
-				{properties.changes}
+				<If when={!isTextLarge()}>{properties.changes}</If>
 				<AgentMark agent={properties.session.agent} />
 			</View>
+			<If when={isTextLarge() && properties.changesLabel !== undefined}>
+				<View class={look().details()}>{properties.changes}</View>
+			</If>
 		</Button>
 	);
 
@@ -194,6 +205,7 @@ export function ListedSession(properties: ListedSessionProperties) {
 							tooltip={foldTooltip}
 							hitSlop={platform.desktop ? undefined : FOLD_TOUCH}
 							class={look().fold()}
+							style={platform.desktop ? undefined : { bottom: growing(LAST_LINE) / 2 - 5 }}
 							onPress={() => fold().onChange(!fold().isOpen)}
 						>
 							<OpeningArrow isOpen={fold().isOpen} />

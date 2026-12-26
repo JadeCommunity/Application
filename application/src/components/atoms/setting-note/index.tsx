@@ -3,6 +3,7 @@ import type { Glyph } from "@jade/icons";
 import { Icon } from "@jade/components/icon";
 import { platform, Text, View } from "nsh";
 
+import { besideLine } from "../../text-size";
 import { settingNoteClasses } from "./classes";
 
 type SettingNoteProperties = {
@@ -19,7 +20,9 @@ export function SettingNote(properties: SettingNoteProperties) {
 
 	return (
 		<View class={classes().base()}>
-			<Icon glyph={properties.icon} size={12} class={classes().icon()} />
+			<View class={classes().iconPlace()} style={besideLine(18)}>
+				<Icon glyph={properties.icon} size={12} class={classes().icon()} />
+			</View>
 			<Text class={classes().text()}>{properties.text}</Text>
 		</View>
 	);

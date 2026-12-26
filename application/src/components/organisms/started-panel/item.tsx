@@ -4,7 +4,6 @@ import type { Stops } from "../../stops";
 import type { JSX, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
-import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
 import { checkIcon, circleStopIcon, layersIcon } from "@jade/icons";
 import { computed, inputModality, platform, signal, Text, View } from "nsh";
@@ -15,7 +14,7 @@ import { isOneOf } from "../../../host/known";
 import { nameAgent } from "../../../sessions/agents";
 import { countLive, sizeOf } from "../../../sessions/family";
 import { formatAge, formatCost, formatCount, shortenPaths } from "../../../sessions/format";
-import { SessionTitle } from "../../atoms/session-title";
+import { CutText } from "../../atoms/cut-text";
 import { StateMark } from "../../atoms/state-mark";
 import { ROW_BUTTON } from "../../molecules/listed-session";
 import { standingUnder } from "../../molecules/started-rows/row";
@@ -23,6 +22,7 @@ import { StopStarted } from "../../molecules/stop-started";
 import { TOLD_REASONS } from "../../molecules/turn-status/reasons";
 import { OtherSessionsContext } from "../../other-sessions";
 import { StartedToolsContext } from "../../started-tools";
+import { besideLine, isTextLarge } from "../../text-size";
 import { startedItemClasses } from "./classes";
 
 type StartedItemProperties = {
@@ -67,6 +67,7 @@ export function StartedItem(properties: StartedItemProperties) {
 
 	const classes = () =>
 		startedItemClasses({
+			isLarge: isTextLarge(),
 			isOver: standing() === undefined,
 			showsStop: showsStop(),
 			isAlone: properties.isAlone,
@@ -171,7 +172,7 @@ export function StartedItem(properties: StartedItemProperties) {
 					onPress={() => tools.open(identifier)}
 					onAccessibilityAction={stop}
 				>
-					<View class={classes().mark()}>
+					<View class={classes().mark()} style={besideLine(22)}>
 						<If
 							when={standing()}
 							else={
@@ -187,13 +188,15 @@ export function StartedItem(properties: StartedItemProperties) {
 					</View>
 					<View class={classes().texts()}>
 						<View class={classes().line()}>
-							<SessionTitle
-								title={properties.session.title}
+							<CutText
+								text={properties.session.title}
+								lines={2}
+								largeLines={4}
 								class={classes().title()}
 								onCutChange={(cut) => isCut.set(cut)}
 							/>
 							<If when={size() > 0}>
-								<View class={classes().size()}>
+								<View class={classes().size()} style={besideLine(22)}>
 									<Icon glyph={layersIcon} size={12} />
 									<Text class={classes().number()}>{formatCount(size())}</Text>
 								</View>
@@ -206,7 +209,7 @@ export function StartedItem(properties: StartedItemProperties) {
 						<If when={detail()}>
 							{(text) => (
 								<View class={classes().line()}>
-									<SingleLine text={text()} class={classes().doing()} onCutChange={() => {}} />
+									<CutText text={text()} lines={1} largeLines={2} class={classes().doing()} onCutChange={() => {}} />
 									<If when={cost()}>{(amount) => <Text class={startedItemClasses().number()}>{amount()}</Text>}</If>
 								</View>
 							)}

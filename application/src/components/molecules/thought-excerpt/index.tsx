@@ -1,16 +1,17 @@
 import type { ScrollEvent } from "nsh";
 
 import { createEdgeFade } from "@jade/components/edge-fade";
-import { computed, List, View } from "nsh";
+import { computed, List, untracked, View } from "nsh";
 import { TextView } from "nsh/base";
 
 import { createReveal } from "../../reveal";
+import { growing, isTextLarge } from "../../text-size";
 import { thoughtExcerptClasses } from "./classes";
 import { createParagraphReader } from "./paragraphs";
 
 /** How many lines of a thought show while the agent writes it, and the height of one, in points. */
-const LINES = 5;
-const LINE_HEIGHT = 20;
+const linesShown = () => (isTextLarge() ? 3 : 5);
+const lineHeight = () => growing(20);
 
 /** The space over and under the lines, which is that of their classes. */
 const SPACE = 12;
@@ -40,7 +41,7 @@ type ThoughtExcerptProperties = {
  */
 export function ThoughtExcerpt(properties: ThoughtExcerptProperties) {
 	const classes = () => thoughtExcerptClasses();
-	const { height, isThere } = createReveal(() => properties.open, LINES * LINE_HEIGHT + SPACE);
+	const { height, isThere } = createReveal(() => properties.open, untracked(() => linesShown() * lineHeight()) + SPACE);
 
 	return (
 		<If when={isThere()}>
@@ -80,7 +81,7 @@ function Lines(properties: ThoughtExcerptProperties) {
 			testID="thoughtExcerpt"
 			each={paragraphs()}
 			keyExtractor={(_, index) => String(index)}
-			estimatedItemSize={3 * LINE_HEIGHT}
+			estimatedItemSize={3 * lineHeight()}
 			initialScrollAtEnd
 			maintainVisibleContentPosition={{ autoscrollToBottomThreshold: END_REACH }}
 			// It would show all the time, because the text moves under it. The fade says that there is more.
@@ -89,7 +90,7 @@ function Lines(properties: ThoughtExcerptProperties) {
 			fadingEdgeLength={fade.length}
 			class={classes().lines()}
 			contentClass={classes().content()}
-			style={{ height: LINES * LINE_HEIGHT, maskImage: fade.mask() }}
+			style={{ height: linesShown() * lineHeight(), maskImage: fade.mask() }}
 			onLayout={({ bounds }) => fade.setViewport(bounds.size)}
 			onContentSizeChange={({ size }) => fade.setContent(size)}
 			onScroll={follow}

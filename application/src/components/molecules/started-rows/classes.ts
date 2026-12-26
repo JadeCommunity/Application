@@ -20,7 +20,8 @@ export const startedRowClasses = tv({
 			"group-hover:bg-muted/50 active:bg-muted selected:bg-primary/8 selected:group-hover:bg-primary/8 selected:active:bg-muted corner-squircle -ml-2 h-7 cursor-default flex-row items-center gap-2 rounded-lg px-2",
 		],
 		title: "text-foreground pointer-coarse:text-subheadline min-w-0 flex-1 text-[13px]",
-		draft: "text-tertiary shrink-0",
+		draft: "text-tertiary",
+		draftPlace: "shrink-0 justify-center",
 		// How many are under it.
 		size: "text-tertiary shrink-0 flex-row items-center gap-1",
 		sizeText: "text-tertiary pointer-coarse:text-footnote/5 text-xs tabular-nums",
@@ -32,6 +33,8 @@ export const startedRowClasses = tv({
 		whole: "max-w-[320px]",
 	},
 	variants: {
+		/** With large text the title has the whole width, and the rest goes under it. */
+		isStacked: { true: { session: "flex-wrap", title: "basis-full" } },
 		/** It ended, and stays to be opened. */
 		isFinished: { true: { title: "text-muted-foreground" } },
 		/** The open session is somewhere under it, and has no row of its own. */
@@ -41,7 +44,7 @@ export const startedRowClasses = tv({
 		showsStop: { true: { marks: "opacity-0" } },
 		/** A finger needs 44 points. What stands beside a title of two lines is on the first one. */
 		isPhone: {
-			true: { session: "h-auto min-h-11 items-start py-3", draft: "mt-1", size: "h-5", marks: "h-5", stop: "top-2.5" },
+			true: { session: "h-auto min-h-11 items-start py-3", stop: "top-2.5" },
 		},
 	},
 });

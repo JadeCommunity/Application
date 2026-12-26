@@ -9,6 +9,7 @@ import { t } from "nsh/i18n";
 
 import { formatCount } from "../../../sessions/format";
 import { hasFailed, isOngoing, statusOf } from "../../../sessions/step-rows";
+import { isTextLarge } from "../../text-size";
 import { OpeningLine } from "../opening-line";
 import { countLines } from "../step-details/lines";
 import { hasDetails } from "../step-details/output";
@@ -115,7 +116,10 @@ export function RunLine(properties: RunLineProperties) {
 		properties.onCutChange(cut);
 	};
 
-	const classes = () => stepRunClasses();
+	const classes = () => stepRunClasses({ isLarge: isTextLarge() });
+
+	/** With large text the line has room for what the turn waits for alone. The card under it says for which step. */
+	const besideWait = () => waitsFor() === undefined || !isTextLarge();
 
 	return (
 		<OpeningLine
@@ -129,7 +133,7 @@ export function RunLine(properties: RunLineProperties) {
 		>
 			<RunMark moment={moment()} glyph={iconOfRun(single())} />
 			<If when={waitsFor()}>{(asked) => <Text class={classes().asks()}>{asked()}</Text>}</If>
-			<Each of={[shown()].filter((step) => step !== undefined)} key={(step) => step.key}>
+			<Each of={[besideWait() ? shown() : undefined].filter((step) => step !== undefined)} key={(step) => step.key}>
 				{(step) => (
 					<ShownStep
 						description={describe(step())}

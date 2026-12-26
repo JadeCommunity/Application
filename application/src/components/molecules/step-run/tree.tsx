@@ -9,14 +9,14 @@ import { formatCount } from "../../../sessions/format";
 import { readBranches, startBefore } from "../../../sessions/step-rows";
 import { RailPast, RailRow, RailStart } from "../../atoms/rail";
 import { createReveal } from "../../reveal";
+import { openingLineHeight } from "../../text-size";
 import { OpeningLine } from "../opening-line";
 import { Step } from "../step";
 import { stepTreeClasses } from "./classes";
 import { excerptedThought } from "./excerpt";
 
-/** Where the rail begins under the mark of the line of the run, and the end of that line, in points. */
-const UNDER_MARK = 23;
-const LINE_HEIGHT = 28;
+/** From the middle of the line of the run to under its mark, where the rail begins, in points. */
+const UNDER_MARK = 9;
 
 /** The rail of the earlier steps goes on to those that show. */
 const GOES_ON = [true];
@@ -146,7 +146,7 @@ export function StepTree(properties: StepTreeProperties) {
 	return (
 		<>
 			<If when={isThere() && !isAlone()}>
-				<RailStart from={UNDER_MARK} to={LINE_HEIGHT} />
+				<RailStart from={openingLineHeight() / 2 + UNDER_MARK} to={openingLineHeight()} />
 			</If>
 			<View testID="stepTree" class={classes().room()} style={{ height: roomHeight() }}>
 				<View class={classes().rows()} onLayout={({ bounds }) => height.set(bounds.size.height)}>

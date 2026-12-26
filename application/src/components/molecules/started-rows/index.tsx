@@ -9,6 +9,7 @@ import { t } from "nsh/i18n";
 import { formatCount } from "../../../sessions/format";
 import { RailRow, RailStart } from "../../atoms/rail";
 import { createReveal } from "../../reveal";
+import { growing } from "../../text-size";
 import { startedRowsClasses } from "./classes";
 import { createPlaces } from "./places";
 import { StartedRow } from "./row";
@@ -17,7 +18,10 @@ import { StartedRow } from "./row";
 const ROW_HEIGHT = platform.desktop ? 28 : 44;
 
 /** From where the rail begins under the arrow in the row above, in points. */
-const UNDER_ARROW = -7;
+const underArrow = () => -(growing(18) / 2 - 2);
+
+/** The middle of the first line of a row, in points from its top. */
+const rowMiddle = () => (ROW_HEIGHT - 20 + growing(20)) / 2;
 
 /** The name of a row, for the keyboard. */
 export const startedStop = (session: string) => `started/${session}`;
@@ -82,14 +86,14 @@ export function StartedRows(properties: StartedRowsProperties) {
 	return (
 		<If when={places().length > 0}>
 			<View testID="startedRows" role="group" accessibilityLabel={label()} class={classes().base()}>
-				<RailStart from={UNDER_ARROW} to={0} />
+				<RailStart from={underArrow()} to={0} />
 				<Each of={places()} key={({ session }) => session.identifier}>
 					{(place) => {
 						const { identifier } = place().session;
 
 						return (
 							<ClosingRoom isClosing={() => place().isLeaving}>
-								<RailRow goesOn={[identifier !== lastPlace()]} middle={ROW_HEIGHT / 2} arrives={isDrawn}>
+								<RailRow goesOn={[identifier !== lastPlace()]} middle={rowMiddle()} arrives={isDrawn}>
 									<StartedRow
 										session={place().session}
 										family={properties.families.under.get(identifier)}

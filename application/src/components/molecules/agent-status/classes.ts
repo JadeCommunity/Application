@@ -5,7 +5,8 @@ export const agentStatusClasses = tv({
 		base: "gap-1",
 		state: "flex-row items-start gap-1.5",
 		// In the middle of the first line.
-		stateIcon: "mt-[2.5px]",
+		iconPlace: "h-[17px] shrink-0 justify-center",
+		stateIcon: "",
 		stateText: "text-foreground min-w-0 flex-1",
 		hint: "text-muted-foreground",
 		code: "bg-foreground/6 text-foreground font-mono text-[11px]",
@@ -16,7 +17,7 @@ export const agentStatusClasses = tv({
 			false: { stateIcon: "text-attention" },
 		},
 		touch: {
-			true: { stateText: "text-sm", hint: "text-sm" },
+			true: { stateText: "text-subheadline", hint: "text-subheadline" },
 			false: { stateText: "text-xs/[17px]", hint: "text-xs/[17px]" },
 		},
 	},
