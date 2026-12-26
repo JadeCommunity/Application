@@ -1,6 +1,7 @@
 import type { Accessor, Bounds, Size } from "nsh";
 
 import { signal, windowSize } from "nsh";
+import { currentWindow } from "nsh/desktop";
 
 /** From a list to the edge of the window, in points. */
 export const PICKER_MARGIN = 8;
@@ -22,10 +23,14 @@ export function pickerSide(started: boolean): "top" | "bottom" {
 export function createPickerRoom(): { room: Accessor<number | undefined>; place: (position: Position) => void } {
 	const room = signal<number>();
 
+	// `windowSize` is the size of the main window, and a list can be in that of the settings.
+	const window = currentWindow();
+	const windowHeight = () => window.state()?.bounds.size.height ?? windowSize().height;
+
 	return {
 		room,
 		place: ({ placement, bounds, available }) => {
-			const end = placement === "top" ? bounds.origin.y + bounds.size.height : windowSize().height - bounds.origin.y;
+			const end = placement === "top" ? bounds.origin.y + bounds.size.height : windowHeight() - bounds.origin.y;
 
 			room.set(Math.max(SMALLEST, Math.min(available.height, end - PICKER_MARGIN)));
 		},

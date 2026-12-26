@@ -15,6 +15,7 @@ Code: `application/src/components/organisms/settings`, `application/src/componen
 - `settings-language` is on the page General and shows every text in the language of the system, in English or in Brazilian Portuguese.
 - `settings-login` opens Jade with its window at login, from the same page of a desktop. It is off at first. macOS keeps it by the identifier of the application, so the page shows what the system has.
 - `settings-projects` lists each project with its mark, its name and its folder, and says which folder is gone. A button adds one with the dialog of the system, and the page of the new one opens. A folder that is a project already opens the page of that one.
+- `settings-project-mark` chooses the icon and the color of a project on its page. The icon is the letter of the name or any icon of Lucide, from a grid with a search that also finds related words in English. The mark changes everywhere at once: in the list, the header, the composer and the command center.
 - `settings-project` is the page of a project, with its name and the button that removes it. That one asks first, with the number of sessions that leave Jade and of agents that have not finished. The folder and the histories of the agents stay.
 - `settings-plugins` lists each plugin with its version, how its agent is and what to do about it, and the ones that did not load. A plugin opens a page of its own, and the path of the page goes on to it. The way back is in [Back and forward](history.md).
 - `settings-plugin-values` changes the settings of a plugin, each with a control of its kind, and takes each back to its default. What the configuration file sets is read only. The value of a variable stays hidden until the person asks to see it.
@@ -227,6 +228,34 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await application.press(remove);
   await application.waitFor(`role:tabpanel[${t("settings.projects.title")}]`);
   expect(application.count("text:Write a note")).toBe(0);
+  STEPS
+  ```
+
+- `settings-project-mark`, with a project that has an icon and a color. Look for an icon that is hard to read at 16 points, a color that goes under in the row, and a grid that hangs out of the smallest window.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-project-mark" --everywhere --entry application/test/settings/projects-window.tsx <<'STEPS'
+  const search = label("settings.projects.icon.search");
+  await application.press(label("sessionList.settings"));
+  await application.press(`role:tab[${t("settings.projects.title")}]`);
+  await application.press("id:settings >> role:tabpanel >> text:Jade >> nth=0");
+  for (const [size, width, height] of [["first", 960, 624], ["smallest", 576, 384]]) {
+    await application.setViewport(width, height);
+    await shot(`page-${size}`, "settings");
+    await application.press("id:iconPicker");
+    await application.waitFor("role:option[Activity]");
+    await application.wait(200);
+    await shot(`icons-${size}`, "settings");
+    await application.keyboard.press("escape");
+  }
+  await application.press("id:iconPicker");
+  await application.type(search, "insect");
+  expect(application.texts("id:iconName").join("")).toBe("Bug");
+  await application.keyboard.press("enter");
+  await application.waitFor(search, { state: "gone" });
+  await application.press(`role:radio[${t("settings.projects.color.violet")}]`);
+  await shot("chosen", "settings");
+  await shot("chosen-main");
   STEPS
   ```
 
