@@ -484,6 +484,50 @@ settings:
     unavailable:
       label: This copy of Jade cannot show notifications
       description: macOS takes them only from an installed application.
+  projects:
+    title: Projects
+    open: Open the projects
+    # The search and the command center also find the page by these, in both languages. Nobody reads them.
+    words: folder directory repository rename remove delete pasta diretório repositório renomear remover excluir
+    # The heading over the list.
+    all: All projects
+    none: There are no projects yet.
+    # The host has none, or Jade does not know them yet.
+    away: The projects show here once Jade is connected to the host.
+    missing: The folder is not in its place, so no session can start here. Put it back, or remove the project.
+    # In the row of a project in the list, after the person left its page.
+    unsent: The new name was not saved. Open the project to see why.
+    add:
+      label: Add a project
+      description: Its agents work in the folder that you choose.
+      # The button, which opens a dialog of the system.
+      choose: Choose a folder…
+    # The heading over the name and the folder.
+    project: Project
+    name:
+      label: Name
+      description: What Jade calls the project. The folder keeps its own name.
+    folder: Folder
+    remove:
+      section: Remove
+      label: Remove the project from Jade
+      description: Its agents stop and its sessions leave Jade. The folder and the histories that the agents keep stay.
+      # The button, which asks first.
+      button: Remove…
+      # Asked before a project goes. The sentences follow each other: the sessions, those of them whose agents have not
+      # finished, what the person wrote and did not send, and what stays.
+      title: "Remove “%{project}” from Jade?"
+      sessions:
+        one: Its session leaves Jade, and adding the project again does not bring it back.
+        several: "Its %{count} sessions leave Jade, and adding the project again does not bring them back."
+      unfinished:
+        one: The agent of 1 session has not finished, and it stops now.
+        several: "The agents of %{count} sessions have not finished, and they stop now."
+      drafts: What you wrote there and did not send goes too.
+      historiesStay: The folder and the histories that the agents keep stay where they are.
+      folderStays: It has no sessions. The folder stays where it is.
+      keep: Cancel
+      confirm: Remove
   plugins:
     title: Plugins
     open: Open the plugins
@@ -810,6 +854,7 @@ failures:
     mode: Jade could not change the permission mode of the session.
     other: Jade could not change an option of the session.
   project: Jade could not add the project.
+  removeProject: Jade could not remove the project.
   settle: Jade could not settle the session.
   bringBack: Jade could not bring the session back.
   refresh: Jade could not look for the agents.

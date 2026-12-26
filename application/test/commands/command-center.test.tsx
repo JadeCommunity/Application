@@ -78,6 +78,7 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"Hide the sidebar",
 		"Search sessions",
 		"Open the settings",
+		"Open the projects",
 		"Open the plugins",
 		"Back",
 		"Forward",
@@ -103,6 +104,7 @@ test("puts the commands first once the person types the name of one, and starts 
 		"Hide the sidebar",
 		"Search sessions",
 		"Open the settings",
+		"Open the projects",
 		"Open the plugins",
 		"Widen the sidebar",
 		"Narrow the sidebar",
@@ -245,7 +247,7 @@ test("closes with the keys that open it and with a press beside it, and opens wi
 
 	await application.keyboard.press("mod+k");
 	expect(application.value("Search sessions and commands")).toBe("");
-	expect(rows(application)).toHaveLength(17);
+	expect(rows(application)).toHaveLength(18);
 
 	await application.press("id:commandCenterBackdrop", { position: { x: 20, y: 700 } });
 	expect(application.count("label:Command center")).toBe(0);
@@ -302,7 +304,7 @@ for (const colorScheme of ["light", "dark"] as const)
 		for (const [key, row] of [
 			["down", "Settle the session when the agent is done"],
 			["up", "New session"],
-			["pagedown", "Add a project"],
+			["pagedown", "Narrow the sidebar"],
 			["pageup", "New session"],
 		]) {
 			await application.keyboard.press(key);
@@ -391,6 +393,7 @@ test("lists only the commands when there are no sessions", async () => {
 		"Hide the sidebar",
 		"Search sessions",
 		"Open the settings",
+		"Open the projects",
 		"Open the plugins",
 		"Back",
 		"Forward",
@@ -482,6 +485,7 @@ test("finds one session among 500, and says how many it does not show", async ()
 		"Measure how long the window takes to open with every session of a year, and say what limits it, A project whose name is longer than its place, Active, 14m",
 	]);
 
+	// The list draws only the rows near what shows, so the last command is not there yet.
 	expect(rows(application).slice(-12)).toEqual([
 		"New session",
 		"Add a project",
@@ -490,11 +494,11 @@ test("finds one session among 500, and says how many it does not show", async ()
 		"Hide the sidebar",
 		"Search sessions",
 		"Open the settings",
+		"Open the projects",
 		"Open the plugins",
 		"Back",
 		"Forward",
 		"Widen the sidebar",
-		"Narrow the sidebar",
 	]);
 
 	await type(application, "review");

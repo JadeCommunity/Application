@@ -22,7 +22,7 @@ export type RefusedLink = { kind: "refused"; reason: LinkRefusal };
 
 const SESSION = /^jade:\/\/session\/([\w-]+)$/i;
 const NEW_SESSION = /^jade:\/\/new-session\?([^#]+)$/i;
-const SETTINGS = /^jade:\/\/settings\/(general|appearance|language|plugins)$/i;
+const SETTINGS = /^jade:\/\/settings\/(general|appearance|language|projects|plugins)$/i;
 const PLUGIN_INSTALLATION = /^jade:\/\/install-plugin(?![\w-])/i;
 const PAIRING = /^jade:\/\/pair(?![\w-])/i;
 const PLUGIN = /^jade:\/\/plugin\//i;

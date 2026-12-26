@@ -8,7 +8,10 @@ export type SettingsPage = {
 	/** Unique among the pages. A link or a command opens the page by it. */
 	readonly identifier: string;
 
-	/** The identifier of the page that leads to this one. Only the search lists a page with a parent beside it. */
+	/**
+	 * The identifier of the page that leads to this one, which its own begins with, as in `plugins/pi`. Only the search lists
+	 * a page with a parent beside it.
+	 */
 	readonly parent?: string;
 
 	readonly icon: Glyph;
@@ -99,6 +102,15 @@ export type SettingControlProperties = {
  * page here.
  */
 export const settingsPageRegistry = createRegistry<SettingsPage>();
+
+/** The page with that identifier. One that is gone, such as that of a removed project, gives the page that led to it. */
+export function findPage(pages: readonly SettingsPage[], identifier: string | undefined): SettingsPage | undefined {
+	if (identifier === undefined) return undefined;
+
+	const parent = identifier.slice(0, Math.max(0, identifier.lastIndexOf("/")));
+
+	return pages.find((page) => page.identifier === identifier) ?? findPage(pages, parent || undefined);
+}
 
 /** The pages that lead to a page, the first one first, and the page itself. Without the page there are none. */
 export function pathTo(pages: readonly SettingsPage[], identifier: string | undefined): SettingsPage[] {

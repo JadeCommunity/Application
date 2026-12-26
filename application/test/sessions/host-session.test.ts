@@ -39,6 +39,7 @@ test("shows a session of a host with the names that a person knows", () => {
 	expect(map({})).toEqual({
 		identifier: "s-1",
 		project: "Application",
+		projectIdentifier: "p-1",
 		folder: "/work/application",
 		title: "Draw the shell",
 		host: "Local",

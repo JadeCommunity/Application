@@ -14,6 +14,8 @@ Code: `application/src/components/organisms/settings`, `application/src/componen
 - `settings-theme` picks the theme of each appearance, from a list with the default one first and the others that come with the application (D-0157). Each has a swatch of its colors before its name, and so has the button. A letter goes to the next theme that begins with it. A theme of a plugin that is gone gives way to the default one, and comes back with its plugin.
 - `settings-language` is on the page General and shows every text in the language of the system, in English or in Brazilian Portuguese.
 - `settings-login` opens Jade with its window at login, from the same page of a desktop. It is off at first. macOS keeps it by the identifier of the application, so the page shows what the system has.
+- `settings-projects` lists each project with its mark, its name and its folder, and says which folder is gone. A button adds one with the dialog of the system, and the page of the new one opens. A folder that is a project already opens the page of that one.
+- `settings-project` is the page of a project, with its name and the button that removes it. That one asks first, with the number of sessions that leave Jade and of agents that have not finished. The folder and the histories of the agents stay.
 - `settings-plugins` lists each plugin with its version, how its agent is and what to do about it, and the ones that did not load. A plugin opens a page of its own, and the path of the page goes on to it. The way back is in [Back and forward](history.md).
 - `settings-plugin-values` changes the settings of a plugin, each with a control of its kind, and takes each back to its default. What the configuration file sets is read only. The value of a variable stays hidden until the person asks to see it.
 - `settings-plugin-drafts` keeps a change that the host refused, or that cannot be sent, with what is wrong. It is there when the person comes back to the page, and the row of the plugin in the list says that a change was not saved.
@@ -25,6 +27,7 @@ Code: `application/src/components/organisms/settings`, `application/src/componen
 ## How to get to it (user POV)
 
 - Press the button at the bottom left of the sidebar, press Command and comma, or run "Open the settings" from the command center.
+- For the projects, run "Open the projects" from the command center, or open the link `jade://settings/projects`.
 - For the plugins, run "Open the plugins" from the command center. The link `jade://settings/plugins` opens them too, as `jade://settings/general` and `jade://settings/appearance` open those pages. `jade://settings/language` opens General, where the language is now.
 - Do the same again to bring an open window to the front, on the page where it was.
 - Close with Command+W or the red button. Escape does not close the window.
@@ -200,6 +203,30 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
   await application.press(`role:tab[${t("settings.appearance.title")}]`);
   await application.hover(`text:${t("settings.appearance.mode.dark")}`);
   await shot("hover", "settings");
+  STEPS
+  ```
+
+- `settings-projects` and `settings-project`, with two projects of the same name, one whose folder is gone and one without a session. Look for a name or a folder that is cut.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-projects" --everywhere --entry application/test/settings/projects-window.tsx <<'STEPS'
+  const page = "id:settings >> role:tabpanel >> ";
+  const remove = `${page}role:button[${t("settings.projects.remove.button")}]`;
+  await application.press(label("sessionList.settings"));
+  await application.press(`role:tab[${t("settings.projects.title")}]`);
+  for (const [size, width, height] of [["first", 960, 624], ["smallest", 576, 384]]) {
+    await application.setViewport(width, height);
+    await shot(`list-${size}`, "settings");
+    await application.press(`${page}text:Notes >> nth=0`);
+    await shot(`project-${size}`, "settings");
+    await application.press(`label:${t("history.backTo", { place: t("settings.projects.title") })}`);
+  }
+  await application.press(`${page}text:Notes >> nth=0`);
+  application.onDialog(() => t("settings.projects.remove.confirm"));
+  await application.scroll(remove, 0);
+  await application.press(remove);
+  await application.waitFor(`role:tabpanel[${t("settings.projects.title")}]`);
+  expect(application.count("text:Write a note")).toBe(0);
   STEPS
   ```
 

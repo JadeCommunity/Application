@@ -77,7 +77,7 @@ test("opens a plugin and goes back by keyboard, which stays on what leads on", a
 
 	// The settings open with the keyboard on the first page.
 	await application.keyboard.press("mod+,");
-	for (let page = 0; page < 3; page += 1) await application.keyboard.press("down");
+	for (let page = 0; page < 4; page += 1) await application.keyboard.press("down");
 
 	// From the page in the column to the first row, and to the second one.
 	await application.keyboard.press("tab");
@@ -94,7 +94,7 @@ test("opens a plugin and goes back by keyboard, which stays on what leads on", a
 
 test("goes back to the list with the page in the column too", async () => {
 	const application = await openPlugins("Pi");
-	expect(application.count("role:tab")).toBe(4);
+	expect(application.count("role:tab")).toBe(5);
 
 	await application.press("role:tab[Plugins]");
 	expect(isOpen(application, "Plugins")).toBe(true);
@@ -501,7 +501,7 @@ test("finds the plugins and their settings with the search, and never a value of
 	const application = await openPlugins();
 	const field = "label:Search settings";
 	const found = () =>
-		["General", "Appearance", "Plugins", "Claude Code", "Pi", "Assistant"].filter(
+		["General", "Appearance", "Projects", "Plugins", "Claude Code", "Pi", "Assistant"].filter(
 			(page) => application.count(`role:tab[${page}]`) === 1,
 		);
 
@@ -523,7 +523,7 @@ test("finds the plugins and their settings with the search, and never a value of
 	expect(isOpen(application, "Assistant")).toBe(true);
 
 	await application.keyboard.press("escape");
-	expect([found(), isOpen(application, "Assistant")]).toEqual([["General", "Appearance", "Plugins"], true]);
+	expect([found(), isOpen(application, "Assistant")]).toEqual([["General", "Appearance", "Projects", "Plugins"], true]);
 });
 
 test("opens the plugins from the command center and from a link", async () => {

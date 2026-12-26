@@ -12,7 +12,7 @@ const FIELD = "label:Search settings";
 
 /** The pages in the list, in their order. */
 function listed(application: App): string[] {
-	const names = ["General", "Appearance", "Plugins", "Weather"];
+	const names = ["General", "Appearance", "Projects", "Plugins", "Weather"];
 
 	return names.filter((name) => application.count(`role:tab[${name}]`) === 1);
 }
@@ -215,7 +215,10 @@ for (const [place, leaveField] of [
 		await leaveField(application);
 
 		await application.keyboard.press("escape");
-		expect([application.value(FIELD), listed(application)]).toEqual(["", ["General", "Appearance", "Plugins"]]);
+		expect([application.value(FIELD), listed(application)]).toEqual([
+			"",
+			["General", "Appearance", "Projects", "Plugins"],
+		]);
 
 		await application.keyboard.press("escape");
 		expect(isOpen(application)).toBe(true);
@@ -246,5 +249,8 @@ test("forgets the words when the settings close", async () => {
 	await application.window("settings").pressClose();
 
 	await application.keyboard.press("mod+,");
-	expect([application.value(FIELD), listed(application)]).toEqual(["", ["General", "Appearance", "Plugins"]]);
+	expect([application.value(FIELD), listed(application)]).toEqual([
+		"",
+		["General", "Appearance", "Projects", "Plugins"],
+	]);
 });

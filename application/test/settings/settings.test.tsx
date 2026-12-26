@@ -241,6 +241,7 @@ test("names every control", async () => {
 		"tab General on",
 		"tab Appearance",
 		"tab Notifications",
+		"tab Projects",
 		"tab Plugins",
 		"tab Host",
 		"tabpanel General",
@@ -257,6 +258,7 @@ test("names every control", async () => {
 		"tab General",
 		"tab Appearance on",
 		"tab Notifications",
+		"tab Projects",
 		"tab Plugins",
 		"tab Host",
 		"tabpanel Appearance",
@@ -484,10 +486,11 @@ test("shows a registered page after its own, and the first one when it goes", as
 	await application.press("label:Settings");
 
 	await application.host.send("page");
-	expect(controls(application).slice(5, 11)).toEqual([
+	expect(controls(application).slice(5, 12)).toEqual([
 		"tab General on",
 		"tab Appearance",
 		"tab Notifications",
+		"tab Projects",
 		"tab Plugins",
 		"tab Host",
 		"tab Weather",
@@ -498,10 +501,11 @@ test("shows a registered page after its own, and the first one when it goes", as
 
 	await application.host.send("remove");
 	expect(application.shows("text:Forecast")).toBe(false);
-	expect(controls(application).slice(5, 11)).toEqual([
+	expect(controls(application).slice(5, 12)).toEqual([
 		"tab General on",
 		"tab Appearance",
 		"tab Notifications",
+		"tab Projects",
 		"tab Plugins",
 		"tab Host",
 		"tabpanel General",
@@ -843,6 +847,7 @@ for (const platform of ["ios", "android"] as const) {
 			"button Close the settings",
 			"button General",
 			"button Appearance",
+			"button Projects",
 			"button Plugins",
 			"button Host",
 		];
@@ -888,6 +893,7 @@ for (const platform of ["ios", "android"] as const) {
 			"button Fechar as configurações",
 			"button Geral",
 			"button Aparência",
+			"button Projetos",
 			"button Plugins",
 			"button Host",
 		]);
@@ -905,6 +911,7 @@ test("leaves an open page before the settings when the dialog of Android takes t
 		"button Close the settings",
 		"button General",
 		"button Appearance",
+		"button Projects",
 		"button Plugins",
 		"button Host",
 	]);
