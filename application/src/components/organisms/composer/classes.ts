@@ -113,7 +113,7 @@ export const phoneBarClasses = tv({
 		end: "shrink-0 flex-row items-center",
 	},
 	variants: {
-		// The model leaves its room to the text, and waits behind it.
-		isLine: { true: { model: "absolute left-11 opacity-0" } },
+		// The model leaves its room to the text, and waits behind it. It comes back once the text is out of its way.
+		isLine: { true: { model: "absolute left-11 opacity-0" }, false: { model: "motion-safe:delay-100" } },
 	},
 });
