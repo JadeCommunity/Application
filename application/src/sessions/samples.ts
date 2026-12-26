@@ -134,7 +134,9 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 	const projects = signal(data.projects ?? projectsOf(initial));
 	const all = signal<Session[]>(
 		initial.map(({ transcript: _transcript, turn: _turn, usage: _usage, ...session }) => {
-			const project = projects().find(({ name }) => name === session.project);
+			const project = projects().find(({ identifier, name }) =>
+				session.projectIdentifier === undefined ? name === session.project : identifier === session.projectIdentifier,
+			);
 
 			return {
 				...session,

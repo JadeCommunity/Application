@@ -1,5 +1,5 @@
 import type { SampleSession } from "../../src/sessions/samples";
-import type { Agent } from "jade-client";
+import type { Agent, Project } from "jade-client";
 
 import { expect, test } from "nsh/test";
 
@@ -14,18 +14,48 @@ function startingWith(initial: SampleSession[], offered: Agent[] = agents) {
 	return createSessions(createSamples(initial, { agents: offered })).starting;
 }
 
+/** The project that a new session takes while the session with that identifier is open, or while none is. */
+function projectAfter(initial: SampleSession[], open?: string, projects?: Project[]) {
+	const { find, starting } = createSessions(createSamples(initial, { projects }));
+
+	return starting.projectAfter(find(open));
+}
+
 test("takes the project of the open session, or the last one used, or none", () => {
-	const starting = startingWith(sessions);
 	const [open] = sessions;
 	const alone: SampleSession = { ...open, identifier: "alone", project: undefined, ageMinutes: 0 };
 
-	expect(starting.projectAfter(sessions[1])).toBe("Host");
-	expect(starting.projectAfter(undefined)).toBe("Application");
+	expect(projectAfter(sessions, "runner")).toBe("Host");
+	expect(projectAfter(sessions)).toBe("Application");
 
 	// The open one has none, and so does the new one. A newer session without a project does not hide the last project.
-	expect(startingWith([alone, ...sessions]).projectAfter(alone)).toBeUndefined();
-	expect(startingWith([alone, ...sessions.slice(1)]).projectAfter(undefined)).toBe("Host");
-	expect(startingWith([]).projectAfter(undefined)).toBeUndefined();
+	expect(projectAfter([alone, ...sessions], "alone")).toBeUndefined();
+	expect(projectAfter([alone, ...sessions.slice(1)])).toBe("Host");
+	expect(projectAfter([])).toBeUndefined();
+});
+
+test("takes the project of the open session and not another one of the same name", () => {
+	const [open] = sessions;
+	const projects = ["/work/jade", "/backup/jade"].map((folder) => ({
+		identifier: folder,
+		name: "Jade",
+		folder,
+		folderExists: true,
+	}));
+
+	const inEach = projects.map(({ identifier, name }, index): SampleSession => ({
+		...open,
+		identifier,
+		project: name,
+		projectIdentifier: identifier,
+		ageMinutes: index,
+	}));
+
+	for (const { identifier } of projects) expect(projectAfter(inEach, identifier, projects)).toBe(identifier);
+
+	// The last one used, while none is open.
+	expect(projectAfter(inEach.toReversed(), undefined, projects)).toBe("/work/jade");
+	expect(projectAfter(inEach, "/backup/jade", projects.slice(0, 1))).toBeUndefined();
 });
 
 test("starts with the model used last, and with the effort and the mode that go with it", () => {
