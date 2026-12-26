@@ -340,8 +340,9 @@ Preconditions: the entry `application/test/sessions/transcripts.tsx`, whose sess
   await application.press("id:report >> role:button >> nth=0");
   expect(application.shows("text:/^The host now queues/")).toBe(true);
   await shot("report");
-  await application.press(`text:${t("started.finished")}`);
-  await go("T-0171 Effect, tsdown and less code in Plugins");
+  await application.press("id:report >> role:button[/^.*T-0171/] >> nth=0");
+  await application.press(`role:button[${t("started.open")}] >> nth=1`);
+  await application.wait(700);
   expect(application.count("id:sessionMessage")).toBe(2);
   await shot("brief");
   await go("Reports and prompts wait");

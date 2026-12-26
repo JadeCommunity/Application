@@ -89,11 +89,27 @@ describe("the sessions under another one in the list", () => {
 		const top = () => application.layout(row(NEXT))?.y ?? 0;
 		const before = top();
 
+		application.clock?.pause();
 		await application.host.send("endTurn", "ring");
-		await application.wait(REST);
+		expect(top()).toBe(before);
+
+		await application.clock?.runFor(100);
+		expect(top()).toBeLessThan(before);
+		expect(top()).toBeGreaterThan(before - ROW_HEIGHT);
+
+		await application.clock?.runFor(REST);
 		expect(application.shows(row(RING))).toBe(false);
 		expect(top()).toBe(before - ROW_HEIGHT);
 		expect(application.shows("text:2 waiting for you · 2 working")).toBe(true);
+	});
+
+	test("take the row away at once for a person who asks for less motion", async () => {
+		const application = await openLevels({ reducedMotion: true });
+		const count = application.count(ROW);
+
+		application.clock?.pause();
+		await application.host.send("endTurn", "ring");
+		expect(application.count(ROW)).toBe(count - 1);
 	});
 
 	test("keep the row of the open one as it ends, in its place, until another one opens", async () => {
