@@ -43,13 +43,18 @@ export type Navigation = {
 	/** Goes back to the session that was open before the new one. `focusComposer` is as in `openSession`. */
 	closeNewSession: (focusComposer?: boolean) => void;
 
-	/**
-	 * Whether the window of a desktop shows its sidebar. The column in front on a phone is another fact, and gets its own
-	 * value here with the layout that reads it.
-	 */
+	/** Whether the window shows its sidebar beside the open session. */
 	sidebarOpen: Accessor<boolean>;
 
 	setSidebarOpen: (open: boolean) => void;
+
+	/**
+	 * Whether what is open is in front of the list, where only one of both shows, as on a phone. Each opening brings it
+	 * there, and the way back of the system takes it away. The session stays open behind the list.
+	 */
+	sessionInFront: Accessor<boolean>;
+
+	setSessionInFront: (inFront: boolean) => void;
 
 	/** Whether the list shows the settled sessions. Each start of the application folds them again (D-0069). */
 	settledOpen: Accessor<boolean>;
@@ -125,6 +130,7 @@ export function createNavigation({
 	const focusesComposer = signal(false);
 	const startedFrom = signal<string>();
 	const sidebarOpen = signal(true);
+	const sessionInFront = signal(false);
 	const settledOpen = signal(false);
 
 	// It changes with each opening, also of what is open already, so that their window comes to the front again.
@@ -179,6 +185,7 @@ export function createNavigation({
 		focusesComposer.set(focusComposer);
 		startedFrom.set(from);
 		newSession.set(inFront);
+		sessionInFront.set((inFront ?? session()) !== undefined);
 		onOpen(session(), inFront);
 	};
 
@@ -223,6 +230,8 @@ export function createNavigation({
 				sidebarOpen.set(open);
 			});
 		},
+		sessionInFront,
+		setSessionInFront: (inFront) => sessionInFront.set(inFront),
 		settledOpen,
 		setSettledOpen: (open) => settledOpen.set(open),
 		folds,

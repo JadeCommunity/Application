@@ -798,9 +798,13 @@ for (const kind of ["light", "dark"] as const)
 	});
 
 for (const platform of ["ios", "android"] as const) {
+	// Without a simulator NSH draws the two columns of iOS over each other, and no press reaches the list. A keyboard does.
+	const openSettings = (application: App, label: string) =>
+		platform === "ios" ? application.keyboard.press("mod+,") : application.press(`label:${label}`);
+
 	const openPhone = async () => {
 		const application = await open("./window.tsx", { platform, width: 390, height: 844 });
-		await application.press("label:Settings");
+		await openSettings(application, "Settings");
 
 		return application;
 	};
@@ -854,7 +858,7 @@ for (const platform of ["ios", "android"] as const) {
 		await application.press("label:Fechar as configurações");
 		await application.waitUntil(() => controls(application).length === 0);
 
-		await application.press("label:Configurações");
+		await openSettings(application, "Configurações");
 		expect(controls(application)).toEqual([
 			...titled("Configurações"),
 			"button Fechar as configurações",

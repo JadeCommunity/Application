@@ -155,7 +155,10 @@ export function Composer(properties: ComposerProperties) {
 
 	const height = signal(0);
 	const queueHeight = signal(0);
-	const focus = () => input?.focus();
+	/** Gives the caret back after a press beside the text. On a phone that would bring the keyboard, which nobody asked for. */
+	const focus = () => {
+		if (platform.desktop) input?.focus();
+	};
 
 	/** The prompt of the queue that the field has. What the person wrote before waits behind it. */
 	const edit = computed(() => properties.queue?.edit);
@@ -249,10 +252,10 @@ export function Composer(properties: ComposerProperties) {
 		queueMicrotask(() => input?.setSelection(draft().length));
 	});
 
-	/** What the field and the row under it leave of the screen, in points. */
-	const freeRoom = () => (properties.room ?? 0) - height() - AROUND_CARD;
+	/** What the field and the row under it leave of the screen, in points. A phone with its keyboard can have no room left. */
+	const freeRoom = () => Math.max(0, (properties.room ?? 0) - height() - AROUND_CARD);
 	const cardRoom = () => {
-		const room = freeRoom() - queueHeight();
+		const room = Math.max(0, freeRoom() - queueHeight());
 
 		return Math.max(room, Math.min(room + LAST_LINE, cardNeed()));
 	};
@@ -458,7 +461,8 @@ export function Composer(properties: ComposerProperties) {
 						properties.inputRef?.(element);
 					}}
 					multiline
-					returnStartsLine={properties.wholeDraft}
+					// The keyboard of a phone has no Shift+Return to start one with.
+					returnStartsLine={properties.wholeDraft === true || !platform.desktop}
 					onChange={change}
 					onPaste={paste}
 					onComposingChange={(isComposing) => (composing = isComposing)}
