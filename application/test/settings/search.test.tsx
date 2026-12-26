@@ -238,7 +238,7 @@ test("says what was searched when nothing is found", async () => {
 	const application = await openSettings();
 
 	await search(application, "volcano ");
-	expect(application.shows("No setting matches “volcano”.")).toBe(true);
+	expect(application.shows("No setting matches “volcano”")).toBe(true);
 	expect(shows(application, "General")).toBe(true);
 });
 

@@ -4,6 +4,7 @@ import type { ViewRef } from "nsh";
 import { SegmentedList } from "@jade/components/segmented-list";
 import { platform, Text, View } from "nsh";
 
+import { EmptyState } from "../../molecules/empty-state";
 import { Setting } from "../../molecules/setting";
 import { SettingsLink } from "../../molecules/settings-link";
 import { settingsSectionsClasses } from "./classes";
@@ -36,12 +37,13 @@ export function SettingsSections(properties: SettingsSectionsProperties) {
 							<Text role="header" accessibilityLevel={2} class={classes().title()}>
 								{section().title()}
 							</Text>
-							<If when={section().description?.()}>
+							<If when={section().empty?.() ? undefined : section().description?.()}>
 								{(description) => <Text class={classes().description()}>{description()}</Text>}
 							</If>
 						</View>
+						<If when={section().empty?.()}>{(empty) => <EmptyState {...empty()} place="section" />}</If>
 						<SegmentedList>
-							<Each of={section().settings} key={keyOf}>
+							<Each of={section().empty?.() ? [] : section().settings} key={keyOf}>
 								{(item) => {
 									const current = item();
 

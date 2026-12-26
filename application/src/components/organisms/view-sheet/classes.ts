@@ -7,7 +7,5 @@ export const viewSheetClasses = tv({
 		// As the mark of a session that waits in the list.
 		waiting: "bg-attention h-2 w-2 rounded-full",
 		arrow: "text-tertiary",
-		message: "flex-1 items-center justify-center p-6",
-		messageText: "text-muted-foreground pointer-coarse:text-subheadline max-w-64 text-center text-sm",
 	},
 });

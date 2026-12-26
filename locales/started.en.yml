@@ -51,7 +51,6 @@ started:
   stopOther: Stop the other one
   # The view in the panel beside the conversation, with what each session does.
   title: Sessions
-  none: This session started no others.
   answer: Answer
   groups:
     waiting: Waiting for you

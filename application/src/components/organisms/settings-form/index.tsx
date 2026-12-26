@@ -6,6 +6,7 @@ import { lockIcon, triangleAlertIcon } from "@jade/icons";
 import { announce, signal, Text, View } from "nsh";
 
 import { SettingNote } from "../../atoms/setting-note";
+import { EmptyState } from "../../molecules/empty-state";
 import { FormRow } from "../../molecules/form-row";
 import { SettingsLink } from "../../molecules/settings-link";
 import { settingsFormClasses } from "./classes";
@@ -61,7 +62,8 @@ export function SettingsForm(properties: SettingsFormProperties) {
 		<View class={classes().base()}>
 			<Each of={properties.sections} key="index">
 				{(section) => {
-					const groups = () => groupsOf(section().settings);
+					const empty = () => section().empty?.();
+					const groups = () => (empty() ? [] : groupsOf(section().settings));
 
 					return (
 						<>
@@ -81,9 +83,16 @@ export function SettingsForm(properties: SettingsFormProperties) {
 									<Text role="header" accessibilityLevel={2} class={classes().heading()}>
 										{section().title()}
 									</Text>
-									<Text class={classes().footers({ class: classes().footer() })}>
-										{section().description?.() ?? ""}
-									</Text>
+									<If
+										when={empty()}
+										else={
+											<Text class={classes().footers({ class: classes().footer() })}>
+												{section().description?.() ?? ""}
+											</Text>
+										}
+									>
+										{(shown) => <EmptyState {...shown()} place="section" />}
+									</If>
 								</View>
 							</If>
 						</>

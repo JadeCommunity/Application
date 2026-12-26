@@ -66,7 +66,7 @@ async function openConnected(sessions = SESSIONS, options?: OpenOptions): Promis
 test("says nothing of the sessions before the host has given them", async () => {
 	const application = await openApplication();
 
-	expect(application.shows("text:There are no sessions yet.")).toBe(false);
+	expect(application.shows("text:No sessions yet")).toBe(false);
 	expect(application.shows("text:Connecting to the host…")).toBe(false);
 
 	await application.wait(2000);
@@ -443,7 +443,7 @@ for (const { locale, title, tryAgain, trying, openLog } of [
 		const failure = { kind: "notStarted", reason: "jade: the configuration: unknown key", logFile: LOG_FILE };
 
 		await application.host.send("state", failure);
-		for (const shown of [title, failure.reason, LOG_FILE]) expect(application.texts()).toContain(shown);
+		for (const shown of [title, failure.reason]) expect(application.texts()).toContain(shown);
 
 		await application.press(`role:button[${openLog}]`);
 		await application.press(`role:button[${tryAgain}]`);
@@ -538,7 +538,7 @@ test("says that no session is open when the open one goes, and offers a new one"
 	const application = await openConnected([session("Quiet"), session("Other", { updatedAt: -1 })]);
 
 	await application.host.send("lists", { projects: PROJECTS, sessions: [], removed: ["Quiet"] });
-	expect(application.shows("text:No session is open.")).toBe(true);
+	expect(application.shows("text:No session is open")).toBe(true);
 
 	// The other one is the button over the list.
 	await application.press("role:button[New session] >> nth=1");

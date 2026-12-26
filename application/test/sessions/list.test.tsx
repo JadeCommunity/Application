@@ -432,7 +432,14 @@ test("says what was searched when nothing is found", async () => {
 	const application = await open("../../src/samples.tsx", WINDOW);
 
 	await application.type("Search sessions", " volcano ");
-	expect(application.shows("No session matches “volcano”.")).toBe(true);
+	expect(application.shows("No session matches “volcano”")).toBe(true);
+
+	// The list of a window is narrow, and the words are enough there.
+	expect(application.shows("id:emptySign")).toBe(false);
+
+	await application.press("role:button[Clear the search] >> nth=1");
+	expect(application.value("Search sessions")).toBe("");
+	expect(application.shows("No session matches “volcano”")).toBe(false);
 });
 
 for (const { locale, names, changes } of [

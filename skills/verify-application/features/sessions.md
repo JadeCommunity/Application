@@ -368,7 +368,7 @@ Preconditions: the sidebar is open.
   await shot("found");
   await application.press(label("sessionList.search.clear"));
   await application.keyboard.press("z");
-  await application.waitFor(`text:${t("sessionList.search.empty").replace("%{search}", "z")}`);
+  await application.waitFor(`text:${t("emptyState.search.title").replace("%{search}", "z")}`);
   await shot("empty");
   await application.keyboard.press("escape");
   expect([application.value(search), application.shows("Update the threat model")]).toEqual(["", true]);

@@ -1,16 +1,16 @@
 import type { AgentRefresh } from "../../../sessions/choices";
 import type { Agent } from "jade-client";
 
-import { Button } from "@jade/components/button";
 import { Icon } from "@jade/components/icon";
-import { terminalIcon } from "@jade/icons";
-import { announce, effect, Text, untracked, View } from "nsh";
+import { SegmentedList, SegmentedListItem } from "@jade/components/segmented-list";
+import { puzzleIcon, rotateCwIcon, terminalIcon } from "@jade/icons";
+import { announce, effect, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { findAgent } from "../../../sessions/agents";
 import { AgentMark } from "../../atoms/agent-mark";
 import { AgentNeed } from "../agent-need";
-import { RefreshAgents } from "../refresh-agents";
+import { EmptyState } from "../empty-state";
 import { noAgentClasses } from "./classes";
 
 type NoAgentProperties = {
@@ -19,6 +19,9 @@ type NoAgentProperties = {
 
 	refresh: AgentRefresh;
 	onOpenPlugins: () => void;
+
+	/** Leaves the sign out, where the room is low. */
+	withoutSign?: boolean;
 };
 
 /**
@@ -37,43 +40,55 @@ export function NoAgent(properties: NoAgentProperties) {
 	});
 
 	return (
-		<View testID="noAgent" class={classes().base()}>
-			<View class={classes().texts()}>
-				<Text role="header" accessibilityLevel={2} class={classes().title()}>
-					{title()}
-				</Text>
-				<Text class={classes().text()}>{text()}</Text>
-			</View>
-			<If
-				when={hasAgents()}
-				else={
-					<Button
-						variant="primary"
-						label={t("settings.plugins.open")}
-						class={classes().button()}
-						onPress={properties.onOpenPlugins}
-					/>
-				}
-			>
+		<EmptyState
+			testID="noAgent"
+			place="section"
+			tone="fault"
+			withoutSign={properties.withoutSign}
+			glyph={terminalIcon}
+			title={title()}
+			text={text()}
+			actions={[
+				hasAgents()
+					? {
+							name: "refreshAgents",
+							// It is not disabled while the host looks, because that would take the focus of the keyboard away.
+							label: t(properties.refresh.isRunning ? "agent.refreshing" : "agent.refresh"),
+							symbol: "arrow.clockwise",
+							glyph: rotateCwIcon,
+							run: properties.refresh.run,
+						}
+					: {
+							name: "openPlugins",
+							label: t("settings.plugins.open"),
+							symbol: "puzzlepiece.extension",
+							glyph: puzzleIcon,
+							run: properties.onOpenPlugins,
+						},
+			]}
+		>
+			{hasAgents() && (
 				<View class={classes().agents()}>
-					<Each of={properties.agents} key={(agent) => agent.identifier}>
-						{(agent) => (
-							<View class={classes().agent()}>
-								<View class={classes().mark()}>
-									<If when={findAgent(agent().identifier) !== "unknown"} else={<Icon glyph={terminalIcon} size={13} />}>
-										<AgentMark agent={findAgent(agent().identifier)} />
-									</If>
-								</View>
-								<View class={classes().details()}>
-									<Text class={classes().name()}>{agent().name}</Text>
+					<SegmentedList label={t("noAgent.agents")}>
+						<Each of={properties.agents} key={(agent) => agent.identifier}>
+							{(agent) => (
+								<SegmentedListItem
+									title={agent().name}
+									leading={
+										<View class={classes().mark()}>
+											<If when={findAgent(agent().identifier) !== "unknown"} else={<Icon glyph={terminalIcon} />}>
+												<AgentMark agent={findAgent(agent().identifier)} />
+											</If>
+										</View>
+									}
+								>
 									<AgentNeed agent={agent()} />
-								</View>
-							</View>
-						)}
-					</Each>
+								</SegmentedListItem>
+							)}
+						</Each>
+					</SegmentedList>
 				</View>
-				<RefreshAgents variant="primary" refresh={properties.refresh} class={classes().button()} />
-			</If>
-		</View>
+			)}
+		</EmptyState>
 	);
 }

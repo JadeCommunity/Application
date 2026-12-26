@@ -5,11 +5,12 @@ import type { NavStackState } from "nsh/base";
 import { Icon } from "@jade/components/icon";
 import { SegmentedList, SegmentedListItem } from "@jade/components/segmented-list";
 import { chevronRightIcon } from "@jade/icons";
-import { platform, Text, View } from "nsh";
+import { platform, View } from "nsh";
 import { createNavStack, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { LastingDialog } from "../../atoms/lasting-dialog";
+import { MissingView } from "../../molecules/missing-view";
 import { SheetPage } from "../../molecules/sheet-page";
 import { viewSheetClasses } from "./classes";
 
@@ -129,9 +130,7 @@ function ViewStack(properties: ViewStackProperties) {
 							}}
 						</Each>
 						<If when={find(route).length === 0}>
-							<View class={classes().message()}>
-								<Text class={classes().messageText()}>{t("viewPanel.missing")}</Text>
-							</View>
+							<MissingView />
 						</If>
 					</If>
 				</SheetPage>
