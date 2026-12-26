@@ -25,9 +25,6 @@ export const COMPOSER_MOVE = spring(MOVING_SECONDS);
 /** The opacity of the fill in the classes of each surface, as the last two digits of a color. */
 export const FILL_OPACITIES: Readonly<Record<Surface, string>> = { card: "ff", glass: "80", frosted: "cc" };
 
-/** That of the glass of a phone, which has to hide more. classes.ts says why. */
-const PHONE_GLASS_OPACITY = "cc";
-
 /**
  * NSH moves a composer and what is in it from the place of another through its `sharedElement`, and gives it its fill at
  * once. This moves the fill beside it on the same spring.
@@ -42,11 +39,11 @@ export function createComposerArrival(): ComposerArrival {
 
 	return {
 		fill: (surface) => {
-			if (!moves()) return undefined;
+			// The glass of a phone has no fill. classes.ts says why.
+			if (!moves() || (surface === "glass" && !platform.desktop)) return undefined;
 
 			const card = token("card");
-			const opacity = surface === "glass" && !platform.desktop ? PHONE_GLASS_OPACITY : FILL_OPACITIES[surface];
-			const end = card.slice(0, 7) + opacity;
+			const end = card.slice(0, 7) + FILL_OPACITIES[surface];
 
 			return { backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [card, end] }) };
 		},

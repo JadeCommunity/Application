@@ -10,6 +10,8 @@ use nsh_core::prelude::native_module;
 #[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
 mod above_keyboard;
 #[cfg(target_os = "ios")]
+mod edge_reach;
+#[cfg(target_os = "ios")]
 #[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
 mod last_look;
 #[cfg(target_os = "ios")]
@@ -31,6 +33,7 @@ fn native(_registry: &mut Registry) {}
 fn components(components: &nsh_platform_ios::Components) {
 	components.register("jade.above-keyboard", above_keyboard::factory());
 	components.register("jade.button", system_button::factory());
+	components.register("jade.edge-reach", edge_reach::factory());
 	components.register("jade.last-look", last_look::factory());
 	components.register("jade.list-bar", list_bar::factory());
 }

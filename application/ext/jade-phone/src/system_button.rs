@@ -11,6 +11,8 @@ use objc2::ClassType;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2::sel;
+use objc2_core_foundation::CGRect;
+use objc2_core_foundation::CGSize;
 use objc2_foundation::NSArray;
 use objc2_foundation::NSAttributedString;
 use objc2_foundation::NSDictionary;
@@ -40,6 +42,7 @@ use objc2_ui_kit::UIMenuOptions;
 use objc2_ui_kit::UIView;
 use serde::Deserialize;
 use serde_json::json;
+use std::cell::Cell;
 use std::ptr::NonNull;
 use std::rc::Rc;
 
@@ -267,6 +270,9 @@ struct SystemButton {
 	context: ComponentContext,
 	button: Retained<UIButton>,
 	main_thread: MainThreadMarker,
+
+	/// Whether the symbol stood alone until now.
+	was_brief: Cell<bool>,
 }
 
 impl SystemButton {
@@ -282,11 +288,36 @@ impl SystemButton {
 			Some(&action),
 		);
 
-		return Self { context, button, main_thread };
+		return Self { context, button, main_thread, was_brief: Cell::new(false) };
+	}
+
+	/// Puts the words where they are in a button of `width`, so that they do not fly there as it gets wider.
+	fn place_words(&self, width: f64) {
+		let button = self.button.clone();
+		let place = block2::RcBlock::new(move || {
+			let frame = button.frame();
+			let size = CGSize { width, height: frame.size.height };
+
+			button.setFrame(CGRect { origin: frame.origin, size });
+			button.layoutIfNeeded();
+
+			let words = button.titleLabel();
+			let place = words.as_ref().map(|words| return words.frame());
+
+			button.setFrame(frame);
+			button.layoutIfNeeded();
+
+			if let (Some(words), Some(place)) = (words, place) {
+				words.setFrame(place);
+			}
+		});
+
+		UIView::performWithoutAnimation(&place, self.main_thread);
 	}
 
 	fn show(&self, look: &mut Look) {
 		let is_brief = std::mem::take(&mut look.is_brief);
+		let was_brief = self.was_brief.replace(is_brief);
 
 		self.button.setConfiguration(Some(&configure(look, self.main_thread)));
 
@@ -297,8 +328,12 @@ impl SystemButton {
 		if is_brief {
 			look.is_brief = true;
 			self.button.setConfiguration(Some(&configure(look, self.main_thread)));
+		} else if was_brief {
+			self.place_words(size.width);
 		}
 
+		// The words that come wait at their place until the button is as wide. Glass swells past its bounds under a finger.
+		self.button.setClipsToBounds(!look.is_glass);
 		self.button.setEnabled(look.state == State::Ready);
 		self.button
 			.setAccessibilityLabel(Some(&NSString::from_str(&look.label)), self.main_thread);

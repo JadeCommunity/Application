@@ -35,7 +35,7 @@ import { OtherSessionsContext } from "../../other-sessions";
 import { createPressHold } from "../../press-hold";
 import { createStops } from "../../stops";
 import { announceQueue } from "./announcements";
-import { GAP, promptQueueClasses } from "./classes";
+import { EDGE, GAP, promptQueueClasses } from "./classes";
 import { areSame, createQueueHeight } from "./height";
 import { QueueLine } from "./line";
 import { createRemovedPrompts } from "./removed";
@@ -75,6 +75,9 @@ type PromptQueueProperties = {
 
 	/** The card of a request is over it, which is more urgent, so one line stands for the rows until the person opens it. */
 	isBehind: boolean;
+
+	/** What is between it and what is under it, in points. */
+	space: number;
 
 	/** The most that the rows take of the screen, in points. With 0, the card over them needs all of it. */
 	maxHeight: number;
@@ -164,6 +167,8 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		// Nothing takes a report away but the agent that gets it.
 		hasStarted: (part) => (part === REPORTS ? !isFolded() : isSent(part)),
 		card: () => card,
+		edges: platform.desktop ? EDGE : 2 * EDGE,
+		space: properties.space,
 		transition: () => (properties.isBehind ? CARD_MOVE : ROW_MOVE),
 		onMove: (growth, transition) => properties.onMove(growth, transition),
 	});
@@ -327,6 +332,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 			isBehind: properties.isBehind,
 			isPushed: height.isPushed(),
 			isPhone: !platform.desktop,
+			isEmpty: height.card() === 0,
 		});
 
 	return (

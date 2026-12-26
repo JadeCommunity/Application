@@ -3,7 +3,7 @@ import type { Accessor, LayoutAnimationAnimation, ViewRef } from "nsh";
 import { computed, effect, reduceMotion, signal, untracked } from "nsh";
 
 import { fadeWithLessMotion } from "../../motion";
-import { EDGE, GAP } from "./classes";
+import { GAP } from "./classes";
 
 /** How much of a row shows where the list is cut, in points, so that the person sees that more follow. */
 const CUT_ROW = 20;
@@ -42,6 +42,10 @@ type QueueHeightOptions = {
 	hasStarted: (part: string) => boolean;
 
 	card: () => ViewRef | undefined;
+
+	/** What its edge takes over and under the parts, and what is between it and the composer, in points. */
+	edges: number;
+	space: number;
 
 	/** The motion of a change that comes now. */
 	transition: () => LayoutAnimationAnimation;
@@ -107,7 +111,9 @@ export function createQueueHeight(options: QueueHeightOptions): QueueHeight {
 
 		const shares = [sum(options.lines()), rows(), sum(options.foot())].filter((height) => height > 0);
 
-		return shares.length === 0 ? 0 : shares.reduce((total, height) => total + height, EDGE + (shares.length - 1) * GAP);
+		return shares.length === 0
+			? 0
+			: shares.reduce((total, height) => total + height, options.edges + (shares.length - 1) * GAP);
 	});
 
 	let shown: { height: number; parts: readonly string[] } | undefined;
@@ -116,7 +122,7 @@ export function createQueueHeight(options: QueueHeightOptions): QueueHeight {
 		if (isNew() || isKept()) return;
 
 		const before = shown;
-		const now = { height: card(), parts: placed() };
+		const now = { height: card() > 0 ? card() + options.space : 0, parts: placed() };
 
 		shown = now;
 

@@ -392,8 +392,6 @@ test("takes the presses and the scrolls beside a request, which is narrower than
 // tells the fill of a view and not its glass or blur.
 for (const [platform, fill] of [
 	["macos", "80"],
-	// Pictures pass behind it at half of the height of the screen.
-	["ios", "cc"],
 	["windows", "cc"],
 	["android", "cc"],
 	["linux", "ff"],
@@ -403,3 +401,9 @@ for (const [platform, fill] of [
 
 		expect(application.viewStyle("id:composer")?.backgroundColor).toBe(`${defaultThemes.dark.colors.card}${fill}`);
 	});
+
+test("gives the glass of an iPhone no fill, which would not move with it", async () => {
+	const application = await openWindow({ platform: "ios", colorScheme: "dark" });
+
+	expect(application.viewStyle("id:composer")?.backgroundColor).toBeUndefined();
+});

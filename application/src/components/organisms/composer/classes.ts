@@ -13,21 +13,29 @@ export const attachmentClasses = tv({
 	variants: {
 		/** Another card takes its place, whose height the room gets meanwhile. */
 		isOutgoing: { true: { card: "absolute inset-x-0 top-0" }, false: {} },
-		/** A phone has no room to give away, so the card is as wide as the field there. */
+		isOpen: { true: {}, false: {} },
+		/**
+		 * A phone has no room to give away, so the card is as wide as the field there. It stands over the glass of that and not
+		 * behind its edge, which would show through. Its height moves, and NSH draws an edge around these corners as a path,
+		 * which iOS would twist. With `overflow-hidden` the layer of the surface draws it.
+		 */
 		isPhone: {
-			true: {},
+			true: {
+				base: "corner-squircle rounded-2xl",
+				surface: "corner-squircle overflow-hidden rounded-2xl border-b",
+				cover: "corner-squircle bottom-px rounded-b-[15px]",
+			},
 			// Narrower than the field by the radius of its corners, so that the card meets the straight part of its edge.
 			false: { base: "mx-[21px]" },
 		},
 	},
-	defaultVariants: { isOutgoing: false, isPhone: false },
+	compoundVariants: [{ isPhone: true, isOpen: true, class: { base: "mb-2" } }],
+	defaultVariants: { isOutgoing: false, isPhone: false, isOpen: false },
 });
 
 export const composerClasses = tv({
 	slots: {
 		base: ["@container/composer", conversationWidth],
-		// Behind the upper corners of the field, where a card or a queue as wide as it goes on down to its edge.
-		corners: "border-border bg-muted absolute inset-x-0 top-0 h-[28px] border-x",
 		field: "w-full",
 		// What stands over the text has a line of its own.
 		top: "w-full shrink-0 gap-3",
@@ -61,8 +69,7 @@ export const composerClasses = tv({
 		},
 		surface: {
 			card: { field: "bg-card" },
-			// The fill keeps every text at 4.5 to 1 over a transcript that is all white in dark or all black in light, measured in
-			// the pixels of the window. The blur is for the systems of Apple before their version 26, which have no glass.
+			// The blur is for the systems of Apple before their version 26, which have no glass.
 			glass: { field: "glass backdrop-blur-xl" },
 			// A plain blur takes no color of its own, so more of the fill has to hide what passes behind.
 			frosted: { field: "bg-card/80 backdrop-blur-xl" },
@@ -87,9 +94,10 @@ export const composerClasses = tv({
 		},
 	},
 	compoundVariants: [
+		// The fill keeps every text at 4.5 to 1 over a transcript that is all white in dark or all black in light, measured in
+		// the pixels of the window. That of a phone changes its form with the keyboard. It has the plain glass of the system, as
+		// the buttons of the header, because NSH draws a fill in glass as a path, which iOS twists as it moves it.
 		{ isPhone: false, surface: "glass", class: { field: "bg-card/50" } },
-		// Pictures pass behind that of a phone at half of its height, and its quiet words stand on capsules that are darker.
-		{ isPhone: true, surface: "glass", class: { field: "bg-card/80" } },
 		// The text stays at the top of a field that is still higher than it, on its way down from a new session.
 		{
 			isPhone: false,

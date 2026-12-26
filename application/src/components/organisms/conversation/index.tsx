@@ -31,6 +31,7 @@ import { explainReason } from "../../../sessions/failures";
 import { showMessageImage } from "../../../sessions/shown-images";
 import { choose, createTranscriptReader, isOpened, openRun, rowOf } from "../../../sessions/transcript";
 import { AboveKeyboard } from "../../atoms/above-keyboard";
+import { EdgeReach } from "../../atoms/edge-reach";
 import { NoSession } from "../../atoms/no-session";
 import { SystemButton } from "../../atoms/system-button";
 import { createComposerPlace } from "../../composer-place";
@@ -145,6 +146,9 @@ type ConversationProperties = {
 	/** Ends their turns, and that of the session when one runs. */
 	onStopAll: () => void;
 };
+
+/** How far over the composer a transcript that goes on behind it fades out: as far as the button to its end, in points. */
+const EDGE_REACH = 44;
 
 /** The screen of an open session. The layout that shows it draws the title above it and the surface under it. */
 export function Conversation(properties: ConversationProperties) {
@@ -541,6 +545,10 @@ export function Conversation(properties: ConversationProperties) {
 						style={{ pointerEvents: "box-none", paddingBottom: under() }}
 						onLayout={({ bounds }) => placeComposer(bounds.size.height)}
 					>
+						{/* At its end nothing of the transcript passes behind the glass, and its last line has to stay as it is. */}
+						<If when={!isAtEnd()}>
+							<EdgeReach height={EDGE_REACH} />
+						</If>
 						<Composer
 							started
 							// Under the name of the composer that it comes from, NSH moves it from there.
