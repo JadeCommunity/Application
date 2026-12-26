@@ -367,10 +367,6 @@ notifications:
   severalFailed: "%{count} sessões pararam antes de terminar"
   severalEnded: "%{count} sessões pararam, %{failed} antes de terminar"
   more: "mais %{count}"
-# The icon at the right end of the menu bar, and its menu. The name is that of the application.
-tray:
-  open: "Abrir o %{name}"
-  waiting: "%{name}, sessões que aguardam você: %{count}"
 settings:
   title: Configurações
   open: Abrir as configurações
@@ -422,7 +418,7 @@ settings:
   notifications:
     title: Notificações
     # The search of the settings also finds the page by these, in both languages. Nobody reads them.
-    words: alerts sound banner tray menu bar login startup background avisos alertas som bandeja barra de menus início segundo plano
+    words: alerts sound banner login startup background avisos alertas som início segundo plano
     events: Avisar quando
     silence: O Jade não avisa nada enquanto você está em uma das janelas dele.
     permission:
@@ -443,8 +439,8 @@ settings:
       description: Várias notificações no mesmo momento tocam um som só.
     start: Início
     login:
-      label: Abrir na barra de menus ao iniciar a sessão do Mac
-      description: O Jade começa sem a janela e avisa você de lá.
+      label: Abrir o Jade ao iniciar a sessão do Mac
+      description: O Jade abre com a janela cada vez que você inicia uma sessão neste Mac.
       # The system waits for the person after the switch.
       notApproved: O macOS espera você permitir. Ative o Jade nos Ajustes do Sistema, em Itens de Início.
       failed: O macOS não aceitou a mudança. Tente de novo, ou mude nos Ajustes do Sistema, em Itens de Início.

@@ -12,9 +12,8 @@ import { t } from "nsh/i18n";
 
 import { notifiedEvents } from "../notifications/events";
 import { openSystemSettings } from "../notifications/system";
-import { startAtLogin } from "../tray/login";
 
-/** The page where a person picks what Jade tells them while they are elsewhere, and whether it starts at login (D-0051). */
+/** The page where a person picks what Jade tells them while they are elsewhere, and whether it opens at login (D-0051). */
 export function notificationsPage(
 	{ preferences, change }: PreferencesState,
 	{ permission, refresh, request }: NotificationAccess,
@@ -81,7 +80,8 @@ export function notificationsPage(
 				isOn.set(enabled);
 
 				try {
-					isOn.set(await startAtLogin(enabled));
+					await Application.setLaunchAtLogin(enabled);
+					isOn.set(await Application.launchAtLogin());
 					properties.onProblem(isOn() === enabled ? undefined : t("settings.notifications.login.notApproved"));
 				} catch {
 					isOn.set(!enabled);

@@ -6,5 +6,5 @@ import "../../src/main";
 import { host } from "nsh";
 import { Application } from "nsh/desktop";
 
-// The person quits from the tray, whose menu a test cannot open.
+// The person quits from the menu of the application, which a test cannot open.
 host.on("quit", () => Application.quit());

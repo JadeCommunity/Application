@@ -15,7 +15,7 @@ A Mac can have both open at the same time, and neither knows of the other.
 | Preferences     | `~/Library/Application Support/community.jade.application` | `~/Library/Application Support/community.jade.application.development`     |
 | `jade://` links | Opens them                                                 | Does not get them from the system                                          |
 
-The top of the sidebar tells them apart: the copy in development says Development there, and Jade says nothing. The Dock and the menu bar have the name of each.
+The top of the sidebar tells them apart: the copy in development says Development there, and Jade says nothing. The Dock and the menu of each have its name.
 
 ## Install and update Jade
 
@@ -29,7 +29,7 @@ It builds the commit that is checked out, which has to be on `main`, and puts it
 
 An update never stops work. The command says what is left to do:
 
-- When Jade is open, it stays as it was until you quit it and open it again. Closing the window does not quit it, because Jade goes on in the menu bar: choose "Quit Jade" in its menu there, or press Command+Q. The agents go on meanwhile.
+- When Jade is open, it stays as it was until you quit it and open it again. Closing the window does not quit it: choose "Quit Jade" in its menu at the top of the screen, or press Command+Q. The agents go on meanwhile.
 - The host restarts at once when no session works or waits for you. When one does, the host goes on in the old version, and the command says why. Run it again once the sessions are done, and it restarts the host without building anything.
 
 Until then the new application can meet the old host. That works while both speak the same version of the protocol. When they do not, the window says so, and what to do.
@@ -91,7 +91,7 @@ devenv tasks run application:install --input trial=/tmp/jade-trial
 open "/tmp/jade-trial/Jade Trial.app"
 ```
 
-To remove it, turn "Open in the menu bar at login" off in its settings, quit it, stop its host and delete the folder:
+To remove it, turn "Open Jade at login" off in its settings, quit it, stop its host and delete the folder:
 
 ```sh
 "/tmp/jade-trial/Jade Trial.app/Contents/Helpers/jade" stop --state-directory /tmp/jade-trial/state
