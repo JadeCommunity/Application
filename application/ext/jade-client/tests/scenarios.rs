@@ -42,6 +42,9 @@ type TestResult = Result<(), Box<dyn Error>>;
 /// A debug host compiles the plugin when it starts. A test that waits must not hang the run.
 const PATIENCE: Duration = Duration::from_secs(60);
 
+/// Long enough for several attempts to reach a host, so an application that wants to start one has done it.
+const MOMENT: Duration = Duration::from_secs(1);
+
 const BACKOFF: Backoff = Backoff { initial: Duration::from_millis(20), maximum: Duration::from_millis(200) };
 
 /// A state directory of its own. The host ends when the folder goes, at the end of the test.
@@ -75,6 +78,17 @@ impl Computer {
 			sessions: Listing::follow(host.client()),
 			host,
 		};
+	}
+
+	/// The hosts that run in the state directory, whether they serve or not.
+	fn hosts(&self) -> Result<usize, Box<dyn Error>> {
+		let output = Command::new("ps").args(["-axww", "-o", "args="]).output()?;
+		let folder = self.state_directory().display().to_string();
+
+		return Ok(String::from_utf8_lossy(&output.stdout)
+			.lines()
+			.filter(|line| return line.contains("serve") && line.contains(&folder))
+			.count());
 	}
 
 	/// The process that listens on the socket.
@@ -135,12 +149,22 @@ fn scripted_host() -> PathBuf {
 	return Path::new(env!("CARGO_TARGET_TMPDIR")).with_file_name("debug/examples/scripted_host");
 }
 
-/// Ends a host and waits until it is gone, because it keeps the lock of its state directory while its agents end.
-async fn end(process: i32) -> TestResult {
+/// Ends a host as `jade stop --force` does, and waits until it is gone, because it keeps the lock of its state directory
+/// while its agents end.
+async fn stop(process: i32) -> TestResult {
+	return end(process, "-TERM").await;
+}
+
+/// Ends a host as a crash does, which it cannot prevent.
+async fn kill(process: i32) -> TestResult {
+	return end(process, "-KILL").await;
+}
+
+async fn end(process: i32, signal_name: &str) -> TestResult {
 	let process = process.to_string();
 	let signal = |arguments: &[&str]| return Command::new("kill").args(arguments).stderr(Stdio::null()).status();
 
-	if !signal(&[&process])?.success() {
+	if !signal(&[signal_name, &process])?.success() {
 		return Err(format!("cannot end process {process}").into());
 	}
 
@@ -158,6 +182,15 @@ async fn end(process: i32) -> TestResult {
 const SESSIONS: [(&str, SessionState, bool); 5] = [
 	("application", SessionState::Working, true),
 	("host", SessionState::Working, false),
+	("plugins", SessionState::Active, false),
+	("database", SessionState::Active, false),
+	("documentation", SessionState::Settled, false),
+];
+
+/// The same sessions with the next host. The agents ended with the first one, so nothing works or waits any more (D-0042).
+const SESSIONS_AFTER_A_HOST: [(&str, SessionState, bool); 5] = [
+	("application", SessionState::Active, false),
+	("host", SessionState::Active, false),
 	("plugins", SessionState::Active, false),
 	("database", SessionState::Active, false),
 	("documentation", SessionState::Settled, false),
@@ -210,25 +243,64 @@ async fn an_application_shows_the_sessions_again_when_a_host_is_back() -> TestRe
 
 	application.shows(&SESSIONS).await?;
 
-	end(computer.host_process().await.ok_or("no host listens")?).await?;
-	let log_file = Some(host_log_path_in(&computer.state_directory()));
-	application.is(&LocalHostState::Reconnecting { log_file }).await?;
+	stop(computer.host_process().await.ok_or("no host listens")?).await?;
+	let away = LocalHostState::Reconnecting { log_file: Some(host_log_path_in(&computer.state_directory())) };
+	application.is(&away).await?;
 
-	// Nobody but the person brings a host back. Another application of theirs starts one here.
+	// Nobody but the person brings back a host that was stopped.
+	sleep(MOMENT).await;
+	assert_eq!(computer.hosts()?, 0);
+	application.is(&away).await?;
+
+	// Another application of theirs starts one here, as `jade restart` and an install do.
 	let mut other = computer.open_application();
 	other.is(&LocalHostState::Connected).await?;
 	application.is(&LocalHostState::Connected).await?;
 
-	// The agents ended with the first host, so nothing works or waits any more (D-0042).
-	application
-		.shows(&[
-			("application", SessionState::Active, false),
-			("host", SessionState::Active, false),
-			("plugins", SessionState::Active, false),
-			("database", SessionState::Active, false),
-			("documentation", SessionState::Settled, false),
-		])
-		.await?;
+	application.shows(&SESSIONS_AFTER_A_HOST).await?;
+	assert_eq!(computer.hosts()?, 1);
+
+	return Ok(());
+}
+
+#[tokio::test]
+async fn an_application_brings_back_a_host_that_was_killed() -> TestResult {
+	let computer = Computer::new()?;
+	let mut application = computer.open_application();
+
+	application.shows(&SESSIONS).await?;
+
+	let killed = computer.host_process().await.ok_or("no host listens")?;
+	kill(killed).await?;
+
+	application.shows(&SESSIONS_AFTER_A_HOST).await?;
+	application.is(&LocalHostState::Connected).await?;
+	assert_ne!(computer.host_process().await, Some(killed));
+
+	return Ok(());
+}
+
+#[tokio::test]
+async fn two_applications_bring_back_one_host() -> TestResult {
+	let computer = Computer::new()?;
+	let mut first = computer.open_application();
+
+	first.shows(&SESSIONS).await?;
+
+	// This one found the host, so it is not its own.
+	let mut second = computer.open_application();
+	second.shows(&SESSIONS).await?;
+
+	kill(computer.host_process().await.ok_or("no host listens")?).await?;
+
+	for application in [&mut first, &mut second] {
+		application.shows(&SESSIONS_AFTER_A_HOST).await?;
+		application.is(&LocalHostState::Connected).await?;
+	}
+
+	// The one that found the lock taken ended, and nothing starts another after it.
+	sleep(MOMENT).await;
+	assert_eq!(computer.hosts()?, 1);
 
 	return Ok(());
 }

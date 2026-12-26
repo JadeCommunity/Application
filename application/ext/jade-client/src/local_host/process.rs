@@ -1,5 +1,7 @@
+use super::HostEnd;
 use super::HostFailure;
 use super::HostLauncher;
+use super::HostTrace;
 use super::PROGRAM_VARIABLE;
 use super::log::HostLog;
 use super::log::log_path;
@@ -31,7 +33,8 @@ impl HostProcess {
 		return Self { program, state_directory: state_directory.into() };
 	}
 
-	async fn run(&self) -> Result<String, LaunchError> {
+	/// Runs the host to its end. Gives what it said, and whether it ended without an error.
+	async fn run(&self) -> Result<(String, bool), LaunchError> {
 		let program = self.program.as_deref().ok_or(LaunchError::NoProgram)?;
 
 		// Told apart from a program that fails, because then there is a command that helps, and no log.
@@ -60,11 +63,9 @@ impl HostProcess {
 		let status = child.wait().await.map_err(LaunchError::Wait)?;
 		let written = log.written();
 
-		if written.is_empty() {
-			return Ok(describe(status));
-		}
+		let reason = if written.is_empty() { describe(status) } else { written };
 
-		return Ok(written);
+		return Ok((reason, status.success()));
 	}
 }
 
@@ -73,12 +74,18 @@ impl HostLauncher for HostProcess {
 		return Some(log_path(&self.state_directory)).filter(|path| path.exists());
 	}
 
-	async fn start(&self) -> HostFailure {
+	fn trace(&self) -> HostTrace {
+		return HostTrace::read(&self.state_directory);
+	}
+
+	async fn start(&self) -> HostEnd {
 		let outcome = self.run().await;
 		let has_run = !matches!(outcome, Err(LaunchError::NoProgram | LaunchError::Missing { .. }));
 		let log_file = has_run.then(|| log_path(&self.state_directory));
 
-		return HostFailure { reason: outcome.unwrap_or_else(|error| error.to_string()), log_file };
+		let (reason, was_stopped) = outcome.unwrap_or_else(|error| return (error.to_string(), false));
+
+		return HostEnd { failure: HostFailure { reason, log_file }, was_stopped };
 	}
 }
 

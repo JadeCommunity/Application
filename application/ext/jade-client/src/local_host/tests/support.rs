@@ -1,7 +1,9 @@
 use crate::Backoff;
 use crate::ClientConfiguration;
+use crate::local_host::HostEnd;
 use crate::local_host::HostFailure;
 use crate::local_host::HostLauncher;
+use crate::local_host::HostTrace;
 use crate::local_host::LocalHostState;
 use jade_host::socket::Router;
 use jade_host::socket::Server;
@@ -65,6 +67,11 @@ pub async fn wait_for(
 	return Ok(state.clone());
 }
 
+/// The end of a host with an error.
+pub const fn failed(failure: HostFailure) -> HostEnd {
+	return HostEnd { failure, was_stopped: false };
+}
+
 /// Counts how many times a launcher started a host.
 #[derive(Clone, Debug, Default)]
 pub struct Starts(Arc<AtomicUsize>);
@@ -114,30 +121,39 @@ impl Hosts {
 pub struct ServingLauncher {
 	pub starts: Starts,
 	pub hosts: Hosts,
+
+	/// What each host leaves. They run in this process, so none of them can crash for real.
+	trace: HostTrace,
+
 	state_directory: PathBuf,
 }
 
 impl ServingLauncher {
-	pub fn new(state_directory: &Path) -> Self {
+	pub fn new(state_directory: &Path, trace: HostTrace) -> Self {
 		return Self {
 			starts: Starts::default(),
 			hosts: Hosts::default(),
+			trace,
 			state_directory: state_directory.to_path_buf(),
 		};
 	}
 }
 
 impl HostLauncher for ServingLauncher {
+	fn trace(&self) -> HostTrace {
+		return self.trace;
+	}
+
 	fn log_file(&self) -> Option<PathBuf> {
 		return None;
 	}
 
-	async fn start(&self) -> HostFailure {
+	async fn start(&self) -> HostEnd {
 		self.starts.record();
 
 		match serve(&self.state_directory) {
 			Ok(host) => self.hosts.add(host),
-			Err(error) => return HostFailure { reason: error.to_string(), log_file: None },
+			Err(error) => return failed(HostFailure { reason: error.to_string(), log_file: None }),
 		}
 
 		return pending().await;
@@ -150,11 +166,15 @@ pub struct SilentLauncher {
 }
 
 impl HostLauncher for SilentLauncher {
+	fn trace(&self) -> HostTrace {
+		return HostTrace::Stopped;
+	}
+
 	fn log_file(&self) -> Option<PathBuf> {
 		return None;
 	}
 
-	async fn start(&self) -> HostFailure {
+	async fn start(&self) -> HostEnd {
 		self.starts.record();
 
 		return pending().await;
@@ -168,13 +188,17 @@ pub struct ExitingLauncher {
 }
 
 impl HostLauncher for ExitingLauncher {
+	fn trace(&self) -> HostTrace {
+		return HostTrace::Stopped;
+	}
+
 	fn log_file(&self) -> Option<PathBuf> {
 		return self.failure.log_file.clone();
 	}
 
-	async fn start(&self) -> HostFailure {
+	async fn start(&self) -> HostEnd {
 		self.starts.record();
 
-		return self.failure.clone();
+		return failed(self.failure.clone());
 	}
 }
