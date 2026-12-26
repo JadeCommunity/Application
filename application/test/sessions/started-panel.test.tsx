@@ -3,7 +3,7 @@ import type { App, OpenOptions } from "nsh/test";
 
 import { describe, expect, open, test } from "nsh/test";
 
-import { WORST } from "./worst-requests";
+import { permission, WORST } from "./worst-requests";
 
 const WINDOW = { platform: "macos", width: 1200, height: 780 } as const;
 
@@ -135,6 +135,22 @@ describe("an answer from the panel", () => {
 		await application.press(ALLOW);
 		await application.wait(REST);
 		expect(application.shows("text:1 waiting for you · 4 working")).toBe(true);
+	});
+
+	test("takes an answer while another session goes on changing", async () => {
+		const application = await openPanel(ROUND);
+
+		await application.press(ALLOW);
+
+		// As with an agent that writes, a change comes before the next request is in its place for long enough.
+		for (const identifier of ["1", "2", "3", "4", "5", "6"]) {
+			await application.wait(200);
+			await application.host.send("ask", { session: "two-2", request: permission({ identifier }) });
+		}
+
+		await application.press(`${PANEL} >> text:Close it`);
+		await application.wait(REST);
+		expect(application.shows(`${PANEL} >> id:request`)).toBe(false);
 	});
 
 	test("opens the request of another one with a press", async () => {

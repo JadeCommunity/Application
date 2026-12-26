@@ -4,7 +4,7 @@ import type { AttachedCard } from "../../molecules/request-card/card";
 import { computed, effect, signal, untracked, View } from "nsh";
 
 import { RequestCard } from "../../molecules/request-card";
-import { createReadiness, keyOf } from "../../molecules/request-card/readiness";
+import { contentOf, createReadiness, keyOf } from "../../molecules/request-card/readiness";
 import { startedItemClasses } from "./classes";
 
 type AskingProperties = {
@@ -34,9 +34,13 @@ export function Asking(properties: AskingProperties) {
 
 	const readiness = createReadiness(card);
 
+	// Its content, because the card is a new one with each change of any session. With an agent that writes, the time would
+	// begin again before it is over, and no answer would count.
+	const asked = computed(() => contentOf(card()));
+
 	// The agent can change what it asks, and the next request takes the place of the one before.
 	effect(() => {
-		if (card()) untracked(() => readiness.wait());
+		if (asked() !== undefined) untracked(() => readiness.wait());
 	});
 
 	return (
