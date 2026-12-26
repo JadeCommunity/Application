@@ -2,15 +2,14 @@ import type { HeaderItem, JSX } from "nsh";
 import type { ColumnVisibility } from "nsh/base";
 
 import { IconButton } from "@jade/components/icon-button";
-import { layersIcon, xIcon } from "@jade/icons";
+import { layersIcon } from "@jade/icons";
 import { horizontalSizeClass, View } from "nsh";
 import { createNavStack, NavPage, NavStack, SplitView } from "nsh/base";
 import { t } from "nsh/i18n";
 import { BackHandler } from "nsh/mobile";
 
-import { LastingDialog } from "../../atoms/lasting-dialog";
 import { ListBar } from "../../atoms/list-bar";
-import { closeItem, HAS_SYSTEM_BUTTONS } from "../../header-items";
+import { HAS_SYSTEM_BUTTONS } from "../../header-items";
 import { phoneShellClasses } from "./classes";
 
 type PhoneShellProperties = {
@@ -53,10 +52,7 @@ type PhoneShellProperties = {
 	viewPanelOpen: boolean;
 	onViewPanelOpenChange: (open: boolean) => void;
 
-	/** The title over the view panel. */
-	viewPanelName: string;
-
-	/** The screen in the view panel. */
+	/** The sheet with the views, over all of it. */
 	viewPanel: JSX.Element;
 };
 
@@ -89,7 +85,7 @@ export function PhoneShell(properties: PhoneShellProperties) {
 
 	// iOS goes back from one column to the other by itself. The back of Android ends the application there.
 	BackHandler.on("press", () => {
-		const leavesPanel = isCompact() && properties.panelInFront;
+		const leavesPanel = isCompact() && properties.panelInFront && !properties.viewPanelOpen;
 
 		if (leavesPanel) properties.onPanelInFrontChange(false);
 
@@ -167,57 +163,7 @@ export function PhoneShell(properties: PhoneShellProperties) {
 					</NavStack>
 				}
 			/>
-			<ViewPanelSheet
-				title={properties.viewPanelName}
-				open={properties.viewPanelOpen}
-				onClose={() => properties.onViewPanelOpenChange(false)}
-			>
-				{properties.viewPanel}
-			</ViewPanelSheet>
+			{properties.viewPanel}
 		</>
-	);
-}
-
-type ViewPanelSheetProperties = {
-	title: string;
-	open: boolean;
-	onClose: () => void;
-	children: JSX.Element;
-};
-
-/** The view panel as a sheet of the system over the conversation. */
-function ViewPanelSheet(properties: ViewPanelSheetProperties) {
-	const stack = createNavStack(["views"]);
-	const classes = () => phoneShellClasses();
-
-	return (
-		<LastingDialog
-			open={properties.open}
-			animation="slide"
-			presentation="pageSheet"
-			grabber
-			accessibilityLabel={properties.title}
-			class={classes().base()}
-			onOpenChange={({ open }) => {
-				if (!open) properties.onClose();
-			}}
-		>
-			<NavStack state={stack} class={classes().base()}>
-				{() => (
-					<NavPage
-						title={properties.title}
-						headerTransparent
-						ios={{ headerRightItems: [closeItem(t("viewPanel.hide"), properties.onClose)] }}
-						headerRight={
-							HAS_SYSTEM_BUTTONS ? undefined : (
-								<IconButton icon={xIcon} label={t("viewPanel.hide")} onPress={properties.onClose} />
-							)
-						}
-					>
-						<View class={classes().views()}>{properties.children}</View>
-					</NavPage>
-				)}
-			</NavStack>
-		</LastingDialog>
 	);
 }

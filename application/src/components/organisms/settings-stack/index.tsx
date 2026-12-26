@@ -2,9 +2,10 @@ import type { SettingsPage } from "../../../settings/pages";
 
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
+import { SegmentedList, SegmentedListItem } from "@jade/components/segmented-list";
 import { chevronRightIcon, xIcon } from "@jade/icons";
-import { cleanup, Scroll, Text, View } from "nsh";
-import { Button, createNavStack, NavPage, NavStack } from "nsh/base";
+import { cleanup, Scroll, View } from "nsh";
+import { createNavStack, NavPage, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { findPage, pathTo } from "../../../settings/pages";
@@ -72,18 +73,21 @@ export function SettingsStack(properties: SettingsStackProperties) {
 							<If
 								when={find(route)}
 								else={
-									<Each
-										of={properties.pages.filter((page) => page.parent === undefined)}
-										key={(page) => page.identifier}
-									>
-										{(page) => (
-											<Button class={classes().page()} onPress={() => properties.onPageChange(page().identifier)}>
-												<Icon glyph={page().icon} size={20} />
-												<Text class={classes().pageTitle()}>{page().title()}</Text>
-												<Icon glyph={chevronRightIcon} class={classes().pageArrow()} />
-											</Button>
-										)}
-									</Each>
+									<SegmentedList>
+										<Each
+											of={properties.pages.filter((page) => page.parent === undefined)}
+											key={(page) => page.identifier}
+										>
+											{(page) => (
+												<SegmentedListItem
+													title={page().title()}
+													leading={<Icon glyph={page().icon} size={20} />}
+													trailing={<Icon glyph={chevronRightIcon} class={classes().pageArrow()} />}
+													onPress={() => properties.onPageChange(page().identifier)}
+												/>
+											)}
+										</Each>
+									</SegmentedList>
 								}
 							>
 								{(page) => <SettingsSections sections={page().sections} onOpen={properties.onPageChange} />}

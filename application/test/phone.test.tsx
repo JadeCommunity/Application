@@ -108,15 +108,33 @@ test("starts a line with Return, because the keyboard has no other key for it", 
 	expect(application.value("Prompt")).toBe("");
 });
 
-test("shows the sessions that one started in a sheet", async () => {
+test("lists the views in a sheet, and goes to one and back", async () => {
 	const application = await open("./sessions/levels.tsx", PHONE);
+
+	const showsSessions = () => application.shows("T-0195 The queue in the composer");
 
 	await application.press("text:Round 6 of Jade >> nth=0");
 	await application.press("Show the panel");
-	expect(application.shows("Sessions")).toBe(true);
-	expect(application.shows("T-0195 The queue in the composer")).toBe(true);
 
+	// The list also shows for one view alone, and says who waits before it opens.
+	expect(application.shows("Views")).toBe(true);
+	expect(application.shows("2 waiting for you · 3 working")).toBe(true);
+	expect(showsSessions()).toBe(false);
+
+	await application.press("text:Sessions");
+	expect(showsSessions()).toBe(true);
+
+	await application.back();
+	expect(showsSessions()).toBe(false);
+	expect(application.shows("Views")).toBe(true);
+
+	await application.press("text:Sessions");
 	await application.press("Hide the panel");
-	expect(application.shows("T-0195 The queue in the composer")).toBe(false);
+	expect(showsSessions()).toBe(false);
 	expect(showsConversation(application)).toBe(true);
+
+	// It starts at the list again.
+	await application.press("Show the panel");
+	expect(application.shows("Views")).toBe(true);
+	expect(showsSessions()).toBe(false);
 });

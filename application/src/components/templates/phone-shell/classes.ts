@@ -9,10 +9,6 @@ export const phoneShellClasses = tv({
 		list: [textSelection, "bg-background flex-1"],
 		panel: [textSelection, "bg-background flex-1"],
 		notices: "pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]",
-		views: [
-			textSelection,
-			"bg-background flex-1 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]",
-		],
 	},
 	variants: {
 		// Under the header. The transcript under them keeps that room too, which shows only at its very top.
