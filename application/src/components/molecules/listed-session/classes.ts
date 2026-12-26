@@ -16,12 +16,12 @@ export const listedSessionClasses = tv({
 			// open row takes the gray of the others.
 			"group-hover:bg-muted/50 active:bg-muted selected:bg-primary/8 selected:group-hover:bg-primary/8 selected:active:bg-muted gap-1 px-2 py-2",
 		],
-		heading: "h-4 flex-row items-baseline gap-2",
-		project: "text-muted-foreground flex-1 text-xs",
+		heading: "h-4 flex-row items-baseline gap-2 pointer-coarse:h-auto pointer-coarse:min-h-4.5",
+		project: "text-muted-foreground pointer-coarse:text-footnote flex-1 text-xs",
 		// Gray, because the mint is what is alive and the amber is what waits for the person.
 		draft: "text-tertiary shrink-0 self-center",
 		marks: "shrink-0 flex-row items-center gap-1.5 self-center",
-		age: "text-tertiary shrink-0 text-xs tabular-nums",
+		age: "text-tertiary pointer-coarse:text-footnote shrink-0 text-xs tabular-nums",
 		// The button stands over the end of the first line, with the 4 points around it that make its corners share their
 		// center with those of the row.
 		button: [
@@ -35,9 +35,9 @@ export const listedSessionClasses = tv({
 			"focus-visible:-outline-offset-2",
 			"group hover:bg-foreground/10 active:bg-foreground/15 corner-squircle absolute bottom-1 left-1 h-6 w-6 cursor-default items-center justify-center rounded-lg",
 		],
-		title: "text-foreground text-[13px]",
+		title: "text-foreground pointer-coarse:text-body text-[13px]",
 		details: "flex-row items-baseline gap-2",
-		host: "text-tertiary flex-1 text-xs",
+		host: "text-tertiary pointer-coarse:text-footnote flex-1 text-xs",
 		whole: "max-w-[320px]",
 	},
 	variants: {

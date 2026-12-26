@@ -13,7 +13,7 @@ export const buttonClasses = tv({
 		ring: [outerFocusRing, "corner-squircle pointer-events-none absolute inset-0 rounded-lg"],
 		// On the first line of a label that has several.
 		icon: "group-disabled:text-tertiary mt-0.75 shrink-0 self-start",
-		label: "group-disabled:text-tertiary min-w-0 shrink text-[13px] font-medium",
+		label: "group-disabled:text-tertiary pointer-coarse:text-subheadline min-w-0 shrink text-[13px] font-medium",
 	},
 	variants: {
 		variant: {

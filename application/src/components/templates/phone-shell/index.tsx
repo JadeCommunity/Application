@@ -1,9 +1,9 @@
-import type { HeaderItem, JSX } from "nsh";
+import type { Accessor, HeaderItem, JSX } from "nsh";
 import type { ColumnVisibility, NavStackState } from "nsh/base";
 
 import { IconButton } from "@jade/components/icon-button";
 import { layersIcon } from "@jade/icons";
-import { computed, horizontalSizeClass, View } from "nsh";
+import { computed, horizontalSizeClass, safeAreaInsets, signal, View } from "nsh";
 import { createNavStack, NavPage, NavStack, SplitView } from "nsh/base";
 import { t } from "nsh/i18n";
 import { BackHandler } from "nsh/mobile";
@@ -12,6 +12,12 @@ import { ListBar } from "../../atoms/list-bar";
 import { HAS_SYSTEM_BUTTONS } from "../../header-items";
 import { looksSame } from "../../same-look";
 import { phoneShellClasses } from "./classes";
+
+/**
+ * What stands in a header beside its title, in points: the way back, two buttons, and the space around all of them. The system
+ * keeps that room for them, and does not tell our title how wide it can be.
+ */
+const AROUND_TITLE = 205;
 
 /** A page of the panel, by what it shows. */
 export type PanelPage = "opened" | "images";
@@ -38,6 +44,12 @@ type PhoneShellProperties = {
 
 	/** The title over the panel. */
 	panelName: string;
+
+	/**
+	 * What shows in the place of that title for a session, and opens a menu. It gets the widest that it can be, in points.
+	 * Where it draws nothing the title of the system shows.
+	 */
+	panelTitleMenu: (room: Accessor<number>) => JSX.Element;
 
 	/** What stands at the end of that header: the buttons of the system on iOS, and views elsewhere. */
 	panelItems: HeaderItem[];
@@ -76,6 +88,10 @@ type PhoneShellProperties = {
 export function PhoneShell(properties: PhoneShellProperties) {
 	const listStack = createNavStack(["list"]);
 	const classes = () => phoneShellClasses({ hasNotices: properties.hasNotices });
+
+	const insets = safeAreaInsets();
+	const panelWidth = signal(0);
+	const titleRoom = computed(() => Math.max(0, panelWidth() - insets().left - insets().right - AROUND_TITLE));
 
 	const isCompact = () => horizontalSizeClass() === "compact";
 
@@ -156,6 +172,7 @@ export function PhoneShell(properties: PhoneShellProperties) {
 							) : (
 								<NavPage
 									title={properties.panelName}
+									headerTitle={properties.panelTitleMenu(titleRoom)}
 									headerTransparent
 									hidesBottomBarWhenPushed
 									ios={{ headerRightItems: panelItems() }}
@@ -174,7 +191,7 @@ export function PhoneShell(properties: PhoneShellProperties) {
 										)
 									}
 								>
-									<View class={classes().panel()}>
+									<View class={classes().panel()} onLayout={({ bounds }) => panelWidth.set(bounds.size.width)}>
 										<View class={classes().notices()}>{properties.notices}</View>
 										{properties.panel}
 									</View>

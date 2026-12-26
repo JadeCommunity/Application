@@ -5,7 +5,7 @@ export const editNoticeClasses = tv({
 		base: "w-full shrink-0 cursor-default flex-row items-start gap-2 pl-1",
 		// On the first line of a text that has two.
 		icon: "mt-0.75 shrink-0",
-		text: "min-w-0 flex-1 text-[13px]/5",
+		text: "pointer-coarse:text-subheadline min-w-0 flex-1 text-[13px]/5",
 		// As high as a line of the text, with the button reaching over it.
 		cancel: "-my-1",
 	},

@@ -31,6 +31,11 @@ breadcrumb:
   label: Path
   # The button in the place of the parts that a narrow window has no room for. It lists them.
   more: Show the rest of the path
+# The menu behind the title of a session in the header of a phone.
+titleMenu:
+  hint: Shows all of the title, and where the session is
+  # Over the sessions that started this one.
+  origins: Started by
 sessionList:
   newSession: New session
   # The command center also finds the command by these. Nobody reads them.

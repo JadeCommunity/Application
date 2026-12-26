@@ -6,6 +6,14 @@
 	"nsh": ">=0.11.0, <0.12",
 	"entry": "application/src/main.tsx",
 	"theme": "application/theme.json",
+	"tailwind": {
+		"fontSize": {
+			"body": [17, 1.2941],
+			"subheadline": [15, 1.3333],
+			"footnote": [13, 1.3846],
+			"caption": [12, 1.3333]
+		}
+	},
 	"appearance": "system",
 	"schemes": ["jade"],
 	"capabilities": {
