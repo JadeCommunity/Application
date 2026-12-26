@@ -64,6 +64,7 @@ import { NewSession } from "./components/organisms/new-session";
 import { SessionList } from "./components/organisms/session-list";
 import { Settings } from "./components/organisms/settings";
 import { ViewPanel } from "./components/organisms/view-panel";
+import { ViewSheet } from "./components/organisms/view-sheet";
 import { ViewTabs } from "./components/organisms/view-tabs";
 import { OtherSessionsContext } from "./components/other-sessions";
 import { SETTLING_ICONS } from "./components/settling-icons";
@@ -76,7 +77,6 @@ import { PROMPT_LIMIT } from "./links/route";
 import { createLinks } from "./links/state";
 import { showApplicationMenu } from "./menu/application-menu";
 import { registerHistoryCommands } from "./navigation/history-commands";
-import { tabTitle } from "./navigation/panels";
 import { createNavigation } from "./navigation/state";
 import { holdsWords } from "./search";
 import { createActions } from "./sessions/actions";
@@ -540,19 +540,6 @@ export function Application(properties: ApplicationProperties) {
 	/** Where the keyboard is, or was before the command center took it. */
 	let keyboardPart: WindowPart | undefined;
 
-	/** What the tab in front shows, for a layout without tabs. */
-	const viewPanelName = () => {
-		const panel = navigation.panel();
-		const tab = panel?.tabs.find(({ identifier }) => identifier === panel.selected);
-
-		return tab
-			? tabTitle(
-					tab,
-					viewRegistry.entries().find((view) => view.identifier === tab.view),
-				)
-			: t("viewPanel.tabs");
-	};
-
 	const showsTab = computed(() => navigation.panelOpen() && navigation.panel()?.selected !== undefined);
 
 	const closeTab = () => {
@@ -788,6 +775,36 @@ export function Application(properties: ApplicationProperties) {
 					contextItem(openUsage(), () => isContextOpen.set(true)),
 				]
 			: [],
+	);
+
+	/** The panel of each session, with its tabs. The views in it stay drawn while another session is open. */
+	const viewPanels = () => (
+		<Each of={navigation.panels()} key={(panel) => panel.session}>
+			{(panel) => (
+				<If when={sessions.find(panel().session)}>
+					{(owner) => (
+						<ViewPanel
+							session={owner()}
+							panel={panel()}
+							shown={panel().session === navigation.session()}
+							views={viewRegistry.entries()}
+							offered={offeredViews()}
+							onOpen={openView}
+						/>
+					)}
+				</If>
+			)}
+		</Each>
+	);
+
+	/** The views of the open session on a phone, which has a list of them and no tabs. */
+	const viewSheet = () => (
+		<ViewSheet
+			open={navigation.panelOpen()}
+			session={session()}
+			views={offeredViews()}
+			onClose={() => navigation.setPanelOpen(false)}
+		/>
 	);
 
 	const Layout = platform.desktop ? Shell : PhoneShell;
@@ -1109,7 +1126,6 @@ export function Application(properties: ApplicationProperties) {
 						returnCaret();
 					}}
 					onFocusIn={(part) => (keyboardPart = part)}
-					viewPanelName={viewPanelName()}
 					viewPanelTitle={
 						<ViewTabs
 							ref={(tabs) => (viewTabs = tabs)}
@@ -1127,24 +1143,7 @@ export function Application(properties: ApplicationProperties) {
 							}}
 						/>
 					}
-					viewPanel={
-						<Each of={navigation.panels()} key={(panel) => panel.session}>
-							{(panel) => (
-								<If when={sessions.find(panel().session)}>
-									{(owner) => (
-										<ViewPanel
-											session={owner()}
-											panel={panel()}
-											shown={panel().session === navigation.session()}
-											views={viewRegistry.entries()}
-											offered={offeredViews()}
-											onOpen={openView}
-										/>
-									)}
-								</If>
-							)}
-						</Each>
-					}
+					viewPanel={platform.desktop ? viewPanels() : viewSheet()}
 				/>
 				<ImageViewer
 					view={imageView()}
