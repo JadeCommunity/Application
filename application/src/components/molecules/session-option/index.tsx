@@ -4,7 +4,7 @@ import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
 import { signal, Text, View } from "nsh";
 
-import { nameProject } from "../../../sessions/state";
+import { lookOf, nameProject } from "../../../sessions/state";
 import { ProjectMark } from "../../atoms/project-mark";
 import { sessionOptionClasses } from "./classes";
 
@@ -45,7 +45,7 @@ export function SessionOption(properties: SessionOptionProperties) {
 				/>
 			}
 		>
-			<ProjectMark project={properties.session.project} />
+			<ProjectMark project={lookOf(properties.session)} />
 			<View class={classes().name()}>
 				<SingleLine
 					text={properties.session.title}

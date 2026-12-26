@@ -139,6 +139,7 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 			return {
 				...session,
 				projectIdentifier: project?.identifier,
+				projectLook: project,
 				folder: project?.folder,
 				queuePaused: queues[session.identifier]?.paused !== undefined,
 				wokenTooOften: queues[session.identifier]?.paused === "wokenTooOften",
@@ -398,6 +399,21 @@ I am done.`,
 		};
 	};
 
+	const changeProject = (identifier: string, changes: Partial<Project>) =>
+		request(() => {
+			projects.update((current) =>
+				current.map((project) => (project.identifier === identifier ? { ...project, ...changes } : project)),
+			);
+
+			const look = projects().find((project) => project.identifier === identifier);
+
+			all.update((sessions) =>
+				sessions.map((session) =>
+					session.projectIdentifier === identifier ? { ...session, project: look?.name, projectLook: look } : session,
+				),
+			);
+		});
+
 	const removeSessions = (isRemoved: (session: Session) => boolean) => {
 		const removed = new Set(all().flatMap((session) => (isRemoved(session) ? [session.identifier] : [])));
 
@@ -487,6 +503,7 @@ I am done.`,
 					identifier,
 					project: project?.name,
 					projectIdentifier: project?.identifier,
+					projectLook: project,
 					folder: project?.folder,
 					title: t("newSession.title"),
 					host: HOST,
@@ -653,17 +670,9 @@ I am done.`,
 
 				change(identifier, (session) => ({ ...session, settlesAfterTurn: false }));
 			}),
-		renameProject: (identifier, name) =>
-			request(() => {
-				projects.update((current) =>
-					current.map((project) => (project.identifier === identifier ? { ...project, name } : project)),
-				);
-				all.update((sessions) =>
-					sessions.map((session) =>
-						session.projectIdentifier === identifier ? { ...session, project: name } : session,
-					),
-				);
-			}),
+		renameProject: (identifier, name) => changeProject(identifier, { name }),
+		chooseProjectIcon: (identifier, icon) => changeProject(identifier, { icon: icon ?? undefined }),
+		chooseProjectColor: (identifier, color) => changeProject(identifier, { color: color ?? undefined }),
 		removeProject: (identifier) =>
 			request(() => {
 				removeSessions((session) => session.projectIdentifier === identifier);

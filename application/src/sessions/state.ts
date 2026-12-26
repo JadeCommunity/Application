@@ -1,3 +1,4 @@
+import type { ProjectLook } from "./project-look";
 import type { Session } from "./session";
 import type { SessionSource } from "./source";
 import type { ModelMemory, Starting, UsedModel } from "./starting";
@@ -27,6 +28,11 @@ function createModelMemory(): ModelMemory {
 	const last = signal<UsedModel>();
 
 	return { last, keep: (used) => last.set(used) };
+}
+
+/** What the mark of a session is drawn from. A project that its host does not list has only a name. */
+export function lookOf({ project, projectLook }: Pick<Session, "project" | "projectLook">): ProjectLook | undefined {
+	return projectLook ?? (project === undefined ? undefined : { name: project });
 }
 
 /** The name of the project of a session, or that it has none. */

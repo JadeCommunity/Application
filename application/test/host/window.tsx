@@ -260,6 +260,14 @@ host.on<{ project: string; name: string }>("renameProject", ({ project, name }) 
 	ask((host) => host.renameProject(project, name)),
 );
 
+host.on<{ project: string; icon?: string }>("chooseProjectIcon", ({ project, icon }) =>
+	ask((host) => host.chooseProjectIcon(project, icon)),
+);
+
+host.on<{ project: string; color?: string }>("chooseProjectColor", ({ project, color }) =>
+	ask((host) => host.chooseProjectColor(project, color)),
+);
+
 host.on<{ project: string }>("removeProject", ({ project }) => ask((host) => host.removeProject(project)));
 
 host.on("refresh", () => ask((host) => host.refreshAgents()));
@@ -305,7 +313,11 @@ mount(() => (
 				{(agent) => <Text testID="agent">{describeAgent(agent())}</Text>}
 			</Each>
 			<Each of={[...projects().values()]} key={(project) => project.identifier}>
-				{(project) => <Text testID="project">{`${project().name} | ${project().folder}`}</Text>}
+				{(project) => (
+					<Text testID="project">
+						{[project().name, project().folder, project().icon, project().color].filter(Boolean).join(" | ")}
+					</Text>
+				)}
 			</Each>
 			<Each of={[...sessions().values()]} key={(session) => session.identifier}>
 				{(session) => (

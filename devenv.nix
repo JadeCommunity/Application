@@ -313,7 +313,7 @@ in
   # when one is missing or older than its sources. The default themes come with bun.lock.
   tasks."application:prepare" = lib.mkIf isRepository {
     exec = "bun run build";
-    status = ''test -f application/theme.json && test -z "$(find application/scripts application/src/themes/theme.ts packages/icons/src packages/icons/scripts packages/icons/package.json packages/icons/tsdown.config.ts bun.lock -newer packages/icons/dist/index.js 2>&1 | head -n 1)"'';
+    status = ''test -f application/theme.json && test -z "$(find application/scripts application/src/themes packages/icons/src packages/icons/scripts packages/icons/package.json packages/icons/tsdown.config.ts bun.lock -newer packages/icons/dist/index.js 2>&1 | head -n 1)"'';
     after = [ "javascript:install" ];
     before = [ "devenv:enterShell" ];
   };

@@ -76,7 +76,7 @@ function projectLink(project: Project, drafts: Drafts): SettingsLink {
 		page: pageOf(project),
 		title: () => project.name,
 		description: () => project.folder,
-		mark: () => <ProjectMark project={project.name} />,
+		mark: () => <ProjectMark project={project} />,
 		details: () => (
 			<>
 				<If when={!project.folderExists}>

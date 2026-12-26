@@ -1,3 +1,4 @@
+import type { ProjectLook } from "./project-look";
 import type { Session } from "./session";
 import type { SessionSource } from "./source";
 import type { NewSessionSettings, Starting, UsedModel } from "./starting";
@@ -15,6 +16,9 @@ export type ProjectChoice = {
 
 	/** Its name. */
 	name?: string;
+
+	/** What its mark is drawn from. */
+	look?: ProjectLook;
 
 	pick: (project: string | undefined) => void;
 
@@ -80,12 +84,14 @@ export function newSessionChoices(
 	const agents = allAgents();
 	const agent = agents.find((candidate) => candidate.identifier === settings.agent);
 	const model = agent?.models?.find((candidate) => candidate.value === settings.model?.model);
+	const described = starting.describe(settings);
 
 	return {
 		project: {
 			projects: projects(),
 			project: settings.project,
-			name: starting.describe(settings).project,
+			name: described.project,
+			look: described.projectLook,
 			pick: (project) => onChange({ ...settings, project }),
 			create: onNewProject,
 		},

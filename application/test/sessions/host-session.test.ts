@@ -40,6 +40,7 @@ test("shows a session of a host with the names that a person knows", () => {
 		identifier: "s-1",
 		project: "Application",
 		projectIdentifier: "p-1",
+		projectLook: { name: "Application", folder: "/work/application" },
 		folder: "/work/application",
 		title: "Draw the shell",
 		host: "Local",

@@ -12,6 +12,9 @@ type IconProperties = {
 
 	/** Its colour and its place in the parent, as classes. */
 	class?: string;
+
+	/** A colour that no class has, because it is computed. */
+	color?: string;
 };
 
 export function Icon(properties: IconProperties) {
@@ -23,7 +26,7 @@ export function Icon(properties: IconProperties) {
 			accessibilityElementsHidden
 			allowFontScaling={false}
 			class={classes().base({ class: properties.class })}
-			style={{ fontSize: size(), lineHeight: size(), width: size(), height: size() }}
+			style={{ fontSize: size(), lineHeight: size(), width: size(), height: size(), color: properties.color }}
 		>
 			{properties.glyph}
 		</Text>
