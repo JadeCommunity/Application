@@ -11,8 +11,8 @@ const SURFACES = { panel: "background", card: "muted" } as const;
 const RADIO = "id:panel >> role:radio";
 const CHECKBOX = "id:panel >> role:checkbox";
 
-function openLists(colorScheme: ThemeKind = "light", width = 1000): Promise<App> {
-	return open("./segmented-lists.tsx", { platform: "macos", width, height: 620, colorScheme });
+function openLists(colorScheme: ThemeKind = "light", width = 1000, platform: "macos" | "ios" = "macos"): Promise<App> {
+	return open("./segmented-lists.tsx", { platform, width, height: 620, colorScheme });
 }
 
 function styleOf(application: App, selector: string) {
@@ -195,3 +195,13 @@ for (const [width, isBeside] of [
 		const title = placeOf(application, "id:panel >> text:Plugins");
 		expect(control.x > title.x).toBe(isBeside);
 	});
+
+/** iOS moves no other corners: from uneven ones they start at 0, and to uneven ones they jump. */
+test("has only corners that are alike on a phone, whose place in the list has the others", async () => {
+	const application = await openLists("light", 393, "ios");
+
+	expect(corners(application, RADIO)).toEqual([WHOLE, MIDDLE, MIDDLE]);
+
+	await application.press(`${RADIO} >> nth=2`);
+	expect(corners(application, RADIO)).toEqual([MIDDLE, MIDDLE, WHOLE]);
+});
