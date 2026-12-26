@@ -10,7 +10,7 @@ import { t } from "nsh/i18n";
 import { createSearch, searchable } from "../search";
 import { createStarting } from "./starting";
 
-/** The sessions of the profile, and the search over them. */
+/** The sessions, and the search over them. */
 export type Sessions = SessionSource & {
 	/** The sessions that hold every word of the search. */
 	found: Accessor<Session[]>;

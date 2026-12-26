@@ -1,6 +1,6 @@
 # Sessions
 
-The sidebar lists the sessions of the profile in four groups, under one with the drafts, and the panel shows the transcript of the open one. The person settles a session that is done with, which takes it out of the way under the last group, and brings it back from there. The search narrows the list, and a new session starts from the button beside it. A session that opens has its row in sight.
+The sidebar lists the sessions of the host in four groups, under one with the drafts, and the panel shows the transcript of the open one. The person settles a session that is done with, which takes it out of the way under the last group, and brings it back from there. The search narrows the list, and a new session starts from the button beside it. A session that opens has its row in sight.
 
 Code: `application/src/components/organisms/session-list`.
 
@@ -24,7 +24,7 @@ Code: `application/src/components/organisms/session-list`.
 - `sessions-pages` turns the pages of the transcript with Page Up and Page Down, wherever the focus is.
 - `sessions-answer` draws the parts of an answer: headings, lists, code, tables, alerts, and links that open in the browser.
 - `sessions-names` shows a tooltip with the names in full where the row or the header cuts one.
-- `sessions-none` opens a new session without a project, with the caret in it, for a profile without sessions.
+- `sessions-none` opens a new session without a project, with the caret in it, for a host without sessions.
 - `sessions-no-project` shows a session without a project with an outline in the place of the mark of one, and "No project" in gray. The header has only its title.
 - `sessions-new` starts an empty session in the project of the open one, or in the last one used while none is open, with its composer in the middle of the panel and the caret in it. It starts on the model used last. An empty one that is open already stays. Escape in the composer goes back to the session behind it.
 - `sessions-drafts` keeps each new session with a text or an image in a group at the top, the last one first, until the person sends or deletes it (D-0154). Its title is the first line of its text, or the number of its images, and a gray pencil says that it was not sent. Its project, model, mode, text and images are there again after the application closed or crashed.

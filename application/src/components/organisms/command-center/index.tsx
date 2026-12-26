@@ -16,7 +16,7 @@ import { commandResults, namesCommand, orderSessions, sessionResults } from "./r
 type CommandCenterProperties = {
 	state: CommandCenterState;
 
-	/** Every session of the profile. */
+	/** Every session. */
 	sessions: Session[];
 
 	/** The identifier of the open session, if one is open. */

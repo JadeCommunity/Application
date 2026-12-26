@@ -4,7 +4,7 @@
 #   session   sessão         settings  configurações
 #   plugin    plugin         sidebar   barra lateral
 #   host      host           prompt    prompt
-#   profile   perfil         search    buscar
+#   queue     fila           search    buscar
 #   project   projeto        hide      ocultar
 #   agent     agente         show      mostrar
 #   link      link           discard   descartar
@@ -13,7 +13,6 @@
 #   command   comando        command center  central de comandos
 #   theme     tema           mode      modo
 #   settle    encerrar       bring back  reabrir
-#   queue     fila
 #
 # The states of a session: waiting is "aguardando você", active is "ativa", working is "em andamento" and settled is
 # "encerrada". A button says what it does in the infinitive, such as "Enviar". Names, such as Jade and those of models,

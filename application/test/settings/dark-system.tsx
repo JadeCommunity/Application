@@ -10,7 +10,7 @@ import { sessions } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
 
 // A system that is dark, whatever NSH takes it for. After a reload in the light appearance NSH takes a dark one for light.
-const preferences = await openPreferences("Default", async () => "dark");
+const preferences = await openPreferences(async () => "dark");
 
 mount(() => (
 	<Window id="main" title="Dark system" defaultSize={{ width: 1200, height: 780 }}>

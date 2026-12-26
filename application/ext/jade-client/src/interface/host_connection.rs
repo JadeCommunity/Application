@@ -391,8 +391,8 @@ impl HostConnection {
 		return request::<AgentRefresh>(this, Empty {}).await;
 	}
 
-	/// Gives a setting of a plugin another value, which the host keeps for the profile. Without a value the setting goes back
-	/// to its default. The host then detects its agents again. An agent that runs keeps the values that it started with.
+	/// Gives a setting of a plugin another value, which the host keeps. Without a value the setting goes back to its
+	/// default. The host then detects its agents again. An agent that runs keeps the values that it started with.
 	pub async fn change_setting(
 		this: Instance<Self>,
 		plugin: String,
