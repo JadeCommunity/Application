@@ -160,7 +160,9 @@ impl Anchor {
 			return item.searchBarPlacementBarButtonItem();
 		});
 
-		let items: Vec<_> = settings.into_iter().chain(search).collect();
+		// The system parts what it draws on one glass where a space of a fixed width stands, also one of none.
+		let space = UIBarButtonItem::fixedSpaceItemOfWidth(0.0, self.mtm());
+		let items: Vec<_> = settings.into_iter().chain([space]).chain(search).collect();
 		page.setToolbarItems_animated(Some(&NSArray::from_retained_slice(&items)), false);
 
 		if let Some(stack) = page.navigationController() {
