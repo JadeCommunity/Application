@@ -690,6 +690,8 @@ composer:
     placeholder: Peça algo ao agente
     # While the agent works on the last message.
     next: Escreva a próxima mensagem
+    # The same in the one line of a phone, between its buttons.
+    nextLine: Próxima mensagem
   send: Enviar
   # While the agent works, which the message waits for.
   queue: Enviar quando o agente terminar
