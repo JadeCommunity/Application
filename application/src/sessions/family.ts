@@ -17,7 +17,14 @@ export type Family = {
 	counts: FamilyCounts;
 };
 
-export type FamilyCounts = { waiting: number; working: number; finished: number };
+export type FamilyCounts = {
+	waiting: number;
+	working: number;
+	finished: number;
+
+	/** Those of the ones that wait which the host paused, so nothing of them runs. */
+	paused: number;
+};
 
 export type Families = {
 	/** By the identifier of the session that they are under. One that has none under it is not here. */
@@ -31,7 +38,7 @@ const NO_FAMILIES: Families = { under: new Map(), parents: new Map() };
 
 const isSettled = ({ state }: Session) => state === "settled";
 
-const count = (family: Family | undefined) => family?.counts ?? { waiting: 0, working: 0, finished: 0 };
+const count = (family: Family | undefined) => family?.counts ?? { waiting: 0, working: 0, finished: 0, paused: 0 };
 
 const byAge = (first: Session, second: Session) => first.ageMinutes - second.ageMinutes;
 
@@ -90,6 +97,7 @@ export function readFamilies(sessions: readonly Session[]): Families {
 				waiting: waiting.length,
 				working: working.length + sum("working"),
 				finished: finished.length + sum("finished"),
+				paused: waiting.filter(({ state }) => state !== "waiting").length,
 			},
 		};
 
@@ -113,6 +121,11 @@ export function sizeOf(family: Family | undefined): number {
 /** How many of them did not end, at every level. */
 export function countLive(family: Family | undefined): number {
 	return count(family).waiting + count(family).working;
+}
+
+/** How many of them can be stopped. One that the host paused stands still already, until the person lets it go on. */
+export function countStoppable(family: Family | undefined): number {
+	return countLive(family) - count(family).paused;
 }
 
 /** The state that the list puts a session under: the most urgent one of itself and of all that is under it. */

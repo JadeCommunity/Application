@@ -12,8 +12,9 @@ import { restLineClasses } from "./classes";
 type RestLineProperties = {
 	agent: AgentName;
 
-	/** How many sessions under it did not end. */
+	/** How many sessions under it did not end, and how many of them can be stopped. */
 	count: number;
+	stoppable: number;
 
 	/** Its queue is paused, so what they report does not wake it. */
 	isPaused: boolean;
@@ -40,9 +41,9 @@ export function RestLine(properties: RestLineProperties) {
 	};
 
 	const stopLabel = () =>
-		properties.count === 1
+		properties.stoppable === 1
 			? t("started.stopOther")
-			: t("started.stopAllCount", { count: formatCount(properties.count) });
+			: t("started.stopAllCount", { count: formatCount(properties.stoppable) });
 
 	return (
 		<View testID="restLine" class={classes().base()}>
@@ -52,7 +53,9 @@ export function RestLine(properties: RestLineProperties) {
 				<If when={properties.onContinue}>
 					{(goOn) => <Button label={t("queue.continue")} disabled={properties.disabled} onPress={() => goOn()()} />}
 				</If>
-				<Button label={stopLabel()} disabled={properties.disabled} onPress={properties.onStopAll} />
+				<If when={properties.stoppable > 0}>
+					<Button label={stopLabel()} disabled={properties.disabled} onPress={properties.onStopAll} />
+				</If>
 			</View>
 		</View>
 	);

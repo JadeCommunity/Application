@@ -5,34 +5,30 @@ export type Folds = {
 	isOpen: (session: string) => boolean;
 	setOpen: (session: string, isOpen: boolean) => void;
 
-	/** Whether the finished ones under a session show too. They are folded until the person opens them. */
-	showsFinished: (session: string) => boolean;
+	/** Whether the finished ones under a session show too, once the person chose. Until then each place decides. */
+	showsFinished: (session: string) => boolean | undefined;
 	setShowsFinished: (session: string, shows: boolean) => void;
 };
 
-/** A set of sessions that the person changes. */
-function createChoice() {
-	const chosen = signal<ReadonlySet<string>>(new Set());
+/** What the person chose for some of the sessions. */
+function createChoices() {
+	const chosen = signal<ReadonlyMap<string, boolean>>(new Map());
 
 	return {
-		has: (session: string) => chosen().has(session),
-		set: (session: string, isChosen: boolean) =>
-			chosen.update((current) => {
-				const others = [...current].filter((other) => other !== session);
-
-				return new Set(isChosen ? [...others, session] : others);
-			}),
+		of: (session: string) => chosen().get(session),
+		choose: (session: string, choice: boolean) =>
+			chosen.update((current) => new Map([...current, [session, choice] as const])),
 	};
 }
 
 export function createFolds(): Folds {
-	const folded = createChoice();
-	const finished = createChoice();
+	const open = createChoices();
+	const finished = createChoices();
 
 	return {
-		isOpen: (session) => !folded.has(session),
-		setOpen: (session, isOpen) => folded.set(session, !isOpen),
-		showsFinished: finished.has,
-		setShowsFinished: finished.set,
+		isOpen: (session) => open.of(session) ?? true,
+		setOpen: open.choose,
+		showsFinished: finished.of,
+		setShowsFinished: finished.choose,
 	};
 }
