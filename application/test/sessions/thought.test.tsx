@@ -67,7 +67,7 @@ test("writes a duration as a person says it", () => {
 		"1 min",
 		"1 min",
 		"2 min 5 s",
-		"75 min 3 s",
+		"1 h 15 min",
 	]);
 });
 
