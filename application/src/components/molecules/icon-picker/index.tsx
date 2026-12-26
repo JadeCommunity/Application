@@ -3,6 +3,7 @@ import type { CatalogueIcon, Glyph } from "@jade/icons";
 import type { InputRef, ListRef, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
+import { createScrollExtent } from "@jade/components/scroll-extent";
 import { SearchField } from "@jade/components/search-field";
 import { chevronsUpDownIcon } from "@jade/icons";
 import { findGlyph } from "@jade/icons/names";
@@ -154,6 +155,7 @@ type IconGridProperties = Pick<IconPickerProperties, "label" | "project" | "onPi
 /** What the popup holds. It is made each time that it opens. */
 function IconGrid(properties: IconGridProperties) {
 	let list: ListRef | undefined;
+	const extent = createScrollExtent("vertical");
 	let offset = 0;
 
 	const query = () => properties.query;
@@ -238,6 +240,7 @@ function IconGrid(properties: IconGridProperties) {
 			/>
 			<List
 				ref={(element) => (list = element)}
+				scrollable={extent.scrollable()}
 				each={cells()}
 				numColumns={COLUMNS}
 				estimatedItemSize={CELL}
@@ -253,6 +256,8 @@ function IconGrid(properties: IconGridProperties) {
 							: t("settings.projects.icon.empty", { search: query().trim() })}
 					</Text>
 				}
+				onLayout={({ bounds }) => extent.setViewport(bounds.size)}
+				onContentSizeChange={({ size }) => extent.setContent(size)}
 				onScroll={({ offset: next }) => (offset = next.y)}
 			>
 				{(cell, index) => (

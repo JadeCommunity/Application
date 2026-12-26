@@ -115,6 +115,7 @@ export function DraftImages(properties: DraftImagesProperties) {
 				<Scroll
 					horizontal
 					scrollbar={false}
+					scrollable={fade.scrollable()}
 					fadingEdgeLength={fade.length}
 					style={{ maskImage: fade.mask() }}
 					onLayout={({ bounds }) => fade.setViewport(bounds.size)}

@@ -105,6 +105,7 @@ export function ScrollRegion(properties: ScrollRegionProperties) {
 			accessibilityLabel={properties.label}
 			horizontal={properties.horizontal}
 			focusable={range() > 0}
+			scrollable={fade.scrollable()}
 			fadingEdgeLength={fade.length}
 			testID={properties.testID}
 			class={classes().base({ class: properties.class })}

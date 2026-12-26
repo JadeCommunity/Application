@@ -85,6 +85,7 @@ function Lines(properties: ThoughtExcerptProperties) {
 			maintainVisibleContentPosition={{ autoscrollToBottomThreshold: END_REACH }}
 			// It would show all the time, because the text moves under it. The fade says that there is more.
 			scrollbar={false}
+			scrollable={fade.scrollable()}
 			fadingEdgeLength={fade.length}
 			class={classes().lines()}
 			contentClass={classes().content()}

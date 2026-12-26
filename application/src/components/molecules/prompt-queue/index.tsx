@@ -4,6 +4,7 @@ import type { LayoutAnimationAnimation, ViewRef } from "nsh";
 
 import { Button } from "@jade/components/button";
 import { IconButton } from "@jade/components/icon-button";
+import { createScrollExtent } from "@jade/components/scroll-extent";
 import {
 	chevronDownIcon,
 	chevronUpIcon,
@@ -104,6 +105,7 @@ type PromptQueueProperties = {
 export function PromptQueue(properties: PromptQueueProperties) {
 	let card: ViewRef | undefined;
 	let list: ViewRef | undefined;
+	const extent = createScrollExtent("vertical");
 
 	const prompts = computed(() => properties.queue.prompts);
 	const reports = computed(() => properties.queue.reports, { equals: areSame });
@@ -404,11 +406,13 @@ export function PromptQueue(properties: PromptQueueProperties) {
 					<If when={showsRows()}>
 						<Scroll
 							ref={reorder.setScroll}
+							scrollable={extent.scrollable()}
 							role="group"
 							accessibilityLabel={t("queue.label")}
 							fadingEdgeLength={FADE}
 							class={classes().rows()}
 							style={{ height: height.rows(), maxHeight: properties.maxHeight }}
+							onLayout={({ bounds }) => extent.setViewport(bounds.size)}
 							onScroll={({ offset }) => reorder.scrolled(offset.y)}
 							onFocusIn={() => {
 								hasLeft = false;
@@ -424,7 +428,11 @@ export function PromptQueue(properties: PromptQueueProperties) {
 								forgetRemoved();
 							}}
 						>
-							<View ref={(element) => (list = element)} class={classes().rowsContent()}>
+							<View
+								ref={(element) => (list = element)}
+								class={classes().rowsContent()}
+								onLayout={({ bounds }) => extent.setContent(bounds.size)}
+							>
 								<Each of={rows()} key={(prompt) => prompt.identifier}>
 									{(prompt, index) => {
 										const { identifier } = prompt();

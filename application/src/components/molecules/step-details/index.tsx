@@ -2,6 +2,7 @@ import type { Step } from "../../../sessions/transcript";
 import type { ViewRef } from "nsh";
 
 import { Button } from "@jade/components/button";
+import { createScrollExtent } from "@jade/components/scroll-extent";
 import { computed, List, Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
@@ -108,14 +109,22 @@ type OutputProperties = {
 function Output(properties: OutputProperties) {
 	const classes = () => stepDetailsClasses();
 	const isLong = computed(() => properties.text.length > LONG_OUTPUT);
+	const extent = createScrollExtent("vertical");
 
 	return (
 		<View selectable class={classes().box()}>
 			<If
 				when={isLong()}
 				else={
-					<Scroll testID="output" class={classes().output()} contentClass={classes().outputContent()}>
-						<Text class={classes().outputText()}>{properties.text}</Text>
+					<Scroll
+						testID="output"
+						scrollable={extent.scrollable()}
+						class={classes().output()}
+						onLayout={({ bounds }) => extent.setViewport(bounds.size)}
+					>
+						<View class={classes().outputContent()} onLayout={({ bounds }) => extent.setContent(bounds.size)}>
+							<Text class={classes().outputText()}>{properties.text}</Text>
+						</View>
 					</Scroll>
 				}
 			>

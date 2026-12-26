@@ -3,6 +3,7 @@ import type { AgentName } from "../../../sessions/session";
 import type { CurrentTurn } from "jade-client";
 
 import { Icon } from "@jade/components/icon";
+import { createScrollExtent } from "@jade/components/scroll-extent";
 import { circleStopIcon, triangleAlertIcon } from "@jade/icons";
 import { announce, computed, effect, Scroll, Text, untracked, View } from "nsh";
 import { TextView } from "nsh/base";
@@ -135,14 +136,28 @@ export function TurnStatus(properties: TurnStatusProperties) {
 					<If when={failure()?.log}>
 						{(log) => (
 							<View selectable class={classes().log()}>
-								<Scroll contentClass={classes().logContent()}>
-									<Text class={classes().logText()}>{log()}</Text>
-								</Scroll>
+								<Log text={log()} />
 							</View>
 						)}
 					</If>
 				</View>
 			)}
 		</If>
+	);
+}
+
+type LogProperties = { text: string };
+
+/** What a failed agent wrote last, which scrolls once it is longer than its box. */
+function Log(properties: LogProperties) {
+	const classes = () => turnStatusClasses();
+	const extent = createScrollExtent("vertical");
+
+	return (
+		<Scroll scrollable={extent.scrollable()} onLayout={({ bounds }) => extent.setViewport(bounds.size)}>
+			<View class={classes().logContent()} onLayout={({ bounds }) => extent.setContent(bounds.size)}>
+				<Text class={classes().logText()}>{properties.text}</Text>
+			</View>
+		</Scroll>
 	);
 }
