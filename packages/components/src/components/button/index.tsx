@@ -42,6 +42,8 @@ export function Button(properties: ButtonProperties) {
 		<BaseButton
 			ref={properties.ref}
 			disabled={properties.disabled}
+			// NSH makes the name of the button from what is in it, also from the character of a hidden icon.
+			accessibilityLabel={properties.label}
 			accessibilityHint={properties.hint}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}

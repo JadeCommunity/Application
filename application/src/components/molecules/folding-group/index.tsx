@@ -48,9 +48,11 @@ export function FoldingGroup(properties: FoldingGroupProperties) {
 	const classes = () => foldingGroupClasses({ holdsOpen: marked(), touch: !platform.desktop });
 	const count = () => formatCount(properties.count);
 
-	/** What a screen reader says in the place of the label and the count, because it does not see the mark. */
-	const markedName = () =>
-		marked() ? t("sessionList.holdsOpen", { group: properties.label, count: count() }) : undefined;
+	/** What a screen reader says of the heading. It does not see the mark. */
+	const name = () =>
+		marked()
+			? t("sessionList.holdsOpen", { group: properties.label, count: count() })
+			: `${properties.label} ${count()}`;
 
 	return (
 		<Accordion
@@ -65,7 +67,7 @@ export function FoldingGroup(properties: FoldingGroupProperties) {
 						else={
 							<AccordionTrigger
 								ref={properties.ref}
-								accessibilityLabel={markedName()}
+								accessibilityLabel={name()}
 								focusable={properties.focusable}
 								class={classes().trigger()}
 							>

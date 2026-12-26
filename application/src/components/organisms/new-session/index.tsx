@@ -97,6 +97,12 @@ export function NewSession(properties: NewSessionProperties) {
 
 	const isWithoutAgent = computed(() => properties.agents !== undefined && !properties.agents.some(isReady));
 
+	// The keyboard of a phone would cover the button that looks for the agents again. The host can take a while to say that no
+	// agent can start, and a person who writes by then goes on.
+	effect(() => {
+		if (!platform.desktop && isWithoutAgent() && untracked(() => properties.prompt) === "") input?.blur();
+	});
+
 	// The button goes with the notice once an agent can start, and the caret would be nowhere.
 	effect(() => {
 		if (isWithoutAgent() || !hasRefreshed) return;

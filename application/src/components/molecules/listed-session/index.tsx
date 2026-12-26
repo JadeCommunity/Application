@@ -104,7 +104,7 @@ export function ListedSession(properties: ListedSessionProperties) {
 
 	const label = () => {
 		const { title, agent, host } = properties.session;
-		const states = properties.state === undefined ? properties.notes : [properties.state, ...properties.notes];
+		const states = [properties.state, properties.summary, ...properties.notes].filter((state) => state !== undefined);
 		let name = title;
 
 		for (const state of states) name = t("sessionRow.withState", { name, state });

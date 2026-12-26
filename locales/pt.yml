@@ -679,6 +679,10 @@ viewPanel:
   closeTab: Fechar a aba
   choose: Escolha uma visualização para abrir.
   missing: Esta visualização não está disponível. Ela volta quando o plugin dela estiver em execução.
+# A folha de um telefone com as visualizações, que é o painel à direita em um computador.
+viewSheet:
+  show: Mostrar as visualizações
+  close: Fechar
 viewTab:
   close: Fechar %{title}
   closeAction: Fechar

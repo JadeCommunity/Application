@@ -211,6 +211,26 @@ test("starts a line with Return, because the keyboard has no other key for it", 
 	expect(application.value("Prompt")).toBe("");
 });
 
+test("leaves the keyboard away while no agent can start, because it would cover what helps", async () => {
+	const application = await open("./sessions/without-agents.tsx", PHONE);
+
+	if (!application.shows("id:noAgent")) await application.press("New session");
+
+	await application.keyboard.press("k");
+	expect([application.shows("id:noAgent"), application.value("Prompt")]).toEqual([true, ""]);
+
+	await application.press("Look for agents again");
+	await application.waitFor("id:noAgent", { state: "gone" });
+	await application.keyboard.press("k");
+	expect(application.value("Prompt")).toBe("k");
+});
+
+test("says of a session what those under it do, also while their rows are folded", async () => {
+	const application = await open("./sessions/levels.tsx", PHONE);
+
+	expect(application.count("label:/^Round 6 of Jade, Working, 2 waiting for you · 3 working/")).toBe(1);
+});
+
 describe("the title of a session", () => {
 	const TITLE = "T-0182 Ring as a button, and the line of the sidebar";
 	const openList = () => open("./sessions/levels.tsx", PHONE);
@@ -287,7 +307,7 @@ test("lists the views in a sheet, and goes to one and back", async () => {
 	const showsSessions = () => application.shows("T-0195 The queue in the composer");
 
 	await application.press("text:Round 6 of Jade >> nth=0");
-	await application.press("Show the panel");
+	await application.press("Show the views");
 
 	// The list also shows for one view alone, and says who waits before it opens.
 	expect(application.shows("Views")).toBe(true);
@@ -302,12 +322,12 @@ test("lists the views in a sheet, and goes to one and back", async () => {
 	expect(application.shows("Views")).toBe(true);
 
 	await application.press("text:Sessions");
-	await application.press("Hide the panel");
+	await application.press("Close");
 	expect(showsSessions()).toBe(false);
 	expect(showsConversation(application)).toBe(true);
 
 	// It starts at the list again.
-	await application.press("Show the panel");
+	await application.press("Show the views");
 	expect(application.shows("Views")).toBe(true);
 	expect(showsSessions()).toBe(false);
 });
@@ -325,7 +345,7 @@ describe("the sessions of a session in the sheet", () => {
 		const application = await open("./sessions/levels.tsx", { ...PHONE, height });
 
 		await application.press(`text:${title} >> nth=0`);
-		await application.press("Show the panel");
+		await application.press("Show the views");
 		await application.press("text:Sessions");
 		await application.wait(REST);
 
