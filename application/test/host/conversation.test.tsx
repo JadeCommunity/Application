@@ -68,12 +68,15 @@ test("lets messages wait for the turn, pauses them when the person stops it, and
 	for (const [count, text] of ["And then?", "And after that?", "Not this one"].entries()) {
 		await application.type(COMPOSER, text);
 		await application.keyboard.press("enter");
-		await application.waitUntil(() => application.count(QUEUED) === count + 1 && application.value(COMPOSER) === "");
+
+		// The next one stands for the queue, with the number of the others beside it.
+		await application.waitFor(count === 0 ? QUEUED : `id:queueToggle >> text:+${count}`);
+		await application.waitUntil(() => application.value(COMPOSER) === "");
 	}
 
 	await application.keyboard.press("up");
 	await application.keyboard.press("backspace");
-	await application.waitFor("label:Put it back in the field");
+	await application.waitFor("label:Put back");
 	await application.keyboard.press("up");
 	await application.keyboard.press("alt+up");
 	await application.waitFor("label:And after that?. Queued, 1 of 3");
@@ -97,7 +100,7 @@ test("lets messages wait for the turn, pauses them when the person stops it, and
 	await application.waitFor("text:Pi is working");
 
 	await application.hover("text:And then?");
-	await application.press("label:Stop the agent and send now");
+	await application.press("label:Stop and send");
 	await application.waitUntil(() => application.count(QUEUED) === 0);
 	await application.waitFor("text:Pi is working");
 	expect([application.count("text:And then?"), application.count("id:pausedMark")]).toEqual([1, 0]);

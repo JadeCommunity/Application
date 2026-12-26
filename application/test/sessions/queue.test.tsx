@@ -498,6 +498,23 @@ describe("a queue with several messages", () => {
 		expect(waiting(application)).toEqual(["images"]);
 	});
 
+	test("takes no press that was for the message before, whose place the next one has", async () => {
+		const application = await openSession("Three messages");
+
+		application.clock?.pause();
+		await application.host.send("endTurn", "three");
+		await application.press("label:Stop and send");
+		await application.press("label:Remove");
+		await application.press(SECOND);
+		expect([asked(application), application.count(EDIT)]).toEqual([[], 0]);
+
+		application.clock?.resume();
+		await application.wait(REST);
+		await application.press("label:Stop and send");
+		await application.wait(REST);
+		expect(asked(application)).toEqual(["send second now"]);
+	});
+
 	test("is closed again after another session was open", async () => {
 		const application = await openList("Three messages");
 
