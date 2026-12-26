@@ -38,6 +38,6 @@ export const breadcrumbClasses = tv({
 				partTitle: "group-hover:text-foreground",
 			},
 		},
-		isShort: { true: { part: "shrink-0" } },
+		isShort: { true: { part: "shrink-0", current: "shrink-0" } },
 	},
 });

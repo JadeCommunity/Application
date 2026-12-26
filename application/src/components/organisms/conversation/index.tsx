@@ -116,8 +116,9 @@ type ConversationProperties = {
 	/** Ends the turn of the session, while one runs. */
 	onStop?: () => void;
 
-	/** How many sessions under it did not end, at any level. */
+	/** How many sessions under it did not end, at any level, and how many of them can be stopped. */
 	liveUnder: number;
+	stoppableUnder: number;
 
 	/** Ends their turns, and that of the session when one runs. */
 	onStopAll: () => void;
@@ -396,6 +397,7 @@ export function Conversation(properties: ConversationProperties) {
 										<RestLine
 											agent={properties.session.agent}
 											count={properties.liveUnder}
+											stoppable={properties.stoppableUnder}
 											isPaused={properties.queue.paused !== undefined}
 											onContinue={isPausedAlone() ? () => void properties.queue.goOn() : undefined}
 											disabled={properties.sendDisabled}
@@ -470,7 +472,7 @@ export function Conversation(properties: ConversationProperties) {
 						onDraftChange={properties.onDraftChange}
 						onSend={send}
 						onStop={properties.onStop}
-						liveUnder={properties.liveUnder}
+						stoppableUnder={properties.stoppableUnder}
 						onStopAll={properties.onStopAll}
 					/>
 				</View>

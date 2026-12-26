@@ -175,7 +175,8 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		const reason = paused();
 		const { wakes } = properties.queue;
 
-		if (reason === "wokenTooOften" && wakes !== undefined) return t("queue.wokenTimes", { count: formatCount(wakes) });
+		if (reason === "wokenTooOften" && wakes !== undefined)
+			return wakes === 1 ? t("queue.wokenOnce") : t("queue.wokenTimes", { count: formatCount(wakes) });
 
 		return reason && t(`queue.paused.${isOneOf(TOLD_PAUSES, reason) ? reason : "other"}`);
 	};

@@ -85,7 +85,7 @@ describe("the sessions under another one", () => {
 		const { under } = readFamilies([...deep("waiting"), session("other", "three", "working"), session("done", "one")]);
 		const family = under.get("one");
 
-		expect(family?.counts).toEqual({ waiting: 1, working: 5, finished: 1 });
+		expect(family?.counts).toEqual({ waiting: 1, working: 5, finished: 1, paused: 0 });
 		expect([sizeOf(family), countLive(family), sizeOf(under.get("six"))]).toEqual([7, 6, 0]);
 	});
 

@@ -193,7 +193,12 @@ export function Breadcrumb(properties: BreadcrumbProperties) {
 					<HiddenParts parts={path().hidden} label={properties.moreLabel} />
 				</If>
 				{partsOf(() => path().end.slice(0, -1))}
-				<View accessible role="header" accessibilityState={{ current: "page" }} class={classes().current()}>
+				<View
+					accessible
+					role="header"
+					accessibilityState={{ current: "page" }}
+					class={breadcrumbClasses({ isShort: isShortTitle(last().title) }).current()}
+				>
 					<SingleLine
 						text={last().title}
 						class={classes().currentTitle()}

@@ -19,14 +19,18 @@ const TITLES = [
 const depth = signal(TITLES.length);
 const width = signal(900);
 
+/** Another title for the last place. */
+const last = signal<string>();
+
 host.on<number>("depth", (places) => depth.set(places));
+host.on<string>("last", (title) => last.set(title));
 host.on<number>("width", (points) => width.set(points));
 
 mount(() => {
 	const parts = () =>
 		TITLES.slice(0, depth()).map((title, index) => ({
 			identifier: String(index),
-			title,
+			title: index === depth() - 1 ? (last() ?? title) : title,
 			onPress: index === 0 ? undefined : () => depth.set(index + 1),
 		}));
 

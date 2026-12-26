@@ -278,6 +278,19 @@ describe("a session that others woke too often", () => {
 		).toBe(true);
 	});
 
+	test("has nothing to stop while it is the only one that did not end", async () => {
+		const application = await openLevels();
+
+		await application.host.send("endTurn", "two-2");
+		await application.host.send("wakeTooOften", { session: "two-2", by: "two-1", wakes: 1 });
+		await openSession(application, "Documentation of the settings");
+		expect(application.shows("id:restLine")).toBe(true);
+		expect(application.count("id:restLine >> role:button[/^Stop/]")).toBe(0);
+
+		await openSession(application, "Pictures for the pages");
+		expect(application.shows("text:Paused: a session woke this agent without a message from you.")).toBe(true);
+	});
+
 	test("says the reason in Portuguese", async () => {
 		const application = await openLevels({ locale: "pt-BR" });
 

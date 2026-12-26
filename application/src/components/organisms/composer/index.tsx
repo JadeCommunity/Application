@@ -141,8 +141,8 @@ type ComposerProperties = {
 	/** Ends the turn that runs. While there is one, a message waits for its end (D-0158). */
 	onStop?: () => void;
 
-	/** How many sessions under this one did not end, and what ends their turns with that of this one. */
-	liveUnder?: number;
+	/** How many sessions under this one can be stopped, and what ends their turns with that of this one. */
+	stoppableUnder?: number;
 	onStopAll?: () => void;
 };
 
@@ -211,7 +211,7 @@ export function Composer(properties: ComposerProperties) {
 	const placement = () => pickerSide(properties.started);
 
 	const isRunning = computed(() => properties.onStop !== undefined);
-	const canStopAll = () => isRunning() && (properties.liveUnder ?? 0) > 0;
+	const canStopAll = () => isRunning() && (properties.stoppableUnder ?? 0) > 0;
 	const isBusy = () => (edit() ? edit()?.isSaving === true : properties.isSending === true);
 
 	// Its own value, because the choices that it follows are new with each piece of an answer.
@@ -421,7 +421,7 @@ export function Composer(properties: ComposerProperties) {
 							<If when={properties.started}>
 								<If when={canStopAll()}>
 									<StopAll
-										count={properties.liveUnder ?? 0}
+										count={properties.stoppableUnder ?? 0}
 										class={classes().stopAll()}
 										onPress={() => stop(properties.onStopAll)}
 									/>
@@ -475,7 +475,7 @@ export function Composer(properties: ComposerProperties) {
 			>
 				<If when={canStopAll()}>
 					<StopAll
-						count={properties.liveUnder ?? 0}
+						count={properties.stoppableUnder ?? 0}
 						class={classes().stopAllBelow()}
 						onPress={() => stop(properties.onStopAll)}
 					/>
