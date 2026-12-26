@@ -11,6 +11,7 @@ import {
 	fileTextIcon,
 	fileXIcon,
 	globeIcon,
+	layersIcon,
 	listChecksIcon,
 	searchIcon,
 	terminalIcon,
@@ -67,6 +68,8 @@ export type Description = {
 
 export function iconOf(step: Step): Glyph {
 	if (step.kind === "thinking") return brainIcon;
+
+	if (step.kind === "toolCall" && step.call.startedSession !== undefined) return layersIcon;
 
 	return step.kind === "change" ? ICONS.edit : ICONS[categoryOf(step.call)];
 }

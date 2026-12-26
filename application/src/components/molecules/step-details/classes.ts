@@ -18,6 +18,7 @@ export const stepDetailsClasses = tv({
 		longOutputContent: "px-3 py-2",
 		outputText: "text-muted-foreground font-mono text-xs/5",
 		thinking: "text-muted-foreground text-[13px]/5",
+		open: "self-start",
 		path: "text-muted-foreground text-xs",
 		// About a line, so that the last one that shows is still read.
 		fade: "from-card to-card/0 absolute inset-x-0 bottom-0 h-5 bg-linear-to-t",

@@ -98,6 +98,30 @@ describe("what another session wrote", () => {
 	});
 });
 
+describe("a step that started a session", () => {
+	const step = (title: string) => `role:button[/^Start a session: ${title}/]`;
+
+	test("opens that session, without what the tool told the agent", async () => {
+		const application = await openSession("Round 6");
+
+		await application.press(step("T-0021"));
+		expect(application.shows("text:/^Started as the session/")).toBe(false);
+
+		await application.press("role:button[Open the session]");
+		await application.wait(REST);
+		expect(application.shows("id:report")).toBe(false);
+		expect(application.count("text:T-0021 The queue in the host")).toBeGreaterThan(0);
+	});
+
+	test("has the output of the tool when the session is gone", async () => {
+		const application = await openSession("Round 6");
+
+		await application.press(step("T-0099"));
+		expect(application.shows("text:Started as the session gone.")).toBe(true);
+		expect(application.count("role:button[Open the session]")).toBe(0);
+	});
+});
+
 describe("the queue of a session with others", () => {
 	test("has the reports on a line of their own, under the prompts", async () => {
 		const application = await openSession("Reports and prompts wait");
