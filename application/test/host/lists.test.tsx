@@ -205,7 +205,7 @@ test("changes a setting of each kind, and takes each back to its default", async
 
 	for (const [plugin, key, value, changed, fallback] of changes) {
 		expect(await ask(application, "changeSetting", { plugin, key, value })).toEqual(DONE);
-		await application.waitUntil(() => settings(application, plugin).includes(`${key} | ${changed} | profile`));
+		await application.waitUntil(() => settings(application, plugin).includes(`${key} | ${changed} | client`));
 
 		expect(await ask(application, "changeSetting", { plugin, key })).toEqual(DONE);
 		await application.waitUntil(() => settings(application, plugin).includes(`${key} | ${fallback} | default`));

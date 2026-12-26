@@ -25,13 +25,12 @@ use jade_host::project::Projects;
 use jade_host::project::add_project_methods;
 use jade_host::session_store::DATABASE_FILE_NAME;
 use jade_host::session_store::SessionStore;
+use jade_host::settings::AllSettings;
 use jade_host::settings::HostSettings;
-use jade_host::settings::ProfileSettings;
 use jade_host::settings::add_setting_methods;
 use jade_host::socket::Router;
 use jade_host::socket::Server;
 use jade_host::socket::UnixSocketListener;
-use jade_host::state::DEFAULT_PROFILE;
 use jade_host::state::HostLock;
 use jade_host::state::StateDirectory;
 use jade_host::status::StatusSources;
@@ -110,7 +109,7 @@ async fn main() -> Result<(), Failure> {
 async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure> {
 	let environment = environment();
 	let state = StateDirectory::open(folder)?;
-	let store = Arc::new(SessionStore::open(&state.profile(DEFAULT_PROFILE).join(DATABASE_FILE_NAME))?);
+	let store = Arc::new(SessionStore::open(&state.data().join(DATABASE_FILE_NAME))?);
 	let configuration = plugin::configuration()?;
 	let plugins = Arc::new(plugin::load(folder, &environment, &configuration, &store.settings()?)?);
 	let listener = UnixSocketListener::bind_in(&state)?;
@@ -136,7 +135,7 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 
 	let host_settings = HostSettings::new(&configuration.sessions, &store.plugin_settings(HOST_SETTINGS)?);
 
-	let settings = ProfileSettings::new(
+	let settings = AllSettings::new(
 		Arc::clone(&plugins),
 		configuration.plugins,
 		Arc::clone(&host_settings),
@@ -149,7 +148,7 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 
 	let sessions = Sessions::new(
 		AgentRuntime { plugins, environment, statuses: statuses.clone(), access },
-		state.session_folders(DEFAULT_PROFILE)?,
+		state.session_folders()?,
 		SessionOptions::default(),
 		host_settings,
 		store,

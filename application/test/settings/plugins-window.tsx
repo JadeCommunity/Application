@@ -30,7 +30,7 @@ const declared: Setting[] = [
 		key: "temperature",
 		title: "Temperature",
 		description: "How much the answers vary.",
-		source: "profile",
+		source: "client",
 		control: { type: "number", value: 0.7, default: 0.5, minimum: 0, maximum: 1 },
 	},
 	{
@@ -45,7 +45,7 @@ const declared: Setting[] = [
 		key: "telemetry",
 		title: "Telemetry",
 		description: "Sends how long each turn took.",
-		source: "profile",
+		source: "client",
 		control: { type: "boolean", value: true, default: false },
 	},
 	{ key: "color", title: "Color", source: "default", control: { type: "color" as Unknown } },
