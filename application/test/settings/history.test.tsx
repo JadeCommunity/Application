@@ -182,6 +182,41 @@ describe("the keyboard", () => {
 		expect(path(application)).toBe("Settings/Language");
 	});
 
+	test("loses no arrow that comes right after a step back", async () => {
+		const application = await openAfter([]);
+		const press = async (...keys: string[]) => {
+			for (const key of keys) await application.keyboard.press(key);
+		};
+
+		for (let round = 0; round < 20; round += 1) {
+			await press("down", "down", "mod+[", "down");
+			expect([round, path(application)]).toEqual([round, "Settings/Notifications"]);
+
+			await press("mod+[", "mod+[");
+			expect([round, path(application)]).toEqual([round, "Settings/Appearance"]);
+		}
+	});
+
+	test("goes from a button that the keys dim to the other one", async () => {
+		const application = await openAfter(["Language"]);
+
+		// Back, which is before the search.
+		await application.press("label:Search settings");
+		await application.keyboard.press("shift+tab");
+		await application.keyboard.press("mod+[");
+		expect([path(application), ...steps(application)]).toEqual([
+			"Settings/Appearance",
+			undefined,
+			"Forward to Language",
+		]);
+
+		await application.keyboard.press("enter");
+		expect([path(application), ...steps(application)]).toEqual(["Settings/Language", "Back to Appearance", undefined]);
+
+		await application.keyboard.press("enter");
+		expect(path(application)).toBe("Settings/Appearance");
+	});
+
 	test("goes from a page to the list when nothing in the next one leads back", async () => {
 		const application = await openAfter([]);
 

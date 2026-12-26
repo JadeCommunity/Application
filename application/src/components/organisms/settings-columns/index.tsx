@@ -4,10 +4,9 @@ import type { SettingsNavigationRef } from "../settings-navigation";
 import type { ViewRef } from "nsh";
 
 import { Breadcrumb } from "@jade/components/breadcrumb";
-import { effect, inputModality, keymap, Scroll, untracked, View } from "nsh";
+import { effect, inputModality, Scroll, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
-import { HISTORY_SHORTCUTS } from "../../../navigation/history-commands";
 import { pathTo } from "../../../settings/pages";
 import { PanelHeader } from "../../molecules/panel-header";
 import { SettingsNavigation } from "../settings-navigation";
@@ -50,9 +49,6 @@ export function SettingsColumns(properties: SettingsColumnsProperties) {
 			ref: (link: ViewRef) => void pathLinks.set(identifier, link),
 		})),
 	];
-
-	keymap.bind(HISTORY_SHORTCUTS.back, () => properties.history.take("back"));
-	keymap.bind(HISTORY_SHORTCUTS.forward, () => properties.history.take("forward"));
 
 	let hasKeyboard = false;
 	let shown = open().identifier;
