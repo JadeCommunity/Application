@@ -48,7 +48,7 @@ export function createSamplePlugins(
 function changed(setting: Setting, value: SettingValue | undefined): Setting {
 	return {
 		...setting,
-		source: value ? "profile" : "default",
+		source: value ? "client" : "default",
 		problem: undefined,
 		// The value has the type of the control, as a host checks.
 		control: { ...setting.control, ...(value ?? { value: defaultOf(setting.control) }) } as SettingControl,

@@ -126,7 +126,7 @@ pub fn configuration() -> Result<Configuration, ConfigurationError> {
 }
 
 /// Loads the plugins from a copy in `state_directory`, with their settings from the configuration and from `stored`, the
-/// values that the profile keeps.
+/// values that the host keeps.
 pub fn load(
 	state_directory: &Path,
 	environment: &HostEnvironment,

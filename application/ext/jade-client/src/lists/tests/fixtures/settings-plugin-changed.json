@@ -29,7 +29,7 @@
 			"key": "environment",
 			"title": "Variables",
 			"description": "Variables for this agent only. They win over the ones of the plugin.",
-			"source": "profile",
+			"source": "client",
 			"control": {
 				"type": "variables",
 				"value": {

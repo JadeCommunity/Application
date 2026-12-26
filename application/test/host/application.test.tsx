@@ -588,7 +588,7 @@ test("says why it has no host when it cannot claim one", async () => {
 
 test("shows the plugins of the host in the settings once it is there, and sends it what the person changes", async () => {
 	const application = await open("./application.tsx", { platform: "macos", width: 1200, height: 780 });
-	const plugins = (program: string, source: "default" | "profile") => ({
+	const plugins = (program: string, source: "default" | "client") => ({
 		plugins: [
 			{
 				plugin: "pi",
@@ -624,7 +624,7 @@ test("shows the plugins of the host in the settings once it is there, and sends 
 	// Return again while the host has not answered sends nothing more, and the answer can come before the change.
 	await application.keyboard.press("enter");
 	await application.host.send("answer", {});
-	await application.host.send("plugins", plugins("pi-next", "profile"));
+	await application.host.send("plugins", plugins("pi-next", "client"));
 	expect(application.value("label:Program")).toBe("pi-next");
 
 	await application.press("label:Restore the default of Program: pi");
