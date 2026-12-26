@@ -39,7 +39,13 @@ case "${1:-}" in
 
 	package)
 		rm -rf "$package"
-		application/test/phone/nsh-ios.sh package application/test/phone/trial.tsx --target ios --name "Jade Trial" --id "$identifier" \
+
+		# NSH takes what a package has, such as why it adds to the photos, from the nsh.json whose entry it builds.
+		cp nsh.json "$evidence/nsh.json"
+		trap 'cp "$evidence/nsh.json" nsh.json' EXIT
+		sed -i "" "s#application/src/main.tsx#application/test/phone/trial.tsx#" nsh.json
+
+		application/test/phone/nsh-ios.sh package --target ios --name "Jade Trial" --id "$identifier" \
 			--out "$package" --sign "$sign" --profile "$(find_profile)"
 		;;
 

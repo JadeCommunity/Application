@@ -1,5 +1,11 @@
 import type { SampleSession } from "../../src/sessions/samples";
-import type { ContentBlock, ImageContent, ToolCall, TranscriptEntry } from "jade-client";
+import type { ContentBlock, ImageContent, RequestOutcome, ToolCall, TranscriptEntry } from "jade-client";
+
+// oxlint-disable-next-line unicorn/prefer-node-protocol -- NSH has this module only under the name without `node:`.
+import { mkdir, writeFile } from "fs/promises";
+
+import { Clipboard } from "nsh";
+import { Share } from "nsh-extra";
 
 import { newProjects, requests, sessions } from "../../src/sessions/fixtures";
 import { agentMessage, personMessage } from "../../src/sessions/messages";
@@ -7,6 +13,7 @@ import { pictures } from "../../src/sessions/pictures";
 import { createSamples } from "../../src/sessions/samples";
 import { textOf } from "../../src/sessions/transcript";
 import { openWindow } from "../../src/window";
+import { pictureBytes } from "./picture-bytes";
 
 // The application on a real phone without a host, for the first part of T-0105: every kind of thing that a session shows,
 // one with 300 entries and one whose agent never stops.
@@ -231,4 +238,32 @@ setInterval(() => {
 	steps.shift()?.();
 }, PIECE_MILLISECONDS);
 
-await openWindow(samples);
+const bytesOf = (file: string) =>
+	Object.entries(pictures).flatMap(([name, picture]) =>
+		file.startsWith(picture.file) ? (pictureBytes[name] ?? []) : [],
+	)[0];
+
+/** The samples have no files, and the system shares and copies only those. */
+const files = {
+	copyImage: async (file: string): Promise<RequestOutcome> => {
+		await Clipboard.writeImage(`data:image/png;base64,${bytesOf(file) ?? ""}`);
+
+		return { kind: "done" };
+	},
+	saveImage: async (file: string, name: string): Promise<RequestOutcome> => {
+		const folder = `${process.cacheDir}/session-images`;
+		const path = `${folder}/${name}.png`;
+
+		try {
+			await mkdir(folder, { recursive: true });
+			await writeFile(path, Buffer.from(bytesOf(file) ?? "", "base64"));
+			await Share.show({ title: name, files: [path] });
+		} catch (error) {
+			return { kind: "failed", failure: { reason: "other", message: String(error) } };
+		}
+
+		return { kind: "done" };
+	},
+};
+
+await openWindow({ ...samples, ...files });

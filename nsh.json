@@ -17,7 +17,7 @@
 		"clipboard": true,
 		"share": true,
 		"statusBar": true,
-		"fs": { "read": ["${cacheDir}/session-images", "${dataDir}/drafts"] },
+		"fs": { "read": ["${cacheDir}/session-images", "${dataDir}/drafts"], "write": ["${cacheDir}/session-images"] },
 		"process": { "execute": ["/usr/bin/defaults"], "env": ["JADE_STATE_DIRECTORY"] }
 	},
 	"application": {
