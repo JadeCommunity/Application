@@ -1,6 +1,7 @@
 import type { Glyph } from "@jade/icons";
 import type { JSX, ViewRef } from "nsh";
 
+import { platform } from "nsh";
 import { Button } from "nsh/base";
 
 import { Icon } from "../icon";
@@ -43,6 +44,12 @@ type IconButtonProperties = IconButtonContent & {
 	onPress?: () => void;
 };
 
+/**
+ * How far around the button a finger can press it, in points: 44 high, which Apple asks for. At its sides are often other
+ * buttons, 4 points away.
+ */
+const TOUCH_AROUND = { top: 8, bottom: 8, left: 2, right: 2 };
+
 /** An icon, or something as small in its place, such as a `ProgressRing`. */
 type IconButtonContent = { icon: Glyph; children?: undefined } | { icon?: undefined; children: JSX.Element };
 
@@ -68,6 +75,7 @@ export function IconButton(properties: IconButtonProperties) {
 			tooltip={tooltip}
 			disabled={properties.disabled}
 			focusable={properties.focusable}
+			hitSlop={platform.desktop ? undefined : TOUCH_AROUND}
 			class={classes().base({ class: properties.class })}
 			onPress={properties.onPress}
 		>
