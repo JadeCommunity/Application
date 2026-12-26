@@ -1,7 +1,8 @@
 import type { JSX, ScrollRef, ViewStyle } from "nsh";
 
-import { cleanup, computed, keymap, Scroll, signal, View } from "nsh";
+import { cleanup, computed, inputModality, keymap, Scroll, signal, untracked, View } from "nsh";
 
+import { createEdgeFade } from "../../edge-fade";
 import { scrollRegionClasses } from "./classes";
 
 /** Over how many points the content fades out at an edge with more of it, which is less than a line of a text. */
@@ -52,6 +53,7 @@ export function ScrollRegion(properties: ScrollRegionProperties) {
 	const classes = () => scrollRegionClasses({ horizontal: properties.horizontal });
 	const viewport = signal({ width: 0, height: 0 });
 	const content = signal({ width: 0, height: 0 });
+	const hasKeyboard = signal(false);
 
 	/** How far it can scroll, in points. */
 	const range = computed(() =>
@@ -71,6 +73,8 @@ export function ScrollRegion(properties: ScrollRegionProperties) {
 
 	const axis = () => (properties.horizontal ? "horizontal" : "vertical");
 	const step = () => STEP[axis()];
+	const fade = createEdgeFade(untracked(axis), FADE[untracked(axis)]);
+
 	const back = () => goTo(offset - step());
 	const forth = () => goTo(offset + step());
 
@@ -101,25 +105,35 @@ export function ScrollRegion(properties: ScrollRegionProperties) {
 			accessibilityLabel={properties.label}
 			horizontal={properties.horizontal}
 			focusable={range() > 0}
-			fadingEdgeLength={FADE[axis()]}
+			fadingEdgeLength={fade.length}
 			testID={properties.testID}
 			class={classes().base({ class: properties.class })}
-			style={properties.style}
+			// A mask would fade the ring too.
+			style={{ ...properties.style, maskImage: hasKeyboard() ? undefined : fade.mask() }}
 			onLayout={({ bounds }) => {
 				viewport.set(bounds.size);
+				fade.setViewport(bounds.size);
 				tellEnd();
 			}}
 			onScroll={(event) => {
 				offset = properties.horizontal ? event.offset.x : event.offset.y;
+				fade.scrolled(event.offset);
 				tellEnd();
 			}}
-			onFocus={bind}
-			onBlur={() => unbind()}
+			onFocus={() => {
+				hasKeyboard.set(inputModality() === "keyboard");
+				bind();
+			}}
+			onBlur={() => {
+				hasKeyboard.set(false);
+				unbind();
+			}}
 		>
 			<View
 				class={classes().content({ class: properties.contentClass })}
 				onLayout={({ bounds }) => {
 					content.set(bounds.size);
+					fade.setContent(bounds.size);
 					tellEnd();
 					properties.onContentHeight?.(bounds.size.height);
 				}}

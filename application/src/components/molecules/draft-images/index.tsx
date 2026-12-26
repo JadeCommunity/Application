@@ -2,6 +2,7 @@ import type { ComposerImages, RefusedImage } from "../../../sessions/images";
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { Accessor, ViewRef } from "nsh";
 
+import { createEdgeFade } from "@jade/components/edge-fade";
 import { Icon } from "@jade/components/icon";
 import { IconButton } from "@jade/components/icon-button";
 import { Tooltip } from "@jade/components/tooltip";
@@ -64,6 +65,7 @@ export function DraftImages(properties: DraftImagesProperties) {
 	const classes = () => draftImagesClasses();
 	const shown = computed(() => properties.images.images);
 	const removals = new Map<string, ViewRef>();
+	const fade = createEdgeFade("horizontal", FADE);
 
 	const problem = computed(() => {
 		const { problem: found } = properties.images;
@@ -113,75 +115,79 @@ export function DraftImages(properties: DraftImagesProperties) {
 				<Scroll
 					horizontal
 					scrollbar={false}
-					fadingEdgeLength={FADE}
+					fadingEdgeLength={fade.length}
+					style={{ maskImage: fade.mask() }}
+					onLayout={({ bounds }) => fade.setViewport(bounds.size)}
+					onScroll={({ offset }) => fade.scrolled(offset)}
 					class={classes().row()}
-					contentClass={classes().rowContent()}
 				>
-					<Each of={[...shown()]} key={(image) => image.identifier}>
-						{(image, index) => {
-							const { identifier } = image();
-							const label = () => describeImage(shown(), index());
-							const removeTooltip = <Tooltip label={t("images.removeAction")} placement="top" />;
+					<View class={classes().rowContent()} onLayout={({ bounds }) => fade.setContent(bounds.size)}>
+						<Each of={[...shown()]} key={(image) => image.identifier}>
+							{(image, index) => {
+								const { identifier } = image();
+								const label = () => describeImage(shown(), index());
+								const removeTooltip = <Tooltip label={t("images.removeAction")} placement="top" />;
 
-							// Delete belongs to the image only while the keyboard is on it.
-							let unbind = () => {};
+								// Delete belongs to the image only while the keyboard is on it.
+								let unbind = () => {};
 
-							cleanup(() => {
-								unbind();
-								removals.delete(identifier);
-							});
+								cleanup(() => {
+									unbind();
+									removals.delete(identifier);
+								});
 
-							return (
-								<View
-									onFocusIn={() => {
-										unbind = keymap.bind({ backspace: () => remove(image()), delete: () => remove(image()) });
-									}}
-									onFocusOut={() => unbind()}
-								>
-									<Button
-										testID="draftImage"
-										accessibilityLabel={label()}
-										class={classes().image()}
-										onPress={() => properties.onOpen(shown(), index())}
+								return (
+									<View
+										onFocusIn={() => {
+											unbind = keymap.bind({ backspace: () => remove(image()), delete: () => remove(image()) });
+										}}
+										onFocusOut={() => unbind()}
 									>
-										<Picture
-											image={image()}
-											read={properties.read}
-											isAway={properties.isAway}
-											class={classes().picture()}
-										/>
-										<View class={classes().edge()} />
-									</Button>
-									<Button
-										ref={(element) => removals.set(identifier, element)}
-										accessibilityLabel={t("images.remove", { name: label() })}
-										tooltip={removeTooltip}
-										hitSlop={2}
-										class={classes().remove()}
-										onPress={() => remove(image())}
-									>
-										<Icon glyph={xIcon} size={12} class={classes().removeIcon()} />
-									</Button>
-								</View>
-							);
-						}}
-					</Each>
-					<If when={properties.images.isAdding}>
-						{() => {
-							const entrance = createMotion({ enter: "fadeIn", delay: ADDING_DELAY_MILLISECONDS });
+										<Button
+											testID="draftImage"
+											accessibilityLabel={label()}
+											class={classes().image()}
+											onPress={() => properties.onOpen(shown(), index())}
+										>
+											<Picture
+												image={image()}
+												read={properties.read}
+												isAway={properties.isAway}
+												class={classes().picture()}
+											/>
+											<View class={classes().edge()} />
+										</Button>
+										<Button
+											ref={(element) => removals.set(identifier, element)}
+											accessibilityLabel={t("images.remove", { name: label() })}
+											tooltip={removeTooltip}
+											hitSlop={2}
+											class={classes().remove()}
+											onPress={() => remove(image())}
+										>
+											<Icon glyph={xIcon} size={12} class={classes().removeIcon()} />
+										</Button>
+									</View>
+								);
+							}}
+						</Each>
+						<If when={properties.images.isAdding}>
+							{() => {
+								const entrance = createMotion({ enter: "fadeIn", delay: ADDING_DELAY_MILLISECONDS });
 
-							return (
-								<View
-									accessible
-									accessibilityLabel={t("images.adding")}
-									class={classes().adding()}
-									style={entrance.style}
-								>
-									<View class={classes().ring()} />
-								</View>
-							);
-						}}
-					</If>
+								return (
+									<View
+										accessible
+										accessibilityLabel={t("images.adding")}
+										class={classes().adding()}
+										style={entrance.style}
+									>
+										<View class={classes().ring()} />
+									</View>
+								);
+							}}
+						</If>
+					</View>
 				</Scroll>
 			</If>
 			<If when={refusals().length > 0}>
