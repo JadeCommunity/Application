@@ -2,7 +2,7 @@ import type { Folds } from "../../../navigation/folds";
 import type { DraftRow as Draft } from "../../../sessions/draft-rows";
 import type { SessionGroup } from "../../../sessions/groups";
 import type { Session, SessionState, Settling } from "../../../sessions/session";
-import type { Accessor, InputRef, ScrollRef } from "nsh";
+import type { Accessor, InputRef, JSX, ScrollRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
@@ -62,6 +62,9 @@ type SessionListProperties = {
 	 * list then scrolls under them and has none of these itself.
 	 */
 	hasBars?: boolean;
+
+	/** What stands over the sessions, or in their place. */
+	notice?: JSX.Element;
 
 	sessions: Session[];
 
@@ -503,6 +506,7 @@ export function SessionList(properties: SessionListProperties) {
 				onTouchEnd={press.end}
 				onTouchCancel={press.release}
 			>
+				{properties.notice}
 				<If when={drafts().length > 0}>
 					<View class={classes().group()}>
 						<Text role="header" accessibilityLevel={2} class={classes().groupLabel()}>

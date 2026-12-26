@@ -56,6 +56,7 @@ import { ContextRing } from "./components/molecules/context-ring";
 import { contextItem, ContextSheet } from "./components/molecules/context-sheet";
 import { HostBanner } from "./components/molecules/host-banner";
 import { HostProblem } from "./components/molecules/host-problem";
+import { HostStatus } from "./components/molecules/host-status";
 import { SessionPath } from "./components/molecules/session-path";
 import { CommandCenter } from "./components/organisms/command-center";
 import { Conversation } from "./components/organisms/conversation";
@@ -302,6 +303,21 @@ export function Application(properties: ApplicationProperties) {
 
 		return notice !== undefined && (showsConversation() || notice.kind === "reconnecting");
 	};
+
+	/** What the list says of the host where it has the whole screen, because the notices are on the page of a session. */
+	const listNotice = () => (
+		<If when={showsListAlone() ? host?.notice() : undefined}>
+			{(notice) => (
+				<HostStatus
+					state={notice()}
+					isAlone={sessions.all().length === 0 && draftRows().length === 0}
+					trying={host?.state().kind === "connecting"}
+					onTryAgain={() => host?.tryAgain()}
+					onOpenLog={() => host?.openLog()}
+				/>
+			)}
+		</If>
+	);
 
 	/** Whether anything stands over the conversation. */
 	const hasNotices = () =>
@@ -832,6 +848,7 @@ export function Application(properties: ApplicationProperties) {
 					sidebar={
 						<SessionList
 							hasBars={HAS_SYSTEM_BUTTONS}
+							notice={listNotice()}
 							sessions={listed()}
 							loaded={sessions.isLoaded()}
 							selected={navigation.session()}
