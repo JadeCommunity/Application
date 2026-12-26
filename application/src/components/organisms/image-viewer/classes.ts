@@ -17,4 +17,13 @@ export const imageViewerClasses = tv({
 		failure: "items-center gap-3",
 		failureText: "text-muted-foreground text-sm",
 	},
+	variants: {
+		/** On a phone the clock, the camera and the indicator at the bottom stand over the edges. */
+		touch: {
+			true: {
+				actions: "mt-[env(safe-area-inset-top)] mr-[env(safe-area-inset-right)]",
+				caption: "mb-[env(safe-area-inset-bottom)]",
+			},
+		},
+	},
 });

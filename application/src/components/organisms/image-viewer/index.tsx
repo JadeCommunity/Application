@@ -4,7 +4,20 @@ import type { Accessor } from "nsh";
 import { Button } from "@jade/components/button";
 import { IconButton } from "@jade/components/icon-button";
 import { checkIcon, chevronLeftIcon, chevronRightIcon, copyIcon, downloadIcon, xIcon } from "@jade/icons";
-import { announce, cleanup, computed, effect, Image, keymap, signal, Text, untracked, View, windowSize } from "nsh";
+import {
+	announce,
+	cleanup,
+	computed,
+	effect,
+	Image,
+	keymap,
+	platform,
+	signal,
+	Text,
+	untracked,
+	View,
+	windowSize,
+} from "nsh";
 import { Dialog } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -112,7 +125,7 @@ type LargeImageProperties = Pick<ImageViewerProperties, "isAway" | "onClose" | "
 };
 
 function LargeImage(properties: LargeImageProperties) {
-	const classes = () => imageViewerClasses();
+	const classes = () => imageViewerClasses({ touch: !platform.desktop });
 	const file = createImageFile(
 		untracked(() => properties.image),
 		(image) => properties.read(image),
