@@ -8,6 +8,7 @@
 		"./focus-ring": "./src/focus-ring.ts",
 		"./list-row": "./src/list-row.ts",
 		"./press-scale": "./src/press-scale.ts",
+		"./scroll-extent": "./src/scroll-extent.ts",
 		"./*": "./src/components/*/index.tsx"
 	},
 	"dependencies": {
