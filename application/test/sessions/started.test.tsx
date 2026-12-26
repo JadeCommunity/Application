@@ -125,20 +125,24 @@ describe("a step that started a session", () => {
 describe("the queue of a session with others", () => {
 	test("has the reports on a line of their own, under the prompts", async () => {
 		const application = await openSession("Reports and prompts wait");
+		await application.press("id:queueToggle");
+
 		const rows = application.layout(`${ROW} >> nth=1`);
 		const line = application.layout(REPORTS);
 
 		expect(application.shows(`${REPORTS} >> text:2 reports`)).toBe(true);
-		expect(line?.y).toBeGreaterThan((rows?.y ?? 0) + (rows?.height ?? 0));
+		expect(line?.y).toBeGreaterThanOrEqual((rows?.y ?? 0) + (rows?.height ?? 0));
 	});
 
 	test("lets nobody change or remove what an agent wrote", async () => {
 		const application = await openSession("Reports and prompts wait");
+		await application.press("id:queueToggle");
+
 		const row = `label:/^${PLUGINS} wrote: Which of both do I take\\?\\. Queued, 2 of 2$/`;
 
 		await application.hover(row);
 		expect([application.count("label:Change"), application.count("label:Remove")]).toEqual([0, 0]);
-		expect(application.count("label:Stop the agent and send now")).toBe(1);
+		expect(application.count("label:Stop and send")).toBe(1);
 
 		await application.press(row);
 		await application.wait(REST);

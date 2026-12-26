@@ -97,12 +97,12 @@ const LINES_UNDER_CARD = [
 	{ lines: "two", height: 48 },
 ] as const;
 
-/** The line that stands for a queue under a card, with the edge around it and the space under it, in points. */
-const FOLDED_QUEUE = platform.desktop ? 37 : 38 + CARD_SPACE;
+/** The line that stands for a queue under a card, with the edge and the space around it, in points. */
+const FOLDED_QUEUE = platform.desktop ? 45 : 53;
 
 /** The rows of the queue take this part of what the field leaves of the screen, within these limits, in points. */
 const QUEUE_SHARE = 0.45;
-const QUEUE_HEIGHTS = { least: 76, most: 264 };
+const QUEUE_HEIGHTS = { least: 76, most: platform.desktop ? 184 : 264 };
 
 type ComposerProperties = {
 	/**
@@ -237,7 +237,8 @@ export function Composer(properties: ComposerProperties) {
 
 		// Nobody decides about a request through a text that passes behind, so the field is as opaque as the card then. Glass
 		// would also show what fills its corners.
-		return floats() && !attachment.card() ? FLOATING_SURFACE : "card";
+		// The card of the queue goes on behind them.
+		return floats() && !attachment.card() && !showsQueue() ? FLOATING_SURFACE : "card";
 	};
 
 	/** A field of a phone has no ring, and the glass of the system draws an edge of its own. */
@@ -248,6 +249,12 @@ export function Composer(properties: ComposerProperties) {
 	};
 
 	const hasQueue = computed(() => (properties.queue?.prompts.length ?? 0) > 0);
+
+	/** Whether its card is there, also for reports or a problem alone. */
+	const showsQueue = computed(
+		() => hasQueue() || (properties.queue?.reports.length ?? 0) > 0 || properties.queueProblem !== undefined,
+	);
+
 	/** The least height with which the card shows what it asks for, in points. */
 	const need = signal(0);
 	const cardNeed = () => (attachment.card() ? need() : 0);
@@ -611,7 +618,6 @@ export function Composer(properties: ComposerProperties) {
 							onCloseProblem={() => properties.onCloseQueueProblem?.()}
 							isRunning={isRunning()}
 							isBehind={isBehindCard()}
-							space={CARD_SPACE}
 							maxHeight={queueRoom()}
 							disabled={properties.sendDisabled === true}
 							read={properties.readImage}

@@ -9,6 +9,7 @@ const PROMPT = "label:Prompt";
 const EDIT = "label:Changing a queued message";
 const ROW = "id:queuedPrompt";
 const HEAD = "id:queueHead";
+const TOGGLE = "id:queueToggle";
 const FIRST = "Run the tests of the host too.";
 const SECOND = "text:/^Then look at the errors/";
 
@@ -20,6 +21,17 @@ async function openSession(title: string, options?: OpenOptions): Promise<App> {
 	const application = await open("./queues.tsx", { ...WINDOW, clock: {}, ...options });
 
 	await application.press(`text:${title} >> nth=0`);
+	await application.wait(REST);
+
+	return application;
+}
+
+/** The same with every message of its queue in sight, and not the next one alone. */
+async function openList(title: string, options?: OpenOptions): Promise<App> {
+	const application = await openSession(title, options);
+
+	if (application.count(TOGGLE) > 0) await application.press(TOGGLE);
+
 	await application.wait(REST);
 
 	return application;
@@ -81,7 +93,7 @@ describe("a message during a turn", () => {
 	});
 
 	test("goes at once when no turn runs, also over a paused queue", async () => {
-		const application = await openSession("Stopped by the person");
+		const application = await openList("Stopped by the person");
 
 		await application.type(PROMPT, "go on like this");
 		await press(application, "enter");
@@ -93,7 +105,7 @@ describe("a message during a turn", () => {
 	});
 
 	test("stays in the field when 20 wait, and says over it what to do", async () => {
-		const application = await openSession("Twenty messages");
+		const application = await openList("Twenty messages");
 
 		await application.type(PROMPT, "one more");
 		await press(application, "enter");
@@ -110,7 +122,7 @@ describe("a message during a turn", () => {
 
 describe("the change of a message", () => {
 	test("has the field for itself, and gives it back to the draft", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.type(PROMPT, "a draft");
 		await application.press(SECOND);
@@ -132,7 +144,7 @@ describe("the change of a message", () => {
 	});
 
 	test("sends nothing with the second press of a double one that saves it", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.type(PROMPT, "a draft");
 		await application.press(`text:${FIRST}`);
@@ -146,7 +158,7 @@ describe("the change of a message", () => {
 	});
 
 	test("takes no other image, and says so", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.press(SECOND);
 		await application.paste(EDIT, { uris: ["file:///Users/person/Desktop/Chart.png"] });
@@ -157,7 +169,7 @@ describe("the change of a message", () => {
 	});
 
 	test("asks before it goes, only when the person wrote something", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 		let answer = "Keep my text";
 		application.onDialog(() => answer);
 
@@ -180,7 +192,7 @@ describe("the change of a message", () => {
 	});
 
 	test("ends with the turn when the person wrote nothing, and the draft is back", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.type(PROMPT, "a draft");
 		await application.press(`text:${FIRST}`);
@@ -209,7 +221,7 @@ describe("the change of a message", () => {
 		},
 	])
 		test(`stays when ${ends} meanwhile, and goes as another message`, async () => {
-			const application = await openSession("Three messages");
+			const application = await openList("Three messages");
 
 			await application.type(PROMPT, "a draft");
 			await application.press(`text:${FIRST}`);
@@ -225,14 +237,14 @@ describe("the change of a message", () => {
 		});
 
 	test("is there after the application starts again, with the draft behind it", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.type(PROMPT, "a draft");
 		await application.press(SECOND);
 		await application.press("label:Remove Image 1 of 2");
 		await press(application, "k");
 
-		const next = await openSession("Three messages", { storage: application.storage() });
+		const next = await openList("Three messages", { storage: application.storage() });
 		expect([next.value(EDIT)?.endsWith("last week.k"), next.count("id:draftImage")]).toEqual([true, 1]);
 
 		next.onDialog(() => "Discard");
@@ -244,7 +256,7 @@ describe("the change of a message", () => {
 
 describe("a message that waits", () => {
 	test("goes away with a press, and the same button gives its text back until the pointer leaves", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.type(PROMPT, "a draft");
 		await application.hover(SECOND);
@@ -252,7 +264,7 @@ describe("a message that waits", () => {
 		await application.wait(REST);
 		expect([asked(application), waiting(application)]).toEqual([["remove second"], ["Run", "Then", "images"]]);
 
-		await application.press("label:Put it back in the field");
+		await application.press("label:Put back");
 		await application.wait(REST);
 		expect(waiting(application)).toEqual(["Run", "images"]);
 		expect(application.value(PROMPT)?.startsWith("a draft\n\nThen look")).toBe(true);
@@ -266,7 +278,7 @@ describe("a message that waits", () => {
 	});
 
 	test("moves, goes and leaves with the keyboard alone", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		// From the empty field to the row over it, and back.
 		await press(application, "up", "down", "x", "backspace", "up", "up");
@@ -282,7 +294,7 @@ describe("a message that waits", () => {
 		expect(waiting(application)).toEqual(["Run", "images", "Then"]);
 
 		// Its buttons are at the right.
-		await press(application, "right", "right", "right", "space", "down", "mod+enter");
+		await press(application, "right", "right", "space", "down", "mod+enter");
 		await application.wait(REST);
 		expect(asked(application)).toEqual([
 			"move second before first",
@@ -300,9 +312,9 @@ describe("a message that waits", () => {
 	});
 
 	test("follows the pointer to another place, and a press on it is no move", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
-		await application.drag(`text:${FIRST}`, { x: 0, y: 70 });
+		await application.drag(`text:${FIRST}`, { x: 0, y: 40 });
 		await application.wait(REST);
 		expect([asked(application), waiting(application)]).toEqual([
 			["move first before third"],
@@ -324,7 +336,7 @@ describe("a message that waits", () => {
 	});
 
 	test("stays where it was when Escape ends the move, or when a turn ends meanwhile", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.dragAndHold(`text:${FIRST}`, { x: 0, y: 70 });
 		await press(application, "escape");
@@ -340,7 +352,7 @@ describe("a message that waits", () => {
 	});
 
 	test("stays under the pointer when a turn ends during a press, and shows no message twice", async () => {
-		const application = await openSession("Twenty messages");
+		const application = await openList("Twenty messages");
 		const second = `${ROW} >> text:/^2[.] /`;
 		const place = application.layout(second)?.y;
 
@@ -361,7 +373,7 @@ describe("a message that waits", () => {
 	});
 
 	test("follows the queue again after a request folded it during a press", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.host.send("duringPress", { event: "ask", value: "three" });
 		await application.dragAndHold(`text:${FIRST}`, { x: 0, y: 0 });
@@ -377,10 +389,10 @@ describe("a message that waits", () => {
 	});
 
 	test("goes at once, which ends the turn and leaves the others waiting", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.hover("text:4 images");
-		await application.press("label:Stop the agent and send now");
+		await application.press("label:Stop and send");
 		await application.wait(REST);
 
 		expect([asked(application), waiting(application)]).toEqual([["send third now"], ["Run", "Then"]]);
@@ -388,11 +400,11 @@ describe("a message that waits", () => {
 	});
 
 	test("shows that it goes until the turn before it ended, and one double press removes one", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.host.send("hold", true);
 		await application.hover("text:4 images");
-		await application.press("label:Stop the agent and send now");
+		await application.press("label:Stop and send");
 		expect(application.count("id:sendingQueued")).toBe(1);
 		await application.host.send("hold", false);
 		await application.wait(REST);
@@ -400,12 +412,12 @@ describe("a message that waits", () => {
 
 		await application.hover(SECOND);
 		await application.press("label:Remove");
-		await application.press("label:Put it back in the field");
+		await application.press("label:Put back");
 		expect([asked(application), application.value(PROMPT)]).toEqual([["send third now", "remove second"], ""]);
 	});
 
 	test("cannot be taken from the agent once it has it, and says so", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.host.send("hold", true);
 		await application.hover(`text:${FIRST}`);
@@ -419,6 +431,115 @@ describe("a message that waits", () => {
 	});
 });
 
+describe("a queue with several messages", () => {
+	const OTHERS = `${TOGGLE} >> text:+2`;
+
+	/** The places from the top of the rows that have the button that sends. The row with the keyboard is drawn last. */
+	const withButtons = (application: App) => {
+		const heights = (selector: string) =>
+			Array.from(
+				{ length: application.count(selector) },
+				(_, index) => application.layout(`${selector} >> nth=${index}`)?.y ?? 0,
+			);
+
+		return heights("label:Stop and send").map((button) => heights(ROW).filter((row) => row < button).length - 1);
+	};
+
+	test("shows the next one with the number of the others, and all of them after a press", async () => {
+		const application = await openSession("Three messages");
+
+		expect([waiting(application), application.shows(OTHERS)]).toEqual([["Run"], true]);
+		expect(application.count("label:Show 2 more")).toBe(1);
+
+		await application.press(TOGGLE);
+		await application.wait(REST);
+		expect([waiting(application), application.shows(OTHERS)]).toEqual([["Run", "Then", "images"], false]);
+
+		await application.press("label:Show only the next one");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["Run"]);
+
+		// The caret is for the composer again.
+		await press(application, "k");
+		expect(application.value(PROMPT)).toBe("k");
+	});
+
+	test("gives the buttons to the row under the pointer or the keyboard, and to the next one without them", async () => {
+		const application = await openList("Three messages");
+
+		await application.hover("id:transcript");
+		expect(withButtons(application)).toEqual([0]);
+
+		await application.hover("text:4 images");
+		expect(withButtons(application)).toEqual([2]);
+
+		await application.hover("id:transcript");
+		await press(application, "up", "up");
+		await application.wait(REST);
+		expect(withButtons(application)).toEqual([1]);
+	});
+
+	test("goes on with the next one as a turn ends, and closes once one is left", async () => {
+		const closed = await openSession("Three messages");
+
+		await closed.host.send("endTurn", "three");
+		expect([waiting(closed), closed.shows(`${TOGGLE} >> text:+1`)]).toEqual([["Then"], true]);
+
+		const application = await openList("Three messages");
+
+		await application.host.send("endTurn", "three");
+		expect(waiting(application)).toEqual(["Then", "images"]);
+		await application.host.send("endTurn", "three");
+		expect([waiting(application), application.count(TOGGLE)]).toEqual([["images"], 0]);
+
+		await application.type(PROMPT, "next");
+		await press(application, "enter");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["images"]);
+	});
+
+	test("is closed again after another session was open", async () => {
+		const application = await openList("Three messages");
+
+		await application.press("text:One message >> nth=0");
+		await application.press("text:Three messages >> nth=0");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["Run"]);
+	});
+
+	test("shows the others when the keyboard goes to it or moves the next one", async () => {
+		const application = await openSession("Three messages");
+
+		await press(application, "up");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["Run", "Then", "images"]);
+
+		// Its row is one stop of Tab before the button that opens the others.
+		await application.press(TOGGLE);
+		await application.wait(REST);
+		await press(application, "shift+tab", "shift+tab", "alt+down");
+		await application.wait(REST);
+		expect(waiting(application)).toEqual(["Then", "Run", "images"]);
+	});
+
+	test("says why it is paused without a press, and then only sends", async () => {
+		const application = await openSession("Stopped by the person");
+
+		expect(application.shows(`${HEAD} >> text:Queue paused: the agent did not finish.`)).toBe(true);
+		expect([waiting(application), application.count(`${ROW} >> label:Send`)]).toEqual([["Run"], 1]);
+	});
+
+	test("has room for the text of the next one in a narrow window, until the pointer comes", async () => {
+		const application = await openSession("Three messages", { width: 720, height: 480 });
+
+		await application.hover("id:transcript");
+		expect(withButtons(application)).toEqual([]);
+
+		await application.hover(`text:${FIRST}`);
+		expect(withButtons(application)).toEqual([0]);
+	});
+});
+
 describe("a message that waits, on a phone", () => {
 	const PHONE = { platform: "android", width: 393, height: 852 } as const;
 	const PUT_BACK = "text:Put back";
@@ -428,7 +549,7 @@ describe("a message that waits, on a phone", () => {
 	const LONG = { x: -300 };
 
 	const openRow = async () => {
-		const application = await openSession("Three messages", PHONE);
+		const application = await openList("Three messages", PHONE);
 
 		await application.drag(FIRST, SHORT);
 		await application.wait(REST);
@@ -453,7 +574,7 @@ describe("a message that waits, on a phone", () => {
 	});
 
 	test("goes away with a long swipe, and its row with it after a while", async () => {
-		const application = await openSession("Three messages", PHONE);
+		const application = await openList("Three messages", PHONE);
 
 		await application.drag(FIRST, LONG);
 		await application.wait(REST);
@@ -476,6 +597,18 @@ describe("a message that waits, on a phone", () => {
 		expect(application.shows(EDIT)).toBe(true);
 	});
 
+	test("moves with a finger on its grip, and scrolls with one beside it", async () => {
+		const application = await openList("Three messages", PHONE);
+
+		await application.drag(FIRST, { x: 0, y: 50 });
+		await application.wait(REST);
+		expect(asked(application)).toEqual([]);
+
+		await application.drag("id:grip >> nth=0", { x: 0, y: 50 });
+		await application.wait(REST);
+		expect(asked(application)).toEqual(["move first before third"]);
+	});
+
 	test("has in its menu what it can do now", () => {
 		const names = (...actions: string[]) =>
 			queueMenu({ actions: new Set(actions), sendNow: "Send now" }).map(({ items }) => items?.map(({ id }) => id));
@@ -495,7 +628,7 @@ describe("a paused queue", () => {
 		["A reason of a newer host", "The queue is paused."],
 	])
 		test(`says why, and goes on with one press: ${title}`, async () => {
-			const application = await openSession(title);
+			const application = await openList(title);
 			const count = application.count(ROW);
 
 			expect(application.shows(`${HEAD} >> text:${text}`)).toBe(true);
@@ -507,7 +640,7 @@ describe("a paused queue", () => {
 		});
 
 	test("goes on after the person picked a model that takes the images, and says so until then", async () => {
-		const application = await openSession("A model without images");
+		const application = await openList("A model without images");
 		const reason = "This model does not take images. Choose another model, or remove the images.";
 
 		expect(application.shows(`${HEAD} >> text:/this model does not take the next images/`)).toBe(true);
@@ -561,7 +694,7 @@ describe("a paused queue", () => {
 describe("a session that is slow or not there", () => {
 	/** The application as it starts again with a change that was kept, before the host brings the session. */
 	async function startWithChange(...written: string[]): Promise<App> {
-		const before = await openSession("Three messages");
+		const before = await openList("Three messages");
 
 		await before.type(PROMPT, "a draft");
 		await before.press(`text:${FIRST}`);
@@ -590,7 +723,7 @@ describe("a session that is slow or not there", () => {
 		await press(application, "enter", "enter");
 		await application.wait(REST);
 		expect(asked(application)).toEqual([`change first to ${FIRST}k with 0`]);
-		expect([application.value(PROMPT), application.count(ROW)]).toEqual(["a draft", 3]);
+		expect([application.value(PROMPT), waiting(application)]).toEqual(["a draft", ["Run"]]);
 	});
 
 	test("asks before a change goes only when the person wrote something, also before its message is there", async () => {
@@ -608,7 +741,7 @@ describe("a session that is slow or not there", () => {
 	});
 
 	test("keeps a text that Return came too early for, and sends it with the next one", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.press(`text:${FIRST}`);
 		await press(application, "k");
@@ -625,7 +758,7 @@ describe("a session that is slow or not there", () => {
 	});
 
 	test("sends a late change once, also when another session was open while the host was slow", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.press(`text:${FIRST}`);
 		await press(application, "k");
@@ -644,7 +777,7 @@ describe("a session that is slow or not there", () => {
 	});
 
 	test("keeps what the person takes out of a change while that is saved", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.press(SECOND);
 		await application.wait(REST);
@@ -662,13 +795,13 @@ describe("a session that is slow or not there", () => {
 	});
 
 	test("gives a removed message back while the host is away, with every image", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.hover("text:4 images");
 		await application.press("label:Remove");
 		await application.wait(REST);
 		await application.host.send("failing", { reason: "hostAway" });
-		await application.press("label:Put it back in the field");
+		await application.press("label:Put back");
 		await application.wait(REST);
 		expect([application.count("id:draftImage"), waiting(application)]).toEqual([4, ["Run", "Then"]]);
 	});
@@ -679,23 +812,24 @@ describe("a session that is slow or not there", () => {
 		await application.host.send("losing", true);
 		await application.press("text:Three messages >> nth=0");
 		await application.wait(REST);
+		await application.press(TOGGLE);
 		await application.hover(SECOND);
 		await application.press("label:Remove");
 		await application.wait(REST);
-		await application.press("label:Put it back in the field");
+		await application.press("label:Put back");
 		await application.wait(REST);
 		expect([application.value(PROMPT)?.slice(0, 4), application.count("id:draftImage")]).toEqual(["Then", 0]);
 		expect(application.shows("text:/^The host does not have Image 1 of the message any more/")).toBe(true);
 	});
 
 	test("sends a message that was put back only with its images", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.hover(SECOND);
 		await application.press("label:Remove");
 		await application.wait(REST);
 		await application.host.send("hold", true);
-		await application.press("label:Put it back in the field");
+		await application.press("label:Put back");
 		await press(application, "enter");
 		expect(asked(application)).toEqual(["remove second"]);
 		expect(application.value(PROMPT)?.slice(0, 4)).toBe("Then");
@@ -706,7 +840,7 @@ describe("a session that is slow or not there", () => {
 	});
 
 	test("keeps the row of a removed message when the person keeps the change in the field", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 		application.onDialog(() => "Keep my text");
 
 		await application.press(`text:${FIRST}`);
@@ -715,14 +849,14 @@ describe("a session that is slow or not there", () => {
 		await application.hover(SECOND);
 		await application.press("label:Remove");
 		await application.wait(REST);
-		await application.press("label:Put it back in the field");
+		await application.press("label:Put back");
 		await application.wait(REST);
 		expect([application.value(EDIT), waiting(application)]).toEqual([`${FIRST}k`, ["Run", "Then", "images"]]);
-		expect(application.shows("label:Put it back in the field")).toBe(true);
+		expect(application.shows("label:Put back")).toBe(true);
 	});
 
 	test("lets go of a row that the pointer holds as the session goes, and is as before when it is back", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.dragAndHold(`text:${FIRST}`, { x: 0, y: 70 });
 		await application.host.send("keepBack", true);
@@ -742,7 +876,7 @@ describe("a session that is slow or not there", () => {
 	});
 
 	test("takes a press on a row after a turn ended while the pointer held another one", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.dragAndHold("text:4 images", { x: 0, y: -40 });
 		await application.host.send("endTurn", "three");
@@ -753,7 +887,7 @@ describe("a session that is slow or not there", () => {
 	});
 
 	test("leaves the keyboard where the person took it while the host was slow", async () => {
-		const application = await openSession("Three messages");
+		const application = await openList("Three messages");
 
 		await application.host.send("hold", true);
 		await press(application, "up", "mod+enter", "down", "a");
@@ -766,7 +900,7 @@ describe("a session that is slow or not there", () => {
 
 	test("says where a message is only after it moved", async () => {
 		const said: string[] = [];
-		const application = await openSession("Three messages", {
+		const application = await openList("Three messages", {
 			modules: { nsh: { announce: (text: string) => void said.push(text) } },
 		});
 
@@ -831,19 +965,21 @@ for (const { width, height } of [
 
 			await application.press("role:button[Allow]");
 			await application.wait(1000);
-			expect([application.count("id:request"), application.shows(HEAD), application.count(ROW)]).toEqual([0, false, 3]);
+			expect([application.count("id:request"), application.shows(HEAD), application.count(ROW)]).toEqual([0, false, 1]);
 
 			await application.press(`text:${FIRST}`);
 			expect(application.value(EDIT)).toBe(FIRST);
 		});
 
 		test("has all of 20 messages in reach, and leaves room for the transcript", async () => {
-			const application = await openSession("Twenty messages", { width, height });
+			const application = await openList("Twenty messages", { width, height });
 			const queue = application.layout("id:queue");
 			const field = application.layout("id:composer");
 
 			expect(queue?.y).toBeGreaterThan(120);
-			expect((queue?.y ?? 0) + (queue?.height ?? 0)).toBeLessThanOrEqual((field?.y ?? 0) + 1);
+
+			// It ends behind the field, whose corners are round.
+			expect((queue?.y ?? 0) + (queue?.height ?? 0)).toBe((field?.y ?? 0) + 20);
 
 			await press(application, "up");
 			await application.wait(REST);

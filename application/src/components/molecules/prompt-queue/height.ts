@@ -3,7 +3,6 @@ import type { Accessor, LayoutAnimationAnimation, ViewRef } from "nsh";
 import { computed, effect, reduceMotion, signal, untracked } from "nsh";
 
 import { fadeWithLessMotion } from "../../motion";
-import { GAP } from "./classes";
 
 /** How much of a row shows where the list is cut, in points, so that the person sees that more follow. */
 const CUT_ROW = 20;
@@ -43,9 +42,8 @@ type QueueHeightOptions = {
 
 	card: () => ViewRef | undefined;
 
-	/** What its edge takes over and under the parts, and what is between it and the composer, in points. */
+	/** What its edge and the space around the parts take over and under them, in points. */
 	edges: number;
-	space: number;
 
 	/** The motion of a change that comes now. */
 	transition: () => LayoutAnimationAnimation;
@@ -75,11 +73,7 @@ export function createQueueHeight(options: QueueHeightOptions): QueueHeight {
 		() => first() === undefined || parts().some((part) => first()?.includes(part) && !heights().has(part)),
 	);
 
-	const sum = (shown: readonly string[]) => {
-		const known = shown.flatMap((part) => heights().get(part) ?? []);
-
-		return known.reduce((total, height) => total + height, 0) + Math.max(0, known.length - 1) * GAP;
-	};
+	const sum = (shown: readonly string[]) => shown.reduce((total, part) => total + (heights().get(part) ?? 0), 0);
 
 	const rows = computed(() => {
 		const whole = sum(options.rows());
@@ -90,7 +84,7 @@ export function createQueueHeight(options: QueueHeightOptions): QueueHeight {
 		let height = 0;
 
 		for (const row of options.rows()) {
-			const next = height + (heights().get(row) ?? 0) + GAP;
+			const next = height + (heights().get(row) ?? 0);
 
 			// It ends in the middle of the row that does not fit.
 			if (next + CUT_ROW > maximum) return Math.min(maximum, height + CUT_ROW);
@@ -111,9 +105,7 @@ export function createQueueHeight(options: QueueHeightOptions): QueueHeight {
 
 		const shares = [sum(options.lines()), rows(), sum(options.foot())].filter((height) => height > 0);
 
-		return shares.length === 0
-			? 0
-			: shares.reduce((total, height) => total + height, options.edges + (shares.length - 1) * GAP);
+		return shares.length === 0 ? 0 : shares.reduce((total, height) => total + height, options.edges);
 	});
 
 	let shown: { height: number; parts: readonly string[] } | undefined;
@@ -122,7 +114,7 @@ export function createQueueHeight(options: QueueHeightOptions): QueueHeight {
 		if (isNew() || isKept()) return;
 
 		const before = shown;
-		const now = { height: card() > 0 ? card() + options.space : 0, parts: placed() };
+		const now = { height: card(), parts: placed() };
 
 		shown = now;
 

@@ -84,7 +84,7 @@ test("keeps the composer and the end of the transcript over the keyboard", async
 	expect(bottomOf("id:composer")).toBe(rest);
 });
 
-test("gives a request and the queue the width of the composer, and a place over it", async () => {
+test("gives a request the width of the composer, and has the queue come out from behind that", async () => {
 	const application = await open("./sessions/queues.tsx", PHONE);
 
 	const widthOf = (selector: string) => {
@@ -99,12 +99,12 @@ test("gives a request and the queue the width of the composer, and a place over 
 
 	expect(composer.width).toBe(PHONE.width - 16);
 	expect(widthOf("id:attachment")).toEqual(composer);
-	expect(widthOf("id:queue")).toEqual(composer);
+	expect(widthOf("id:queue")).toEqual({ x: (composer.x ?? 0) + 6, width: (composer.width ?? 0) - 12 });
 
 	const [request, queue, field] = ["id:attachment", "id:queue", "id:composer"].map((part) => application.layout(part));
 
 	expect(queue?.y).toBe((request?.y ?? 0) + (request?.height ?? 0) + 8);
-	expect(field?.y).toBe((queue?.y ?? 0) + (queue?.height ?? 0) + 8);
+	expect(field?.y).toBe((queue?.y ?? 0) + (queue?.height ?? 0) - 28);
 });
 
 test("gives each answer the room of a finger, and keeps what allows for good apart from what allows once", async () => {

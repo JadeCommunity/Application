@@ -40,11 +40,11 @@ for (const kind of ["dark", "light"] as const)
 				expect(contrast(theme.colors["muted-foreground"], over(`${foreground}24`, card))).toBeGreaterThan(4.5);
 			});
 
-			test(`${theme.name} marks the queued message that the person changes`, () => {
-				const fill = over(`${foreground}1a`, muted);
-
-				expect(contrast(fill, muted)).toBeGreaterThan(1.14);
-				expect(contrast(foreground, fill)).toBeGreaterThan(4.5);
+			test(`${theme.name} lets the rows of the queue be read, also one in the hand of the pointer`, () => {
+				expect(contrast(theme.colors.tertiary, card)).toBeGreaterThan(3);
+				expect(contrast(theme.colors["muted-foreground"], card)).toBeGreaterThan(4.5);
+				expect(contrast(foreground, muted)).toBeGreaterThan(4.5);
+				expect(contrast(primary, muted)).toBeGreaterThan(3);
 			});
 		}
 	});

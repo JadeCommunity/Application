@@ -84,7 +84,7 @@ const CASES: Case[] = [
 	{
 		name: "a button of a queued message, as the turn ends",
 		open: () => openQueue("Three messages"),
-		over: ["text:/^Then look at the errors/", "label:Stop the agent and send now"],
+		over: ["text:Run the tests of the host too.", "label:Stop and send"],
 		says: "Stop the agent and send now",
 		change: (application) => application.host.send("failTurn", "three"),
 		saysThen: "Send now",
