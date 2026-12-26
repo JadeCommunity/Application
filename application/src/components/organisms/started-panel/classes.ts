@@ -31,13 +31,13 @@ export const startedPanelClasses = tv({
 
 export const startedItemClasses = tv({
 	slots: {
-		// A part of a segmented list, whose corners follow from its place (D-0148).
-		base: "group bg-foreground/7 corner-squircle rounded-sm first:rounded-t-2xl last:rounded-b-2xl",
+		// A part of a segmented list, whose corners follow from its place (D-0148). They cut the fill of the session in it.
+		base: "group bg-foreground/7 corner-squircle overflow-hidden rounded-sm first:rounded-t-2xl last:rounded-b-2xl",
 		session: [
 			focusRing,
-			// The items nearly touch, so the ring goes inside.
-			"focus-visible:-outline-offset-2",
-			"group-hover:bg-foreground/4 active:bg-foreground/8 corner-squircle cursor-default flex-row items-start gap-2.5 rounded-[inherit] px-3 py-2",
+			// The items nearly touch, so the ring goes inside. Its corners are the largest that an item has, so none is cut.
+			"corner-squircle focus-visible:rounded-2xl focus-visible:-outline-offset-2",
+			"group-hover:bg-foreground/4 active:bg-foreground/8 cursor-default flex-row items-start gap-2.5 px-3 py-2",
 		],
 		mark: "h-[18px] w-3.5 shrink-0 items-center justify-center",
 		markIcon: "text-tertiary",
