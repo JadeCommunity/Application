@@ -272,10 +272,21 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		wasBehind = properties.isBehind;
 	});
 
+	// The next prompt takes the place of the one that a turn that ended took, with its buttons under the pointer.
+	let next = untracked(() => keys().at(0));
+
+	effect(() => {
+		const first = keys().at(0);
+
+		if (first !== next && showsNextAlone()) actedAt = Date.now();
+
+		next = first;
+	});
+
 	/**
-	 * Whether a press is the second one of a double one that sent or removed a prompt, or that answered a request. It does
-	 * nothing more, because the row of another prompt can be under the pointer by then, or the button that takes the first one
-	 * back.
+	 * Whether a press is the second one of a double one that sent or removed a prompt, or that answered a request, or comes
+	 * right after another prompt took the place of the one that it was for. It does nothing more, because the row of another
+	 * prompt can be under the pointer by then, or the button that takes the first one back.
 	 */
 	const isSecondPress = () => inputModality() === "pointer" && Date.now() - actedAt < DOUBLE_PRESS_MILLISECONDS;
 
@@ -401,7 +412,10 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	const togglePlace = (index: number) => {
 		if (!hasToggle()) return "none";
 
-		return index === 0 ? "beside" : "above";
+		if (index === 0) return "beside";
+
+		// A phone has no buttons in line to keep, and no room to give away.
+		return platform.desktop ? "above" : "none";
 	};
 
 	const toggle = () => (
