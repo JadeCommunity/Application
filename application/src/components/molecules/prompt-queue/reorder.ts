@@ -58,9 +58,6 @@ export type Reorder = {
 type ReorderOptions = {
 	keys: Accessor<readonly string[]>;
 
-	/** The space between two rows, in points. */
-	gap: number;
-
 	/** The pointer moves a row from here on, so its press is over. */
 	onTake: () => void;
 
@@ -71,7 +68,7 @@ type ReorderOptions = {
 	onRelease: () => void;
 };
 
-export function createReorder({ keys, gap, onTake, onMove, onRelease }: ReorderOptions): Reorder {
+export function createReorder({ keys, onTake, onMove, onRelease }: ReorderOptions): Reorder {
 	const drag = signal<Drag>();
 	const offsets = new Map<string, AnimatedValue>();
 	const places = new Map<string, Place>();
@@ -160,14 +157,13 @@ export function createReorder({ keys, gap, onTake, onMove, onRelease }: ReorderO
 			if (other === index || !place) continue;
 
 			const middle = place.top + place.height / 2;
-			const room = own.height + gap;
 			const makesRoomBelow = other < index && own.top + moved < middle;
 			const makesRoomAbove = other > index && own.top + own.height + moved > middle;
 			let shift = 0;
 
-			if (makesRoomBelow) shift = room;
+			if (makesRoomBelow) shift = own.height;
 
-			if (makesRoomAbove) shift = -room;
+			if (makesRoomAbove) shift = -own.height;
 
 			if (shift === (shifts.get(key) ?? 0)) continue;
 
@@ -225,7 +221,7 @@ export function createReorder({ keys, gap, onTake, onMove, onRelease }: ReorderO
 		if (passed.length === 0) return letGo();
 
 		const isDown = held.order.indexOf(passed[0]) > index;
-		const distance = passed.reduce((sum, key) => sum + (held.places.get(key)?.height ?? 0) + gap, 0);
+		const distance = passed.reduce((sum, key) => sum + (held.places.get(key)?.height ?? 0), 0);
 		const before = isDown ? held.order.at(held.order.indexOf(passed.at(-1) ?? "") + 1) : passed[0];
 
 		void settle(isDown ? distance : -distance, onMove(held.key, before));

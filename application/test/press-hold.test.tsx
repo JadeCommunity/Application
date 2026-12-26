@@ -34,6 +34,8 @@ for (const { list, session, row, turn, hasChanged } of LISTS)
 			await application.press(`text:${session} >> nth=0`);
 			await application.wait(600);
 			application.clock?.pause();
+			if (application.count("id:queueToggle") > 0) await application.press("id:queueToggle");
+
 			await application.dragAndHold(row, { x: 0, y: 0 });
 			await application.host.send("endTurn", turn);
 			expect(hasChanged(application)).toBe(false);
@@ -80,6 +82,7 @@ test("follows the queue while the pointer still holds a row whose move Escape en
 
 	await application.press("text:Three messages >> nth=0");
 	await application.wait(600);
+	await application.press("id:queueToggle");
 	await application.dragAndHold("text:Run the tests of the host too.", { x: 0, y: 70 });
 	await application.keyboard.press("escape");
 	await application.wait(600);

@@ -1,6 +1,6 @@
 import type { SessionQueue, WaitingPrompt } from "../../../sessions/queue";
 import type { ReadImage } from "../../../sessions/shown-images";
-import type { LayoutAnimationAnimation, ViewRef } from "nsh";
+import type { LayoutAnimationAnimation, Signal, ViewRef } from "nsh";
 
 import { Button } from "@jade/components/button";
 import { createEdgeFade } from "@jade/components/edge-fade";
@@ -20,6 +20,7 @@ import {
 	computed,
 	effect,
 	inputModality,
+	linkedSignal,
 	platform,
 	reduceMotion,
 	screenReaderEnabled,
@@ -38,7 +39,8 @@ import { OtherSessionsContext } from "../../other-sessions";
 import { createPressHold } from "../../press-hold";
 import { createStops } from "../../stops";
 import { announceQueue } from "./announcements";
-import { EDGE, GAP, promptQueueClasses } from "./classes";
+import { QueueToggle } from "./button";
+import { EDGES, OVERLAP, promptQueueClasses } from "./classes";
 import { areSame, createQueueHeight } from "./height";
 import { QueueLine } from "./line";
 import { createRemovedPrompts } from "./removed";
@@ -66,6 +68,9 @@ const REMOVED_MILLISECONDS = 8000;
 /** Over how many points the rows fade out where more of them are. */
 const FADE = 16;
 
+/** Under this width the buttons of the next prompt would leave a few words of it, so they come with the pointer, in points. */
+const LEAST_WIDTH = 520;
+
 type PromptQueueProperties = {
 	queue: SessionQueue;
 
@@ -81,9 +86,6 @@ type PromptQueueProperties = {
 
 	/** The card of a request is over it, which is more urgent, so one line stands for the rows until the person opens it. */
 	isBehind: boolean;
-
-	/** What is between it and what is under it, in points. */
-	space: number;
 
 	/** The most that the rows take of the screen, in points. With 0, the card over them needs all of it. */
 	maxHeight: number;
@@ -104,8 +106,8 @@ type PromptQueueProperties = {
 };
 
 /**
- * What waits for the turn to end, on the top edge of the composer. The first one is at the top, from where it goes into the
- * transcript. A new one comes out from behind the field.
+ * What waits for the turn to end, as one card that comes out from behind the composer. The prompt that goes next stands for the
+ * queue, with the number of the others, and a press shows all of them. From its place it goes into the transcript.
  */
 export function PromptQueue(properties: PromptQueueProperties) {
 	let card: ViewRef | undefined;
@@ -138,7 +140,6 @@ export function PromptQueue(properties: PromptQueueProperties) {
 
 	const reorder = createReorder({
 		keys,
-		gap: GAP,
 		onTake: () => press.release(),
 		onMove: moveBefore,
 		onRelease: () => properties.onLeave(),
@@ -151,8 +152,21 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	// As the first prompt goes, the rows of a queue that scrolls all go up.
 	const press = createPressHold(currentRows);
 
+	/** Whether prompts stand behind the next one. While the host is away and brings the session again, that stays as it was. */
+	const hasOthers = computed<boolean>((previous = false) => (properties.isLoaded ? keys().length > 1 : previous));
+
+	/** The person opened the queue. It closes with the last prompt behind the next one, and as another session opens. */
+	const isUnfolded = linkedSignal(() => {
+		hasOthers();
+
+		return false;
+	});
+
+	// Under a request, a line stands for all of them, and opens all of them.
+	const showsNextAlone = computed(() => !isUnfolded() && !properties.isBehind);
+
 	/** The rows as they show, which the pointer may be moving. */
-	const rows = computed(press.shown);
+	const rows = computed(() => (showsNextAlone() ? press.shown().slice(0, 1) : press.shown()));
 	const shownKeys = computed(() => rows().map(({ identifier }) => identifier), { equals: areSame });
 
 	/** The person opened the rows under the card of a request. */
@@ -174,8 +188,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		// Nothing takes a report away but the agent that gets it.
 		hasStarted: (part) => (part === REPORTS ? !isFolded() : isSent(part)),
 		card: () => card,
-		edges: platform.desktop ? EDGE : 2 * EDGE,
-		space: properties.space,
+		edges: EDGES,
 		transition: () => (properties.isBehind ? CARD_MOVE : ROW_MOVE),
 		onMove: (growth, transition) => properties.onMove(growth, transition),
 	});
@@ -224,7 +237,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	announceQueue(() => (properties.isLoaded ? { prompts: waiting(), paused: pauseText() } : undefined));
 
 	const stops = createStops({
-		order: () => [...keys()],
+		order: () => (showsNextAlone() ? keys().slice(0, 1) : [...keys()]),
 		buttons: ROW_BUTTONS,
 		// The last one is next to the field, and mostly the one that the person has in mind.
 		start: () => keys().at(-1),
@@ -235,6 +248,8 @@ export function PromptQueue(properties: PromptQueueProperties) {
 
 	properties.focusRef?.(() => {
 		if (isFolded()) isOpened.set(true);
+
+		isUnfolded.set(true);
 
 		stops.focus(keys().at(-1));
 	});
@@ -351,35 +366,80 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		stops.focus(others[Math.min(index, others.length - 1)]);
 	};
 
-	/** Moves a prompt by one place, and says where it is then. */
+	/** Moves a prompt by one place, among the others that show then, and says where it is. */
 	const step = async (key: string, by: 1 | -1) => {
 		const index = keys().indexOf(key) + by;
 
 		if (index < 0 || index >= keys().length) return;
+
+		isUnfolded.set(true);
 
 		if (!(await moveBefore(key, keys().at(by === 1 ? index + 1 : index))) || !keys().includes(key)) return;
 
 		announce(t("queue.moved", { position: formatCount(keys().indexOf(key) + 1), count: formatCount(keys().length) }));
 	};
 
-	/** Whether nothing is over that part, which has the corners of the card then. */
-	const isFirst = (part: string) =>
-		!properties.isBehind && (lines().at(0) ?? rows().at(0)?.identifier ?? REPORTS) === part;
+	const width = signal(0);
 
-	const classes = () =>
-		promptQueueClasses({
-			isBehind: properties.isBehind,
-			isPushed: height.isPushed(),
-			isPhone: !platform.desktop,
-			isEmpty: height.card() === 0,
-		});
+	/** The rows that the pointer and the keyboard are on. */
+	const pointed = signal<string>();
+	const focused = signal<string>();
+
+	const follow = (row: Signal<string | undefined>, key: string, isThere: boolean) => {
+		if (isThere) return row.set(key);
+
+		if (untracked(row) === key) row.set(undefined);
+	};
+
+	/** While no other row has the buttons, the next prompt does, because the person mostly has that one in mind. */
+	const hasNextButtons = computed(
+		() => width() >= LEAST_WIDTH && !properties.isBehind && pointed() === undefined && focused() === undefined,
+	);
+
+	const hasToggle = computed(() => hasOthers() && !properties.isBehind);
+
+	const togglePlace = (index: number) => {
+		if (!hasToggle()) return "none";
+
+		return index === 0 ? "beside" : "above";
+	};
+
+	const toggle = () => (
+		<QueueToggle
+			icon={isUnfolded() ? chevronDownIcon : chevronUpIcon}
+			isOpen={isUnfolded()}
+			count={isUnfolded() ? undefined : `+${formatCount(keys().length - 1)}`}
+			label={isUnfolded() ? t("queue.nextAlone") : t("queue.others", { count: formatCount(keys().length - 1) })}
+			isHidden={reorder.held() !== undefined}
+			onPress={() => {
+				// The keyboard stays on the button. The pointer gives the caret to the composer, and a row that had the keyboard
+				// can go meanwhile, so the list forgets it.
+				if (inputModality() !== "keyboard") {
+					stops.reset();
+					properties.onLeave();
+				}
+
+				isUnfolded.set(!isUnfolded());
+			}}
+		/>
+	);
+
+	const classes = () => promptQueueClasses({ isPushed: height.isPushed(), isPhone: !platform.desktop });
+
+	/** The card with the part of it that the field hides, while something waits. */
+	const wholeHeight = () => {
+		const points = height.card();
+
+		return points === undefined || points === 0 ? points : points + OVERLAP;
+	};
 
 	return (
 		<View
 			ref={(element) => (card = element)}
 			testID="queue"
 			class={classes().base()}
-			style={{ height: height.card() }}
+			style={{ height: wholeHeight(), marginBottom: height.card() === 0 ? 0 : -OVERLAP }}
+			onLayout={({ bounds }) => width.set(bounds.size.width)}
 			// The rows fold under a request, also during a press.
 			onTouchStart={press.hold}
 			onTouchEnd={press.end}
@@ -388,17 +448,10 @@ export function PromptQueue(properties: PromptQueueProperties) {
 		>
 			<View class={classes().surface()} />
 			<View class={classes().content()}>
-				<View class={classes().parts()}>
+				<View>
 					<If when={properties.problem}>
 						{(problem) => (
-							<QueueLine
-								name={PROBLEM}
-								icon={triangleAlertIcon}
-								text={problem()}
-								attention
-								isFirst={isFirst(PROBLEM)}
-								height={height}
-							>
+							<QueueLine name={PROBLEM} icon={triangleAlertIcon} text={problem()} attention height={height}>
 								<IconButton
 									icon={xIcon}
 									label={t("failures.close")}
@@ -416,7 +469,6 @@ export function PromptQueue(properties: PromptQueueProperties) {
 							icon={paused() === undefined ? clockIcon : pauseIcon}
 							text={(isFolded() ? undefined : pauseText()) ?? countText()}
 							attention={paused() !== undefined}
-							isFirst={isFirst(HEAD)}
 							height={height}
 						>
 							<If when={paused() !== undefined && !isFolded()}>
@@ -469,11 +521,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 								forgetRemoved();
 							}}
 						>
-							<View
-								ref={(element) => (list = element)}
-								class={classes().rowsContent()}
-								onLayout={({ bounds }) => fade.setContent(bounds.size)}
-							>
+							<View ref={(element) => (list = element)} onLayout={({ bounds }) => fade.setContent(bounds.size)}>
 								<Each of={rows()} key={(prompt) => prompt.identifier}>
 									{(prompt, index) => {
 										const { identifier } = prompt();
@@ -483,8 +531,15 @@ export function PromptQueue(properties: PromptQueueProperties) {
 											<QueuedPrompt
 												prompt={prompt()}
 												index={index()}
-												count={rows().length}
-												isFirst={isFirst(identifier)}
+												count={keys().length}
+												isAlone={showsNextAlone()}
+												toggle={<If when={index() === 0 && hasToggle()}>{toggle()}</If>}
+												togglePlace={togglePlace(index())}
+												isNext={index() === 0 && hasNextButtons()}
+												hasRoom={showsNextAlone() && width() >= LEAST_WIDTH}
+												onPointer={(isThere) => follow(pointed, identifier, isThere)}
+												onKeyboard={(isThere) => follow(focused, identifier, isThere)}
+												onOpenAll={() => isUnfolded.set(true)}
 												isEdited={properties.queue.edit?.identifier === identifier}
 												isSending={properties.queue.sending === identifier}
 												isRemoved={removed.find(identifier) !== undefined}
@@ -522,7 +577,6 @@ export function PromptQueue(properties: PromptQueueProperties) {
 							icon={messageSquareReplyIcon}
 							text={reportsText()}
 							attention={false}
-							isFirst={isFirst(REPORTS)}
 							height={height}
 						/>
 					</If>

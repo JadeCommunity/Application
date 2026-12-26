@@ -716,6 +716,17 @@ queue:
   sendNow: Enviar agora
   # While the agent works.
   stopAndSend: Parar o agente e enviar agora
+  # The same two on the button of a message. The first shows only while no turn runs.
+  button:
+    send: Enviar
+    stopAndSend: Parar e enviar
+  # At the end of a message whose text is in the composer.
+  inField: No campo
+  # At the end of a message that goes as soon as the agent stopped.
+  stopping: Parando o agente…
+  # On the button beside the next message, which shows the number, and on the same one after that.
+  others: "Mostrar mais %{count}"
+  nextAlone: Mostrar só a próxima
   change: Mudar
   remove: Remover
   # In the place of the row, until the person leaves the list. The text goes back to where the person writes.

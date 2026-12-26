@@ -17,27 +17,26 @@ type QueueLineProperties = {
 	/** The person has to do something about it. */
 	attention: boolean;
 
-	/** Whether nothing is over it in the card. */
-	isFirst: boolean;
-
 	height: QueueHeight;
 
 	/** What stands at its end, such as a button. */
 	children?: JSX.Element;
 };
 
-/** A line over the rows of a queue, which says something about all of them. */
+/** A line of the card that says something about the whole queue. */
 export function QueueLine(properties: QueueLineProperties) {
 	const { name, height } = properties;
-	const classes = () => queueLineClasses({ attention: properties.attention, isFirst: properties.isFirst });
+	const classes = () => queueLineClasses({ attention: properties.attention });
 
 	cleanup(() => queueMicrotask(() => height.forget(name)));
 
 	return (
 		<View testID={name} class={classes().base()} onLayout={({ bounds }) => height.measure(name, bounds.size.height)}>
-			<Icon glyph={properties.icon} size={14} class={classes().icon()} />
+			<View class={classes().mark()}>
+				<Icon glyph={properties.icon} size={14} class={classes().icon()} />
+			</View>
 			<Text class={classes().text()}>{properties.text}</Text>
-			{properties.children}
+			<View class={classes().end()}>{properties.children}</View>
 		</View>
 	);
 }
