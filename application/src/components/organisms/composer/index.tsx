@@ -55,6 +55,9 @@ function isImageFile(uri: string): boolean {
 	return IMAGE_EXTENSIONS.includes(uri.slice(uri.lastIndexOf(".") + 1).toLowerCase());
 }
 
+/** What is between the glass of a phone and a card over it, which stands on the edge of the field elsewhere, in points. */
+const CARD_SPACE = platform.desktop ? 0 : 8;
+
 /** What stands under the field, and the last line of the transcript with the space over the card, in points. */
 const AROUND_CARD = (platform.desktop ? 40 : 8) + 48;
 
@@ -91,8 +94,8 @@ const LINES_UNDER_CARD = [
 	{ lines: "two", height: 48 },
 ] as const;
 
-/** The line that stands for a queue under a card, with the edge around it, in points. */
-const FOLDED_QUEUE = 37;
+/** The line that stands for a queue under a card, with the edge around it and the space under it, in points. */
+const FOLDED_QUEUE = platform.desktop ? 37 : 38 + CARD_SPACE;
 
 /** The rows of the queue take this part of what the field leaves of the screen, within these limits, in points. */
 const QUEUE_SHARE = 0.45;
@@ -217,19 +220,22 @@ export function Composer(properties: ComposerProperties) {
 
 	const attachment = createAttachment({
 		requests: () => properties.requests,
+		space: CARD_SPACE,
 		onMove: (growth, transition) => properties.onMove?.(growth, transition),
 		onLeave: focus,
 	});
 
-	/** Whether a card or a queue stands on the field that is as wide as it, which is so on a phone. */
-	const isJoined = computed(() => !platform.desktop && (attachment.card() !== undefined || queueHeight() > 0));
-
 	/** Whether something can pass behind it. On a phone it stands at the bottom of a new session too. */
 	const floats = () => properties.started || (!platform.desktop && !properties.wholeDraft);
 
-	// Nobody decides about a request through a text that passes behind, so the field is as opaque as the card then. Glass
-	// would also show what fills its corners.
-	const surface = () => (floats() && !attachment.card() && !isJoined() ? FLOATING_SURFACE : "card");
+	const surface = () => {
+		// That of a phone is always the glass of the system, and a card over it has an edge of its own.
+		if (!platform.desktop) return floats() || FLOATING_SURFACE === "glass" ? FLOATING_SURFACE : "card";
+
+		// Nobody decides about a request through a text that passes behind, so the field is as opaque as the card then. Glass
+		// would also show what fills its corners.
+		return floats() && !attachment.card() ? FLOATING_SURFACE : "card";
+	};
 
 	/** A field of a phone has no ring, and the glass of the system draws an edge of its own. */
 	const edge = () => {
@@ -594,6 +600,7 @@ export function Composer(properties: ComposerProperties) {
 							onCloseProblem={() => properties.onCloseQueueProblem?.()}
 							isRunning={isRunning()}
 							isBehind={isBehindCard()}
+							space={CARD_SPACE}
 							maxHeight={queueRoom()}
 							disabled={properties.sendDisabled === true}
 							read={properties.readImage}
@@ -606,9 +613,6 @@ export function Composer(properties: ComposerProperties) {
 			</If>
 			<If when={phoneProject()}>{(choice) => <ProjectButton choice={choice()} class={classes().project()} />}</If>
 			<View onLayout={({ bounds }) => height.set(bounds.size.height)}>
-				<If when={isJoined()}>
-					<View class={classes().corners()} />
-				</If>
 				<Field
 					value={draft()}
 					label={t(edit() ? "queue.edit.title" : "composer.prompt.label")}

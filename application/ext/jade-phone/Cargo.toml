@@ -43,6 +43,7 @@ objc2-ui-kit = { workspace = true, features = [
 	"UIImageConfiguration",
 	"UIImageSymbolConfiguration",
 	"UIKeyboardLayoutGuide",
+	"UILabel",
 	"UILayoutGuide",
 	"UIMenu",
 	"UIMenuElement",

@@ -62,6 +62,9 @@ export type Attachment = {
 type AttachmentOptions = {
 	requests: Accessor<SessionRequests | undefined>;
 
+	/** What is between the card and the field, in points. */
+	space: number;
+
 	/** The composer gets higher by `growth` points with that motion, or lower, so the transcript goes with it. */
 	onMove: (growth: number, transition: LayoutAnimationAnimation) => void;
 
@@ -70,7 +73,7 @@ type AttachmentOptions = {
 };
 
 /** Brings each request of a session out from behind the top edge of its composer, and takes it back. */
-export function createAttachment({ requests, onMove, onLeave }: AttachmentOptions): Attachment {
+export function createAttachment({ requests, space, onMove, onLeave }: AttachmentOptions): Attachment {
 	/** The card after `shown`, which keeps what another client did in sight until the person had a chance to read it. */
 	const nextAfter = (shown: AttachedCard | undefined): AttachedCard | undefined => {
 		const { pending = [], answeredElsewhere } = requests() ?? {};
@@ -130,11 +133,12 @@ export function createAttachment({ requests, onMove, onLeave }: AttachmentOption
 
 	/** Moves the edge of the card and the end of the transcript together. */
 	const move = (next: number | undefined, seconds: number) => {
-		const from = isOpen() ? (height() ?? 0) : 0;
+		const from = isOpen() ? (height() ?? 0) + space : 0;
+		const to = next === undefined ? 0 : next + space;
 		const transition = spring(seconds);
 
 		region?.animateLayout(transition);
-		onMove((next ?? 0) - from, transition);
+		onMove(to - from, transition);
 
 		batch(() => {
 			if (next !== undefined) height.set(next);
@@ -278,7 +282,7 @@ type AttachmentRegionProperties = {
 /** The room of a card behind the top edge of the field. The card keeps to its top, so it comes out from behind that. */
 export function AttachmentRegion(properties: AttachmentRegionProperties) {
 	const { attachment } = properties;
-	const classes = () => attachmentClasses({ isPhone: !platform.desktop });
+	const classes = () => attachmentClasses({ isPhone: !platform.desktop, isOpen: attachment.isOpen() });
 
 	const shown = () => [attachment.outgoing(), attachment.card()].filter((card) => card !== undefined);
 

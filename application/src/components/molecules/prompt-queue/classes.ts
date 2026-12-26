@@ -27,10 +27,23 @@ export const promptQueueClasses = tv({
 		},
 		/** A line comes over the rows, which stay where they are meanwhile. */
 		isPushed: { true: { base: "justify-end" } },
-		/** As wide as the card of a request, which takes the same place (D-0142): as the field on a phone. */
-		isPhone: { true: {}, false: { base: "mx-[21px]" } },
+		/**
+		 * As wide as the card of a request, which takes the same place (D-0142): as the field on a phone. There it is a card of
+		 * its own over the glass, whose surface has `overflow-hidden` for the same reason as that of the request.
+		 */
+		isPhone: {
+			true: {
+				base: "corner-squircle rounded-2xl",
+				surface: "corner-squircle overflow-hidden rounded-2xl border-b",
+				content: "pb-px",
+				parts: "corner-squircle overflow-hidden rounded-[15px]",
+			},
+			false: { base: "mx-[21px]" },
+		},
+		isEmpty: { true: {}, false: {} },
 	},
-	defaultVariants: { isBehind: false, isPushed: false, isPhone: false },
+	compoundVariants: [{ isPhone: true, isEmpty: false, class: { base: "mb-2" } }],
+	defaultVariants: { isBehind: false, isPushed: false, isPhone: false, isEmpty: false },
 });
 
 export const queueLineClasses = tv({
