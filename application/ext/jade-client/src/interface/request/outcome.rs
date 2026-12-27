@@ -1,5 +1,6 @@
 use super::RequestFailure;
 use crate::interface::plain::Plain;
+use jade_protocol::ChangedContent;
 use jade_protocol::HostStatusResult;
 use jade_protocol::Project;
 use jade_protocol::Session;
@@ -55,6 +56,15 @@ pub enum FailedPluginsOutcome {
 	Failed { failure: Plain<RequestFailure> },
 }
 
+/// What came of asking for the change of a file.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+#[prop(tag = "kind")]
+pub enum ChangedContentOutcome {
+	Done { content: Plain<ChangedContent> },
+
+	Failed { failure: Plain<RequestFailure> },
+}
+
 impl From<Result<(), RequestFailure>> for RequestOutcome {
 	fn from(result: Result<(), RequestFailure>) -> Self {
 		return match result {
@@ -77,6 +87,15 @@ impl From<Result<Session, RequestFailure>> for SessionOutcome {
 	fn from(result: Result<Session, RequestFailure>) -> Self {
 		return match result {
 			Ok(session) => Self::Done { session: Plain(session) },
+			Err(failure) => Self::Failed { failure: Plain(failure) },
+		};
+	}
+}
+
+impl From<Result<ChangedContent, RequestFailure>> for ChangedContentOutcome {
+	fn from(result: Result<ChangedContent, RequestFailure>) -> Self {
+		return match result {
+			Ok(content) => Self::Done { content: Plain(content) },
 			Err(failure) => Self::Failed { failure: Plain(failure) },
 		};
 	}

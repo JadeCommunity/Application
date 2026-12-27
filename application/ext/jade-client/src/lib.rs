@@ -41,6 +41,8 @@ use nsh_core::prelude::Registry;
 use nsh_core::prelude::native_module;
 
 pub use self::backoff::Backoff;
+pub use self::changes::ChangesReading;
+pub use self::changes::ViewsReading;
 pub use self::client::Client;
 pub use self::configuration::ClientConfiguration;
 pub use self::error::RequestError;
@@ -59,6 +61,7 @@ pub use self::subscription::TopicUpdate;
 pub use self::topic::Status;
 
 mod backoff;
+mod changes;
 mod client;
 mod command;
 mod configuration;

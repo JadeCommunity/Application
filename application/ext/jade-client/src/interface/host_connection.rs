@@ -1,3 +1,5 @@
+use super::changes::OpenChanges;
+use super::changes::ViewsChanges;
 use super::connection::Connection;
 use super::draft::HostDraft;
 use super::draft::bring;
@@ -10,6 +12,7 @@ use super::image::copy;
 use super::image::save;
 use super::open_session::OpenSessionChanges;
 use super::plain::Plain;
+use super::request::ChangedContentOutcome;
 use super::request::FailedPluginsOutcome;
 use super::request::LocalFailure;
 use super::request::ProjectOutcome;
@@ -27,6 +30,8 @@ use crate::images::ImageFiles;
 use crate::images::MessageImage;
 use crate::local_host::log_path;
 use jade_protocol::Agent;
+use jade_protocol::ChangesParameters;
+use jade_protocol::ChangesReadFileParameters;
 use jade_protocol::ConfigurationOptionIdentifier;
 use jade_protocol::ConfigurationOptionValue;
 use jade_protocol::ImageIdentifier;
@@ -64,7 +69,10 @@ use jade_protocol::SessionSetConfigurationOptionParameters;
 use jade_protocol::SettingSetParameters;
 use jade_protocol::SettingValue;
 use jade_protocol::TextContent;
+use jade_protocol::Topic;
 use jade_protocol::method::AgentRefresh;
+use jade_protocol::method::ChangesReadFile;
+use jade_protocol::method::ChangesRefresh;
 use jade_protocol::method::Empty;
 use jade_protocol::method::HostStatus;
 use jade_protocol::method::Method;
@@ -145,18 +153,57 @@ impl HostConnection {
 		return self.connection.feeds.sessions.follow(listener);
 	}
 
+	/// Follows the views that plugins give, and what they mark on the sessions. The first call brings all of it, and the
+	/// next ones only what changed. A host that is older than them brings nothing.
+	#[must_use]
+	pub fn on_views(&self, listener: Callback<Plain<ViewsChanges>>) -> Stop {
+		return self.connection.feeds.views.follow(listener);
+	}
+
 	/// Follows one session with its transcript. The first calls bring all of it, and the next ones only what changed. There
 	/// is one open session: opening another ends this one, and so does the function that this returns.
 	#[must_use]
 	pub fn open_session(&self, session: String, listener: Callback<Plain<OpenSessionChanges>>) -> Stop {
-		return self.connection.open.session.open(SessionIdentifier::new(session), listener);
+		return self
+			.connection
+			.open
+			.session
+			.open(Topic::Session(SessionIdentifier::new(session)), listener);
 	}
 
 	/// Follows what the sessions do that one started: what each does now, its cost and what it asks. As with
 	/// `open_session`, it is of one session at a time. A host that does not tell it brings nothing.
 	#[must_use]
 	pub fn open_started(&self, session: String, listener: Callback<Plain<StartedChanges>>) -> Stop {
-		return self.connection.open.started.open(SessionIdentifier::new(session), listener);
+		return self
+			.connection
+			.open
+			.started
+			.open(Topic::Started(SessionIdentifier::new(session)), listener);
+	}
+
+	/// Follows what a plugin says about the changes of a session. As with `open_session`, it is of one at a time. The host
+	/// asks the plugin only while somebody follows it, so follow it while the changes show.
+	#[must_use]
+	pub fn open_changes(&self, changes: Plain<ChangesParameters>, listener: Callback<Plain<OpenChanges>>) -> Stop {
+		return self.connection.open.changes.open(Topic::Changes(changes.0), listener);
+	}
+
+	/// Has the plugin look again at the changes that `open_changes` follows. What it finds comes there. It resolves before
+	/// that, and does nothing for changes that nobody follows.
+	pub async fn refresh_changes(this: Instance<Self>, changes: Plain<ChangesParameters>) -> RequestOutcome {
+		return request::<ChangesRefresh>(this, changes.0).await;
+	}
+
+	/// Gets the change of one file as it is now, which the list does not have.
+	pub async fn read_changed_file(
+		this: Instance<Self>,
+		file: Plain<ChangesReadFileParameters>,
+	) -> ChangedContentOutcome {
+		return send::<ChangesReadFile>(&client(&this), &file.0)
+			.await
+			.map(|read| return read.content)
+			.into();
 	}
 
 	/// Tells how the last turn of a session ended and what waits for the person, for a notification. The session need not be

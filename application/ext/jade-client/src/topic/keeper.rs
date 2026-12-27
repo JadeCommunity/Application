@@ -73,11 +73,13 @@ const fn is_snapshot(update: &Update) -> bool {
 	return matches!(
 		update,
 		Update::AgentsSnapshot(_)
+			| Update::ChangesSnapshot(_)
 			| Update::IndexSnapshot(_)
 			| Update::ProjectsSnapshot(_)
 			| Update::SessionSnapshot(_)
 			| Update::SettingsSnapshot(_)
 			| Update::StartedSnapshot(_)
+			| Update::ViewsSnapshot(_)
 	);
 }
 

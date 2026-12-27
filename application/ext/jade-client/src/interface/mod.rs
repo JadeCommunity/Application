@@ -1,14 +1,16 @@
 //! What TSX imports from `jade-client` (D-0111). This folder is the only part of the crate that knows NSH.
 //!
 //! `Host.claim()` gives the application its [`HostConnection`], and refuses every other engine of the process (D-0112). The
-//! application follows a part of the host with a function: `onState`, `onAgents`, `onPlugins`, `onProjects` and
-//! `onSessions`. The function gets what is there now, and after that only what is different from what it had, so an update
+//! application follows a part of the host with a function: `onState`, `onAgents`, `onPlugins`, `onProjects`,
+//! `onSessions` and `onViews`. The function gets what is there now, and after that only what is different from what it had, so an update
 //! of one session does not carry the whole list to TSX. `openSession` does the same for one session with its transcript, in which a piece of an answer
-//! carries only the text of the piece, and `openStarted` for what the sessions do that it started. `summarizeSession` tells once what a notification says of any session.
+//! carries only the text of the piece, and `openStarted` for what the sessions do that it started. `openChanges` follows what a plugin says about its changes. `summarizeSession` tells once what a notification says of any session.
 //!
 //! What the person asks for is a function such as `sendPrompt`. It resolves with what came of it, and a failure has a
 //! reason that the application writes a text for ([`RequestFailure`]). None of them runs twice on the host.
 
+pub use self::changes::OpenChanges;
+pub use self::changes::ViewsChanges;
 pub use self::draft::HostAnswerDraft;
 pub use self::draft::HostDraft;
 pub use self::draft::HostDraftImage;
@@ -22,6 +24,7 @@ pub use self::image::ImageOutcome;
 pub use self::image::MessageImageOutcome;
 pub use self::open_session::OpenSessionChanges;
 pub use self::plain::Plain;
+pub use self::request::ChangedContentOutcome;
 pub use self::request::FailedPluginsOutcome;
 pub use self::request::LocalFailure;
 pub use self::request::ProjectOutcome;
@@ -48,6 +51,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+mod changes;
 mod claim;
 mod connection;
 mod draft;
