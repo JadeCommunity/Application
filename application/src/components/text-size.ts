@@ -23,5 +23,12 @@ export const growingShort = (points: number) =>
  */
 export const besideLine = (points: number) => (platform.desktop ? undefined : { height: growing(points) });
 
+/**
+ * The style of a button beside the first line of a text on a phone, which is higher than that line in the default size only:
+ * it goes down with the middle of the line.
+ */
+export const buttonBesideLine = (points: number) =>
+	platform.desktop ? undefined : { marginTop: (growing(points) - points) / 2 };
+
 /** The height of a line of the conversation that opens, in points: room for the pointer, or its text. */
 export const openingLineHeight = () => Math.max(28, growing(20));

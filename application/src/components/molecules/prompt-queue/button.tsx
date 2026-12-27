@@ -6,6 +6,7 @@ import { Tooltip } from "@jade/components/tooltip";
 import { keymap, platform, Text } from "nsh";
 import { Button } from "nsh/base";
 
+import { buttonBesideLine, isTextLarge, MOST_SCALE } from "../../text-size";
 import { queueButtonClasses } from "./classes";
 
 const ICON_SIZE = platform.desktop ? 14 : 18;
@@ -51,10 +52,17 @@ export function QueueButton(properties: QueueButtonProperties) {
 			accessibilityLabel={properties.label}
 			tooltip={tooltip}
 			class={classes().base()}
+			style={buttonBesideLine(20)}
 			onPress={() => properties.onPress()}
 		>
 			<Icon glyph={properties.icon} size={ICON_SIZE} class={classes().icon()} />
-			<If when={properties.word}>{(word) => <Text class={classes().label()}>{word()}</Text>}</If>
+			<If when={properties.word}>
+				{(word) => (
+					<Text maxFontSizeMultiplier={MOST_SCALE} class={classes().label()}>
+						{word()}
+					</Text>
+				)}
+			</If>
 		</Button>
 	);
 }
@@ -73,7 +81,7 @@ type QueueToggleProperties = {
 
 /** The button that shows the messages behind the next one, and hides them again from the same place. */
 export function QueueToggle(properties: QueueToggleProperties) {
-	const classes = () => queueButtonClasses({ isToggle: true, isHidden: properties.isHidden });
+	const classes = () => queueButtonClasses({ isToggle: true, isHidden: properties.isHidden, isLarge: isTextLarge() });
 	const tooltip = <Tooltip label={properties.label} placement="top" align="end" />;
 
 	return (
@@ -83,9 +91,16 @@ export function QueueToggle(properties: QueueToggleProperties) {
 			accessibilityState={{ expanded: properties.isOpen }}
 			tooltip={tooltip}
 			class={classes().base()}
+			style={buttonBesideLine(20)}
 			onPress={() => properties.onPress()}
 		>
-			<If when={properties.count}>{(count) => <Text class={classes().label()}>{count()}</Text>}</If>
+			<If when={properties.count}>
+				{(count) => (
+					<Text maxFontSizeMultiplier={MOST_SCALE} class={classes().label()}>
+						{count()}
+					</Text>
+				)}
+			</If>
 			<Icon glyph={properties.icon} size={ICON_SIZE} class={classes().icon()} />
 		</Button>
 	);

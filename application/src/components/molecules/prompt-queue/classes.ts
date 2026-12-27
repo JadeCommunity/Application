@@ -41,6 +41,7 @@ export const queueLineClasses = tv({
 	},
 	variants: {
 		attention: { true: { icon: "text-attention" }, false: { icon: "text-tertiary" } },
+		isStacked: { true: { base: "flex-wrap justify-end", text: "basis-4/5" } },
 	},
 });
 
@@ -67,7 +68,7 @@ export const queuedPromptClasses = tv({
 		// Over the grip that the row draws, with the room of a finger.
 		grip: "absolute top-0 left-0 h-11 w-11",
 		openingGrip: "absolute top-0 left-0 h-8 w-5 pointer-coarse:h-11 pointer-coarse:w-11",
-		images: "shrink-0 flex-row gap-1",
+		images: "shrink-0 flex-row items-center gap-1",
 		// It hangs over the padding, so that a row with images is as high as one without.
 		image: "bg-foreground/8 corner-squircle -my-0.5 h-6 w-6 items-center justify-center overflow-hidden rounded-md",
 		picture: "h-6 w-6",
@@ -97,6 +98,8 @@ export const queuedPromptClasses = tv({
 		},
 		/** The button that opens the queue is at the end of this row, or no button of this one stands under it. */
 		toggle: { none: {}, beside: { buttons: "right-14" }, above: { buttonsRow: "pr-14" } },
+		/** The number of the others is wider then. */
+		isLarge: { true: {} },
 		/** The pointer or the keyboard has it, and moves it over the others. */
 		isOver: { true: { base: "z-10" } },
 		isHeld: { true: { base: "bg-muted shadow-md", sheet: "bg-muted", markIcon: "text-primary" } },
@@ -108,6 +111,7 @@ export const queuedPromptClasses = tv({
 		isGone: { true: { line: "opacity-0", sheet: "opacity-0" } },
 		withoutText: { true: { text: "text-muted-foreground" } },
 	},
+	compoundVariants: [{ toggle: "beside", isLarge: true, class: { buttons: "right-20" } }],
 });
 
 /** A row of a phone that moves away from the button behind it. */
@@ -137,6 +141,7 @@ export const queueButtonClasses = tv({
 		hasLabel: { true: { base: "px-2 pointer-coarse:px-2.5" } },
 		/** The one that opens the queue. It is as wide with the number of the others as without it. */
 		isToggle: { true: { base: "my-0.5 w-14 justify-end px-2 pointer-coarse:my-0" } },
+		isLarge: { true: { base: "w-20" } },
 		/** The row that it stands on is in the hand of the pointer. */
 		isHidden: { true: { base: "opacity-0" } },
 	},

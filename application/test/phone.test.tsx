@@ -297,6 +297,18 @@ describe("the largest text of the system", () => {
 			if (index > 0) expect(top).toBeGreaterThanOrEqual(lines[index - 1].bottom);
 	});
 
+	test("puts the button of a paused queue under what it says", async () => {
+		const application = await open("./sessions/queues.tsx", LARGEST);
+
+		await application.press("text:Stopped by the person >> nth=0");
+		await application.wait(REST);
+
+		const [text] = places(application, "id:queueHead >> text:/^Queue paused/");
+		const [button] = places(application, "id:queueHead >> text:Continue");
+
+		expect(button.top).toBeGreaterThanOrEqual(text.bottom);
+	});
+
 	test("shows more of what a request allows than the answers take, and no answer in two lines", async () => {
 		const application = await open("../src/samples.tsx", LARGEST);
 

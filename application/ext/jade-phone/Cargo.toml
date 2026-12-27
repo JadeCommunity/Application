@@ -59,6 +59,7 @@ objc2-ui-kit = { workspace = true, features = [
 	"UISwitch",
 	"UITextField",
 	"UITrackingLayoutGuide",
+	"UITraitCollection",
 	"UIView",
 	"UIViewController",
 	"UIViewControllerTransition",
