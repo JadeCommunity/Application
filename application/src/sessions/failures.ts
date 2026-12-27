@@ -16,6 +16,7 @@ export type Failure = {
 		| "removeProject"
 		| "settle"
 		| "bringBack"
+		| "delete"
 		| "refresh"
 		| "setting"
 		| "turnOff"

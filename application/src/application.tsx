@@ -34,9 +34,11 @@ import {
 	puzzleIcon,
 	searchIcon,
 	settingsIcon,
+	trash2Icon,
 	xIcon,
 } from "@jade/icons";
 import {
+	announce,
 	batch,
 	cleanup,
 	computed,
@@ -220,6 +222,9 @@ export function Application(properties: ApplicationProperties) {
 	sessions.onGone(drafts.forgetGone);
 
 	const session = computed(() => sessions.find(navigation.session()));
+
+	/** The last session that was open, whose title says which one is gone. */
+	const lastSession = computed<Session | undefined>((previous) => session() ?? previous);
 	const families = computed(() => readFamilies(sessions.all()));
 
 	/** The views that the open session can open. */
@@ -378,18 +383,41 @@ export function Application(properties: ApplicationProperties) {
 		return notice !== undefined && (showsConversation() || notice.kind === "reconnecting");
 	};
 
-	/** What the list says of the host where it has the whole screen, because the notices are on the page of a session. */
-	const listNotice = () => (
-		<If when={showsListAlone() ? host?.notice() : undefined}>
-			{(notice) => (
-				<HostStatus
-					state={notice()}
-					isAlone={sessions.all().length === 0 && draftRows().length === 0}
-					trying={host?.state().kind === "connecting"}
-					onTryAgain={() => host?.tryAgain()}
-					onOpenLog={() => host?.openLog()}
+	/** What did not happen last, over the conversation or over the list. */
+	const failureBanner = (surfaceClass?: string) => (
+		<If when={bannerFailure()}>
+			{(last) => (
+				<Banner
+					attention
+					text={explainFailure(last())}
+					close={{
+						label: t("failures.close"),
+						onPress: () => {
+							actions.closeFailure();
+							composerInput?.focus();
+						},
+					}}
+					surfaceClass={surfaceClass}
 				/>
 			)}
+		</If>
+	);
+
+	/** What the list says where it has the whole screen, because the notices are on the page of a session. */
+	const listNotice = () => (
+		<If when={showsListAlone()}>
+			<If when={host?.notice()}>
+				{(notice) => (
+					<HostStatus
+						state={notice()}
+						isAlone={sessions.all().length === 0 && draftRows().length === 0}
+						trying={host?.state().kind === "connecting"}
+						onTryAgain={() => host?.tryAgain()}
+						onOpenLog={() => host?.openLog()}
+					/>
+				)}
+			</If>
+			{failureBanner()}
 		</If>
 	);
 
@@ -411,22 +439,43 @@ export function Application(properties: ApplicationProperties) {
 
 		if (!sessions.isLoaded()) return notice && hostState(notice, hostActions);
 
+		const startsSession = canStartSession()
+			? [
+					{
+						name: "startSession",
+						label: t("sessionList.newSession"),
+						symbol: "plus",
+						glyph: plusIcon,
+						run: showNewSession,
+					},
+				]
+			: [];
+
+		const gone = navigation.session();
+
+		if (gone !== undefined) {
+			// The next place shows in a moment.
+			if (actions.isDeleting(gone)) return undefined;
+
+			const last = lastSession();
+
+			return {
+				glyph: trash2Icon,
+				title:
+					last?.identifier === gone
+						? t("emptyState.deleted.title", { title: last.title })
+						: t("emptyState.deleted.untitled"),
+				text: t("emptyState.deleted.text"),
+				actions: startsSession,
+			};
+		}
+
 		return {
 			glyph: messageSquareIcon,
 			title: t("emptyState.noSession.title"),
 			// The list says the rest while it has none.
 			text: sessions.all().length > 0 ? t("emptyState.noSession.text") : undefined,
-			actions: canStartSession()
-				? [
-						{
-							name: "startSession",
-							label: t("sessionList.newSession"),
-							symbol: "plus",
-							glyph: plusIcon,
-							run: showNewSession,
-						},
-					]
-				: [],
+			actions: startsSession,
 		};
 	};
 
@@ -631,6 +680,25 @@ export function Application(properties: ApplicationProperties) {
 		if (!isOpen && focusComposer) composerInput?.focus();
 	};
 
+	/**
+	 * Deletes a session with those under it, after a question. When the open one went, a desktop shows what it opens with
+	 * when it starts, and a phone its list.
+	 */
+	const deleteSession = async (identifier: string) => {
+		if (!(await actions.deleteSession(identifier))) return;
+
+		announce(t("session.deleted"));
+
+		const open = navigation.sessionBehind();
+
+		if (open === undefined || sessions.find(open)) return;
+
+		batch(() => {
+			navigation.closeSession();
+			showAnything(true);
+		});
+	};
+
 	/** What waits in the open session, while no new one is in front of it. */
 	const waiting = computed(() =>
 		session() && !newSession() ? sessions.opened(session()?.identifier ?? "").queue : undefined,
@@ -770,6 +838,20 @@ export function Application(properties: ApplicationProperties) {
 
 					if (last) void queue.change(last.identifier).then(() => composerInput?.focus());
 				}),
+		},
+		{
+			identifier: "session.delete",
+			icon: trash2Icon,
+			label: () => t("session.delete"),
+			menuLabel: () => t("menu.delete"),
+			words: () => t("session.deleteWords"),
+			exists: () => session() !== undefined,
+			available: () => !isAway(),
+			run: () => {
+				const open = session();
+
+				if (open) void deleteSession(open.identifier);
+			},
 		},
 		{
 			identifier: "sidebar.toggle",
@@ -1050,6 +1132,7 @@ export function Application(properties: ApplicationProperties) {
 
 								returnCaret();
 							}}
+							onDelete={(identifier) => void deleteSession(identifier)}
 							onOpenSettings={() => openSettings()}
 							canStartSession={canStartSession()}
 							onNewSession={showNewSession}
@@ -1111,22 +1194,7 @@ export function Application(properties: ApplicationProperties) {
 							<If when={!sessions.drafts.isSaved()}>
 								<Banner attention text={t("drafts.notSaved")} surfaceClass={conversationWidth} />
 							</If>
-							<If when={bannerFailure()}>
-								{(last) => (
-									<Banner
-										attention
-										text={explainFailure(last())}
-										close={{
-											label: t("failures.close"),
-											onPress: () => {
-												actions.closeFailure();
-												composerInput?.focus();
-											},
-										}}
-										surfaceClass={conversationWidth}
-									/>
-								)}
-							</If>
+							{failureBanner(conversationWidth)}
 							<If when={links.message()}>
 								{(message) => (
 									<Banner

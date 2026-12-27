@@ -12,6 +12,11 @@ Code: `application/src/components/organisms/session-list`.
 - `sessions-settle-later` settles a session that waits or works once the agent finishes. The row has a small check beside its mark until then, and the conversation says so. An arrow in the place of the marks keeps the session active.
 - `sessions-settle-undo` keeps the row where it was, in gray and with the arrow, while the pointer or the keyboard is in the list. The same press takes a wrong one back, and no other row comes under the pointer. Then the row goes.
 - `sessions-settle-open` leaves the open session open. Its mint goes with it to its new row, or to the heading of the folded group.
+- `sessions-menu` opens the menu of a row with the second button of the pointer, also on the row of a session under another one: it settles the session or brings it back, and deletes it. A row that settled from there stays as with the button.
+- `sessions-delete` deletes a session for good, with every one under it, after a question of the system (T-0163). The question names the session and says what goes: the conversation, the messages in its queue, the sessions under it, the agents that stop, and a text that was not sent. In a paragraph of its own it says what stays. The host counts again: when more goes than the person agreed to, it asks once more. When the open session went, the window shows what it opens with when it starts.
+- `sessions-delete-failed` keeps the session and says why over the conversation. A host from before T-0163 settles it, and the message says that.
+- `sessions-delete-elsewhere` says in the middle of the panel that the open session was deleted, when another device did it.
+- `sessions-swipe` is for a phone: a row moves to the left as in Mail. A short way shows a button that settles the session or brings it back, and a long one does it. A session with a turn keeps its row, and settles once that ends. A finger that stays on a row opens the menu of the system. No swipe deletes.
 - `sessions-fold` folds the settled sessions under a heading with their count. The group starts folded, keeps its state until the application ends, and opens for a settled session that opens. A search shows what it finds there and takes the button from the heading.
 - `sessions-keyboard` makes the list one stop of Tab, at the open session or where the arrows were. The arrows, Home and End move without opening anything.
 - `sessions-press` fills a row that is pressed with a stronger gray than the pointer does.
@@ -47,6 +52,7 @@ Code: `application/src/components/organisms/session-list`.
 - Press a session in the sidebar, press Return or Space on its row, or choose it in the [command center](command-center.md).
 - Press Tab in the search, or Down, to go to the list. Then press the arrows, Home and End. The button for a new session is not a stop of Tab, because Command+N does the same.
 - Rest the pointer on a row and press the check or the arrow at its right. On the keyboard, press the right arrow on the row and then Return or Space, and Return again to take it back. For the open session, choose Settle the session or Bring the session back in the [command center](command-center.md). Screen readers have both as an action of the row.
+- Press a session with the secondary button and choose Delete the session…, or choose it in the [command center](command-center.md) or in the [menu](menu.md) Session for the open one. On a phone, keep a finger on the row.
 - Press a draft with the secondary button and choose Delete the draft, or press the bin that takes the place of its pencil. On the keyboard, press Delete on its row, or the right arrow and then Return. The arrow in the row brings it back.
 - Press the heading Settled to fold and unfold its group, or press Return, Space or the left and right arrows on it.
 - Scroll the transcript, or press Page Up and Page Down.
@@ -83,6 +89,29 @@ Preconditions: the sidebar is open.
   await application.hover(title);
   await application.press(label("session.keep"));
   expect(application.count("id:settlingMark")).toBe(0);
+  STEPS
+  ```
+
+- `sessions-menu`. The question is an alert of the system, which no picture of the window has, so `application/test/sessions/deletion.test.tsx` reads its words.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-menu" --entry application/test/sessions/deleting.tsx <<'STEPS'
+  await application.rightClick("text:Update the threat model >> nth=0");
+  await application.waitFor(`role:menuitem[${t("session.delete")}]`);
+  await shot("menu");
+  await application.press(`role:menuitem[${t("session.settle")}]`);
+  expect(application.count(label("session.bringBack"))).toBe(1);
+  STEPS
+  ```
+
+- `sessions-delete-elsewhere`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/sessions-delete-elsewhere" --entry application/test/sessions/deleting.tsx <<'STEPS'
+  await application.press("text:Update the threat model >> nth=0");
+  await application.host.send("removeElsewhere", "quiet");
+  expect(application.shows(`text:${t("emptyState.deleted.title", { title: "Update the threat model" })}`)).toBe(true);
+  await shot("gone");
   STEPS
   ```
 

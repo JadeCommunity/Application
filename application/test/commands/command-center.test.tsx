@@ -75,6 +75,7 @@ test("lists the sessions where the person is not, then the commands, and starts 
 		"New session",
 		"Add a project",
 		"Settle the session",
+		"Delete the session…",
 		"Hide the sidebar",
 		"Search sessions",
 		"Open the settings",
@@ -101,6 +102,7 @@ test("puts the commands first once the person types the name of one, and starts 
 		"New session",
 		"Settle the session when the agent is done",
 		"Stop the agent",
+		"Delete the session…",
 		"Hide the sidebar",
 		"Search sessions",
 		"Open the settings",
@@ -117,7 +119,7 @@ test("puts the commands first once the person types the name of one, and starts 
 		"Replay the recordings of Pi, Plugins, Settled, 2h",
 	]);
 
-	for (const key of ["down", "down", "down", "enter"]) await application.keyboard.press(key);
+	for (const key of ["down", "down", "down", "down", "enter"]) await application.keyboard.press(key);
 	expect(application.count("label:Show the sidebar")).toBe(1);
 });
 
@@ -247,7 +249,7 @@ test("closes with the keys that open it and with a press beside it, and opens wi
 
 	await application.keyboard.press("mod+k");
 	expect(application.value("Search sessions and commands")).toBe("");
-	expect(rows(application)).toHaveLength(18);
+	expect(rows(application)).toHaveLength(19);
 
 	await application.press("id:commandCenterBackdrop", { position: { x: 20, y: 700 } });
 	expect(application.count("label:Command center")).toBe(0);
@@ -304,7 +306,7 @@ for (const colorScheme of ["light", "dark"] as const)
 		for (const [key, row] of [
 			["down", "Settle the session when the agent is done"],
 			["up", "New session"],
-			["pagedown", "Narrow the sidebar"],
+			["pagedown", "Widen the sidebar"],
 			["pageup", "New session"],
 		]) {
 			await application.keyboard.press(key);
@@ -405,11 +407,17 @@ test("lists only the commands when there are no sessions", async () => {
 	expect(application.enabled("role:option[Settle the session]")).toBe(false);
 });
 
+/** The list draws only the rows near what shows, and those of plugins are the last ones. */
+async function goToEnd(application: App) {
+	for (const key of ["pagedown", "pagedown"]) await application.keyboard.press(key);
+}
+
 test("lists a registered command under its plugin, runs it by its row and its keys, and forgets it", async () => {
 	const application = await open("./window.tsx", WINDOW);
 
 	await register(application, { ...GITHUB, shortcut: "mod+shift+g" });
 	await application.keyboard.press("mod+k");
+	await goToEnd(application);
 	expect(rows(application).slice(-4)).toEqual(["Widen the sidebar", "Narrow the sidebar", "# GitHub", GITHUB.label]);
 	expect(application.shows("⇧⌘G")).toBe(true);
 
@@ -432,6 +440,7 @@ test("lists a registered command under its plugin, runs it by its row and its ke
 	expect(application.shows("Ran github.close")).toBe(true);
 
 	await application.keyboard.press("mod+k");
+	await goToEnd(application);
 	expect(rows(application)).not.toContain(GITHUB.label);
 	expect(rows(application)).toContain("Close the pull request");
 });
@@ -468,6 +477,7 @@ test("refuses a command whose identifier or keys are taken, or whose keys do not
 	}
 
 	await application.keyboard.press("mod+k");
+	await goToEnd(application);
 	expect(rows(application)).not.toContain("Another");
 });
 
@@ -491,6 +501,7 @@ test("finds one session among 500, and says how many it does not show", async ()
 		"Add a project",
 		"Settle the session when the agent is done",
 		"Stop the agent",
+		"Delete the session…",
 		"Hide the sidebar",
 		"Search sessions",
 		"Open the settings",
@@ -498,7 +509,6 @@ test("finds one session among 500, and says how many it does not show", async ()
 		"Open the plugins",
 		"Back",
 		"Forward",
-		"Widen the sidebar",
 	]);
 
 	await type(application, "review");

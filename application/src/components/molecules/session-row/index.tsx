@@ -1,22 +1,25 @@
 import type { Family } from "../../../sessions/family";
 import type { Session, Settling } from "../../../sessions/session";
 import type { Standing } from "../../atoms/state-mark";
+import type { SwipeAction } from "../../atoms/swiped-row";
 import type { RowStop } from "../listed-session";
 
 import { Icon } from "@jade/components/icon";
 import { checkIcon, pauseIcon, pencilIcon } from "@jade/icons";
-import { computed, Text, View } from "nsh";
+import { computed, platform, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { ageOf, countLive, standingOf } from "../../../sessions/family";
 import { describeAge, formatAge, formatCount } from "../../../sessions/format";
-import { needsPerson, settlingName, settlingOf } from "../../../sessions/session";
+import { needsPerson, settlesLater, settlingName, settlingOf } from "../../../sessions/session";
 import { LineCounts } from "../../atoms/line-counts";
 import { StateMark } from "../../atoms/state-mark";
+import { SwipedRow } from "../../atoms/swiped-row";
 import { describePlace } from "../../describe-place";
 import { SETTLING_ICONS } from "../../settling-icons";
 import { summarizeFamily } from "../../summarize-family";
 import { ListedSession } from "../listed-session";
+import { SessionMenu, sessionMenuActions } from "../session-menu";
 import { sessionRowClasses } from "./classes";
 
 type SessionRowProperties = RowStop & {
@@ -42,9 +45,20 @@ type SessionRowProperties = RowStop & {
 
 	/** The person settles the session or brings it back. */
 	onSettling: (settling: Settling) => void;
+
+	/** Deletes the session after a question. */
+	onDelete: () => void;
+
+	/** Whether a finger moved it away from the button behind it, or any row. */
+	isSwiped: boolean;
+	isAnySwiped: boolean;
+	onSwipedChange: (isSwiped: boolean) => void;
 };
 
-/** A session in the list, with what it does, and the button that settles it or brings it back. */
+/**
+ * A session in the list, with what it does, and the button that settles it or brings it back. A finger has a swipe for that
+ * (D-0170). The menu of the row has it too, and deletes the session, which no swipe does.
+ */
 export function SessionRow(properties: SessionRowProperties) {
 	const classes = () => sessionRowClasses({ selected: properties.selected || properties.holdsOpen === true });
 
@@ -143,7 +157,25 @@ export function SessionRow(properties: SessionRowProperties) {
 		return properties.left ? t(`sessionRow.${properties.session.state}`) : formatAge(minutes);
 	};
 
-	return (
+	const menuActions = () => sessionMenuActions(properties.session, properties);
+
+	const swipe = (): SwipeAction | undefined => {
+		const settles = action();
+
+		if (!settles) return undefined;
+
+		return {
+			name: "swipedSettling",
+			label: settles.label,
+			icon: settles.icon,
+			tone: "primary",
+			// One with a turn settles when that ends.
+			keepsRow: settlesLater(properties.session),
+			run: async () => settles.run(),
+		};
+	};
+
+	const row = () => (
 		<ListedSession
 			session={properties.session}
 			selected={properties.selected}
@@ -188,7 +220,29 @@ export function SessionRow(properties: SessionRowProperties) {
 			}
 			changesLabel={changesLabel()}
 			action={action()}
-			onPress={properties.onPress}
+			around={(session) => (
+				<SessionMenu
+					actions={menuActions()}
+					disabled={properties.isAnySwiped}
+					trigger={platform.desktop ? session() : <View class={classes().lifted()}>{session()}</View>}
+				/>
+			)}
+			onPress={() => {
+				// As in Mail, a press only closes what a swipe opened.
+				if (properties.isAnySwiped) return properties.onSwipedChange(false);
+
+				properties.onPress();
+			}}
 		/>
+	);
+
+	return (
+		<If when={!platform.desktop} else={row()}>
+			<View class={classes().swiped()}>
+				<SwipedRow action={swipe()} isOpen={properties.isSwiped} onOpenChange={properties.onSwipedChange}>
+					<View class={classes().ground()}>{row()}</View>
+				</SwipedRow>
+			</View>
+		</If>
 	);
 }

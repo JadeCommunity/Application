@@ -1,5 +1,5 @@
 import type { Families } from "../../../sessions/family";
-import type { Session } from "../../../sessions/session";
+import type { Session, Settling } from "../../../sessions/session";
 import type { Stops } from "../../stops";
 import type { Accessor, JSX } from "nsh";
 
@@ -48,6 +48,10 @@ type StartedRowsProperties = {
 	stops: Stops;
 	onSelect: (session: string) => void;
 	onStop: (session: string) => void;
+
+	/** The person settles a session or brings it back, or deletes it after a question. */
+	onSettling: (session: Session, settling: Settling) => void;
+	onDelete: (session: string) => void;
 };
 
 /**
@@ -105,6 +109,8 @@ export function StartedRows(properties: StartedRowsProperties) {
 										stops={stops}
 										onPress={() => properties.onSelect(identifier)}
 										onStop={() => properties.onStop(identifier)}
+										onSettling={(settling) => properties.onSettling(place().session, settling)}
+										onDelete={() => properties.onDelete(identifier)}
 									/>
 								</RailRow>
 							</ClosingRoom>

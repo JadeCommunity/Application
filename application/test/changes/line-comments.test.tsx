@@ -100,6 +100,23 @@ describe("a comment on a line", () => {
 		expect(application.count("id:draftComments")).toBe(0);
 	});
 
+	test("goes with its session, which the question says also of one that is not finished", async () => {
+		const application = await openFile();
+
+		application.onDialog(() => "Cancel");
+		await application.press("id:patch >> text:3 >> nth=0");
+		await application.wait(SOON);
+		await application.type(FIELD, "Why three?");
+		await application.rightClick(`text:${OWN} >> nth=0`);
+		await application.press("role:menuitem[Delete the session…]");
+		expect(application.dialogs().at(0)?.message).toContain("What you wrote there and did not send goes too.");
+
+		await application.host.send("removeElsewhere", "own");
+		await application.wait(SOON);
+		expect(shows(application, `“${OWN}” was deleted`)).toBe(true);
+		expect([application.count("id:lineComment"), application.count("id:draftComments")]).toEqual([0, 0]);
+	});
+
 	test("takes several lines that the pointer went over", async () => {
 		const application = await openFile();
 

@@ -24,5 +24,6 @@ host.on<boolean>("plugin", samples.setChangesPlugin);
 host.on<boolean>("held", samples.setHeld);
 host.on<boolean>("away", (isAway) => samples.setFailure(isAway ? { reason: "hostAway" } : undefined));
 host.on("endTurn", () => samples.endTurn("works"));
+host.on<string>("removeElsewhere", samples.removeSession);
 
 await openWindow(samples);

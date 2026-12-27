@@ -40,6 +40,9 @@ export type Navigation = {
 	/** The identifier of the session that was open before the new one in front, to go back to. */
 	sessionBehind: Accessor<string | undefined>;
 
+	/** Leaves the open session, which is gone, with none in its place. A new one in front of it stays. */
+	closeSession: () => void;
+
 	/** Goes back to the session that was open before the new one. `focusComposer` is as in `openSession`. */
 	closeNewSession: (focusComposer?: boolean) => void;
 
@@ -205,6 +208,13 @@ export function createNavigation({
 		newSession,
 		openNewSession: (identifier, focusComposer = false) => batch(() => show(identifier, focusComposer)),
 		sessionBehind: chosenSession,
+		closeSession: () => {
+			batch(() => {
+				chosenSession.set(undefined);
+
+				if (newSession() === undefined) sessionInFront.set(false);
+			});
+		},
 		closeNewSession: (focusComposer = false) => batch(() => show(undefined, focusComposer)),
 		settingsOpen,
 		settingsPage,

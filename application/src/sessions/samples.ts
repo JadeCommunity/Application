@@ -36,12 +36,13 @@ import { t } from "nsh/i18n";
 import { followChanges } from "../changes/follow";
 import { createSamplePlugins } from "../plugins/samples";
 import { agentIdentifier, findAgent } from "./agents";
+import { covers, deletionOf } from "./deletion";
 import { createMemoryStore } from "./draft-store";
 import { agents as defaultAgents, plugins as defaultPlugins } from "./fixtures";
 import { UNOPENED_SESSION } from "./host-open-session";
 import { personContent } from "./messages";
 import { copyPicture, pictures } from "./pictures";
-import { addCosts, NOTHING_STARTED } from "./started";
+import { addCosts, NOTHING_STARTED, withStarted } from "./started";
 
 const HOST = "MacBook Pro";
 
@@ -795,6 +796,21 @@ I am done.`,
 
 				change(identifier, (session) => ({ ...session, settlesAfterTurn: session.state !== "settled" }));
 			}),
+		deleteSession: async (identifier, agreed) => {
+			const deletion = deletionOf(all(), identifier);
+
+			if (!failure && !covers(agreed, deletion)) {
+				await pass();
+
+				return { kind: "failed", failure: { reason: "deletionNotAgreed", deletion } };
+			}
+
+			return request(() => {
+				const gone = withStarted(all(), identifier);
+
+				removeSessions((session) => gone.has(session.identifier));
+			});
+		},
 		bringBackSession: (identifier) =>
 			request(() => {
 				if (stateOf(identifier) === "settled") return setState(identifier, "active");

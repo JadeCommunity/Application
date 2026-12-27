@@ -1,5 +1,5 @@
 import type { Family } from "../../../sessions/family";
-import type { Session } from "../../../sessions/session";
+import type { Session, Settling } from "../../../sessions/session";
 import type { Standing } from "../../atoms/state-mark";
 import type { Stops } from "../../stops";
 
@@ -17,6 +17,7 @@ import { CutText } from "../../atoms/cut-text";
 import { StateMark } from "../../atoms/state-mark";
 import { besideLine, isTextLarge } from "../../text-size";
 import { ROW_BUTTON } from "../listed-session";
+import { SessionMenu, sessionMenuActions } from "../session-menu";
 import { StopStarted } from "../stop-started";
 import { startedRowClasses } from "./classes";
 
@@ -45,6 +46,10 @@ type StartedRowProperties = {
 
 	/** Ends its turn. */
 	onStop: () => void;
+
+	/** What its menu does. A deletion asks first. */
+	onSettling: (settling: Settling) => void;
+	onDelete: () => void;
 };
 
 /** What a session does that others can be under. One that ended does nothing. */
@@ -120,6 +125,52 @@ export function StartedRow(properties: StartedRowProperties) {
 	const hint = () => [...(isCut() ? [properties.session.title] : []), ...notes()].join("\n");
 	const tooltip = <Tooltip placement="right" label={hint()} disabled={hint() === ""} class={classes().whole()} />;
 
+	const session = () => (
+		<Button
+			ref={(element) => stops.keep(stop, element)}
+			testID="startedRow"
+			selected={properties.selected}
+			focusable={stops.isCurrent(stop)}
+			accessibilityLabel={label()}
+			accessibilityActions={canStop() ? [{ name: "stop", label: t("started.stop") }] : undefined}
+			tooltip={tooltip}
+			class={classes().session()}
+			onPress={properties.onPress}
+			onAccessibilityAction={properties.onStop}
+		>
+			<CutText
+				text={properties.session.title}
+				lines={2}
+				largeLines={4}
+				class={classes().title()}
+				onCutChange={(cut) => isCut.set(cut)}
+			/>
+			<If when={size() > 0}>
+				<View testID="startedSize" class={classes().size()} style={besideLine(20)}>
+					<Icon glyph={layersIcon} size={12} />
+					<Text class={classes().sizeText()}>{formatCount(size())}</Text>
+				</View>
+			</If>
+			<If when={showsDraft()}>
+				<View class={classes().draftPlace()} style={besideLine(20)}>
+					<Icon glyph={pencilIcon} size={12} class={classes().draft()} />
+				</View>
+			</If>
+			<View class={classes().marks()} style={besideLine(20)}>
+				<If when={showsAge()}>
+					<Text class={classes().age()}>{formatAge(properties.session.ageMinutes)}</Text>
+				</If>
+				<If when={standing()}>
+					{(shown) => (
+						<View class={classes().mark()}>
+							<StateMark standing={shown()} />
+						</View>
+					)}
+				</If>
+			</View>
+		</Button>
+	);
+
 	return (
 		<View
 			class={classes().row()}
@@ -128,49 +179,7 @@ export function StartedRow(properties: StartedRowProperties) {
 			onMouseEnter={() => hasPointer.set(true)}
 			onMouseLeave={() => hasPointer.set(false)}
 		>
-			<Button
-				ref={(element) => stops.keep(stop, element)}
-				testID="startedRow"
-				selected={properties.selected}
-				focusable={stops.isCurrent(stop)}
-				accessibilityLabel={label()}
-				accessibilityActions={canStop() ? [{ name: "stop", label: t("started.stop") }] : undefined}
-				tooltip={tooltip}
-				class={classes().session()}
-				onPress={properties.onPress}
-				onAccessibilityAction={properties.onStop}
-			>
-				<CutText
-					text={properties.session.title}
-					lines={2}
-					largeLines={4}
-					class={classes().title()}
-					onCutChange={(cut) => isCut.set(cut)}
-				/>
-				<If when={size() > 0}>
-					<View testID="startedSize" class={classes().size()} style={besideLine(20)}>
-						<Icon glyph={layersIcon} size={12} />
-						<Text class={classes().sizeText()}>{formatCount(size())}</Text>
-					</View>
-				</If>
-				<If when={showsDraft()}>
-					<View class={classes().draftPlace()} style={besideLine(20)}>
-						<Icon glyph={pencilIcon} size={12} class={classes().draft()} />
-					</View>
-				</If>
-				<View class={classes().marks()} style={besideLine(20)}>
-					<If when={showsAge()}>
-						<Text class={classes().age()}>{formatAge(properties.session.ageMinutes)}</Text>
-					</If>
-					<If when={standing()}>
-						{(shown) => (
-							<View class={classes().mark()}>
-								<StateMark standing={shown()} />
-							</View>
-						)}
-					</If>
-				</View>
-			</Button>
+			<SessionMenu actions={sessionMenuActions(properties.session, properties)} trigger={session()} />
 			<If when={showsStop()}>
 				<StopStarted
 					ref={(element) => stops.keep(stop, element, ROW_BUTTON)}

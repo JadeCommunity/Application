@@ -25,13 +25,17 @@ export function settlingOf(session: Partial<Session> | undefined): Settling | un
 	return session.state === "settled" || session.settlesAfterTurn ? "bringBack" : "settle";
 }
 
+/** Whether settling a session or keeping it only takes effect once its turn ends. */
+export function settlesLater({ state }: Pick<Session, "state">): boolean {
+	return state === "working" || state === "waiting";
+}
+
 /** What that does, as the key of its text in `session`. */
 export function settlingName(
 	session: Partial<Session> | undefined,
 ): "settle" | "settleAfterTurn" | "keep" | "bringBack" {
-	const hasTurn = session?.state === "working" || session?.state === "waiting";
-
-	if (hasTurn) return session.settlesAfterTurn ? "keep" : "settleAfterTurn";
+	if (session?.state && settlesLater({ state: session.state }))
+		return session.settlesAfterTurn ? "keep" : "settleAfterTurn";
 
 	return session?.state === "settled" ? "bringBack" : "settle";
 }

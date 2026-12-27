@@ -18,7 +18,7 @@ import { createHostDrafts } from "./host-drafts";
 import { applySessionChanges, UNOPENED_SESSION } from "./host-open-session";
 import { keepUnchanged, toSession } from "./host-session";
 import { IMAGE_EXTENSIONS } from "./images";
-import { applyStartedChanges, NOTHING_STARTED, NOTHING_TOLD, readStarted } from "./started";
+import { applyStartedChanges, NOTHING_STARTED, NOTHING_TOLD, readStarted, withStarted } from "./started";
 
 /** How often the ages of the sessions go on without a change of the host. */
 const AGE_INTERVAL_MILLISECONDS = 30_000;
@@ -214,6 +214,18 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		answerPermission: (session, request, option) => connection.answerPermission(session, request, option),
 		answerQuestion: (session, question, answer) => connection.answerQuestion(session, question, answer),
 		settleSession: (session) => connection.settleSession(session),
+		deleteSession: async (session, agreed) => {
+			const outcome = await connection.deleteSession(session, agreed);
+
+			if (outcome.kind === "done") {
+				const gone = withStarted(untracked(all), session);
+
+				// The list of the host says it too, in a moment, and what the person sees next must not count on them.
+				sessions.update((current) => new Map([...current].filter(([identifier]) => !gone.has(identifier))));
+			}
+
+			return outcome;
+		},
 		bringBackSession: (session) => connection.bringBackSession(session),
 		renameProject: (project, name) => connection.renameProject(project, name),
 		chooseProjectIcon: (project, icon) => connection.chooseProjectIcon(project, icon),

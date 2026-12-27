@@ -534,11 +534,11 @@ test("settles a session that works once its turn ends, and says so when it does 
 	expect(asked(application).at(-1)).toBe("bring back Busy");
 });
 
-test("says that no session is open when the open one goes, and offers a new one", async () => {
+test("says that the open session was deleted when it goes, and offers a new one", async () => {
 	const application = await openConnected([session("Quiet"), session("Other", { updatedAt: -1 })]);
 
 	await application.host.send("lists", { projects: PROJECTS, sessions: [], removed: ["Quiet"] });
-	expect(application.shows("text:No session is open")).toBe(true);
+	expect(application.shows("text:“Quiet” was deleted")).toBe(true);
 
 	// The other one is the button over the list.
 	await application.press("role:button[New session] >> nth=1");
@@ -684,4 +684,47 @@ test("keeps the notice of the host beside the list where both show", async () =>
 	await application.wait(NOTICE_DELAY);
 	expect(application.shows(STATUS)).toBe(false);
 	expect(application.shows("text:Reconnecting to the host…")).toBe(true);
+});
+
+test("asks again with the numbers of the host when more goes than the person agreed to", async () => {
+	const application = await openConnected([session("Lead"), session("Other", { updatedAt: -60_000 })]);
+
+	application.onDialog(() => "Delete");
+	await application.rightClick("text:Lead >> nth=0");
+	await application.press("role:menuitem[Delete the session…]");
+	expect(asked(application)).toContain("delete Lead which rests with 0 of which 0 work");
+
+	const deletion = { works: true, started: 2, startedWorking: 1 };
+
+	await application.host.send("answer", { failure: { reason: "deletionNotAgreed", deletion } });
+	expect(asked(application)).toContain("delete Lead which works with 2 of which 1 work");
+	expect(application.dialogs().map(({ message }) => message?.split("\n")[0])).toEqual([
+		"Its conversation is deleted for good.",
+		"Its conversation is deleted for good. Its agent has not finished, and it stops now. The 2 sessions under it go too. The agent of 1 of them has not finished, and it stops now.",
+	]);
+
+	// The answer can come before the list says it, and what takes the place of the session is there at once.
+	await application.host.send("answer", {});
+	expect(application.count("text:Lead")).toBe(0);
+	expect(asked(application)).toContain("open Other");
+	expect(application.shows("text:“Lead” was deleted")).toBe(false);
+});
+
+test("has nothing to say when another device deleted the session first", async () => {
+	const application = await openConnected([session("Lead"), session("Other", { updatedAt: -60_000 })]);
+
+	application.onDialog(() => "Delete");
+	await application.rightClick("text:Lead >> nth=0");
+	await application.press("role:menuitem[Delete the session…]");
+	await application.host.send("lists", {
+		agents: AGENTS,
+		projects: PROJECTS,
+		sessions: [],
+		removed: ["Lead"],
+	});
+
+	await application.host.send("answer", { failure: { reason: "sessionNotFound", session: "Lead" } });
+
+	expect(asked(application)).toContain("open Other");
+	expect(application.shows("text:Jade could not delete the session.")).toBe(false);
 });

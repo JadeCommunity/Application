@@ -59,3 +59,23 @@ test("answers a session from the panel of the one that started it, and stops the
 	await application.waitFor("id:startedPanel >> role:button[/^Lines, Pi was stopped before it finished./]", STARTED);
 	expect(application.count("id:restLine")).toBe(0);
 });
+
+test("deletes the session that started the others, and all of them go", async () => {
+	const application = await open("./main.tsx", { platform: "macos", width: 1200, height: 780 });
+
+	application.onDialog(() => "Delete");
+	await application.waitFor("text:Have others count.", STARTED);
+	await application.press("text:Have others count.");
+	await application.waitFor(REPORT, STARTED);
+
+	await application.keyboard.press("mod+k");
+	await application.press("role:option[Delete the session…]");
+	await application.waitFor("text:Have others count.", { state: "gone", ...STARTED });
+
+	expect(application.dialogs().map(({ message }) => message?.split("\n")[0])).toEqual([
+		"Its conversation is deleted for good. The 3 sessions under it go too.",
+	]);
+
+	expect(application.shows("id:composer")).toBe(true);
+	expect(application.shows("text:/was deleted/")).toBe(false);
+});

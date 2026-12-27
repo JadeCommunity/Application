@@ -92,8 +92,8 @@ export function groupStarted({ waiting, working, finished }: Family, { work }: S
 	};
 }
 
-/** How many sessions come from one, at every level, also those that the person settled. */
-export function countStarted(sessions: readonly Session[], session: string): number {
+/** A session and all that come from it, at every level, also those that the person settled. */
+export function withStarted(sessions: readonly Session[], session: string): ReadonlySet<string> {
 	const started = new Set([session]);
 	let size = 0;
 
@@ -105,7 +105,12 @@ export function countStarted(sessions: readonly Session[], session: string): num
 			if (parent !== undefined && started.has(parent)) started.add(identifier);
 	}
 
-	return size - 1;
+	return started;
+}
+
+/** How many sessions come from one. */
+export function countStarted(sessions: readonly Session[], session: string): number {
+	return withStarted(sessions, session).size - 1;
 }
 
 /** The amounts of both lists together, one for each currency. */
