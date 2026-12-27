@@ -126,6 +126,7 @@ const fn narrow(points: f64) -> f32 {
 	return points.ceil().max(TOUCH) as f32;
 }
 
+/// A color of the theme, as `#rrggbb` or `#rrggbbaa`.
 pub fn color(text: &str) -> Option<Retained<UIColor>> {
 	let digits = text.strip_prefix('#')?;
 	let part = |index: usize| {
@@ -197,7 +198,12 @@ fn configure(look: &Look, main_thread: MainThreadMarker) -> Retained<UIButtonCon
 	};
 
 	configuration.setAttributedTitle(has_text.then(|| return write(look)).flatten().as_deref());
-	configuration.setTitleLineBreakMode(NSLineBreakMode::ByTruncatingTail);
+	// What follows a title is short and tells more than the middle of a long one, such as the effort of a model.
+	configuration.setTitleLineBreakMode(if look.detail.is_some() {
+		NSLineBreakMode::ByTruncatingMiddle
+	} else {
+		NSLineBreakMode::ByTruncatingTail
+	});
 	configuration.setImage(symbol(look.symbol.as_ref()).as_deref());
 	configuration.setPreferredSymbolConfigurationForImage(Some(
 		&UIImageSymbolConfiguration::configurationWithPointSize_weight(SYMBOL_SIZE, UIImageSymbolWeight::Medium),
