@@ -15,8 +15,10 @@ import { Haptics } from "nsh/mobile";
 
 import { formatCount } from "../../../sessions/format";
 import { nameImages } from "../../../sessions/shown-images";
+import { CommentCount } from "../../atoms/comment-count";
 import { CutText } from "../../atoms/cut-text";
 import { Picture } from "../../atoms/picture";
+import { countComments } from "../../describe-comment";
 import { OtherSessionsContext } from "../../other-sessions";
 import { besideLine, growing, isTextLarge } from "../../text-size";
 import { QueueButton } from "./button";
@@ -154,7 +156,14 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 	};
 
 	const images = () => properties.prompt.images;
-	const text = () => properties.prompt.text || nameImages(images().length);
+	const comments = () => properties.prompt.comments.length;
+
+	/** What else the prompt has, in words. */
+	const rest = () => [
+		...(images().length > 0 ? [nameImages(images().length)] : []),
+		...(comments() > 0 ? [countComments(comments(), "inFile")] : []),
+	];
+	const text = () => properties.prompt.text || rest().join(", ");
 
 	/** The text without its lines, of which only the first one would show. */
 	const line = () => text().trim().replaceAll(/\s+/g, " ");
@@ -167,7 +176,7 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 
 	const label = () => {
 		const { prompt, index, count } = properties;
-		const named = prompt.text !== "" && images().length > 0 ? `${prompt.text}, ${nameImages(images().length)}` : text();
+		const named = prompt.text === "" ? text() : [prompt.text, ...rest()].join(", ");
 
 		if (properties.isRemoved) return t("queue.removedRow", { text: named });
 
@@ -320,6 +329,7 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 				class={classes().text()}
 				onCutChange={(cut) => isCut.set(cut)}
 			/>
+			<CommentCount count={comments()} />
 			<If when={note()}>{(words) => <Text class={classes().note()}>{words()}</Text>}</If>
 		</Button>
 	);

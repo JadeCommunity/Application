@@ -6,7 +6,7 @@ import type { NavStackState } from "nsh/base";
 import { Icon } from "@jade/components/icon";
 import { SegmentedList, SegmentedListItem } from "@jade/components/segmented-list";
 import { chevronRightIcon } from "@jade/icons";
-import { platform, View } from "nsh";
+import { effect, platform, untracked, View } from "nsh";
 import { createNavStack, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
@@ -24,6 +24,9 @@ type ViewSheetProperties = {
 
 	/** The views that it can open. */
 	views: readonly SessionView[];
+
+	/** The one that the person asked for by something in it. The list is under it, as after a press there. */
+	wanted?: string;
 
 	onClose: () => void;
 };
@@ -65,6 +68,7 @@ export function ViewSheet(properties: ViewSheetProperties) {
 				session={session}
 				stack={stack}
 				views={properties.views}
+				wanted={properties.wanted}
 				onClose={properties.onClose}
 			/>
 		);
@@ -95,6 +99,16 @@ export function ViewSheet(properties: ViewSheetProperties) {
 function ViewStack(properties: ViewStackProperties) {
 	const classes = () => viewSheetClasses();
 	const pages = new Map<string, ViewPage>();
+
+	effect(() => {
+		const { wanted } = properties;
+
+		if (wanted === undefined || !properties.open) return;
+
+		untracked(() => {
+			if (!properties.stack.routes().includes(wanted)) properties.stack.push(wanted);
+		});
+	});
 
 	const openPage = (page: ViewPage) => {
 		const route = `${PAGE}${pages.size}`;

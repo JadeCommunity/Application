@@ -1,4 +1,5 @@
 import type { Background } from "./background";
+import type { ComposerComments } from "./components/molecules/draft-comments";
 import type { EmptyStateProperties } from "./components/molecules/empty-state";
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { StartedTools } from "./components/started-tools";
@@ -52,6 +53,7 @@ import { createNavStack } from "nsh/base";
 import { currentWindow, focusedWindow, Menu } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
+import { createLineComments, pathWithin } from "./changes/comments";
 import { createCommandCenter } from "./commands/center";
 import { registerCommands } from "./commands/registry";
 import { ContrastReader } from "./components/atoms/contrast-reader";
@@ -150,6 +152,7 @@ export function Application(properties: ApplicationProperties) {
 	const shelf = createModelShelf(preferences, changePreferences);
 	const { host, starting } = sessions;
 	const drafts = createDrafts(properties.sessions, properties.drafts);
+	const comments = createLineComments(drafts);
 	const draftRows = createDraftRows(drafts, starting);
 	const history = createSessionHistory(sessions, drafts, draftRows);
 	const requestsOf = createRequests(sessions, drafts);
@@ -243,7 +246,7 @@ export function Application(properties: ApplicationProperties) {
 
 		for (const plugin of plugins)
 			if (!changesViews.has(plugin)) {
-				const view = createChangesView(plugin, sessions.changes);
+				const view = createChangesView(plugin, sessions.changes, comments);
 
 				changesViews.set(plugin, { view, unregister: viewRegistry.register(view) });
 			}
@@ -876,6 +879,23 @@ export function Application(properties: ApplicationProperties) {
 		if (first) openView(first.view);
 	};
 
+	/** The comments that wait for the next message of a session. */
+	const commentsOf = (shown: Session): ComposerComments => ({
+		comments: comments
+			.of(shown.identifier)
+			.map((comment) => ({ ...comment, path: pathWithin(shown.folder, comment.file) })),
+		onPoint: (identifier) => {
+			comments.point(shown.identifier, identifier);
+
+			// The change of the file takes the keyboard once the comment is there.
+			const [first] = changesViews.values();
+
+			if (first) navigation.openView(first.view);
+		},
+		onRemove: (identifier) => comments.remove(shown.identifier, identifier),
+		onRemoveAll: () => comments.removeAll(shown.identifier),
+	});
+
 	const startedTools: StartedTools = {
 		families,
 		started: sessions.started,
@@ -942,6 +962,7 @@ export function Application(properties: ApplicationProperties) {
 			open={navigation.panelOpen()}
 			session={session()}
 			views={offeredViews()}
+			wanted={comments.pointed() ? changesViews.values().next().value?.view.identifier : undefined}
 			onClose={() => navigation.setPanelOpen(false)}
 		/>
 	);
@@ -1171,6 +1192,7 @@ export function Application(properties: ApplicationProperties) {
 															drafts,
 															images,
 															actions,
+															folder: () => shown().folder,
 															confirmDiscard: () => confirmDiscard("change"),
 														},
 														identifier,
@@ -1191,6 +1213,7 @@ export function Application(properties: ApplicationProperties) {
 															onDraftChange={(text) => drafts.write(shown().identifier, text)}
 															choices={choices()}
 															images={images()}
+															comments={commentsOf(shown())}
 															readImage={(image) => sessions.readImage(identifier, image)}
 															onOpenImages={(shownImages, index) =>
 																openImages({ session: identifier, images: shownImages, index })

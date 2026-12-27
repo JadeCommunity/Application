@@ -1,5 +1,6 @@
 use super::plain::Plain;
 use crate::drafts::AnswerDraft;
+use crate::drafts::CommentDraft;
 use crate::drafts::Draft;
 use crate::drafts::DraftImage;
 use crate::drafts::EditDraft;
@@ -22,6 +23,10 @@ pub struct HostDraft {
 
 	pub text: String,
 	pub images: Vec<HostDraftImage>,
+
+	/// The comments on lines of a change that go with the text.
+	pub comments: Vec<HostCommentDraft>,
+
 	pub answers: Vec<HostAnswerDraft>,
 
 	/// The change of a prompt that waits in the queue of the session. The text and the images above wait meanwhile.
@@ -73,6 +78,33 @@ pub struct HostDraftImage {
 	pub name: Option<String>,
 }
 
+/// A comment on lines of a file that changed, which waits for the next message.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+pub struct HostCommentDraft {
+	pub identifier: String,
+
+	/// The absolute path of the file.
+	pub file: String,
+
+	/// `old` for lines of before the change, and `new` for those of now.
+	pub side: String,
+
+	/// The numbers of the first and the last line in the file, from 1.
+	pub start: u32,
+	pub end: u32,
+
+	/// The lines as they were when the person wrote, each after its sign.
+	pub lines: String,
+
+	/// What the change was compared with then, as a `Comparison`.
+	pub comparison: String,
+
+	pub text: String,
+
+	/// The file has other lines there now.
+	pub is_outdated: bool,
+}
+
 /// An answer to a question of the agent that the person began.
 #[derive(Debug, Clone, PartialEq, Eq, JsObject)]
 pub struct HostAnswerDraft {
@@ -119,6 +151,7 @@ pub async fn bring(draft: Draft, files: &ImageFiles) -> HostDraft {
 		new_session: draft.new_session.map(HostNewSessionDraft::from),
 		text: draft.text,
 		images,
+		comments: draft.comments.into_iter().map(HostCommentDraft::from).collect(),
 		answers: draft.answers.into_iter().map(HostAnswerDraft::from).collect(),
 		edit: draft.edit.map(HostEditDraft::from),
 	};
@@ -131,6 +164,7 @@ impl From<HostDraft> for Draft {
 			new_session: draft.new_session.map(NewSessionDraft::from),
 			text: draft.text,
 			images: draft.images.into_iter().map(DraftImage::from).collect(),
+			comments: draft.comments.into_iter().map(CommentDraft::from).collect(),
 			answers: draft.answers.into_iter().map(AnswerDraft::from).collect(),
 			edit: draft.edit.map(EditDraft::from),
 		};
@@ -180,6 +214,38 @@ impl From<HostNewSessionDraft> for NewSessionDraft {
 			effort,
 			mode: session.mode,
 			link_prompt: session.link_prompt,
+		};
+	}
+}
+
+impl From<CommentDraft> for HostCommentDraft {
+	fn from(comment: CommentDraft) -> Self {
+		return Self {
+			identifier: comment.identifier,
+			file: comment.file,
+			side: comment.side,
+			start: comment.start,
+			end: comment.end,
+			lines: comment.lines,
+			comparison: comment.comparison,
+			text: comment.text,
+			is_outdated: comment.is_outdated,
+		};
+	}
+}
+
+impl From<HostCommentDraft> for CommentDraft {
+	fn from(comment: HostCommentDraft) -> Self {
+		return Self {
+			identifier: comment.identifier,
+			file: comment.file,
+			side: comment.side,
+			start: comment.start,
+			end: comment.end,
+			lines: comment.lines,
+			comparison: comment.comparison,
+			text: comment.text,
+			is_outdated: comment.is_outdated,
 		};
 	}
 }

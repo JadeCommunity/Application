@@ -10,6 +10,7 @@
 //! [`DraftKeeper`] writes away from the engine, a moment after a change.
 
 pub use self::draft::AnswerDraft;
+pub use self::draft::CommentDraft;
 pub use self::draft::Draft;
 pub use self::draft::DraftImage;
 pub use self::draft::EditDraft;

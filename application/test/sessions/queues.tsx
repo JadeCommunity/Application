@@ -162,15 +162,15 @@ const source: SessionSource = {
 
 		return read;
 	},
-	sendPrompt: (identifier, text, images) => {
+	sendPrompt: (identifier, text, images, comments) => {
 		call(`send ${text}`);
 
-		return samples.sendPrompt(identifier, text, images);
+		return samples.sendPrompt(identifier, text, images, comments);
 	},
-	editQueuedPrompt: (identifier, message, text, images) => {
+	editQueuedPrompt: (identifier, message, text, images, comments) => {
 		call(`change ${message} to ${text} with ${images.length}`);
 
-		return samples.editQueuedPrompt(identifier, message, text, images);
+		return samples.editQueuedPrompt(identifier, message, text, images, comments);
 	},
 	removeQueuedPrompt: (identifier, message) => {
 		call(`remove ${message}`);

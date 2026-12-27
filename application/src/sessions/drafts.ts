@@ -1,3 +1,4 @@
+import type { LineComment } from "../changes/comments";
 import type { DraftImage } from "./images";
 import type { SessionSource } from "./source";
 import type { NewSessionSettings } from "./starting";
@@ -65,11 +66,15 @@ export type Drafts = {
 
 	writeImages: (session: string, images: readonly DraftImage[]) => void;
 
+	/** The comments on lines that go with that text. */
+	readComments: (session: string) => readonly LineComment[];
+	writeComments: (session: string, comments: readonly LineComment[]) => void;
+
 	/** The change of a prompt that the person began. The text and the images above wait meanwhile. */
 	readEdit: (session: string) => EditDraft | undefined;
 	writeEdit: (session: string, edit: EditDraft | undefined) => void;
 
-	/** Whether a session has a draft: a text that says something, an image, or a change of a prompt. It does not tell of each key. */
+	/** Whether a session has a draft: a text that says something, an image, a comment, or a change of a prompt. It does not tell of each key. */
 	has: (session: string) => boolean;
 
 	readAnswer: (session: string, question: string) => AnswerDraft | undefined;
@@ -114,6 +119,7 @@ export type Drafts = {
 type Entry = {
 	text: string;
 	images: readonly DraftImage[];
+	comments: readonly LineComment[];
 	answers: ReadonlyMap<string, AnswerDraft>;
 	edit?: EditDraft;
 
@@ -121,15 +127,15 @@ type Entry = {
 	newSession?: NewSession;
 };
 
-const EMPTY: Entry = { text: "", images: [], answers: new Map() };
+const EMPTY: Entry = { text: "", images: [], comments: [], answers: new Map() };
 
 /** Whether a text says something. Blanks alone do not, and cannot be sent. */
 export function isWritten(text: string): boolean {
 	return text.trim() !== "";
 }
 
-function hasMessage({ text, images, edit }: Entry): boolean {
-	return images.length > 0 || edit !== undefined || isWritten(text);
+function hasMessage({ text, images, comments, edit }: Entry): boolean {
+	return images.length > 0 || comments.length > 0 || edit !== undefined || isWritten(text);
 }
 
 /** The drafts of the source, which start with those that its store `kept`. */
@@ -227,6 +233,8 @@ export function createDrafts(
 			ended.delete(session);
 			change(session, { images, newSession });
 		},
+		readComments: (session) => find(session).comments,
+		writeComments: (session, comments) => change(session, { comments }),
 		readEdit: (session) => find(session).edit,
 		writeEdit: (session, edit) => change(session, { edit }),
 		has: (session) => written().has(session),
@@ -288,10 +296,15 @@ export function createDrafts(
 	};
 }
 
-function fromStore({ identifier, text, images, answers, edit, newSession }: HostDraft): Entry {
+function fromStore({ identifier, text, images, comments, answers, edit, newSession }: HostDraft): Entry {
 	return {
 		text,
 		images,
+		comments: comments.map((comment) => ({
+			...comment,
+			side: comment.side === "old" ? "old" : "new",
+			comparison: comment.comparison === "uncommitted" ? "uncommitted" : "mainBranch",
+		})),
 		edit: edit ?? undefined,
 		answers: new Map(answers.map(({ question, ...answer }) => [question, answer])),
 		newSession: newSession
@@ -312,11 +325,12 @@ function fromStore({ identifier, text, images, answers, edit, newSession }: Host
 	};
 }
 
-function toStore(identifier: string, { text, images, answers, edit, newSession }: Entry): HostDraft {
+function toStore(identifier: string, { text, images, comments, answers, edit, newSession }: Entry): HostDraft {
 	return {
 		identifier,
 		text,
 		images: images.map(({ file, mediaType, width, height, name }) => ({ file, mediaType, width, height, name })),
+		comments: [...comments],
 		answers: [...answers].map(([question, answer]) => ({ question, ...answer })),
 		edit: edit && { ...edit, images: [...edit.images], originalImages: [...edit.originalImages] },
 		newSession: newSession && {

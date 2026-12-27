@@ -1,3 +1,4 @@
+import type { LineComments } from "../../../changes/comments";
 import type { ChangesSource } from "../../../changes/source";
 import type { SessionViewProperties } from "../../../views/registry";
 import type { ChangedFile, ChangedFiles, ChangedRepository, ChangesParameters, Comparison } from "jade-client";
@@ -25,10 +26,12 @@ import { t } from "nsh/i18n";
 import { createFileReader } from "../../../changes/file-reader";
 import { formatCount } from "../../../sessions/format";
 import { ViewPagesContext } from "../../../views/pages";
+import { CommentCount } from "../../atoms/comment-count";
 import { LineCounts } from "../../atoms/line-counts";
 import { OpeningArrow } from "../../atoms/opening-arrow";
 import { EmptyState } from "../../molecules/empty-state";
 import { FileChange } from "../../molecules/file-change";
+import { LineComment } from "../../molecules/line-comment";
 import { PickerButton } from "../../molecules/picker-button";
 import { createSoftEdges, HAS_SOFT_EDGES } from "../../soft-edges";
 import { createStops } from "../../stops";
@@ -54,6 +57,9 @@ type ChangesPanelProperties = SessionViewProperties & {
 	/** The plugin that says what changed. */
 	plugin: string;
 	source: ChangesSource;
+
+	/** What the person says of lines, for the next message. */
+	comments: LineComments;
 };
 
 /** A group of files in a folder: those of the session, or the others. */
@@ -61,7 +67,7 @@ type Group = { key: string; repository: ChangedRepository; files: ChangedFiles; 
 
 /** What a session changed on the disk, in each repository, beside its conversation (D-0175). */
 export function ChangesPanel(properties: ChangesPanelProperties) {
-	const { plugin, source } = properties;
+	const { plugin, source, comments } = properties;
 	const { identifier: session } = properties.session;
 	const openPage = ViewPagesContext();
 	const isTouch = !platform.desktop;
@@ -188,6 +194,39 @@ export function ChangesPanel(properties: ChangesPanelProperties) {
 	const showMore = ({ key }: Group) =>
 		lengths.update((held) => new Map(held).set(key, (held.get(key) ?? FILES_AT_ONCE) + FILES_AT_ONCE));
 
+	const pathOf = ({ repository }: Group, file: ChangedFile) => `${repository.folder}/${file.path}`;
+	const countOf = (group: Group, file: ChangedFile) =>
+		comments.of(session).filter((comment) => comment.file === pathOf(group, file)).length;
+
+	/** Every file of the list, by its path. */
+	const listed = computed(
+		() =>
+			new Map(
+				repositories()
+					.flatMap(groupsOf)
+					.flatMap((group) => group.files.files.map((file) => [pathOf(group, file), { group, file }] as const)),
+			),
+	);
+
+	/** The comments on files that have no change any more. A list that is cut or not the newest cannot say so. */
+	const lost = computed(() => {
+		const { repositories: all, status, problem: words } = changes();
+		const isWhole = repositories()
+			.flatMap(groupsOf)
+			.every(({ files: { files, count } }) => files.length >= count);
+
+		return all && isWhole && status === "ready" && words === undefined
+			? comments
+					.of(session)
+					.filter(({ file, comparison: compared }) => compared === comparison() && !listed().has(file))
+			: [];
+	});
+
+	effect(() => {
+		for (const { identifier } of lost())
+			untracked(() => comments.follow(session, identifier, { kind: "gone" }, { old: [], new: [], rows: [] }));
+	});
+
 	const stopOf = (group: Group, file: ChangedFile) => `file ${group.key} ${file.path}`;
 	const lineOf = ({ key }: Group) => `line ${key}`;
 	const moreOf = ({ key }: Group) => `more ${key}`;
@@ -230,6 +269,11 @@ export function ChangesPanel(properties: ChangesPanelProperties) {
 			reading={reader.of(fileKey(group(), file()))}
 			room={room?.()}
 			isNarrow={isTouch || isNarrow()}
+			comments={comments}
+			session={session}
+			path={pathOf(group(), file())}
+			comparison={comparison()}
+			onLeave={() => stops.element(stopOf(group(), file()))?.focus()}
 			onRetry={() => readFile(group(), file())}
 		/>
 	);
@@ -245,6 +289,7 @@ export function ChangesPanel(properties: ChangesPanelProperties) {
 							file={file()}
 							isOther={group().isOther}
 							isOpen={openFiles().has(fileKey(group(), file()))}
+							comments={countOf(group(), file())}
 							stop={stop}
 							stops={stops}
 							onOpenChange={(isOpen) => {
@@ -277,6 +322,64 @@ export function ChangesPanel(properties: ChangesPanelProperties) {
 		});
 	};
 
+	let shownFor: string | undefined;
+
+	// The person wants to see a comment that waits in the composer. The change of its file does the rest.
+	effect(() => {
+		const pointed = comments.pointed();
+
+		if (!pointed) shownFor = undefined;
+
+		if (pointed?.session !== session || !properties.isShown) return;
+
+		const comment = untracked(() => comments.of(session)).find(({ identifier }) => identifier === pointed.identifier);
+		const found = comment && listed().get(comment.file);
+
+		if (!found) return;
+
+		untracked(() => {
+			const { group, file } = found;
+			const place = group.files.files.indexOf(file);
+
+			if (group.isOther) openGroups.update((held) => new Set([...held, group.key]));
+
+			if (place >= FILES_AT_ONCE) lengths.update((held) => new Map(held).set(group.key, place + 1));
+
+			if (isTouch) {
+				// The list can come again before the page is there.
+				if (shownFor !== pointed.identifier) openFile(group, file);
+
+				shownFor = pointed.identifier;
+
+				return;
+			}
+
+			if (!openFiles().has(fileKey(group, file))) setOpen(group, file, true);
+		});
+	});
+
+	const drawLost = () => (
+		<If when={lost().length > 0}>
+			<View testID="lostComments" class={classes().lost()}>
+				<Text role="header" accessibilityLevel={2} class={classes().repository()}>
+					{t("comments.lost")}
+				</Text>
+				<Each of={lost()} key={(comment) => comment.identifier}>
+					{(comment) => (
+						<LineComment
+							session={session}
+							comment={comment()}
+							comments={comments}
+							quotes
+							path={splitPath(comment().file).name}
+							onLeave={() => {}}
+						/>
+					)}
+				</Each>
+			</View>
+		</If>
+	);
+
 	const drawItems = (group: Accessor<Group>) => (
 		<SegmentedList label={group().repository.name}>
 			<Each of={shownFiles(group())} key={(file) => file.path}>
@@ -285,9 +388,10 @@ export function ChangesPanel(properties: ChangesPanelProperties) {
 						testID="changedFile"
 						title={splitPath(file().path).name}
 						detail={[splitPath(file().path).folder, noteOf(file())].filter(Boolean).join(" · ")}
-						label={describeFile(file())}
+						label={describeFile(file(), countOf(group(), file()))}
 						trailing={
 							<View class={classes().end()}>
+								<CommentCount count={countOf(group(), file())} />
 								<LineCounts added={file().linesAdded} removed={file().linesRemoved} />
 								<Icon glyph={chevronRightIcon} class={classes().arrow()} />
 							</View>
@@ -441,6 +545,7 @@ export function ChangesPanel(properties: ChangesPanelProperties) {
 	const drawContent = () => (
 		<If when={repositories().length > 0} else={<EmptyState place="page" {...empty()} />}>
 			{isTouch ? drawProblem() : undefined}
+			{drawLost()}
 			{drawRepositories()}
 		</If>
 	);
@@ -475,6 +580,8 @@ export function ChangesPanel(properties: ChangesPanelProperties) {
 				onRefresh={lookAgainNow}
 				class={classes().list()}
 				contentClass={classes().page()}
+				contentStyle={{ minHeight: Math.max(0, height() - insets().top) }}
+				onLayout={({ bounds }) => height.set(bounds.size.height)}
 			>
 				<View>
 					<SegmentedList>

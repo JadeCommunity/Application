@@ -91,10 +91,10 @@ let fits = true;
 /** The samples, with what the window asks of them for the test to read. */
 const source: SessionSource = {
 	...samples,
-	sendPrompt: (session, text, images) => {
+	sendPrompt: (session, text, images, comments) => {
 		call(`send ${text} with ${images.map(nameOf).join(" ")}`);
 
-		return samples.sendPrompt(session, text, images);
+		return samples.sendPrompt(session, text, images, comments);
 	},
 	readImage: (session, image) => {
 		call(`read ${nameOf(image)}`);

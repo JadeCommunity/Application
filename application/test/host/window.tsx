@@ -193,7 +193,7 @@ async function ask(request: (host: HostConnection) => Promise<Outcome>) {
 host.on<SessionCreateParameters>("create", (session) => ask((host) => host.createSession(session)));
 
 host.on<{ project: string; text: string; images?: string[] }>("prompt", ({ project, text, images = [] }) =>
-	ask((host) => host.sendPrompt(sessionOf(project), text, images)),
+	ask((host) => host.sendPrompt(sessionOf(project), text, images, [])),
 );
 
 /** The first prompt that waits in the open session, unless the test names another. */
@@ -202,7 +202,7 @@ type Queued = { project: string; prompt?: string };
 const promptOf = ({ prompt }: Queued) => prompt ?? opened().queue.prompts.at(0)?.message ?? "";
 
 host.on<Queued & { text: string; images?: string[] }>("changeQueued", ({ text, images = [], ...queued }) =>
-	ask((host) => host.editQueuedPrompt(sessionOf(queued.project), promptOf(queued), text, images)),
+	ask((host) => host.editQueuedPrompt(sessionOf(queued.project), promptOf(queued), text, images, [])),
 );
 
 host.on<Queued>("removeQueued", (queued) =>
@@ -286,7 +286,7 @@ host.on("failedPlugins", () => ask((host) => host.failedPlugins()));
 
 /** Brings the scripted host back: it stays away until a draft on the disk has this text. */
 host.on("callHost", async () => {
-	connection?.keepDraft({ identifier: "call", text: "Come back", images: [], answers: [] });
+	connection?.keepDraft({ identifier: "call", text: "Come back", images: [], comments: [], answers: [] });
 	await connection?.flushDrafts();
 });
 

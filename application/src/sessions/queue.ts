@@ -1,3 +1,4 @@
+import type { SentComment } from "../changes/comment-message";
 import type { SessionActions } from "./actions";
 import type { ImagesTaken } from "./choices";
 import type { Drafts, EditDraft } from "./drafts";
@@ -10,6 +11,8 @@ import type { Accessor } from "nsh";
 
 import { batch, computed, effect, signal, untracked } from "nsh";
 
+import { splitComments } from "../changes/comment-message";
+import { fromSent } from "../changes/comments";
 import { isWritten } from "./drafts";
 import { readFromSession } from "./from-session";
 import { findProblem } from "./images";
@@ -21,12 +24,15 @@ export type WaitingPrompt = {
 	/** The message that it becomes. */
 	identifier: string;
 
-	/** It is empty in a prompt that has only images. */
+	/** It is empty in a prompt that has only images or comments. */
 	text: string;
 
 	images: readonly ShownImage[];
 
-	/** The row of the transcript that its text becomes, or its images when it has no text. */
+	/** The comments on lines that go with it. */
+	comments: readonly SentComment[];
+
+	/** The row of the transcript that its text becomes, or what else it has when it has no text. */
 	row: string;
 
 	/** The session that wrote it, when no person did. Nobody else changes its words, or takes them for their own. */
@@ -43,6 +49,9 @@ export type PromptEdit = {
 
 	/** Those that it keeps. */
 	images: ComposerImages;
+
+	/** Its comments, which stay as they are. */
+	comments: readonly SentComment[];
 
 	/**
 	 * Why it cannot change any more. The agent has it, or somebody removed it. The text stays, and the person can send it as
@@ -127,27 +136,32 @@ type QueueOptions = {
 		| "isSending"
 	>;
 
+	/** The folder of the session, which the paths of comments are from. */
+	folder: Accessor<string | undefined>;
+
 	/** Asks before a change that the person wrote is lost. */
 	confirmDiscard: () => Promise<boolean>;
 };
 
-/** The text of a message, and its images. The person writes one text, after its images. */
+/** The text of a message, its images and its comments. The person writes one text, after its images. */
 function readContent(content: readonly ContentBlock[]) {
+	const { own, comments } = splitComments(content);
+
 	return {
-		text: content.flatMap((block) => (isWritten(textOf(block)) ? [textOf(block)] : [])).join("\n\n"),
-		images: content.flatMap((block) => (block.type === "image" ? [showMessageImage(block)] : [])),
+		comments,
+		text: own.flatMap((block) => (isWritten(textOf(block)) ? [textOf(block)] : [])).join("\n\n"),
+		images: own.flatMap((block) => (block.type === "image" ? [showMessageImage(block)] : [])),
 	};
 }
 
 function readPrompt({ message, content, senders }: QueuedPrompt): WaitingPrompt {
-	const place = content.findIndex((block) => isWritten(textOf(block)));
-	const row = messageKey(message, place === -1 ? "images" : place);
-	const { text, images } = readContent(content);
+	const { text, images, comments } = readContent(content);
+	const place = text === "" ? -1 : content.findIndex((block) => isWritten(textOf(block)));
+	const row = messageKey(message, place === -1 ? "rest" : place);
 	const sender = senders?.at(0);
+	const prompt = { identifier: message, images, comments, row };
 
-	if (!sender) return { identifier: message, text, images, row };
-
-	return { identifier: message, text: readFromSession(sender, text).text, images, row, writer: sender.session };
+	return sender ? { ...prompt, text: readFromSession(sender, text).text, writer: sender.session } : { ...prompt, text };
 }
 
 /** The text that the agent got for a prompt, when it did. */
@@ -159,7 +173,7 @@ function sentText({ transcript }: OpenHostSession, prompt: string): string | und
 
 /** The queue of the session `session`. `taken` is what its model takes of images. */
 export function createQueue(
-	{ source, drafts, images: draftImages, actions, confirmDiscard }: QueueOptions,
+	{ source, drafts, images: draftImages, actions, folder, confirmDiscard }: QueueOptions,
 	session: string,
 	taken: Accessor<ImagesTaken | undefined>,
 ): Accessor<SessionQueue> {
@@ -260,7 +274,7 @@ export function createQueue(
 
 		const text = draft.text.trim();
 		const isDone = prompt
-			? await actions.changeQueued(session, draft.message, text, draft.images)
+			? await actions.changeQueued(session, draft.message, text, draft.images, prompt.comments)
 			: await actions.sendAnother(session, text);
 
 		isSaving.set(false);
@@ -278,7 +292,7 @@ export function createQueue(
 		return actions.removeQueued(session, identifier);
 	};
 
-	const restore = async ({ text, images }: WaitingPrompt) => {
+	const restore = async ({ text, images, comments }: WaitingPrompt) => {
 		if (!(await leave())) return false;
 
 		// Together, so that the text cannot go without them.
@@ -286,6 +300,9 @@ export function createQueue(
 			drafts.write(session, [drafts.read(session), text].filter(isWritten).join("\n\n"));
 
 			if (images.length > 0) draftImages().addAgain(images);
+
+			if (comments.length > 0)
+				drafts.writeComments(session, [...drafts.readComments(session), ...fromSent(comments, folder())]);
 		});
 
 		return true;
@@ -316,6 +333,7 @@ export function createQueue(
 				remove: (removed) => write({ images: draft.images.filter((image) => image !== removed.identifier) }),
 				closeRefused: () => wantedImages.set(false),
 			},
+			comments: prompt?.comments ?? [],
 			ending,
 			isKnown: prompt !== undefined || ending !== undefined,
 			isSaving: isOnItsWay(ending),
