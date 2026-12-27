@@ -12,8 +12,8 @@ license = "MIT"
 [workspace.dependencies]
 base64 = { version = "0.23", default-features = false }
 imagesize = { version = "0.15", default-features = false }
-jade-host = { git = "https://github.com/JadeCommunity/Host", rev = "3bb1429b604a9626bd6106a7936f3da70cfd823b" }
-jade-protocol = { git = "https://github.com/JadeCommunity/Host", rev = "3bb1429b604a9626bd6106a7936f3da70cfd823b" }
+jade-host = { git = "https://github.com/JadeCommunity/Host", rev = "e32ff7b6cb51415cd35635c57376613e77a4c2cd" }
+jade-protocol = { git = "https://github.com/JadeCommunity/Host", rev = "e32ff7b6cb51415cd35635c57376613e77a4c2cd" }
 kamadak-exif = "0.6"
 nsh-core = "0.11.0"
 # It takes that very version of nsh-core.

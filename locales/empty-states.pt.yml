@@ -9,6 +9,11 @@ emptyState:
   noSession:
     title: Nenhuma sessão aberta
     text: Escolha uma na lista ou comece outra.
+  # The open session went on another device, or with its project.
+  deleted:
+    title: "“%{title}” foi excluída"
+    untitled: Esta sessão foi excluída
+    text: Ela foi excluída em outro dispositivo, ou o projeto dela saiu do Jade. A conversa não existe mais.
   connecting:
     text: Suas sessões aparecem assim que ele responder.
   reconnecting:

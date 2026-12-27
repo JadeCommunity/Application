@@ -1,0 +1,20 @@
+# Asked before a session goes for good, with every one that its agent started. The sentences follow each other: what goes,
+# and in a paragraph of its own what stays.
+deletion:
+  title: "Excluir “%{title}”?"
+  conversation: A conversa é excluída para sempre.
+  conversationAndQueue: A conversa e as mensagens da fila são excluídas para sempre.
+  works: O agente não terminou e para agora.
+  # The sessions under it, at every level.
+  started:
+    one: A sessão abaixo dela também é excluída.
+    oneWorking: A sessão abaixo dela também é excluída. O agente dessa sessão não terminou e para agora.
+    several: "As %{count} sessões abaixo dela também são excluídas."
+  # Those of them whose agents have not finished.
+  working:
+    one: O agente de 1 delas não terminou e para agora.
+    several: "Os agentes de %{count} delas não terminaram e param agora."
+  drafts: O que você escreveu ali e não enviou também se perde.
+  stays: Seus arquivos e worktrees ficam como estão, e o histórico que o agente guarda no computador também fica.
+  keep: Cancelar
+  confirm: Excluir

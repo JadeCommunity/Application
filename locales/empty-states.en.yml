@@ -9,6 +9,11 @@ emptyState:
   noSession:
     title: No session is open
     text: Pick one in the list, or begin another.
+  # The open session went on another device, or with its project.
+  deleted:
+    title: "“%{title}” was deleted"
+    untitled: This session was deleted
+    text: It was deleted on another device, or its project left Jade. Its conversation is gone.
   connecting:
     text: Your sessions show as soon as it answers.
   reconnecting:

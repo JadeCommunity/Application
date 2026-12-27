@@ -50,6 +50,7 @@ mount(() => (
 				onSettling={(identifier, settling) =>
 					void (settling === "settle" ? sessions.settleSession(identifier) : sessions.bringBackSession(identifier))
 				}
+				onDelete={() => {}}
 				canStartSession={false}
 				onNewSession={() => {}}
 				onOpenSettings={() => {}}

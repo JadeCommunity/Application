@@ -1,0 +1,20 @@
+# Asked before a session goes for good, with every one that its agent started. The sentences follow each other: what goes,
+# and in a paragraph of its own what stays.
+deletion:
+  title: "Delete “%{title}”?"
+  conversation: Its conversation is deleted for good.
+  conversationAndQueue: Its conversation and the messages in its queue are deleted for good.
+  works: Its agent has not finished, and it stops now.
+  # The sessions under it, at every level.
+  started:
+    one: The session under it goes too.
+    oneWorking: The session under it goes too. The agent of that one has not finished, and it stops now.
+    several: "The %{count} sessions under it go too."
+  # Those of them whose agents have not finished.
+  working:
+    one: The agent of 1 of them has not finished, and it stops now.
+    several: "The agents of %{count} of them have not finished, and they stop now."
+  drafts: What you wrote there and did not send goes too.
+  stays: Your files and worktrees stay as they are, and so does the history that the agent keeps on the computer.
+  keep: Cancel
+  confirm: Delete

@@ -155,6 +155,8 @@ const connection: HostConnection = {
 
 		return { kind: "done" };
 	},
+	deleteSession: (session, { works, started, startedWorking }) =>
+		ask(`delete ${session} which ${works ? "works" : "rests"} with ${started} of which ${startedWorking} work`),
 	bringBackSession: async (session) => {
 		await call(`bring back ${session}`);
 

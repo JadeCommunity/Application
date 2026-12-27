@@ -40,6 +40,7 @@ type SessionRequests = Pick<
 	| "chooseOption"
 	| "answerPermission"
 	| "answerQuestion"
+	| "deleteSession"
 	| "settleSession"
 	| "bringBackSession"
 	| "renameProject"

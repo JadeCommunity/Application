@@ -14,6 +14,8 @@ import { batch, computed, signal } from "nsh";
 
 import { writeComments } from "../changes/comment-message";
 import { toSent } from "../changes/comments";
+import { deleteSession } from "./deletion";
+import { withStarted } from "./started";
 
 /** What the person asks of the sessions, and what is on its way. */
 export type SessionActions = {
@@ -79,6 +81,12 @@ export type SessionActions = {
 	slowPickOf: (session: string) => SlowPick | undefined;
 	changeSettling: (session: string, settling: Settling) => Promise<void>;
 
+	/** Deletes a session with all under it, after a question. It says whether they are gone. */
+	deleteSession: (session: string) => Promise<boolean>;
+
+	/** Whether the person deletes a session here now, or one that it is under. */
+	isDeleting: (session: string) => boolean;
+
 	/** Lets the person pick the files of images, and gives those. */
 	pickImages: () => Promise<readonly string[]>;
 
@@ -130,6 +138,9 @@ export function createActions(
 	const startings = signal<ReadonlyMap<string, string | undefined>>(new Map());
 	const becoming = computed(() => new Set([...startings().values()].filter((session) => session !== undefined)));
 	const isRefreshingAgents = signal(false);
+
+	/** The sessions that the person is about to delete, or that go now. */
+	const deleting = signal<ReadonlySet<string>>(new Set());
 
 	/** The plugins that the host turns on now. */
 	const turningOn = signal<ReadonlySet<string>>(new Set());
@@ -396,6 +407,28 @@ export function createActions(
 				await (settling === "settle" ? sessions.settleSession(session) : sessions.bringBackSession(session)),
 			);
 		},
+		deleteSession: async (identifier) => {
+			const session = sessions.find(identifier);
+
+			// Another press while the question shows would ask again.
+			if (!session || deleting().has(identifier)) return false;
+
+			const family = withStarted(sessions.all(), identifier);
+
+			failure.set(undefined);
+			deleting.update((current) => new Set([...current, ...family]));
+
+			const outcome = await deleteSession(sessions, session, drafts.has);
+
+			batch(() => {
+				deleting.update((current) => new Set([...current].filter((other) => !family.has(other))));
+
+				if (outcome.kind === "failed") tell("delete", outcome);
+			});
+
+			return outcome.kind === "done";
+		},
+		isDeleting: (session) => deleting().has(session),
 		pickImages: async () => {
 			failure.set(undefined);
 

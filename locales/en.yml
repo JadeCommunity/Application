@@ -62,6 +62,11 @@ session:
   settleAfterTurn: Settle the session when the agent is done
   keep: Keep the session active
   bringBack: Bring the session back
+  # Asks first, as the texts in deletion.en.yml have it.
+  delete: Delete the session…
+  deleteWords: remove erase discard delete
+  # Only a screen reader says it.
+  deleted: Session deleted
   # The command center also finds both by these. Nobody reads them.
   words: archive done restore reopen undo settle bring back
   # Ends the turn that runs, as the button under the composer does.
@@ -122,6 +127,7 @@ menu:
   settleAfterTurn: Settle Session When Agent Is Done
   keep: Keep Session Active
   bringBack: Bring Session Back
+  delete: Delete Session…
   stop: Stop Agent
   continueQueue: Continue Queue
   sendNext: Send Next Queued Message Now
@@ -931,6 +937,7 @@ failures:
   removeProject: Jade could not remove the project.
   settle: Jade could not settle the session.
   bringBack: Jade could not bring the session back.
+  delete: Jade could not delete the session.
   refresh: Jade could not look for the agents.
   setting: Jade could not change the setting.
   # The host restarted before it answered. The value that shows is the one that it has.
@@ -950,6 +957,9 @@ failures:
     unanswered: The host restarted before it answered, so it may have been done all the same. Look at the session before you try again.
     hostStopping: The host is restarting and did not take this. Send it again once Jade is connected to it.
     sessionNotFound: The host does not have this session any more.
+    # An older host puts the session among the settled ones, and the person can bring it back.
+    settledInstead: This host is too old for that and settled the session. Its conversation is still there.
+    deletionNotAgreed: More goes with it than you agreed to. Try again.
     pluginOff: Its plugin is off. Turn it on in the settings.
     sessionsWorking: Sessions of this plugin are working or wait for you.
     sessionNotOpen: The agent is not running. Send a message to start it.

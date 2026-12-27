@@ -7,7 +7,7 @@ import type { Accessor, InputRef, JSX, ScrollRef } from "nsh";
 import { IconButton } from "@jade/components/icon-button";
 import { SearchField } from "@jade/components/search-field";
 import { messageSquareIcon, plusIcon, searchIcon, settingsIcon, xIcon } from "@jade/icons";
-import { announce, batch, computed, effect, reduceMotion, Scroll, signal, Text, untracked, View } from "nsh";
+import { announce, batch, computed, effect, platform, reduceMotion, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { commandKeys } from "../../../commands/registry";
@@ -105,6 +105,9 @@ type SessionListProperties = {
 
 	/** The person settles a session or brings it back. */
 	onSettling: (identifier: string, settling: Settling) => void;
+
+	/** Deletes a session after a question. */
+	onDelete: (identifier: string) => void;
 
 	/** Whether a new session can start now. */
 	canStartSession: boolean;
@@ -310,8 +313,8 @@ export function SessionList(properties: SessionListProperties) {
 	const hasPointer = signal(false);
 
 	/**
-	 * The person deleted a draft from its menu, which took the pointer and the keyboard. The row stays until one of them was
-	 * in the list again.
+	 * The person did something from the menu of a row, which took the pointer and the keyboard. The row stays until one of
+	 * them was in the list again.
 	 */
 	const comesFromMenu = signal(false);
 
@@ -354,14 +357,23 @@ export function SessionList(properties: SessionListProperties) {
 		properties.onStop(identifier);
 	};
 
-	const changeSettling = (pressed: Session, group: SessionState, settling: Settling) => {
+	/** The row that a finger moved away from the button behind it. */
+	const swiped = signal<string>();
+
+	const changeSettling = (pressed: Session, group: SessionState | undefined, settling: Settling) => {
 		// Its turn can have ended since the press went down.
 		const session = properties.sessions.find(({ identifier }) => identifier === pressed.identifier) ?? pressed;
 
 		press.release();
 
 		batch(() => {
-			movedFrom.update((moves) => new Map(moves).set(session.identifier, group));
+			// Nothing rests on the list of a phone, so there the row goes at once. One under another session goes with it.
+			if (platform.desktop && group !== undefined) {
+				if (!isInUse()) comesFromMenu.set(true);
+
+				movedFrom.update((moves) => new Map(moves).set(session.identifier, group));
+			}
+
 			properties.onSettling(session.identifier, settling);
 		});
 
@@ -383,6 +395,8 @@ export function SessionList(properties: SessionListProperties) {
 			if (stop !== undefined) show(stop);
 		});
 	});
+
+	const isAnySwiped = computed(() => swiped() !== undefined);
 
 	const rowsOf = (group: Accessor<SessionGroup>) => (
 		<Each of={group().sessions} key={(session) => session.identifier}>
@@ -410,6 +424,10 @@ export function SessionList(properties: SessionListProperties) {
 							hasDraft={properties.hasDraft(identifier)}
 							onPress={() => select(properties.onSelect, identifier)}
 							onSettling={(settling) => changeSettling(session(), state, settling)}
+							onDelete={() => properties.onDelete(identifier)}
+							isSwiped={swiped() === identifier}
+							isAnySwiped={isAnySwiped()}
+							onSwipedChange={(isSwiped) => swiped.set(isSwiped ? identifier : undefined)}
 						/>
 						{/* It is there without a row too, so that the last one can close. */}
 						<If when={family() !== undefined && !left() && isUnfolded(identifier)}>
@@ -424,6 +442,8 @@ export function SessionList(properties: SessionListProperties) {
 								stops={stops}
 								onSelect={(started) => select(properties.onSelect, started)}
 								onStop={stop}
+								onSettling={(started, settling) => changeSettling(started, undefined, settling)}
+								onDelete={properties.onDelete}
 							/>
 						</If>
 					</>
@@ -538,6 +558,7 @@ export function SessionList(properties: SessionListProperties) {
 					hasPointer.set(false);
 					forgetMoves();
 				}}
+				onScroll={() => swiped.set(undefined)}
 				onTouchStart={press.hold}
 				onTouchEnd={press.end}
 				onTouchCancel={press.release}

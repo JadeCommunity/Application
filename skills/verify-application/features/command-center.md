@@ -163,6 +163,7 @@ Preconditions: none. The titles are also in the sidebar, so name a row by its ro
   await application.host.send("register", { identifier: "open", label: "Open the pull request", group: "GitHub", shortcut: "mod+shift+g" });
   await application.host.send("register", { identifier: "merge", label: "Merge the pull request", group: "GitHub", unavailable: true });
   await application.keyboard.press("mod+k");
+  for (const key of ["pagedown", "pagedown"]) await application.keyboard.press(key);
   expect(application.enabled("role:option[Merge the pull request]")).toBe(false);
   await shot("plugins");
   await application.keyboard.press("mod+shift+g");

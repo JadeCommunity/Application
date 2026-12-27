@@ -191,6 +191,8 @@ export function showApplicationMenu(options: ApplicationMenuOptions) {
 				command("queue.continue"),
 				command("queue.sendNext"),
 				command("queue.changeLast"),
+				separator,
+				command("session.delete"),
 			],
 		},
 		{

@@ -19,6 +19,8 @@ const REASONS: Record<RequestFailure["reason"], RequestFailure> = {
 	unanswered: { reason: "unanswered" },
 	hostStopping: { reason: "hostStopping" },
 	sessionNotFound: { reason: "sessionNotFound", session: "s-1" },
+	settledInstead: { reason: "settledInstead" },
+	deletionNotAgreed: { reason: "deletionNotAgreed", deletion: { works: true, started: 2, startedWorking: 1 } },
 	sessionNotOpen: { reason: "sessionNotOpen", session: "s-1" },
 	turnRunning: { reason: "turnRunning", session: "s-1" },
 	projectNotFound: { reason: "projectNotFound", project: "p-1" },

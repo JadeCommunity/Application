@@ -80,6 +80,11 @@ session:
   settleAfterTurn: Encerrar a sessão quando o agente terminar
   keep: Manter a sessão ativa
   bringBack: Reabrir a sessão
+  # Asks first, as the texts in deletion.pt.yml have it.
+  delete: Excluir a sessão…
+  deleteWords: apagar remover descartar delete remove erase discard
+  # Only a screen reader says it.
+  deleted: Sessão excluída
   # Other names for both commands, in both languages.
   words: arquivar concluir terminar finalizar desfazer restaurar settle archive done restore reopen bring back
   # Ends the turn that runs, as the button under the composer does.
@@ -140,6 +145,7 @@ menu:
   settleAfterTurn: Encerrar Sessão Quando o Agente Terminar
   keep: Manter Sessão Ativa
   bringBack: Reabrir Sessão
+  delete: Excluir Sessão…
   stop: Parar Agente
   continueQueue: Continuar Fila
   sendNext: Enviar Agora a Próxima Mensagem da Fila
@@ -948,6 +954,7 @@ failures:
   removeProject: O Jade não conseguiu remover o projeto.
   settle: O Jade não conseguiu encerrar a sessão.
   bringBack: O Jade não conseguiu reabrir a sessão.
+  delete: O Jade não conseguiu excluir a sessão.
   refresh: O Jade não conseguiu procurar os agentes.
   setting: O Jade não conseguiu mudar a configuração.
   # The host restarted before it answered. The value that shows is the one that it has.
@@ -967,6 +974,9 @@ failures:
     unanswered: O host reiniciou antes de responder, então o pedido pode ter sido feito mesmo assim. Veja a sessão antes de tentar de novo.
     hostStopping: O host está reiniciando e não recebeu isto. Envie de novo quando o Jade se conectar a ele.
     sessionNotFound: O host não tem mais esta sessão.
+    # An older host puts the session among the settled ones, and the person can bring it back.
+    settledInstead: Este host é antigo demais para isso e encerrou a sessão. A conversa dela ainda está lá.
+    deletionNotAgreed: Mais coisas vão junto do que você concordou em excluir. Tente de novo.
     pluginOff: O plugin dele está desativado. Ative-o nas configurações.
     sessionsWorking: Há sessões deste plugin em andamento ou aguardando você.
     sessionNotOpen: O agente não está em execução. Envie uma mensagem para iniciá-lo.

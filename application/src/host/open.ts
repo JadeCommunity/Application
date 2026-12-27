@@ -49,6 +49,7 @@ export function createLostConnection(reason: string): HostConnection {
 		answerQuestion: refuse,
 		settleSession: refuse,
 		bringBackSession: refuse,
+		deleteSession: refuse,
 		refreshAgents: refuse,
 		changeSetting: refuse,
 		switchPlugin: refuse,

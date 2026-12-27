@@ -89,6 +89,8 @@ test("has the menus of a Mac, with what cannot be done now dimmed", async () => 
 		"(Continue Queue)",
 		"(Send Next Queued Message Now)",
 		"(Change Last Queued Message)",
+		"-",
+		"Delete Session…",
 	]);
 
 	expect(lines(application, "Window")).toEqual(["role minimize", "role zoom", "-"]);
