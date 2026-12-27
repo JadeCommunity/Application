@@ -5,6 +5,7 @@ import type { SessionSource } from "./source";
 import type { NewSessionSettings, Starting, UsedModel } from "./starting";
 import type { Agent, AgentModel, ConfigurationOptionChoice, Project, SelectControl } from "jade-client";
 
+import { isAgentOff } from "./agents";
 import { optionOf } from "./host-open-session";
 import { withModel } from "./starting";
 
@@ -90,8 +91,8 @@ export function newSessionChoices(
 	{ agents: allAgents, projects, starting }: Pick<SessionSource, "agents" | "projects"> & { starting: Starting },
 	{ settings, onChange, onNewProject, refresh, shelf }: NewSessionChoicesOptions,
 ): ComposerChoices {
-	// The person turned the plugin of the others off, and the settings are where it comes on again (T-0246).
-	const agents = allAgents().filter(({ state }) => state !== "pluginOff");
+	// One whose plugin is off is no choice. Its models come back with it.
+	const agents = allAgents().filter((agent) => !isAgentOff(agent));
 	const agent = agents.find((candidate) => candidate.identifier === settings.agent);
 	const model = agent?.models?.find((candidate) => candidate.value === settings.model?.model);
 	const described = starting.describe(settings);

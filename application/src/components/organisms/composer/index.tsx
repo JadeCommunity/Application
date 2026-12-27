@@ -3,6 +3,7 @@ import type { ComposerImages } from "../../../sessions/images";
 import type { SessionQueue } from "../../../sessions/queue";
 import type { SessionRequests } from "../../../sessions/requests";
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
+import type { PluginOffProperties } from "../../molecules/plugin-off";
 import type { ComposerArrival, Surface } from "./arrival";
 import type { MainAction } from "./phone-bar";
 import type { InputRef, InputStyle, LayoutAnimationAnimation, PasteEvent, ViewRef } from "nsh";
@@ -29,6 +30,7 @@ import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
 import { AgentPicker } from "../../molecules/agent-picker";
 import { DraftImages } from "../../molecules/draft-images";
 import { EditNotice } from "../../molecules/edit-notice";
+import { PluginOff } from "../../molecules/plugin-off";
 import { ProjectButton } from "../../molecules/project-button";
 import { ProjectPicker } from "../../molecules/project-picker";
 import { PromptQueue } from "../../molecules/prompt-queue";
@@ -178,6 +180,9 @@ type ComposerProperties = {
 	/** A message cannot be sent now. The person goes on writing, and the draft stays. */
 	sendDisabled?: boolean;
 
+	/** Why nobody can write here, which stands in the place of the field (T-0246). What waits in the queue still shows. */
+	closed?: PluginOffProperties;
+
 	/** Takes the message. The owner of the draft clears it. */
 	onSend: (text: string) => void;
 
@@ -301,6 +306,8 @@ export function Composer(properties: ComposerProperties) {
 	const isBusy = () => (edit() ? edit()?.isSaving === true : properties.isSending === true);
 
 	// Its own value, because the choices that it follows are new with each piece of an answer.
+	const isClosed = computed(() => properties.closed !== undefined);
+
 	const cannotSend = computed(
 		() =>
 			properties.sendDisabled === true ||
@@ -469,6 +476,14 @@ export function Composer(properties: ComposerProperties) {
 		if (shows === hasFocus) queueMicrotask(changeForm);
 	});
 
+	// The field goes with its focus, and the next one is one line again on a phone.
+	effect(() => {
+		if (!isClosed()) return;
+
+		hasFocus = false;
+		queueMicrotask(changeForm);
+	});
+
 	/** The height of a line of the text at the size of the person, and that of a composer of one line. */
 	const textLine = () => Math.ceil(TEXT_LINE * fontScale());
 	const lineHeight = () => LINE_HEIGHT - TEXT_LINE + textLine();
@@ -618,7 +633,8 @@ export function Composer(properties: ComposerProperties) {
 							isRunning={isRunning()}
 							isBehind={isBehindCard()}
 							maxHeight={queueRoom()}
-							disabled={properties.sendDisabled === true}
+							disabled={properties.sendDisabled === true || isClosed()}
+							isPluginOff={isClosed()}
 							read={properties.readImage}
 							onMove={(growth, transition) => properties.onMove?.(growth, transition)}
 							onLeave={focus}
@@ -627,59 +643,64 @@ export function Composer(properties: ComposerProperties) {
 					</View>
 				)}
 			</If>
-			<If when={phoneProject()}>{(choice) => <ProjectButton choice={choice()} class={classes().project()} />}</If>
+			<If when={isClosed() ? undefined : phoneProject()}>
+				{(choice) => <ProjectButton choice={choice()} class={classes().project()} />}
+			</If>
 			<View onLayout={({ bounds }) => height.set(bounds.size.height)}>
-				<Field
-					value={draft()}
-					label={t(edit() ? "queue.edit.title" : "composer.prompt.label")}
-					describedBy={properties.describedBy}
-					start={
-						<If when={hasTop()}>
-							<View class={classes().top()} onLayout={({ bounds }) => topHeight.set(bounds.size.height)}>
-								<If when={edit()}>{(change) => <EditNotice edit={change()} onCancel={cancelEdit} />}</If>
-								<If when={hasImages()}>
-									<DraftImages
-										images={images()}
-										model={properties.choices.model?.model?.name}
-										read={properties.readImage}
-										isAway={() => properties.sendDisabled === true}
-										onOpen={properties.onOpenImages}
-										onLeave={focus}
-									/>
-								</If>
-							</View>
-						</If>
-					}
-					placeholder={placeholder()}
-					end={platform.desktop ? drawButtons() : drawPhoneBar()}
-					testID="composer"
-					sharedElement={properties.session}
-					sharedTransition={COMPOSER_MOVE}
-					class={classes().field()}
-					style={properties.arrival?.fill(surface())}
-					inputClass={classes().prompt()}
-					inputStyle={inputStyle()}
-					edge={edge()}
-					autoFocus={properties.autoFocus}
-					fieldRef={(element) => (field = element)}
-					onFocus={() => changeFocus(true)}
-					onBlur={() => changeFocus(false)}
-					ref={(element) => {
-						input = element;
-						properties.inputRef?.(element);
-					}}
-					multiline
-					// The keyboard of a phone has no Shift+Return to start one with.
-					returnStartsLine={properties.wholeDraft === true || !platform.desktop}
-					onChange={change}
-					onPaste={paste}
-					onComposingChange={(isComposing) => (composing = isComposing)}
-					onEscape={edit() ? cancelEdit : properties.onEscape}
-					onUp={hasQueue() && !edit() ? () => focusQueue?.() : undefined}
-					onSubmit={submit}
-				/>
+				<If when={properties.closed}>{(closed) => <PluginOff {...closed()} />}</If>
+				<If when={!isClosed()}>
+					<Field
+						value={draft()}
+						label={t(edit() ? "queue.edit.title" : "composer.prompt.label")}
+						describedBy={properties.describedBy}
+						start={
+							<If when={hasTop()}>
+								<View class={classes().top()} onLayout={({ bounds }) => topHeight.set(bounds.size.height)}>
+									<If when={edit()}>{(change) => <EditNotice edit={change()} onCancel={cancelEdit} />}</If>
+									<If when={hasImages()}>
+										<DraftImages
+											images={images()}
+											model={properties.choices.model?.model?.name}
+											read={properties.readImage}
+											isAway={() => properties.sendDisabled === true}
+											onOpen={properties.onOpenImages}
+											onLeave={focus}
+										/>
+									</If>
+								</View>
+							</If>
+						}
+						placeholder={placeholder()}
+						end={platform.desktop ? drawButtons() : drawPhoneBar()}
+						testID="composer"
+						sharedElement={properties.session}
+						sharedTransition={COMPOSER_MOVE}
+						class={classes().field()}
+						style={properties.arrival?.fill(surface())}
+						inputClass={classes().prompt()}
+						inputStyle={inputStyle()}
+						edge={edge()}
+						autoFocus={properties.autoFocus}
+						fieldRef={(element) => (field = element)}
+						onFocus={() => changeFocus(true)}
+						onBlur={() => changeFocus(false)}
+						ref={(element) => {
+							input = element;
+							properties.inputRef?.(element);
+						}}
+						multiline
+						// The keyboard of a phone has no Shift+Return to start one with.
+						returnStartsLine={properties.wholeDraft === true || !platform.desktop}
+						onChange={change}
+						onPaste={paste}
+						onComposingChange={(isComposing) => (composing = isComposing)}
+						onEscape={edit() ? cancelEdit : properties.onEscape}
+						onUp={hasQueue() && !edit() ? () => focusQueue?.() : undefined}
+						onSubmit={submit}
+					/>
+				</If>
 			</View>
-			<If when={platform.desktop}>{drawFoot()}</If>
+			<If when={platform.desktop && !isClosed()}>{drawFoot()}</If>
 		</View>
 	);
 }

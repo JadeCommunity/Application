@@ -41,6 +41,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 		title: session.title ? translateTitle(session.title) : context.untitled,
 		host: context.host,
 		agent: findAgent(session.agent),
+		agentIdentifier: session.agent,
 		state,
 
 		// The host takes no request while it is away.

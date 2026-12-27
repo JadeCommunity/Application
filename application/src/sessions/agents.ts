@@ -18,8 +18,15 @@ const NAMES: Readonly<Record<Exclude<AgentName, "unknown">, string>> = { claudeC
 const NEEDS = ["missing", "signInRequired", "versionUnsupported"] as const;
 
 /** Why an agent cannot start, in a few words. */
-export function nameNeed({ state }: Agent): string {
-	return t(`agent.states.${isOneOf(NEEDS, state) ? state : "unknown"}`);
+export function nameNeed(agent: Agent): string {
+	if (isAgentOff(agent)) return t("pluginSwitch.off");
+
+	return t(`agent.states.${isOneOf(NEEDS, agent.state) ? agent.state : "unknown"}`);
+}
+
+/** Whether the plugin of an agent is off (T-0246). The agent stays in the list for its name and its icon. */
+export function isAgentOff({ state }: Agent): boolean {
+	return state === "pluginOff";
 }
 
 export function nameAgent(agent: AgentName): string {

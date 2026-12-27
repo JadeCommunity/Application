@@ -94,6 +94,9 @@ type PromptQueueProperties = {
 	/** The host is away, so it takes nothing and gives no image. */
 	disabled: boolean;
 
+	/** The plugin of the session is off, so nothing goes on until it is on again. */
+	isPluginOff: boolean;
+
 	read?: ReadImage;
 
 	/** The card gets higher by `growth` points, or lower, with that motion or at once. */
@@ -209,6 +212,8 @@ export function PromptQueue(properties: PromptQueueProperties) {
 	});
 
 	const pauseText = () => {
+		if (properties.isPluginOff && paused() !== undefined) return t("pluginSwitch.queue");
+
 		const reason = paused();
 		const { wakes } = properties.queue;
 
@@ -492,7 +497,8 @@ export function PromptQueue(properties: PromptQueueProperties) {
 							isStacked={paused() !== undefined && !properties.isBehind && isTextLarge()}
 							height={height}
 						>
-							<If when={paused() !== undefined && !isFolded()}>
+							{/* No agent takes a message while the plugin is off, and the composer has what turns it on. */}
+							<If when={paused() !== undefined && !isFolded() && !properties.isPluginOff}>
 								<Button
 									label={t("queue.continue")}
 									disabled={properties.disabled}

@@ -1,0 +1,33 @@
+# Um plugin que a pessoa desativa, e o que o Jade diz enquanto ele está desativado (T-0246).
+pluginSwitch:
+  # Acima da chave na página de um plugin, e a própria chave.
+  section: Plugin
+  label: Usar este plugin
+  description: Desativado, ele não executa nada. As configurações e as sessões dele ficam.
+  # Na lista dos plugins, e ao lado de um agente com o plugin desativado.
+  "off": Desativado
+  # No lugar do campo de mensagem de uma sessão. O plugin é o nome dele, como Pi.
+  session: "O plugin %{plugin} está desativado. Ative para continuar esta sessão."
+  sessionInFile: "O arquivo de configuração do host desativa o plugin %{plugin}, então esta sessão não pode continuar."
+  turnOn: Ativar
+  turningOn: Ativando…
+  queue: "Fila em pausa: o plugin está desativado."
+  # Em uma sessão nova, enquanto os plugins de todos os agentes estão desativados. Um botão abre a página dos plugins.
+  allOff:
+    title: Todos os agentes estão desativados
+    text: Cada agente vem de um plugin. Ative um para começar uma sessão.
+  # Antes de desativar um plugin com sessões em andamento ou aguardando. As que existem vêm uma depois da outra.
+  question:
+    title: "Desativar o plugin %{plugin}?"
+    working:
+      one: 1 sessão está em andamento e vai parar.
+      several: "%{count} sessões estão em andamento e vão parar."
+    waiting:
+      one: 1 sessão aguarda você e vai parar.
+      several: "%{count} sessões aguardam você e vão parar."
+    starting:
+      one: 1 sessão está iniciando e vai parar.
+      several: "%{count} sessões estão iniciando e vão parar."
+    stays: As sessões ficam na lista, e você pode continuar lendo.
+    keep: Manter ativado
+    confirm: Desativar
