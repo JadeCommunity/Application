@@ -7,6 +7,22 @@ export const agentSheetClasses = tv({
 
 		tabs: "shrink-0 flex-row items-center gap-1 px-4 pb-1",
 		tab: "checked:bg-foreground/14 corner-squircle active:bg-foreground/8 size-11 items-center justify-center rounded-xl",
+		// The drawings of T-0237.
+		tabsScroll: "h-12 shrink-0",
+		tabsInside: "h-12 flex-row items-center gap-1 px-4",
+		divider: "bg-border mx-1 h-5 w-px shrink-0",
+		tabChosen:
+			"group corner-squircle bg-foreground/14 active:bg-foreground/20 h-11 min-w-0 shrink flex-row items-center gap-2 rounded-xl px-3",
+		tabWord:
+			"group corner-squircle checked:bg-foreground/14 active:bg-foreground/8 h-11 max-w-[220px] min-w-11 shrink-0 flex-row items-center justify-center rounded-xl px-3",
+		tabText:
+			"text-muted-foreground group-checked:text-foreground text-subheadline min-w-0 shrink truncate group-checked:font-medium",
+		tabDim: "opacity-50",
+		groups: "gap-2",
+		heading: "active:bg-foreground/8 corner-squircle min-h-11 flex-row items-center gap-2.5 rounded-xl px-4",
+		headingName: "text-muted-foreground text-subheadline min-w-0 shrink truncate font-medium",
+		headingNeed: "text-tertiary text-footnote min-w-0 shrink-[2] truncate",
+		headingCount: "text-tertiary text-subheadline ml-auto shrink-0 tabular-nums",
 		tabName: "text-muted-foreground text-subheadline ml-auto min-w-0 shrink truncate",
 
 		list: "min-h-0 flex-1",

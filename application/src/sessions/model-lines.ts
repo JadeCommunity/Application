@@ -24,3 +24,34 @@ export function findLines(lines: readonly ModelLine[], { query, tab, isFavorite 
 
 	return lines.filter(query.trim() === "" ? isInTab : isShown);
 }
+
+/** The heading of a group in a list that has every agent. */
+export type ModelHeading = { tab: string; agent?: Agent; count: number; isOpen: boolean };
+
+/** Every agent with its models in one list, each under a heading, after the favorites when there are some. */
+export function groupLines(
+	agents: readonly Agent[],
+	isFavorite: (line: ModelLine) => boolean,
+	opened: ReadonlySet<string>,
+): (ModelHeading & { lines: ModelLine[] })[] {
+	const favorites = linesOf(agents).filter(isFavorite);
+
+	const groups = agents.map((agent) => ({ tab: agent.identifier, agent, all: linesOf([agent]) }));
+
+	return [...(favorites.length > 0 ? [{ tab: FAVORITES, agent: undefined, all: favorites }] : []), ...groups].map(
+		({ tab, agent, all }) => ({
+			tab,
+			agent,
+			count: all.length,
+			isOpen: opened.has(tab),
+			lines: opened.has(tab) ? all : [],
+		}),
+	);
+}
+
+/** The groups that are open at first: all of them where they fit, and otherwise the one of the agent that is taken. */
+export function openAtFirst(agents: readonly Agent[], taken: string, most: number): ReadonlySet<string> {
+	const count = agents.reduce((sum, { models = [] }) => sum + models.length + 1, 0);
+
+	return new Set(count <= most ? agents.map(({ identifier }) => identifier) : [taken]);
+}

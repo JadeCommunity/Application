@@ -9,7 +9,7 @@ import { createNavStack, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
 import { findAgent } from "../../../sessions/agents";
-import { FAVORITES, findLines, linesOf } from "../../../sessions/model-lines";
+import { FAVORITES, findLines, groupLines, linesOf, openAtFirst } from "../../../sessions/model-lines";
 import { modelKey } from "../../../sessions/model-shelf";
 import { isReady } from "../../../sessions/starting";
 import { AgentMark } from "../../atoms/agent-mark";
@@ -17,15 +17,20 @@ import { LastingDialog } from "../../atoms/lasting-dialog";
 import { ListBar } from "../../atoms/list-bar";
 import { SystemSlider } from "../../atoms/system-slider";
 import { AgentNeed } from "../agent-need";
+import { tabsCase, tabsVariant } from "../agent-picker/tabs-variant";
 import { RefreshAgents } from "../refresh-agents";
 import { SheetPage } from "../sheet-page";
 import { SheetTabs } from "./agent-tabs";
 import { agentSheetClasses } from "./classes";
+import { SheetHeading } from "./group-heading";
 import { LevelNames } from "./level-names";
 import { ModelLineRow } from "./model-line";
 
 /** With more models than this, the sheet has the search of the system, and starts as high as the screen. */
 const MODELS_WITHOUT_SEARCH = 12;
+
+/** With at most as many lines, every group of the drawing with headings is open at first. */
+const OPEN_LINES = 8;
 
 /** What of the screen the sheet takes otherwise. Half of it has two models and a half over the foot. */
 const HEIGHT = 0.62;
@@ -119,7 +124,7 @@ function Models(properties: ModelsProperties) {
 	const classes = () => agentSheetClasses();
 	const query = () => properties.search;
 	const tab = signal(
-		untracked(() => properties.choice.agent ?? properties.choice.agents.at(0)?.identifier ?? FAVORITES),
+		untracked(() => tabsCase.tab ?? properties.choice.agent ?? properties.choice.agents.at(0)?.identifier ?? FAVORITES),
 	);
 	const isSearching = computed(() => query().trim() !== "");
 	const { shelf } = properties.choice;
@@ -131,7 +136,22 @@ function Models(properties: ModelsProperties) {
 	);
 
 	const needy = () =>
-		isSearching() ? undefined : properties.choice.agents.find((agent) => agent.identifier === tab() && !isReady(agent));
+		isSearching() || (isGrouped() && !opened().has(tab()))
+			? undefined
+			: properties.choice.agents.find((agent) => agent.identifier === tab() && !isReady(agent));
+
+	const opened = signal(openAtFirst(properties.choice.agents, untracked(tab), OPEN_LINES));
+	const groups = computed(() => groupLines(properties.choice.agents, isFavorite, opened()));
+	const isGrouped = () => tabsVariant() === "list" && !isSearching() && properties.choice.agents.length > 1;
+
+	const toggleGroup = (chosen: string) => {
+		tab.set(chosen);
+		opened.update((current) => {
+			const others = [...current].filter((other) => other !== chosen);
+
+			return new Set(current.has(chosen) ? others : [...others, chosen]);
+		});
+	};
 
 	const isTaken = ({ key }: ModelLine) =>
 		key === modelKey(properties.choice.agent ?? "", properties.choice.model?.value ?? "");
@@ -148,36 +168,79 @@ function Models(properties: ModelsProperties) {
 
 	return (
 		<>
-			<SheetTabs
-				agents={properties.choice.agents}
-				tab={isSearching() ? undefined : tab()}
-				onChange={(chosen) => {
-					properties.onSearch("");
-					tab.set(chosen);
-				}}
-			/>
+			<If when={tabsVariant() !== "list"}>
+				<SheetTabs
+					agents={properties.choice.agents}
+					tab={isSearching() ? undefined : tab()}
+					onChange={(chosen) => {
+						properties.onSearch("");
+						tab.set(chosen);
+					}}
+				/>
+			</If>
 			<If when={hasSearch(properties.choice)}>
 				<ListBar search={query()} placeholder={t("agentPicker.search")} onSearch={properties.onSearch} />
 			</If>
 			<Scroll class={classes().list()} contentClass={classes().listInside()}>
-				<View role="radiogroup" accessibilityLabel={t("modelPicker.models")} class={classes().lines()}>
-					<Each of={lines()} key={(line) => line.key}>
-						{(line) => (
-							<ModelLineRow
-								line={line()}
-								hasMark={isSearching() || tab() === FAVORITES}
-								isTaken={isTaken(line())}
-								isFavorite={isFavorite(line())}
-								level={levelOf(line())}
-								isChanging={isPicking(line())}
-								onTake={(level) =>
-									properties.choice.pickModel(line().agent, line().model, line().model.efforts?.[level ?? -1]?.value)
-								}
-								onFavorite={() => shelf.toggleFavorite(line().agent.identifier, line().model.value)}
-							/>
-						)}
-					</Each>
-				</View>
+				<If
+					when={isGrouped()}
+					else={
+						<View role="radiogroup" accessibilityLabel={t("modelPicker.models")} class={classes().lines()}>
+							<Each of={lines()} key={(line) => line.key}>
+								{(line) => (
+									<ModelLineRow
+										line={line()}
+										hasMark={isSearching() || tab() === FAVORITES}
+										isTaken={isTaken(line())}
+										isFavorite={isFavorite(line())}
+										level={levelOf(line())}
+										isChanging={isPicking(line())}
+										onTake={(level) =>
+											properties.choice.pickModel(
+												line().agent,
+												line().model,
+												line().model.efforts?.[level ?? -1]?.value,
+											)
+										}
+										onFavorite={() => shelf.toggleFavorite(line().agent.identifier, line().model.value)}
+									/>
+								)}
+							</Each>
+						</View>
+					}
+				>
+					<View class={classes().groups()}>
+						<Each of={groups()} key={(group) => group.tab}>
+							{(group) => (
+								<View>
+									<SheetHeading heading={group()} onPress={() => toggleGroup(group().tab)} />
+									<View role="radiogroup" accessibilityLabel={group().agent?.name} class={classes().lines()}>
+										<Each of={group().lines} key={(line) => line.key}>
+											{(line) => (
+												<ModelLineRow
+													line={line()}
+													hasMark={group().tab === FAVORITES}
+													isTaken={isTaken(line())}
+													isFavorite={isFavorite(line())}
+													level={levelOf(line())}
+													isChanging={isPicking(line())}
+													onTake={(level) =>
+														properties.choice.pickModel(
+															line().agent,
+															line().model,
+															line().model.efforts?.[level ?? -1]?.value,
+														)
+													}
+													onFavorite={() => shelf.toggleFavorite(line().agent.identifier, line().model.value)}
+												/>
+											)}
+										</Each>
+									</View>
+								</View>
+							)}
+						</Each>
+					</View>
+				</If>
 				<If when={needy()}>
 					{(agent) => (
 						<>
@@ -188,7 +251,7 @@ function Models(properties: ModelsProperties) {
 						</>
 					)}
 				</If>
-				<If when={lines().length === 0 && !needy()}>
+				<If when={lines().length === 0 && !needy() && !isGrouped()}>
 					<Text class={classes().empty()}>
 						{isSearching() ? t("agentPicker.notFound", { search: query().trim() }) : t("agentPicker.noFavoritesTouch")}
 					</Text>

@@ -33,6 +33,30 @@ export const agentPickerClasses = tv({
 			pointedRow,
 			"group checked:bg-foreground/14 corner-squircle size-7 cursor-default items-center justify-center rounded-md",
 		],
+		// The drawings of T-0237.
+		tabsScroll: "absolute top-9 right-0 left-0 h-9",
+		tabsInside: "h-9 flex-row items-center gap-0.5 px-1.5",
+		divider: "bg-border mx-1 h-4 w-px shrink-0",
+		tabChosen: [
+			focusRing,
+			pointedRow,
+			"group corner-squircle bg-foreground/14 h-7 min-w-0 shrink cursor-default flex-row items-center gap-1.5 rounded-md px-2",
+		],
+		tabWord: [
+			focusRing,
+			pointedRow,
+			"group checked:bg-foreground/14 corner-squircle h-7 max-w-[150px] shrink-0 cursor-default flex-row items-center gap-1.5 rounded-md px-2",
+		],
+		tabText:
+			"text-muted-foreground group-checked:text-foreground min-w-0 shrink truncate text-xs group-checked:font-medium",
+		tabNeed: "text-tertiary shrink-0 text-xs",
+		tabDim: "opacity-50",
+		listAlone: "min-h-0 shrink p-1",
+		heading: "min-w-0 flex-1 flex-row items-center gap-2 pr-1.5",
+		headingName: "text-muted-foreground min-w-0 shrink truncate text-xs font-medium",
+		headingNeed: "text-tertiary min-w-0 shrink-[2] truncate text-xs",
+		headingCount: "text-tertiary ml-auto shrink-0 text-xs tabular-nums",
+		headingSign: "text-tertiary shrink-0",
 		tabName: "text-tertiary ml-auto min-w-0 shrink truncate pr-1.5 text-xs",
 
 		line: [listRow, "corner-squircle min-h-7 gap-2 rounded-md pr-0.5 pl-2 disabled:opacity-50"],
