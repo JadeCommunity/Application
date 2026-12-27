@@ -1001,5 +1001,8 @@ failures:
     messageTooLong: É longo demais para enviar. Encurte.
     queueFull: "A fila está cheia, com %{count} mensagens. Remova uma ou espere a próxima ser enviada."
     queuedPromptNotFound: O agente já recebeu a mensagem. Pare o agente se ele não deve continuar.
+    viewNotFound: O plugin desta visualização está desligado.
+    # The problem is in the words of the plugin.
+    viewFailed: "O plugin diz: %{problem}"
     # The words of the host, which are in English.
     other: "O host diz: %{reason}"

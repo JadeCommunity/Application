@@ -18,6 +18,9 @@ use jade_host::agent::Sessions;
 use jade_host::agent::add_session_methods;
 use jade_host::agent_status::AgentStatuses;
 use jade_host::agent_status::add_agent_methods;
+use jade_host::changes::Changes;
+use jade_host::changes::ChangesOptions;
+use jade_host::changes::add_changes_methods;
 use jade_host::configuration::EnvironmentChanges;
 use jade_host::environment::CaptureOptions;
 use jade_host::environment::HostEnvironment;
@@ -154,20 +157,23 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 		state.session_folders()?,
 		SessionOptions::default(),
 		host_settings,
-		store,
+		Arc::clone(&store),
 	)?;
+
+	let changes = Changes::new(Arc::clone(&plugins), sessions.clone(), store, ChangesOptions::default());
 
 	let switches = Arc::new(PluginSwitches {
 		plugins: Arc::clone(&plugins),
 		settings: Arc::clone(&settings),
 		sessions: sessions.clone(),
 		statuses: statuses.clone(),
+		changes: changes.clone(),
 		changing: Mutex::default(),
 	});
 
 	let work = sessions.clone();
 	let router = add_host_status(Router::new(), status, plugins, move || return work.work());
-	let router = add_plugin_methods(router, &switches);
+	let router = add_changes_methods(add_plugin_methods(router, &switches), &changes);
 	let router = add_session_methods(add_agent_methods(router, &statuses), &sessions);
 	let router = add_setting_methods(add_project_methods(router, &projects, &sessions), &settings);
 	let server = Server::new(router);

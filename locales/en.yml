@@ -984,5 +984,8 @@ failures:
     messageTooLong: It is too long to send. Make it shorter.
     queueFull: "The queue is full with %{count} messages. Remove one, or wait until the next one goes."
     queuedPromptNotFound: The agent already has it. Stop the agent if it should not go on.
+    viewNotFound: The plugin of this view is off.
+    # The problem is in the words of the plugin.
+    viewFailed: "The plugin says: %{problem}"
     # The words of the host, which are in English.
     other: "The host says: %{reason}"

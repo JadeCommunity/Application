@@ -81,6 +81,9 @@ pub fn apply(state: &mut SessionSnapshot, marks: &mut TranscriptMarks, closed: &
 		| Update::StartedSession(_)
 		| Update::StartedSessionRemoved(_)
 		| Update::StartedTotal(_)
+		| Update::ViewsMarks(_)
+		| Update::ViewsSnapshot(_)
+		| Update::ChangesSnapshot(_)
 		| Update::Unknown(_) => false,
 	};
 

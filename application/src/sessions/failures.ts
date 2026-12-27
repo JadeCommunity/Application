@@ -83,6 +83,9 @@ export function explainReason(reason: RequestFailure): string {
 		case "settingValueInvalid":
 			// The host says it in its own words, which are in English.
 			return t("failures.reasons.settingValueInvalid", { problem: reason.problem });
+		case "viewFailed":
+			// The plugin says it in its own words.
+			return t("failures.reasons.viewFailed", { problem: reason.problem });
 		case "other":
 			// The host says it in its own words, which are in English.
 			return t("failures.reasons.other", { reason: reason.message });

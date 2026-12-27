@@ -53,6 +53,8 @@ const REASONS: Record<RequestFailure["reason"], RequestFailure> = {
 	messageTooLong: { reason: "messageTooLong" },
 	queueFull: { reason: "queueFull", session: "s-1", maximum: 20 },
 	queuedPromptNotFound: { reason: "queuedPromptNotFound", session: "s-1", message: "m-1" },
+	viewNotFound: { reason: "viewNotFound", plugin: "git" },
+	viewFailed: { reason: "viewFailed", plugin: "git", problem: "git ended with 128" },
 	other: { reason: "other", message: "the disk is full" },
 };
 

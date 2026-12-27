@@ -1,3 +1,5 @@
+use super::changes::ChangesShare;
+use super::changes::ViewsShare;
 use super::claim::Claim;
 use super::feed::Feed;
 use super::open_session::OpenSessionShare;
@@ -15,6 +17,7 @@ use crate::local_host::HostProcess;
 use crate::local_host::LocalHost;
 use crate::local_host::LocalHostState;
 use crate::local_host::host_program;
+use crate::topic::follow;
 use jade_protocol::Agent;
 use jade_protocol::PluginSettings;
 use jade_protocol::Project;
@@ -62,6 +65,7 @@ pub struct Feeds {
 	pub plugins: Rc<Feed<ListShare<PluginSettings>>>,
 	pub projects: Rc<Feed<ListShare<Project>>>,
 	pub sessions: Rc<Feed<ListShare<Session>>>,
+	pub views: Rc<Feed<ViewsShare>>,
 }
 
 /// What TSX follows of the open session alone.
@@ -70,17 +74,20 @@ pub struct Open {
 
 	/// What the sessions do that it started.
 	pub started: Rc<OpenTopic<StartedShare>>,
+
+	/// What a plugin says about its changes, while the view of them shows.
+	pub changes: Rc<OpenTopic<ChangesShare>>,
 }
 
-/// The tasks that tell TSX what changes, one for each feed and two for the open session.
-type Tasks = [Spawned<()>; 7];
+/// The tasks that tell TSX what changes, one for each feed and three for the open session.
+type Tasks = [Spawned<()>; 9];
 
 impl Connection {
 	/// Connects to the host of `state_directory`, and starts one when none runs. It must be called in a task of the engine.
 	pub fn start(claim: Claim, state_directory: PathBuf, folders: Folders) -> Rc<Self> {
 		let host = connect(&state_directory);
 		let feeds = Feeds::new(&host);
-		let open = Open { session: OpenTopic::new(Topic::Session), started: OpenTopic::new(Topic::Started) };
+		let open = Open { session: OpenTopic::new(), started: OpenTopic::new(), changes: OpenTopic::new() };
 		let tasks = RefCell::new(run(&feeds, &open, host.client()));
 		let drafts = Rc::new(DraftKeeper::new(folders.drafts));
 		let drafts_saved = Feed::new(drafts.watch());
@@ -137,6 +144,7 @@ impl Feeds {
 			plugins: Feed::new(Listing::follow(host.client())),
 			projects: Feed::new(Listing::follow(host.client())),
 			sessions: Feed::new(Listing::follow(host.client())),
+			views: Feed::new(follow(host.client(), Topic::Views)),
 		};
 	}
 
@@ -147,6 +155,7 @@ impl Feeds {
 		self.plugins.replace(Listing::follow(host.client()));
 		self.projects.replace(Listing::follow(host.client()));
 		self.sessions.replace(Listing::follow(host.client()));
+		self.views.replace(follow(host.client(), Topic::Views));
 	}
 }
 
@@ -171,8 +180,10 @@ fn run(feeds: &Feeds, open: &Open, client: &Client) -> Tasks {
 			spawn(Rc::clone(&feeds.plugins).run()),
 			spawn(Rc::clone(&feeds.projects).run()),
 			spawn(Rc::clone(&feeds.sessions).run()),
+			spawn(Rc::clone(&feeds.views).run()),
 			spawn(Rc::clone(&open.session).run(client.clone())),
 			spawn(Rc::clone(&open.started).run(client.clone())),
+			spawn(Rc::clone(&open.changes).run(client.clone())),
 		];
 	});
 }

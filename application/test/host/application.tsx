@@ -100,6 +100,10 @@ const connection: HostConnection = {
 		return () => {};
 	},
 	openStarted: () => () => {},
+	onViews: () => () => {},
+	openChanges: () => () => {},
+	refreshChanges: () => refuse("refresh the changes"),
+	readChangedFile: () => refuse("read a changed file"),
 	openSession: (session, listener) => {
 		void call(`open ${session}`);
 		listeners.session = listener;

@@ -1,4 +1,6 @@
 use crate::RequestError;
+use jade_protocol::ChangesReadFileError;
+use jade_protocol::ChangesRefreshError;
 use jade_protocol::PermissionAnswerError;
 use jade_protocol::PluginSwitchError;
 use jade_protocol::ProjectAddError;
@@ -55,6 +57,8 @@ pub enum RequestFailure {
 	ProjectRemove(#[from] ProjectRemoveError),
 	SettingSet(#[from] SettingSetError),
 	PluginSwitch(#[from] PluginSwitchError),
+	ChangesRefresh(#[from] ChangesRefreshError),
+	ChangesReadFile(#[from] ChangesReadFileError),
 }
 
 /// A failure that no method of the host says.
