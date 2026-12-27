@@ -170,7 +170,13 @@ function switchSetting({ plugin }: PluginSettings, state: SwitchState, options: 
 		// A choice that the file has now takes another control.
 		key: `switch ${isInFile}`,
 		title: () => t("pluginSwitch.label"),
-		description: () => t("pluginSwitch.description"),
+		// The agents of a plugin that is off stay in the list.
+		description: () =>
+			t(
+				agentsOf(plugin, options.agents()).length > 0
+					? "pluginSwitch.description"
+					: "pluginSwitch.descriptionWithoutAgent",
+			),
 		note: () => (isInFile ? t("settings.plugins.setInFile", { key: `plugins.${plugin}.enabled` }) : undefined),
 		control: ({ onProblem, ...properties }) => {
 			const current = follow(

@@ -4,6 +4,8 @@ pluginSwitch:
   section: Plugin
   label: Usar este plugin
   description: Desativado, ele não executa nada. As configurações e as sessões dele ficam.
+  # Um plugin sem agente não tem sessões.
+  descriptionWithoutAgent: Desativado, ele não executa nada.
   # Na lista dos plugins, e ao lado de um agente com o plugin desativado.
   "off": Desativado
   # No lugar do campo de mensagem de uma sessão. O plugin é o nome dele, como Pi.

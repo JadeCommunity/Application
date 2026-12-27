@@ -113,6 +113,19 @@ describe("the switch on the page of a plugin", () => {
 		expect([application.count(`text:${powerOffIcon}`), application.count(`text:${triangleAlertIcon}`)]).toEqual([1, 0]);
 	});
 
+	test("has the name of a plugin without an agent, and promises no sessions of it", async () => {
+		const application = await openWindow();
+
+		await openPlugin(application, "Git");
+		expect(application.shows("text:Off, it runs nothing.")).toBe(true);
+		expect(application.count("text:Agent")).toBe(0);
+
+		await application.press(SWITCH);
+		await application.waitUntil(() => !isOn(application));
+		await application.press("label:Back to Plugins");
+		expect(application.count("role:button[/^Git, Version 0.7.0, Turned off$/]")).toBe(1);
+	});
+
 	test("cannot change what the configuration file of the host says, and is not there on an older host", async () => {
 		const application = await openWindow({}, "./switch-in-file.tsx");
 

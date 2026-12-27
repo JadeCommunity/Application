@@ -7,6 +7,9 @@ import { findAgent, nameAgent } from "../sessions/agents";
 /** The settings that every plugin with one agent has. Their texts are of Jade, and not of a plugin. */
 const STANDARD_SETTINGS = { program: "text", arguments: "arguments", environment: "variables" } as const;
 
+/** The plugins of Jade without an agent. A name is the same in every language. */
+const NAMES: ReadonlyMap<string, string> = new Map([["git", "Git"]]);
+
 /** The agents of a plugin, in the order of the host. */
 export function agentsOf(plugin: string, agents: readonly Agent[]): Agent[] {
 	return agents.filter((agent) => agent.plugin === plugin);
@@ -20,7 +23,7 @@ export function namePlugin(plugin: string, agents: readonly Agent[] = []): strin
 
 	const known = findAgent(plugin);
 
-	return known === "unknown" ? plugin : nameAgent(known);
+	return known === "unknown" ? (NAMES.get(plugin) ?? plugin) : nameAgent(known);
 }
 
 function standardKey({ key, control }: Setting): keyof typeof STANDARD_SETTINGS | undefined {
