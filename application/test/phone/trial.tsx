@@ -13,6 +13,7 @@ import { pictures } from "../../src/sessions/pictures";
 import { createSamples } from "../../src/sessions/samples";
 import { textOf } from "../../src/sessions/transcript";
 import { openWindow } from "../../src/window";
+import * as changed from "../changes/samples";
 import { pictureBytes } from "./picture-bytes";
 
 // The application on a real phone without a host, for the first part of T-0105: every kind of thing that a session shows,
@@ -101,6 +102,7 @@ const round = [
 
 const samples = createSamples(
 	[
+		...changed.sessions.filter(({ identifier }) => identifier === "own" || identifier === "several"),
 		session("endless", "An agent that never stops", {
 			project: "Application",
 			agent: "claudeCode",
@@ -175,6 +177,7 @@ const samples = createSamples(
 	],
 	{
 		newProjects,
+		changes: changed.data.changes,
 		requests: { ...requests, permission: requests.shell.slice(0, 1) },
 		pickedImages: ["Screenshot.png", "Chart.png"],
 	},
