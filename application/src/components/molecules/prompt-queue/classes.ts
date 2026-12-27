@@ -114,16 +114,6 @@ export const queuedPromptClasses = tv({
 	compoundVariants: [{ toggle: "beside", isLarge: true, class: { buttons: "right-20" } }],
 });
 
-/** A row of a phone that moves away from the button behind it. */
-export const swipedRowClasses = tv({
-	slots: {
-		base: "overflow-hidden",
-		behind: "bg-destructive absolute inset-0 items-end",
-		button: "active:bg-foreground/15 h-full items-center justify-center",
-		icon: "text-white",
-	},
-});
-
 /** A button on a row. It has a fill under the pointer, because the row has none. */
 export const queueButtonClasses = tv({
 	slots: {

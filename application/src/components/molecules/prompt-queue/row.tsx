@@ -18,13 +18,13 @@ import { nameImages } from "../../../sessions/shown-images";
 import { CommentCount } from "../../atoms/comment-count";
 import { CutText } from "../../atoms/cut-text";
 import { Picture } from "../../atoms/picture";
+import { SwipedRow } from "../../atoms/swiped-row";
 import { countComments } from "../../describe-comment";
 import { OtherSessionsContext } from "../../other-sessions";
 import { besideLine, growing, isTextLarge } from "../../text-size";
 import { QueueButton } from "./button";
 import { queuedPromptClasses } from "./classes";
 import { queueMenu } from "./menu";
-import { SwipedRow } from "./swiped-row";
 
 /** The images that a row shows. The others are a number. */
 const SHOWN_IMAGES = 3;
@@ -421,10 +421,19 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 				}
 			>
 				<SwipedRow
-					canRemove={canRemove()}
+					action={
+						canRemove()
+							? {
+									name: "removeQueued",
+									label: t("queue.remove"),
+									icon: trash2Icon,
+									tone: "destructive",
+									run: properties.onRemove,
+								}
+							: undefined
+					}
 					isOpen={properties.isOpen}
 					onOpenChange={properties.onOpenChange}
-					onRemove={properties.onRemove}
 				>
 					<View class={classes().sheet()}>
 						<View class={classes().menu()}>
