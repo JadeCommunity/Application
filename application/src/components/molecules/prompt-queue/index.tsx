@@ -440,9 +440,14 @@ export function PromptQueue(properties: PromptQueueProperties) {
 
 	const classes = () => promptQueueClasses({ isPushed: height.isPushed(), isPhone: !platform.desktop });
 
-	/** The card with the part of it that the field hides, while something waits. */
+	const hasParts = () => lines().length > 0 || keys().length > 0 || reports().length > 0;
+
+	/**
+	 * The card with the part of it that the field hides. Its height is not known before the layout has measured what it holds,
+	 * and a session that did not load holds nothing, whose edges alone would be a line over the field.
+	 */
 	const wholeHeight = () => {
-		const points = height.card();
+		const points = hasParts() ? height.card() : 0;
 
 		return points === undefined || points === 0 ? points : points + OVERLAP;
 	};
@@ -452,13 +457,13 @@ export function PromptQueue(properties: PromptQueueProperties) {
 			ref={(element) => (card = element)}
 			testID="queue"
 			class={classes().base()}
-			style={{ height: wholeHeight(), marginBottom: height.card() === 0 ? 0 : -OVERLAP }}
+			style={{ height: wholeHeight(), marginBottom: wholeHeight() === 0 ? 0 : -OVERLAP }}
 			onLayout={({ bounds }) => width.set(bounds.size.width)}
 			// The rows fold under a request, also during a press.
 			onTouchStart={press.hold}
 			onTouchEnd={press.end}
 			onTouchCancel={press.release}
-			accessibilityElementsHidden={lines().length === 0 && keys().length === 0 && reports().length === 0}
+			accessibilityElementsHidden={!hasParts()}
 		>
 			<View class={classes().surface()} />
 			<View class={classes().content()}>
