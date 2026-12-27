@@ -331,6 +331,48 @@ I am done.`,
 		return DONE;
 	};
 
+	/** Turns the agents of a plugin off or on. The turns of its sessions end with it, once the person agreed to that. */
+	const switchAgents = async (plugin: string, enabled: boolean, endsWork: boolean): Promise<RequestOutcome> => {
+		const isOfPlugin = (agent: Agent) => agent.plugin === plugin;
+		const names = agents().flatMap((agent) => (isOfPlugin(agent) ? [findAgent(agent.identifier)] : []));
+		const hasTurn = ({ state }: Session) => state === "working" || state === "waiting";
+		const busy = all().filter((session) => names.includes(session.agent) && hasTurn(session));
+		const waitingForPerson = busy.filter(({ state }) => state === "waiting").length;
+
+		if (!enabled && !endsWork && busy.length > 0 && !failure) {
+			await pass();
+
+			return {
+				kind: "failed",
+				failure: {
+					reason: "sessionsWorking",
+					sessions: { working: busy.length - waitingForPerson, waitingForPerson, starting: 0 },
+				},
+			};
+		}
+
+		return request(() => {
+			const known = data.agents ?? defaultAgents;
+
+			agents.update((current) =>
+				current.map((agent) => {
+					const before = known.find(({ identifier }) => identifier === agent.identifier) ?? agent;
+
+					if (!isOfPlugin(agent)) return agent;
+
+					return enabled ? before : { ...agent, state: "pluginOff", hint: undefined, models: undefined };
+				}),
+			);
+
+			if (enabled) return;
+
+			for (const { identifier } of busy) {
+				changeDetails(identifier, () => ({ waiting: [] }));
+				endTurn(identifier, { stopReason: "cancelled" });
+			}
+		});
+	};
+
 	const optionsOf = ({ start }: Details): ConfigurationOption[] => {
 		const agent = agents().find((candidate) => candidate.identifier === start.agent);
 		const model = agent?.models?.find((candidate) => candidate.value === start.model?.model) ?? agent?.models?.at(0);
@@ -450,7 +492,7 @@ I am done.`,
 		hostName: () => HOST,
 		agents,
 		areAgentsLoaded: () => true,
-		plugins: createSamplePlugins(data.plugins ?? defaultPlugins, request),
+		plugins: createSamplePlugins(data.plugins ?? defaultPlugins, request, switchAgents),
 		projects,
 		open: (identifier) => followed.set(identifier),
 		opened: (identifier) => {

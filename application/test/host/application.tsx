@@ -158,6 +158,7 @@ const connection: HostConnection = {
 	},
 	refreshAgents: () => ask("look for the agents"),
 	changeSetting: (plugin, key, value) => ask(`change ${key} of ${plugin} to ${JSON.stringify(value)}`),
+	switchPlugin: (plugin, enabled, endsWork) => ask(`turn ${plugin} ${enabled ? "on" : "off"}, ends work: ${endsWork}`),
 	failedPlugins: () => Promise.resolve({ kind: "done", plugins: failedPlugins }),
 	addImage: async (bytes) => {
 		await call(`add ${bytes.length} bytes`);

@@ -226,8 +226,20 @@ const hostSettings: PluginSettings = {
 
 export const plugins: SamplePlugins = {
 	all: [
-		{ plugin: "claude-code", version: "0.1.0", builtIn: true, settings: standardSettings("claude") },
-		{ plugin: "pi", version: "0.1.0", builtIn: true, settings: standardSettings("pi") },
+		{
+			plugin: "claude-code",
+			version: "0.1.0",
+			builtIn: true,
+			settings: standardSettings("claude"),
+			switch: { enabled: true, source: "default" },
+		},
+		{
+			plugin: "pi",
+			version: "0.1.0",
+			builtIn: true,
+			settings: standardSettings("pi"),
+			switch: { enabled: true, source: "default" },
+		},
 	],
 	failed: [],
 	host: hostSettings,

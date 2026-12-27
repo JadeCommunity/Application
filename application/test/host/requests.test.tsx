@@ -38,6 +38,8 @@ type Values = {
 	value?: string;
 	answer?: QuestionAnswer;
 	images?: string[];
+	enabled?: boolean;
+	endsWork?: boolean;
 };
 
 function outcome(application: App): string | undefined {
@@ -341,3 +343,24 @@ test("changes the model of a session", async () => {
 	expect(await choose("model", "huge")).toMatchObject(failed("configurationOptionValueInvalid"));
 	expect(await choose("nothing", "large")).toMatchObject(failed("configurationOptionNotFound"));
 });
+
+test("turns a plugin off once the person agreed to end what its sessions do, and on again", async () => {
+	const application = await openWindow();
+	const turn = (values: Values) => ask(application, "switchPlugin", values);
+
+	expect(await ask(application, "prompt", { project: "plugins", text: "Ask me" })).toEqual(DONE);
+	await application.waitFor("text:Plugins, pi: waits", STARTED);
+
+	expect(await turn({ enabled: false })).toMatchObject({ kind: "failed", failure: { reason: "sessionsWorking" } });
+	await application.waitFor("text:Plugins, pi: waits");
+
+	expect(await turn({ enabled: false, endsWork: true })).toEqual(DONE);
+	await application.waitFor("text:Plugins, pi: active", STARTED);
+	expect(await ask(application, "prompt", { project: "plugins", text: "Go on" })).toMatchObject(
+		failed("agentNotReady", { state: "pluginOff" }),
+	);
+
+	expect(await turn({ enabled: true })).toEqual(DONE);
+	expect(await ask(application, "prompt", { project: "plugins", text: "Ask me" })).toEqual(DONE);
+	await application.waitFor("text:Plugins, pi: waits", STARTED);
+}, 60_000);

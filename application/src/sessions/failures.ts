@@ -18,6 +18,8 @@ export type Failure = {
 		| "bringBack"
 		| "refresh"
 		| "setting"
+		| "turnOff"
+		| "turnOn"
 		| "pickImages"
 		| "copyImage"
 		| "saveImage"
@@ -72,6 +74,8 @@ export function explainReason(reason: RequestFailure): string {
 			// The images come first in a prompt, so its place there is the one that the person sees.
 			return t(`failures.reasons.${reason.reason}`, { number: formatCount(reason.position + 1) });
 		case "agentNotReady":
+			if (reason.state === "pluginOff") return t("failures.reasons.pluginOff");
+
 			// The hint is of the plugin of the agent, in its words, with its commands between backquotes.
 			return reason.hint?.replaceAll("`", "") ?? t("failures.reasons.agentNotReady");
 		case "queueFull":

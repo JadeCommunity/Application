@@ -38,6 +38,7 @@ use jade_protocol::PermissionOptionIdentifier;
 use jade_protocol::PermissionRequestIdentifier;
 use jade_protocol::PluginIdentifier;
 use jade_protocol::PluginSettings;
+use jade_protocol::PluginSwitchParameters;
 use jade_protocol::Project;
 use jade_protocol::ProjectAddParameters;
 use jade_protocol::ProjectIdentifier;
@@ -68,6 +69,7 @@ use jade_protocol::method::Empty;
 use jade_protocol::method::HostStatus;
 use jade_protocol::method::Method;
 use jade_protocol::method::PermissionAnswer;
+use jade_protocol::method::PluginSwitch;
 use jade_protocol::method::ProjectAdd;
 use jade_protocol::method::ProjectRemove;
 use jade_protocol::method::ProjectRename;
@@ -414,6 +416,15 @@ impl HostConnection {
 		};
 
 		return request::<SettingSet>(this, parameters).await;
+	}
+
+	/// Turns a plugin off, which ends what runs of it, or on again. It resolves once that is done. While its sessions work
+	/// or wait for the person, turning it off fails with `sessionsWorking` and their count, unless `endsWork` says that the
+	/// person agreed. The change comes to `onPlugins` and `onAgents`.
+	pub async fn switch_plugin(this: Instance<Self>, plugin: String, enabled: bool, ends_work: bool) -> RequestOutcome {
+		let parameters = PluginSwitchParameters { plugin: PluginIdentifier::new(plugin), enabled, ends_work };
+
+		return request::<PluginSwitch>(this, parameters).await;
 	}
 
 	/// The plugins that the host did not load. It loads them once, when it starts, so they stay the same until the next host.

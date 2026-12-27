@@ -951,6 +951,8 @@ failures:
   refresh: O Jade não conseguiu procurar os agentes.
   setting: O Jade não conseguiu mudar a configuração.
   # The host restarted before it answered. The value that shows is the one that it has.
+  turnOff: O Jade não conseguiu desativar o plugin.
+  turnOn: O Jade não conseguiu ativar o plugin.
   settingUnanswered: O host reiniciou antes de responder, então a configuração pode não ter mudado. Veja o valor dela aqui antes de tentar de novo.
   pickImages: O Jade não conseguiu abrir a janela para escolher imagens.
   copyImage: O Jade não conseguiu copiar a imagem.
@@ -965,6 +967,8 @@ failures:
     unanswered: O host reiniciou antes de responder, então o pedido pode ter sido feito mesmo assim. Veja a sessão antes de tentar de novo.
     hostStopping: O host está reiniciando e não recebeu isto. Envie de novo quando o Jade se conectar a ele.
     sessionNotFound: O host não tem mais esta sessão.
+    pluginOff: O plugin dele está desativado. Ative-o nas configurações.
+    sessionsWorking: Há sessões deste plugin em andamento ou aguardando você.
     sessionNotOpen: O agente não está em execução. Envie uma mensagem para iniciá-lo.
     turnRunning: O agente ainda está trabalhando. Tente de novo quando ele terminar.
     projectNotFound: O host não tem mais este projeto. Escolha outro.

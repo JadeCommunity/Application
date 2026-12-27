@@ -19,6 +19,9 @@ export type SamplePlugins = {
 export function createSamplePlugins(
 	initial: SamplePlugins,
 	request: (run: () => void) => Promise<RequestOutcome>,
+
+	/** What the switch of a plugin does to its agents and to their sessions, as a host does. */
+	switchAgents: (plugin: string, enabled: boolean, endsWork: boolean) => Promise<RequestOutcome>,
 ): PluginSource {
 	const all = signal(initial.all);
 	const host = signal(initial.host);
@@ -34,6 +37,20 @@ export function createSamplePlugins(
 		isLoaded: () => true,
 		failed: () => initial.failed,
 		drafts: createDraftMemory(),
+		switchPlugin: async (plugin, enabled, endsWork) => {
+			const outcome = await switchAgents(plugin, enabled, endsWork);
+
+			if (outcome.kind === "done")
+				all.update((plugins) =>
+					plugins.map((candidate) =>
+						candidate.plugin === plugin
+							? { ...candidate, switch: { enabled, source: enabled ? "default" : "client" } }
+							: candidate,
+					),
+				);
+
+			return outcome;
+		},
 		changeSetting: (plugin, key, value) =>
 			request(() => {
 				if (plugin === HOST_SETTINGS) return host.update((settings) => settings && change(settings, key, value));

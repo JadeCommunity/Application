@@ -277,6 +277,11 @@ host.on<{ plugin: string; key: string; value?: SettingValue }>("changeSetting", 
 	ask((host) => host.changeSetting(plugin, key, value)),
 );
 
+/** Turns the plugin of the agents off or on. */
+host.on<{ enabled: boolean; endsWork?: boolean }>("switchPlugin", ({ enabled, endsWork = false }) =>
+	ask((host) => host.switchPlugin("scripted", enabled, endsWork)),
+);
+
 host.on("failedPlugins", () => ask((host) => host.failedPlugins()));
 
 /** Brings the scripted host back: it stays away until a draft on the disk has this text. */

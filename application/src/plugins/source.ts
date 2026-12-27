@@ -22,6 +22,12 @@ export type PluginSource = {
 	/** What the person wrote in the settings and the host does not have. */
 	drafts: DraftMemory;
 
+	/**
+	 * Turns a plugin on, or off with all that runs of it, and resolves once that is done. While its sessions work or wait,
+	 * turning it off fails with `sessionsWorking`, unless the person agreed to end that. `switchPlugin` of `switching.ts` asks.
+	 */
+	switchPlugin: (plugin: string, enabled: boolean, endsWork: boolean) => Promise<RequestOutcome>;
+
 	/** Gives a setting another value, or its default without one. The change comes through `all`, or through `host`. */
 	changeSetting: (plugin: string, key: string, value?: SettingValue) => Promise<RequestOutcome>;
 };
