@@ -1,10 +1,20 @@
 import type { ContentBlock, ImageContent, TranscriptEntry } from "jade-client";
 
-/** What a message of the person holds. The images come first, and one alone needs no text. */
-export function personContent(text: string, images: readonly ImageContent[] = []): ContentBlock[] {
+/**
+ * What a message of the person holds. The images come first and the `comments` last, each in a block of its own. One of
+ * either needs no text.
+ */
+export function personContent(
+	text: string,
+	images: readonly ImageContent[] = [],
+	comments: readonly string[] = [],
+): ContentBlock[] {
+	const isWhole = images.length > 0 || comments.length > 0;
+
 	return [
 		...images.map((image) => ({ type: "image" as const, ...image })),
-		...(images.length > 0 && text === "" ? [] : [{ type: "text" as const, text }]),
+		...(isWhole && text === "" ? [] : [{ type: "text" as const, text }]),
+		...comments.map((comment) => ({ type: "text" as const, text: comment })),
 	];
 }
 

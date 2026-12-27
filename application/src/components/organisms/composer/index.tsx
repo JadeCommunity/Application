@@ -3,6 +3,7 @@ import type { ComposerImages } from "../../../sessions/images";
 import type { SessionQueue } from "../../../sessions/queue";
 import type { SessionRequests } from "../../../sessions/requests";
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
+import type { ComposerComments } from "../../molecules/draft-comments";
 import type { PluginOffProperties } from "../../molecules/plugin-off";
 import type { ComposerArrival, Surface } from "./arrival";
 import type { MainAction } from "./phone-bar";
@@ -28,6 +29,7 @@ import { t } from "nsh/i18n";
 import { IMAGE_EXTENSIONS } from "../../../sessions/images";
 import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
 import { AgentPicker } from "../../molecules/agent-picker";
+import { DraftComments } from "../../molecules/draft-comments";
 import { DraftImages } from "../../molecules/draft-images";
 import { EditNotice } from "../../molecules/edit-notice";
 import { PluginOff } from "../../molecules/plugin-off";
@@ -106,6 +108,8 @@ const foldedQueue = () => (platform.desktop ? 45 : 33 + growingShort(20));
 const QUEUE_SHARE = 0.45;
 const QUEUE_HEIGHTS = { least: 76, most: platform.desktop ? 184 : 264 };
 
+const NO_COMMENTS: ComposerComments = { comments: [] };
+
 type ComposerProperties = {
 	/**
 	 * The session that it writes to, or that its first message starts. A composer that takes the place of another one of
@@ -142,6 +146,9 @@ type ComposerProperties = {
 
 	/** The images that wait beside the draft, which go with the message. */
 	images: ComposerImages;
+
+	/** The comments on lines of a change that go with the message. A new session has no change yet. */
+	comments?: ComposerComments;
 
 	/** The person opened one of them large. */
 	onOpenImages: (images: readonly ShownImage[], index: number) => void;
@@ -224,6 +231,18 @@ export function Composer(properties: ComposerProperties) {
 	const draft = () => edit()?.text ?? properties.draft;
 	const images = () => edit()?.images ?? properties.images;
 
+	/** Those of a prompt of the queue stay as they are, because the host has them. */
+	const comments = computed((): ComposerComments => {
+		const change = edit();
+
+		if (!change) return properties.comments ?? NO_COMMENTS;
+
+		return {
+			comments: change.comments.map((comment, index) => ({ ...comment, identifier: String(index) })),
+		};
+	});
+	const hasComments = computed(() => comments().comments.length > 0);
+
 	let focusQueue: (() => void) | undefined;
 
 	const attachment = createAttachment({
@@ -271,7 +290,7 @@ export function Composer(properties: ComposerProperties) {
 	});
 
 	/** Whether something stands over the text in the field, and how high that is. */
-	const hasTop = computed(() => hasImages() || edit() !== undefined);
+	const hasTop = computed(() => hasImages() || hasComments() || edit() !== undefined);
 	const topHeight = signal(0);
 
 	/** The project over the composer of a new session on a phone. A desktop has it under the field. */
@@ -316,8 +335,8 @@ export function Composer(properties: ComposerProperties) {
 			edit()?.isKnown === false ||
 			// A prompt that waits can keep them, because the person can pick another model until it goes.
 			(edit() === undefined && images().problem !== undefined) ||
-			// An image needs no text beside it.
-			(draft().trim() === "" && images().images.length === 0),
+			// An image and a comment need no text beside them.
+			(draft().trim() === "" && images().images.length === 0 && !hasComments()),
 	);
 
 	const takesImages = computed(() => images().takesMore);
@@ -531,7 +550,7 @@ export function Composer(properties: ComposerProperties) {
 			isSending={isBusy()}
 			cannotSend={cannotSend()}
 			onSend={submit}
-			hasDraft={draft().trim() !== "" || images().images.length > 0 || edit() !== undefined}
+			hasDraft={draft().trim() !== "" || images().images.length > 0 || hasComments() || edit() !== undefined}
 			onStop={isRunning() ? () => stop(properties.onStop) : undefined}
 			stoppableUnder={canStopAll() ? (properties.stoppableUnder ?? 0) : 0}
 			onStopAll={() => stop(properties.onStopAll)}
@@ -657,6 +676,9 @@ export function Composer(properties: ComposerProperties) {
 							<If when={hasTop()}>
 								<View class={classes().top()} onLayout={({ bounds }) => topHeight.set(bounds.size.height)}>
 									<If when={edit()}>{(change) => <EditNotice edit={change()} onCancel={cancelEdit} />}</If>
+									<If when={hasComments()}>
+										<DraftComments {...comments()} onLeave={focus} />
+									</If>
 									<If when={hasImages()}>
 										<DraftImages
 											images={images()}

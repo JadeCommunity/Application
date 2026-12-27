@@ -53,4 +53,60 @@ export function measurePatch(patch: string): PatchSize {
 	};
 }
 
+/** A line of one side of a patch, in the order that `DiffView` counts them. */
+export type PatchLine = {
+	number: number;
+
+	/** `+`, `-`, or a blank for a line that did not change. */
+	sign: string;
+	text: string;
+};
+
+/**
+ * The lines of both sides that a patch shows. The place of a line among those of its side is what `DiffView` calls it.
+ * `rows` has them from the top, and one that did not change as a line of now.
+ */
+export type PatchSides = {
+	old: readonly PatchLine[];
+	new: readonly PatchLine[];
+	rows: readonly { side: "old" | "new"; place: number }[];
+};
+
+export function readSides(patch: string): PatchSides {
+	const sides: { old: PatchLine[]; new: PatchLine[] } = { old: [], new: [] };
+	const rows: { side: "old" | "new"; place: number }[] = [];
+	let [oldNumber, newNumber, oldLeft, newLeft] = [0, 0, 0, 0];
+
+	for (const line of patch.split("\n")) {
+		// A removed line can look like the header of a file, so the counts of a part say where it ends.
+		const hunk = oldLeft > 0 || newLeft > 0 ? undefined : HUNK.exec(line);
+
+		if (hunk) {
+			[oldNumber, oldLeft] = [Number(hunk[1]), Number(hunk[2] ?? 1)];
+			[newNumber, newLeft] = [Number(hunk[3]), Number(hunk[4] ?? 1)];
+
+			continue;
+		}
+
+		const [sign, text] = [line.charAt(0) || " ", line.slice(1)];
+
+		if (sign !== "+" && sign !== "\\" && oldLeft > 0) {
+			if (sign === "-") rows.push({ side: "old", place: sides.old.length });
+
+			sides.old.push({ number: oldNumber, sign, text });
+			oldNumber += 1;
+			oldLeft -= 1;
+		}
+
+		if (sign !== "-" && sign !== "\\" && newLeft > 0) {
+			rows.push({ side: "new", place: sides.new.length });
+			sides.new.push({ number: newNumber, sign, text });
+			newNumber += 1;
+			newLeft -= 1;
+		}
+	}
+
+	return { ...sides, rows };
+}
+
 const lastLine = (first: string, count = "1") => Number(first) + Number(count) - 1;

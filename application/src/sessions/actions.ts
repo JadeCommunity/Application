@@ -1,3 +1,5 @@
+import type { SentComment } from "../changes/comment-message";
+import type { LineComment } from "../changes/comments";
 import type { Navigation } from "../navigation/state";
 import type { SlowPick } from "./choices";
 import type { Drafts } from "./drafts";
@@ -9,6 +11,9 @@ import type { Project, RequestFailure, SessionCreateParameters } from "jade-clie
 import type { Accessor } from "nsh";
 
 import { batch, computed, signal } from "nsh";
+
+import { writeComments } from "../changes/comment-message";
+import { toSent } from "../changes/comments";
 
 /** What the person asks of the sessions, and what is on its way. */
 export type SessionActions = {
@@ -37,8 +42,14 @@ export type SessionActions = {
 	/** Sends a text that is not the draft of a session, and says whether the host took it. */
 	sendAnother: (session: string, text: string) => Promise<boolean>;
 
-	/** Gives a prompt of the queue that text and those of its images. It says whether the host did it. */
-	changeQueued: (session: string, prompt: string, text: string, images: readonly string[]) => Promise<boolean>;
+	/** Gives a prompt of the queue that text, those of its images and its comments. It says whether the host did it. */
+	changeQueued: (
+		session: string,
+		prompt: string,
+		text: string,
+		images: readonly string[],
+		comments: readonly SentComment[],
+	) => Promise<boolean>;
 
 	/** Takes a prompt out of the queue, and says whether the host did it. */
 	removeQueued: (session: string, prompt: string) => Promise<boolean>;
@@ -167,7 +178,7 @@ export function createActions(
 		// Its transcript is then there when the composer goes down to it.
 		if (isInFront()) sessions.open(identifier);
 
-		const sent = await sessions.sendPrompt(identifier, text, filesOf(images));
+		const sent = await sessions.sendPrompt(identifier, text, filesOf(images), []);
 
 		batch(() => {
 			const prompt = drafts.read(newSession);
@@ -212,13 +223,24 @@ export function createActions(
 	const endSending = (session: string) =>
 		sendingTo.update((current) => new Set([...current].filter((other) => other !== session)));
 
+	/** Takes comments out of a draft that the host has now. One that the person changed meanwhile stays. */
+	const forgetComments = (session: string, sent: readonly LineComment[]) => {
+		if (sent.length > 0)
+			drafts.writeComments(
+				session,
+				drafts.readComments(session).filter((comment) => !sent.includes(comment)),
+			);
+	};
+
 	const send = async (session: string, text: string) => {
 		const draft = drafts.read(session);
 		const images = drafts.readImages(session);
+		const comments = drafts.readComments(session);
 
 		beginSending(session);
 
-		const outcome = await sessions.sendPrompt(session, text, filesOf(images));
+		const notes = writeComments(toSent(comments, sessions.find(session)?.folder));
+		const outcome = await sessions.sendPrompt(session, text, filesOf(images), notes);
 
 		batch(() => {
 			endSending(session);
@@ -228,6 +250,7 @@ export function createActions(
 
 			drafts.write(session, restOf(drafts.read(session), draft));
 			forget(session, images);
+			forgetComments(session, comments);
 		});
 	};
 
@@ -282,7 +305,7 @@ export function createActions(
 		sendAnother: async (session, text) => {
 			beginSending(session);
 
-			const outcome = await sessions.sendPrompt(session, text, []);
+			const outcome = await sessions.sendPrompt(session, text, [], []);
 
 			batch(() => {
 				endSending(session);
@@ -291,10 +314,10 @@ export function createActions(
 
 			return outcome.kind === "done";
 		},
-		changeQueued: async (session, prompt, text, images) => {
+		changeQueued: async (session, prompt, text, images, comments) => {
 			failure.set(undefined);
 
-			const outcome = await sessions.editQueuedPrompt(session, prompt, text, [...images]);
+			const outcome = await sessions.editQueuedPrompt(session, prompt, text, [...images], writeComments(comments));
 
 			tellQueued("changeQueued", outcome, session, prompt);
 

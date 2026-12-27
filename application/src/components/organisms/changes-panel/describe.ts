@@ -4,6 +4,7 @@ import { t } from "nsh/i18n";
 
 import { isOneOf } from "../../../host/known";
 import { formatCount } from "../../../sessions/format";
+import { countComments } from "../../describe-comment";
 
 /** What a file is called, and the folder that it is in, which is none at the top of a repository. */
 export function splitPath(path: string): { name: string; folder: string } {
@@ -30,11 +31,13 @@ export function describeLines({ added, removed }: { added: number; removed: numb
 }
 
 /** All of the row of a file, for screen readers. */
-export function describeFile(file: ChangedFile): string {
+export function describeFile(file: ChangedFile, comments = 0): string {
 	const lines =
 		file.binary === true ? undefined : describeLines({ added: file.linesAdded, removed: file.linesRemoved });
 
-	return [file.path, noteOf(file), lines].filter((part) => part !== undefined).join(", ");
+	const said = comments > 0 ? countComments(comments, "inFile") : undefined;
+
+	return [file.path, noteOf(file), lines, said].filter((part) => part !== undefined).join(", ");
 }
 
 /** The branch of a folder, and that others work in it too when it is that of the project. */

@@ -107,10 +107,10 @@ host.on<string>("wakeTooOften", (session) => {
 	samples.setQueue(session, () => ({ prompts: [], reports: ["deep"], paused: "wokenTooOften", wakes: 50 }));
 });
 
-host.on<string>("wake", (session) => void samples.sendPrompt(session, "A report", []));
+host.on<string>("wake", (session) => void samples.sendPrompt(session, "A report", [], []));
 host.on<string>("answer", (session) => samples.answerElsewhere(session, "Phone"));
 host.on<string>("remove", samples.removeSession);
-host.on<string>("prompt", (session) => void samples.sendPrompt(session, "Go on.", []));
+host.on<string>("prompt", (session) => void samples.sendPrompt(session, "Go on.", [], []));
 host.on<string>("settle", (session) => void samples.settleSession(session));
 host.on<string>("press", (notification) => press(notification));
 host.on("quit", () => Application.quit());

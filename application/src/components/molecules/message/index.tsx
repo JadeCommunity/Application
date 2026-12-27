@@ -9,11 +9,14 @@ import { FormattedText } from "../formatted-text";
 import { messageClasses } from "./classes";
 
 type MessageProperties = {
-	/** A message that has only images has an empty one. */
+	/** A message that has only images or comments has an empty one. */
 	text: string;
 
 	/** The images of the message, which stand over its text. */
 	images?: JSX.Element;
+
+	/** The comments on lines that went with it, which stand under its text. */
+	comments?: JSX.Element;
 
 	/** Whether the person wrote it, and not the agent. */
 	isOfPerson: boolean;
@@ -48,6 +51,7 @@ export function Message(properties: MessageProperties) {
 								<Text class={classes().text()}>{properties.text}</Text>
 							</View>
 						</If>
+						{properties.comments}
 					</View>
 				}
 			>

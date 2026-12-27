@@ -18,6 +18,10 @@ pub struct Draft {
 	#[serde(default)]
 	pub images: Vec<DraftImage>,
 
+	/// The comments on lines of a change that go with the text.
+	#[serde(default)]
+	pub comments: Vec<CommentDraft>,
+
 	/// The answers to questions of the agent.
 	#[serde(default)]
 	pub answers: Vec<AnswerDraft>,
@@ -69,6 +73,34 @@ pub struct DraftImage {
 
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub name: Option<String>,
+}
+
+/// A comment on lines of a file that changed.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommentDraft {
+	pub identifier: String,
+
+	/// The absolute path of the file.
+	pub file: String,
+
+	/// `old` for lines of before the change, and `new` for those of now.
+	pub side: String,
+
+	/// The numbers of the first and the last line in the file, from 1.
+	pub start: u32,
+	pub end: u32,
+
+	/// The lines as they were when the person wrote, each after its sign.
+	pub lines: String,
+
+	/// What the change was compared with then.
+	pub comparison: String,
+
+	pub text: String,
+
+	/// The file has other lines there now.
+	#[serde(default)]
+	pub is_outdated: bool,
 }
 
 /// An answer that the person began: the options that they picked, and their text.
@@ -124,6 +156,9 @@ impl Draft {
 		add(&mut self.text, &later.text);
 
 		self.images.extend(later.images);
+		self.comments
+			.retain(|comment| return later.comments.iter().all(|other| return other.identifier != comment.identifier));
+		self.comments.extend(later.comments);
 		self.answers
 			.retain(|answer| return later.answers.iter().all(|other| return other.question != answer.question));
 		self.answers.extend(later.answers);

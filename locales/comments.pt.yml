@@ -1,0 +1,41 @@
+# Um comentário sobre linhas de uma mudança, que vai com a próxima mensagem da sessão (T-0245).
+comments:
+  # As linhas de que ele fala. As de antes são as que a mudança tirou.
+  place:
+    one: "Linha %{start}"
+    several: "Linhas %{start} a %{end}"
+    oldOne: "Linha %{start} de antes"
+    oldSeveral: "Linhas %{start} a %{end} de antes"
+  waits: Vai com a próxima mensagem
+  outdated: As linhas mudaram depois do comentário
+  begin: Comentar a linha
+  beginSeveral: Comentar as linhas
+  label: "Comentário: %{place}"
+  placeholder: O que o agente deve saber sobre isto?
+  cancel: Cancelar
+  add: Comentar
+  save: Salvar
+  change: Mudar o comentário
+  remove: Remover o comentário
+  # Em um celular, estende o comentário à linha de baixo.
+  moreLines: Mais uma linha
+  # Sobre a lista dos arquivos, para comentários em um arquivo que não tem mais mudança.
+  lost: Comentários em arquivos sem mudança agora
+  # Um leitor de tela lê o número junto com o arquivo.
+  inFile:
+    one: 1 comentário
+    other: "%{count} comentários"
+  # No campo de mensagem.
+  waiting:
+    one: 1 comentário vai com a mensagem
+    other: "%{count} comentários vão com a mensagem"
+  show: Mostrar os comentários
+  hide: Ocultar os comentários
+  removeAll: Remover todos os comentários
+  point: "Mostrar na mudança: %{path}"
+  # O resto das linhas citadas.
+  moreQuoted: "E mais %{count} linhas"
+  # Para quem usa o teclado, sobre as linhas de uma mudança.
+  keys:
+    begin: C para comentar uma linha
+    pick: "↑ ↓ escolhem a linha, com ⇧ várias. C comenta."

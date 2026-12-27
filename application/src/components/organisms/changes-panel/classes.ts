@@ -23,6 +23,8 @@ export const changesPanelClasses = tv({
 		problemText: "text-foreground pointer-coarse:text-subheadline min-w-0 flex-1 text-[13px]/5",
 		list: "flex-1",
 		listContent: "min-h-full gap-5 px-3 pt-1 pb-4",
+		// The comments on files that the list does not have.
+		lost: "gap-2",
 		heading: "flex-row items-center gap-1.5 px-1 pb-2",
 		repository: "text-foreground pointer-coarse:text-footnote shrink-0 text-xs font-medium",
 		branchIcon: "text-tertiary ml-1 shrink-0",
@@ -37,7 +39,7 @@ export const changesPanelClasses = tv({
 		lineCount: "text-tertiary pointer-coarse:text-footnote flex-1 text-xs tabular-nums",
 		left: "text-tertiary pointer-coarse:text-footnote px-1 pt-2 text-xs",
 		// On a phone the page goes on under the header, whose room is an inset of the list.
-		page: "min-h-[calc(100%-env(safe-area-inset-top))] gap-6 pt-2 pr-[calc(env(safe-area-inset-right)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)] pl-[calc(env(safe-area-inset-left)+16px)]",
+		page: "gap-6 pt-2 pr-[calc(env(safe-area-inset-right)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)] pl-[calc(env(safe-area-inset-left)+16px)]",
 		header: "absolute inset-x-0 top-0 pt-[env(safe-area-inset-top)]",
 		// The footer of the first group of a phone, as in the settings of iOS.
 		total: "flex-row flex-wrap items-center gap-2 px-4 pt-2",

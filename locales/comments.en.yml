@@ -1,0 +1,41 @@
+# A comment on lines of a change, which goes with the next message of the session (T-0245).
+comments:
+  # The lines that it is about. Those of before are the ones that the change took out.
+  place:
+    one: "Line %{start}"
+    several: "Lines %{start} to %{end}"
+    oldOne: "Line %{start} of before"
+    oldSeveral: "Lines %{start} to %{end} of before"
+  waits: Goes with your next message
+  outdated: The lines changed after the comment
+  begin: Comment on the line
+  beginSeveral: Comment on the lines
+  label: "Comment: %{place}"
+  placeholder: What should the agent know about this?
+  cancel: Cancel
+  add: Comment
+  save: Save
+  change: Change the comment
+  remove: Remove the comment
+  # On a phone, takes the line below into the comment.
+  moreLines: One more line
+  # Over the list of the files, for comments on a file that has no change any more.
+  lost: Comments on files without a change now
+  # A screen reader reads the number together with the file.
+  inFile:
+    one: 1 comment
+    other: "%{count} comments"
+  # In the composer.
+  waiting:
+    one: 1 comment goes with the message
+    other: "%{count} comments go with the message"
+  show: Show the comments
+  hide: Hide the comments
+  removeAll: Remove all comments
+  point: "Show in the change: %{path}"
+  # The rest of the lines that are quoted.
+  moreQuoted: "And %{count} more lines"
+  # For whoever uses the keyboard, over the lines of a change.
+  keys:
+    begin: C to comment on a line
+    pick: "↑ ↓ choose the line, with ⇧ several. C comments."

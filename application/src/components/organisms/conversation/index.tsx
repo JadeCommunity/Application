@@ -6,6 +6,7 @@ import type { SessionRequests } from "../../../sessions/requests";
 import type { Session } from "../../../sessions/session";
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { Reading, StepForm, TranscriptRow } from "../../../sessions/transcript";
+import type { ComposerComments } from "../../molecules/draft-comments";
 import type { PluginOffProperties } from "../../molecules/plugin-off";
 import type { Accessor, InputRef, ListRef, MotionSpec, ScrollEvent, ViewRef } from "nsh";
 
@@ -39,6 +40,7 @@ import { createComposerPlace } from "../../composer-place";
 import { EmptyPage } from "../../molecules/empty-state";
 import { ImageDropArea } from "../../molecules/image-drop-area";
 import { Message } from "../../molecules/message";
+import { MessageComments } from "../../molecules/message-comments";
 import { MessageImages } from "../../molecules/message-images";
 import { ReportLine } from "../../molecules/report-line";
 import { RestLine } from "../../molecules/rest-line";
@@ -106,6 +108,9 @@ type ConversationProperties = {
 
 	/** The images that wait for the next message. */
 	images: ComposerImages;
+
+	/** The comments on lines of a change that wait for it. */
+	comments: ComposerComments;
 
 	/** Gets an image of a message, when it comes in sight. */
 	readImage: ReadImage;
@@ -388,6 +393,11 @@ export function Conversation(properties: ConversationProperties) {
 								</If>
 							}
 							text={message().text}
+							comments={
+								<If when={message().comments.length > 0}>
+									<MessageComments comments={message().comments} />
+								</If>
+							}
 							isOfPerson={message().isOfPerson}
 							agent={properties.session.agent}
 							isGrowing={isRunning() && index() === lastRow()}
@@ -586,6 +596,7 @@ export function Conversation(properties: ConversationProperties) {
 							arrival={arrival}
 							choices={properties.choices}
 							images={properties.images}
+							comments={properties.comments}
 							onOpenImages={openImages}
 							requests={properties.requests}
 							queue={properties.queue}

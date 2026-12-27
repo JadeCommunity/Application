@@ -222,14 +222,16 @@ impl HostConnection {
 
 	/// Sends a prompt, which starts a turn, or waits in the queue of the session while one runs. A settled session is active
 	/// again. The agent starts first when none runs the session. `images` are the files of images that were added, which come
-	/// before the text. With one, the text can be blank.
+	/// before the text. `comments` are texts that come after it, each as a block of its own. With an image or a comment, the
+	/// text can be blank.
 	pub async fn send_prompt(
 		this: Instance<Self>,
 		session: String,
 		text: String,
 		images: Vec<String>,
+		comments: Vec<String>,
 	) -> RequestOutcome {
-		let prompt = match read_prompt(&image_files(&this), text, images).await {
+		let prompt = match read_prompt(&image_files(&this), text, images, comments).await {
 			Ok(prompt) => prompt,
 			Err(failure) => return RequestOutcome::Failed { failure: Plain(failure) },
 		};
@@ -239,19 +241,20 @@ impl HostConnection {
 		return request::<SessionPrompt>(this, parameters).await;
 	}
 
-	/// Gives a prompt that waits another text, and the ones of its images that `images` names. An edit adds none. `message`
-	/// names the prompt here and below.
+	/// Gives a prompt that waits another text, the ones of its images that `images` names, and `comments` as `send_prompt`
+	/// has them. An edit adds no image. `message` names the prompt here and below.
 	pub async fn edit_queued_prompt(
 		this: Instance<Self>,
 		session: String,
 		message: String,
 		text: String,
 		images: Vec<String>,
+		comments: Vec<String>,
 	) -> RequestOutcome {
 		let parameters = QueueEditParameters {
 			session: SessionIdentifier::new(session),
 			message: MessageIdentifier::new(message),
-			content: queued_content(text, images),
+			content: queued_content(text, images, comments),
 		};
 
 		return request::<QueueEdit>(this, parameters).await;
@@ -562,26 +565,33 @@ fn queued_prompt(session: String, message: String) -> QueuedPromptParameters {
 }
 
 /// The blocks of a prompt after an edit, in the order that `read_prompt` gives them.
-fn queued_content(text: String, images: Vec<String>) -> Vec<QueuedContent> {
+fn queued_content(text: String, images: Vec<String>, comments: Vec<String>) -> Vec<QueuedContent> {
 	let mut content: Vec<QueuedContent> = images
 		.into_iter()
 		.map(|image| return QueuedContent::Image(QueuedImage { image: ImageIdentifier::new(image) }))
 		.collect();
 
-	if content.is_empty() || !text.trim().is_empty() {
+	if (content.is_empty() && comments.is_empty()) || !text.trim().is_empty() {
 		content.push(QueuedContent::Text(TextContent::new(text)));
 	}
+
+	content.extend(
+		comments
+			.into_iter()
+			.map(|comment| return QueuedContent::Text(TextContent::new(comment))),
+	);
 
 	return content;
 }
 
-/// The blocks of a prompt. The images come first, where a person sees them over the text.
+/// The blocks of a prompt. The images come first, where a person sees them over the text, and the comments last.
 async fn read_prompt(
 	files: &ImageFiles,
 	text: String,
 	images: Vec<String>,
+	comments: Vec<String>,
 ) -> Result<Vec<PromptContent>, RequestFailure> {
-	let mut prompt = Vec::with_capacity(images.len() + 1);
+	let mut prompt = Vec::with_capacity(images.len() + 1 + comments.len());
 
 	for (position, image) in (0..).zip(images) {
 		let image = files
@@ -592,9 +602,15 @@ async fn read_prompt(
 		prompt.push(PromptContent::Image(image));
 	}
 
-	if prompt.is_empty() || !text.trim().is_empty() {
+	if (prompt.is_empty() && comments.is_empty()) || !text.trim().is_empty() {
 		prompt.push(PromptContent::Text(TextContent::new(text)));
 	}
+
+	prompt.extend(
+		comments
+			.into_iter()
+			.map(|comment| return PromptContent::Text(TextContent::new(comment))),
+	);
 
 	// The host would refuse it after all of it went there.
 	let length = prompt_length(&prompt);

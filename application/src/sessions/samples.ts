@@ -654,7 +654,7 @@ I am done.`,
 
 			return outcome.kind === "done" ? { kind: "done", session: { identifier } } : outcome;
 		},
-		sendPrompt: async (identifier, text, images) => {
+		sendPrompt: async (identifier, text, images, comments) => {
 			await pass();
 
 			if (failure) return { kind: "failed", failure };
@@ -672,7 +672,7 @@ I am done.`,
 				const count = details().get(identifier)?.transcript.length ?? 0;
 				const prompt = {
 					message: hasTurn ? `queued-${(queuedCount += 1)}` : String(count + 1),
-					content: personContent(text, images.map(describeImage)),
+					content: personContent(text, images.map(describeImage), comments),
 				};
 
 				if (hasTurn) return setQueue(identifier, { prompts: [...prompts, prompt], reports, paused });
@@ -684,10 +684,13 @@ I am done.`,
 
 			return DONE;
 		},
-		editQueuedPrompt: (session, message, text, images) =>
+		editQueuedPrompt: (session, message, text, images, comments) =>
 			requestQueued(session, message, (prompt, { prompts, ...others }) => {
-				const kept = prompt.content.filter((block) => block.type === "image" && images.includes(block.image));
-				const content = [...kept, ...personContent(text).filter(() => text !== "" || kept.length === 0)];
+				const kept = prompt.content.flatMap((block) =>
+					block.type === "image" && images.includes(block.image) ? [block] : [],
+				);
+
+				const content = personContent(text, kept, comments);
 
 				setQueue(session, {
 					...others,

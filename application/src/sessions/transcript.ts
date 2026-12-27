@@ -1,9 +1,11 @@
+import type { SentComment } from "../changes/comment-message";
 import type { FromSession } from "./from-session";
 import type { ContentBlock, Diff, ImageContent, ThinkingContent, ToolCall, TranscriptEntry } from "jade-client";
 import type { Signal } from "nsh";
 
 import { signal } from "nsh";
 
+import { splitComments } from "../changes/comment-message";
 import { isWritten } from "./drafts";
 import { readFromSession } from "./from-session";
 
@@ -24,9 +26,15 @@ export type TranscriptRow = {
 	/** The place of its entry in the transcript, or that of the first one of several. */
 	entry: number;
 } &
-	/** The images stand over the text, which is empty in a message that has only images. */
+	/** The images stand over the text and the comments under it. The text is empty in a message that has only those. */
 	(
-		| { kind: "message"; isOfPerson: boolean; text: string; images: readonly ImageContent[] }
+		| {
+				kind: "message";
+				isOfPerson: boolean;
+				text: string;
+				images: readonly ImageContent[];
+				comments: readonly SentComment[];
+		  }
 		| ({ kind: "fromSession" } & FromSession)
 		/**
 		 * What the agent did between two messages, in one row, so that screen readers read the steps in their order. A step that
@@ -91,6 +99,8 @@ function withEntry<Value>(map: ReadonlyMap<string, Value>, key: string, value: V
 	return new Map([...map].filter(([other]) => other !== key));
 }
 
+const NO_COMMENTS: readonly SentComment[] = [];
+
 /** Gives the rows of a transcript. What did not change since the last call costs next to nothing. */
 export type TranscriptReader = (transcript: readonly TranscriptEntry[]) => readonly TranscriptRow[];
 
@@ -145,8 +155,8 @@ function isSameStep(one: Step, other: Step): boolean {
 	);
 }
 
-/** The key of the row that shows the text at `place` of a message, or the images after its last text. */
-export function messageKey(message: string, place: number | "images"): string {
+/** The key of the row that shows the text at `place` of a message, or what a message without a text has. */
+export function messageKey(message: string, place: number | "rest"): string {
 	return `message/${message}/${place}`;
 }
 
@@ -216,9 +226,11 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 		if (entry.type !== "message") continue;
 
 		const isOfPerson = entry.role === "user";
+		const { own, comments } = isOfPerson ? splitComments(entry.content) : { own: entry.content, comments: NO_COMMENTS };
+		const last = comments.length > 0 ? own.findLastIndex((block) => isWritten(textOf(block))) : -1;
 		let images: ImageContent[] = [];
 
-		for (const [position, block] of entry.content.entries()) {
+		for (const [position, block] of own.entries()) {
 			const key = messageKey(entry.identifier, position);
 			const text = textOf(block);
 
@@ -238,18 +250,28 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 			rows.push(
 				sender
 					? { kind: "fromSession", key, entry: index, ...readFromSession(sender, text) }
-					: { kind: "message", key, entry: index, isOfPerson, text, images },
+					: {
+							kind: "message",
+							key,
+							entry: index,
+							isOfPerson,
+							text,
+							images,
+							comments: position === last ? comments : NO_COMMENTS,
+						},
 			);
 
 			images = [];
 		}
 
+		const rest = last === -1 ? comments : NO_COMMENTS;
+
 		// The images before a text are in its row, and the last ones have a row of their own.
-		if (images.length > 0) {
-			const key = messageKey(entry.identifier, "images");
+		if (images.length > 0 || rest.length > 0) {
+			const key = messageKey(entry.identifier, "rest");
 
 			endRun();
-			rows.push({ kind: "message", key, entry: index, isOfPerson, text: "", images });
+			rows.push({ kind: "message", key, entry: index, isOfPerson, text: "", images, comments: rest });
 		}
 	}
 
