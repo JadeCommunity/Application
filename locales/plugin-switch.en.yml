@@ -4,6 +4,8 @@ pluginSwitch:
   section: Plugin
   label: Use this plugin
   description: Off, it runs nothing. Its settings and its sessions stay.
+  # A plugin without an agent has no sessions.
+  descriptionWithoutAgent: Off, it runs nothing.
   # In the list of the plugins, and beside an agent whose plugin is off.
   "off": Turned off
   # In the place of the composer of a session. The plugin is its name, such as Pi.
