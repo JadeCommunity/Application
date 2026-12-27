@@ -18,6 +18,7 @@ Code: `application/src/components/organisms/settings`, `application/src/componen
 - `settings-project-mark` chooses the icon and the color of a project on its page. The icon is the letter of the name or any icon of Lucide, from a grid with a search that also finds related words in English. The mark changes everywhere at once: in the list, the header, the composer and the command center.
 - `settings-project` is the page of a project, with its name and the button that removes it. That one asks first, with the number of sessions that leave Jade and of agents that have not finished. The folder and the histories of the agents stay.
 - `settings-plugins` lists each plugin with its version, how its agent is and what to do about it, and the ones that did not load. A plugin opens a page of its own, and the path of the page goes on to it. The way back is in [Back and forward](history.md).
+- `settings-plugin-switch` turns a plugin off and on again, as the first thing on its page. It asks first while sessions of it work or wait, and says how many. The list then says "Turned off" in the place of how its agent is. What the configuration file sets has no switch.
 - `settings-plugin-values` changes the settings of a plugin, each with a control of its kind, and takes each back to its default. What the configuration file sets is read only. The value of a variable stays hidden until the person asks to see it.
 - `settings-plugin-drafts` keeps a change that the host refused, or that cannot be sent, with what is wrong. It is there when the person comes back to the page, and the row of the plugin in the list says that a change was not saved.
 - `settings-plugin-bring-back` leaves a removed variable or argument in its place in gray, and brings it back with the button that removed it, until the person leaves the page. The button that restores a default does the same.
@@ -279,6 +280,34 @@ Preconditions: none. `drive` starts from the default preferences and keeps nothi
       await application.press(back);
     }
   }
+  STEPS
+  ```
+
+- `settings-plugin-switch`, with a session of Pi that works and has a queue. The steps go on to that session, which says why nobody can write in it, and to a new one without any agent.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/settings-plugin-switch" --entry application/test/plugins/switch-window.tsx <<'STEPS'
+  const turnOff = async (plugin) => {
+    await application.keyboard.press("mod+,");
+    await application.press(`role:tab[${t("settings.plugins.title")}]`);
+    await application.press(`id:settings >> text:${plugin}`);
+    await application.press(label("pluginSwitch.label"));
+    await application.waitUntil(() => application.count(`role:button[${t("agent.refresh")}]`) === 0);
+  };
+  application.onDialog(() => t("pluginSwitch.question.confirm"));
+  await application.press("text:Run plugins in JavaScript >> nth=0");
+  await turnOff("Pi");
+  await shot("page", "settings");
+  await application.press(`role:tab[${t("settings.plugins.title")}]`);
+  await shot("list", "settings");
+  await application.window("settings").pressClose();
+  await application.waitFor("id:pluginOff");
+  await shot("session");
+  await turnOff("Claude Code");
+  await application.window("settings").pressClose();
+  await application.keyboard.press("mod+n");
+  await application.waitFor(`text:${t("pluginSwitch.allOff.title")}`);
+  await shot("all-off");
   STEPS
   ```
 

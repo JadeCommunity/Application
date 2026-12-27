@@ -1,21 +1,24 @@
 import type { PluginSource } from "../plugins/source";
 import type { SessionSource } from "../sessions/source";
 import type { Setting, SettingControlProperties, SettingsLink, SettingsPage, SettingsSection } from "./pages";
-import type { Agent, Setting as HostSetting, PluginSettings } from "jade-client";
+import type { Agent, Setting as HostSetting, PluginSettings, SwitchState } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { Icon } from "@jade/components/icon";
-import { puzzleIcon, triangleAlertIcon } from "@jade/icons";
+import { powerOffIcon, puzzleIcon, triangleAlertIcon } from "@jade/icons";
 import { computed, platform, signal } from "nsh";
 import { t } from "nsh/i18n";
 
 import { AgentMark } from "../components/atoms/agent-mark";
 import { SettingNote } from "../components/atoms/setting-note";
+import { SettingValue } from "../components/atoms/setting-value";
 import { AgentStatus, describeStatus } from "../components/molecules/agent-status";
 import { hasControl, isWideControl, PluginSetting } from "../components/molecules/plugin-setting";
 import { canReset } from "../components/molecules/plugin-setting/properties";
+import { PluginSwitch } from "../components/molecules/plugin-switch";
 import { RefreshAgents } from "../components/molecules/refresh-agents";
 import { agentsOf, describeSetting, namePlugin, nameSetting } from "../plugins/names";
+import { isPluginOff, switchPlugin } from "../plugins/switching";
 import { findAgent } from "../sessions/agents";
 import { explainFailure } from "../sessions/failures";
 import { follow } from "./follow";
@@ -83,6 +86,13 @@ const pageOf = (plugin: PluginSettings) => `${PLUGINS_PAGE}/${plugin.plugin}`;
 function pluginLink(plugin: PluginSettings, options: PluginPagesOptions): SettingsLink {
 	const agents = () => agentsOf(plugin.plugin, options.agents());
 
+	// A phone keeps the list behind the page of the plugin, where the person turns it off.
+	const isOff = () => {
+		const current = options.plugins.all().find((candidate) => candidate.plugin === plugin.plugin);
+
+		return isPluginOff(current ?? plugin);
+	};
+
 	return {
 		page: pageOf(plugin),
 		title: () => namePlugin(plugin.plugin, options.agents()),
@@ -95,16 +105,23 @@ function pluginLink(plugin: PluginSettings, options: PluginPagesOptions): Settin
 		),
 		details: () => (
 			<>
-				<Each of={agents()} key={(agent) => agent.identifier}>
-					{(agent) => <AgentStatus agent={agent()} named={agents().length > 1} inButton />}
-				</Each>
+				<If
+					when={isOff()}
+					else={
+						<Each of={agents()} key={(agent) => agent.identifier}>
+							{(agent) => <AgentStatus agent={agent()} named={agents().length > 1} inButton />}
+						</Each>
+					}
+				>
+					<SettingNote icon={powerOffIcon} text={t("pluginSwitch.off")} />
+				</If>
 				<If when={options.plugins.drafts.hasProblem(plugin.plugin)}>
 					<SettingNote attention icon={triangleAlertIcon} text={t("settings.plugins.unsent")} />
 				</If>
 			</>
 		),
 		facts: () => [
-			...agents().flatMap((agent) => describeStatus(agent, agents().length > 1)),
+			...(isOff() ? [t("pluginSwitch.off")] : agents().flatMap((agent) => describeStatus(agent, agents().length > 1))),
 			...(options.plugins.drafts.hasProblem(plugin.plugin) ? [t("settings.plugins.unsent")] : []),
 		],
 	};
@@ -114,7 +131,14 @@ function pluginPage(plugin: PluginSettings, options: PluginPagesOptions): Settin
 	const agents = agentsOf(plugin.plugin, options.agents());
 	const sections: SettingsSection[] = [];
 
-	if (agents.length > 0)
+	if (plugin.switch)
+		sections.push({
+			title: () => t("pluginSwitch.section"),
+			settings: [switchSetting(plugin, plugin.switch, options)],
+		});
+
+	// Nobody looks for the agents of a plugin that is off, so there is nothing to say of them.
+	if (agents.length > 0 && !isPluginOff(plugin))
 		sections.push({
 			title: () => t(agents.length === 1 ? "settings.plugins.agent" : "settings.plugins.agents"),
 			settings: agents.map((agent) => agentSetting(agent, options)),
@@ -134,6 +158,42 @@ function pluginPage(plugin: PluginSettings, options: PluginPagesOptions): Settin
 		title: () => namePlugin(plugin.plugin, options.agents()),
 		words: () => t("settings.plugins.words"),
 		sections,
+	};
+}
+
+/** Whether the plugin is on. An older host has no switch. */
+function switchSetting({ plugin }: PluginSettings, state: SwitchState, options: PluginPagesOptions): Setting {
+	const isInFile = state.source === "file";
+	const name = () => namePlugin(plugin, options.agents());
+
+	return {
+		// A choice that the file has now takes another control.
+		key: `switch ${isInFile}`,
+		title: () => t("pluginSwitch.label"),
+		description: () => t("pluginSwitch.description"),
+		note: () => (isInFile ? t("settings.plugins.setInFile", { key: `plugins.${plugin}.enabled` }) : undefined),
+		control: ({ onProblem, ...properties }) => {
+			const current = follow(
+				() => options.plugins.all().find((candidate) => candidate.plugin === plugin)?.switch,
+				state,
+			);
+
+			if (isInFile)
+				return <SettingValue text={t(current().enabled ? "settings.plugins.on" : "settings.plugins.off")} />;
+
+			const change = async (enabled: boolean) => {
+				onProblem();
+
+				const outcome = await switchPlugin(options.plugins, { plugin, name: name() }, enabled);
+
+				if (outcome.kind === "failed")
+					onProblem(explainFailure({ action: enabled ? "turnOn" : "turnOff", reason: outcome.failure }));
+
+				return outcome.kind === "done";
+			};
+
+			return <PluginSwitch {...properties} isOn={current().enabled} onSwitch={change} />;
+		},
 	};
 }
 

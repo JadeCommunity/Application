@@ -8,6 +8,7 @@ import type { SettingsTools, WindowInFront } from "./menu/application-menu";
 import type { Direction } from "./navigation/history";
 import type { PreferencesState } from "./preferences/state";
 import type { SessionQueue } from "./sessions/queue";
+import type { Session } from "./sessions/session";
 import type { ImageView } from "./sessions/shown-images";
 import type { SessionSource } from "./sessions/source";
 import type { NewSessionSettings } from "./sessions/starting";
@@ -87,6 +88,7 @@ import { createLinks } from "./links/state";
 import { showApplicationMenu } from "./menu/application-menu";
 import { registerHistoryCommands } from "./navigation/history-commands";
 import { createNavigation } from "./navigation/state";
+import { findPluginOff } from "./plugins/switching";
 import { holdsWords } from "./search";
 import { createActions } from "./sessions/actions";
 import { agentIdentifier } from "./sessions/agents";
@@ -314,6 +316,22 @@ export function Application(properties: ApplicationProperties) {
 
 	/** The host takes nothing while it is away. The person goes on writing, and only sending waits (D-0140). */
 	const isAway = () => host !== undefined && host.state().kind !== "connected";
+
+	/** Why nobody can write in a session, when its plugin is off. */
+	const pluginOffOf = (shown: Session | undefined) => {
+		const off = shown && findPluginOff(sessions, shown);
+
+		return (
+			off && {
+				...off,
+				isTurningOn: actions.isTurningOn(off.plugin),
+				onTurnOn: () => void actions.turnOnPlugin(off.plugin),
+			}
+		);
+	};
+
+	/** The host takes what the person does with the queue of the open session. */
+	const canUseQueue = () => !isAway() && pluginOffOf(session()) === undefined;
 
 	/** Whether the panel has a conversation, which stays while the host is away. */
 	const showsConversation = () => session() !== undefined || newSession() !== undefined;
@@ -696,7 +714,7 @@ export function Application(properties: ApplicationProperties) {
 			menuLabel: () => t("menu.continueQueue"),
 			words: () => t("queue.commands.words"),
 			exists: () => waiting()?.paused !== undefined,
-			available: () => !isAway(),
+			available: canUseQueue,
 			run: () => useQueue((queue) => void queue.goOn()),
 		},
 		{
@@ -706,7 +724,7 @@ export function Application(properties: ApplicationProperties) {
 			menuLabel: () => t("menu.sendNext"),
 			words: () => t("queue.commands.words"),
 			exists: hasWaiting,
-			available: () => !isAway(),
+			available: canUseQueue,
 			run: () => useQueue((queue) => void queue.sendNow(queue.prompts[0].identifier)),
 		},
 		{
@@ -716,6 +734,7 @@ export function Application(properties: ApplicationProperties) {
 			menuLabel: () => t("menu.changeLast"),
 			words: () => t("queue.commands.words"),
 			exists: () => waiting()?.prompts.some(({ senders = [] }) => senders.length === 0) === true,
+			available: () => pluginOffOf(session()) === undefined,
 			// It can ask first, and then the caret is for the message.
 			run: () =>
 				useQueue((queue) => {
@@ -1154,6 +1173,7 @@ export function Application(properties: ApplicationProperties) {
 															}}
 															isSending={actions.isSending(shown().identifier)}
 															sendDisabled={isAway()}
+															pluginOff={pluginOffOf(shown())}
 															onSend={(text) => void actions.send(shown().identifier, text)}
 															onStop={actions.stopOf(shown().identifier)}
 															liveUnder={countLive(families().under.get(shown().identifier))}

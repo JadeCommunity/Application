@@ -6,6 +6,7 @@ import type { SessionRequests } from "../../../sessions/requests";
 import type { Session } from "../../../sessions/session";
 import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { Reading, StepForm, TranscriptRow } from "../../../sessions/transcript";
+import type { PluginOffProperties } from "../../molecules/plugin-off";
 import type { Accessor, InputRef, ListRef, MotionSpec, ScrollEvent, ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
@@ -134,6 +135,9 @@ type ConversationProperties = {
 
 	/** The host takes no message now. The person goes on writing. */
 	sendDisabled: boolean;
+
+	/** The plugin of the session is off. The person can read it, and write once it is on again. */
+	pluginOff?: PluginOffProperties;
 
 	onSend: (text: string) => void;
 
@@ -484,7 +488,9 @@ export function Conversation(properties: ConversationProperties) {
 											/>
 										)}
 									</If>
-									<If when={properties.liveUnder > 0 && properties.opened.turn?.state === "idle"}>
+									<If
+										when={properties.liveUnder > 0 && properties.opened.turn?.state === "idle" && !properties.pluginOff}
+									>
 										<RestLine
 											agent={properties.session.agent}
 											count={properties.liveUnder}
@@ -598,6 +604,7 @@ export function Conversation(properties: ConversationProperties) {
 							}}
 							isSending={properties.isSending}
 							sendDisabled={properties.sendDisabled}
+							closed={properties.pluginOff}
 							onDraftChange={properties.onDraftChange}
 							onSend={send}
 							onStop={properties.onStop}

@@ -45,6 +45,7 @@ test("shows a session of a host with the names that a person knows", () => {
 		title: "Draw the shell",
 		host: "Local",
 		agent: "claudeCode",
+		agentIdentifier: "claude-code",
 		state: "active",
 		keepsState: false,
 		settlesAfterTurn: false,

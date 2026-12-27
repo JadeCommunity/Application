@@ -1,0 +1,33 @@
+# A plugin that the person turns off, and what Jade says while it is off (T-0246).
+pluginSwitch:
+  # Over the switch on the page of a plugin, and the switch itself.
+  section: Plugin
+  label: Use this plugin
+  description: Off, it runs nothing. Its settings and its sessions stay.
+  # In the list of the plugins, and beside an agent whose plugin is off.
+  "off": Turned off
+  # In the place of the composer of a session. The plugin is its name, such as Pi.
+  session: "The plugin %{plugin} is off. Turn it on to go on with this session."
+  sessionInFile: "The configuration file of the host turns the plugin %{plugin} off, so this session cannot go on."
+  turnOn: Turn on
+  turningOn: Turning on…
+  queue: "Queue paused: the plugin is off."
+  # On a new session, while the plugins of every agent are off. A button opens the page of the plugins.
+  allOff:
+    title: Every agent is turned off
+    text: Each agent comes from a plugin. Turn one on to start a session.
+  # Before a plugin goes off whose sessions work or wait. Those that there are come one after the other.
+  question:
+    title: "Turn off the plugin %{plugin}?"
+    working:
+      one: 1 session is working and stops.
+      several: "%{count} sessions are working and stop."
+    waiting:
+      one: 1 session waits for you and stops.
+      several: "%{count} sessions wait for you and stop."
+    starting:
+      one: 1 session is starting and stops.
+      several: "%{count} sessions are starting and stop."
+    stays: The sessions stay in the list, and you can go on reading them.
+    keep: Keep it on
+    confirm: Turn off

@@ -5,7 +5,7 @@ import type { Accessor } from "nsh";
 
 import { t } from "nsh/i18n";
 
-import { agentIdentifier, findAgent } from "./agents";
+import { agentIdentifier, findAgent, isAgentOff } from "./agents";
 
 /** What a new session starts with so far. It has no agent while the host has none that can start. */
 export type NewSessionSettings = Partial<SessionCreateParameters>;
@@ -29,7 +29,8 @@ export type Starting = {
 
 	/**
 	 * The settings with the model used last where they have none, and with the default effort and mode of that. A host can
-	 * give the models of an agent a moment after the agent.
+	 * give the models of an agent a moment after the agent. A model whose plugin is off counts as none, and the draft shows
+	 * it again once the plugin is on.
 	 */
 	complete: (settings: NewSessionSettings) => NewSessionSettings;
 
@@ -83,7 +84,10 @@ export function createStarting({ all, agents, projects, hostName }: SessionSourc
 			return projects().find(({ identifier }) => identifier === projectIdentifier)?.identifier;
 		},
 
-		complete: (settings) => {
+		complete: (chosen) => {
+			const isOff = agents().some((agent) => agent.identifier === chosen.agent && isAgentOff(agent));
+			const settings = isOff ? { project: chosen.project } : chosen;
+
 			if (settings.model) return settings;
 
 			const last = memory.last();

@@ -77,6 +77,10 @@ export type SessionActions = {
 	/** Lets the person save an image that shows. `name` is what the dialog suggests. */
 	saveImage: (image: string, name: string) => Promise<void>;
 
+	/** Turns the plugin of a session on again, so that the person can go on with it. */
+	turnOnPlugin: (plugin: string) => Promise<void>;
+	isTurningOn: (plugin: string) => boolean;
+
 	/** Has the host look for the agents again, after the person installed one or signed in to one. */
 	refreshAgents: () => Promise<void>;
 	isRefreshingAgents: Accessor<boolean>;
@@ -115,6 +119,9 @@ export function createActions(
 	const startings = signal<ReadonlyMap<string, string | undefined>>(new Map());
 	const becoming = computed(() => new Set([...startings().values()].filter((session) => session !== undefined)));
 	const isRefreshingAgents = signal(false);
+
+	/** The plugins that the host turns on now. */
+	const turningOn = signal<ReadonlySet<string>>(new Set());
 
 	const openIdentifier = () => navigation.newSession() ?? navigation.session();
 
@@ -385,6 +392,20 @@ export function createActions(
 			failure.set(undefined);
 			tell("saveImage", await sessions.saveImage(image, name));
 		},
+		turnOnPlugin: async (plugin) => {
+			if (turningOn().has(plugin)) return;
+
+			failure.set(undefined);
+			turningOn.update((current) => new Set(current).add(plugin));
+
+			const outcome = await sessions.plugins.switchPlugin(plugin, true, false);
+
+			batch(() => {
+				turningOn.update((current) => new Set([...current].filter((other) => other !== plugin)));
+				tell("turnOn", outcome);
+			});
+		},
+		isTurningOn: (plugin) => turningOn().has(plugin),
 		refreshAgents: async () => {
 			if (isRefreshingAgents()) return;
 

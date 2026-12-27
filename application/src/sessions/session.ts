@@ -56,6 +56,9 @@ export type Session = {
 	title: string;
 	host: string;
 	agent: AgentName;
+
+	/** The identifier of the agent in its host, which also tells those apart that this version does not know. */
+	agentIdentifier?: string;
 	state: SessionState;
 
 	/** The person cannot settle it or bring it back now, because its host is away or has no way to do it. */
