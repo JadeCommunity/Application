@@ -29,6 +29,7 @@ type Values = {
 	agent?: string;
 	model?: ModelChoice;
 	mode?: string;
+	effort?: string;
 	text?: string;
 	prompt?: string;
 	request?: string;
@@ -330,9 +331,13 @@ test("sends an image to a model that takes it, and reads it back from the host",
 
 test("changes the model of a session", async () => {
 	const application = await openWindow();
-	const choose = (option: string, value: string) => ask(application, "choose", { project: "host", option, value });
+	const choose = (option: string, value: string, effort?: string) =>
+		ask(application, "choose", { project: "host", option, value, effort });
 
 	expect(await choose("model", "large")).toEqual(DONE);
+
+	// The models of the scripted agent have no levels of effort. The model changes all the same.
+	expect(await choose("model", "small", "high")).toMatchObject(failed("effortNotSet"));
 	expect(await choose("model", "huge")).toMatchObject(failed("configurationOptionValueInvalid"));
 	expect(await choose("nothing", "large")).toMatchObject(failed("configurationOptionNotFound"));
 });

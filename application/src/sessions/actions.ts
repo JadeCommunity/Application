@@ -1,4 +1,5 @@
 import type { Navigation } from "../navigation/state";
+import type { SlowPick } from "./choices";
 import type { Drafts } from "./drafts";
 import type { Failure } from "./failures";
 import type { DraftImage } from "./images";
@@ -60,7 +61,11 @@ export type SessionActions = {
 	/** Ends the turn of every session under this one, at any level, and its own one when that runs. */
 	stopAll: (session: string) => Promise<void>;
 
-	chooseOption: (session: string, option: string, value: string) => Promise<void>;
+	/** Gives an option of a session another value, and with a model the effort that it takes. */
+	chooseOption: (session: string, option: string, value: string, effort?: string) => Promise<void>;
+
+	/** What the person picked last in a session, while its agent takes longer than a moment for it. */
+	slowPickOf: (session: string) => SlowPick | undefined;
 	changeSettling: (session: string, settling: Settling) => Promise<void>;
 
 	/** Lets the person pick the files of images, and gives those. */
@@ -79,6 +84,9 @@ export type SessionActions = {
 	/** Gives the project that the person added, if they did. */
 	createProject: () => Promise<Project | undefined>;
 };
+
+/** How long the agent can take for a pick before the person sees that it is on its way. A quick one would only flicker. */
+const SLOW_PICK_MILLISECONDS = 400;
 
 /** What came of a request, whatever it gives when it was done. */
 type Outcome = { kind: "done" } | { kind: "failed"; failure: RequestFailure };
@@ -100,12 +108,22 @@ export function createActions(
 	/** By the session, what of its queue the person sent now. */
 	const sentNow = signal<ReadonlyMap<string, string>>(new Map());
 
+	/** By the session, what the person picked and the agent takes its time for. */
+	const slowPicks = signal<ReadonlyMap<string, SlowPick>>(new Map());
+
 	/** The new sessions that start now, each with the session that it becomes, once the host has that. */
 	const startings = signal<ReadonlyMap<string, string | undefined>>(new Map());
 	const becoming = computed(() => new Set([...startings().values()].filter((session) => session !== undefined)));
 	const isRefreshingAgents = signal(false);
 
 	const openIdentifier = () => navigation.newSession() ?? navigation.session();
+
+	const setSlowPick = (session: string, pick: SlowPick | undefined) =>
+		slowPicks.update((current) => {
+			const others = [...current].filter(([identifier]) => identifier !== session);
+
+			return new Map(pick ? [...others, [session, pick]] : others);
+		});
 
 	/** Keeps why something did not happen, if it did not. */
 	const tell = (action: Failure["action"], outcome: Outcome | undefined, session?: string) => {
@@ -322,17 +340,25 @@ export function createActions(
 
 			tell("stop", await sessions.cancelStarted(session), session);
 		},
-		chooseOption: async (session, option, value) => {
+		chooseOption: async (session, option, value, effort) => {
 			const chosen = sessions.opened(session).options.find(({ identifier }) => identifier === option);
 
 			failure.set(undefined);
 
-			const outcome = await sessions.chooseOption(session, option, value);
+			const pick: SlowPick = { option, value, effort };
+			const timer = setTimeout(() => setSlowPick(session, pick), SLOW_PICK_MILLISECONDS);
+			const outcome = await sessions.chooseOption(session, option, value, effort);
+
+			clearTimeout(timer);
+
+			// A later pick has its own time.
+			if (slowPicks().get(session) === pick) setSlowPick(session, undefined);
 
 			// The message stays after the list closed, so it says what did not change.
 			if (outcome.kind === "failed")
 				failure.set({ action: "option", option: chosen?.category, reason: outcome.failure, session });
 		},
+		slowPickOf: (session) => slowPicks().get(session),
 		changeSettling: async (session, settling) => {
 			failure.set(undefined);
 			tell(

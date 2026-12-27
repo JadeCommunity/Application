@@ -185,7 +185,7 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		moveQueuedPrompt: (session, prompt, before) => connection.moveQueuedPrompt(session, prompt, before),
 		sendQueuedPrompt: (session, prompt) => connection.sendQueuedPrompt(session, prompt),
 		continueQueue: (session) => connection.continueQueue(session),
-		chooseOption: (session, option, value) => connection.chooseOption(session, option, value),
+		chooseOption: (session, option, value, effort) => connection.chooseOption(session, option, value, effort),
 		answerPermission: (session, request, option) => connection.answerPermission(session, request, option),
 		answerQuestion: (session, question, answer) => connection.answerQuestion(session, question, answer),
 		settleSession: (session) => connection.settleSession(session),

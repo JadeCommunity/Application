@@ -225,9 +225,9 @@ test("shortens a long name of a model under the composer, and shows it whole in 
 	expect(name).toMatchObject({ clipped: false });
 	expect(application.layout("label:Send")).toMatchObject({ clipped: false });
 
-	expect(application.layout("id:modePicker")).toMatchObject({ clipped: false });
+	expect(application.layout("id:modeMark")).toMatchObject({ clipped: false });
 
-	const label = "Model and effort: Claude Opus 5.5 with a million tokens of context, Extra high";
+	const label = "Model, effort and permission mode: Claude Opus 5.5 with a million tokens of context, Extra high, Ask";
 	await application.hover(model);
 	await application.waitFor(`text:${label}`);
 });

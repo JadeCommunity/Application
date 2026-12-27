@@ -240,8 +240,9 @@ host.on<{ project: string }>("bringBack", ({ project }) => ask((host) => host.br
 
 host.on<{ project: string }>("cancel", ({ project }) => ask((host) => host.cancelTurn(sessionOf(project))));
 
-host.on<{ project: string; option: string; value: string }>("choose", ({ project, option, value }) =>
-	ask((host) => host.chooseOption(sessionOf(project), option, value)),
+host.on<{ project: string; option: string; value: string; effort?: string }>(
+	"choose",
+	({ project, option, value, effort }) => ask((host) => host.chooseOption(sessionOf(project), option, value, effort)),
 );
 
 host.on<{ project: string; request: string; option: string }>("allow", ({ project, request, option }) =>

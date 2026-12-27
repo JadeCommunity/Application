@@ -146,6 +146,8 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 	// No agent here runs `jade mcp`. The samples start a session with the secret that this gives an agent.
 	let access = Some(AgentAccess { program: env::current_exe()?, socket: listener.path().to_owned() });
 
+	let listed_plugins = Arc::clone(&plugins);
+
 	let sessions = Sessions::new(
 		AgentRuntime { plugins, environment, statuses: statuses.clone(), access },
 		state.session_folders()?,
@@ -155,7 +157,7 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 	)?;
 
 	let work = sessions.clone();
-	let router = add_host_status(Router::new(), status, move || return work.work());
+	let router = add_host_status(Router::new(), status, listed_plugins, move || return work.work());
 	let router = add_session_methods(add_agent_methods(router, &statuses), &sessions);
 	let router = add_setting_methods(add_project_methods(router, &projects, &sessions), &settings);
 	let server = Server::new(router);

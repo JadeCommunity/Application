@@ -48,14 +48,15 @@ Preconditions: `devenv tasks run application:scripted-host` built the host of th
   rm -rf "$JADE_STATE_DIRECTORY"; unset JADE_STATE_DIRECTORY JADE_HOST_PROGRAM
   ```
 
-- `host-start` and `host-turn`, with the same variables. The second model picked is that of Pi, which asks a question.
+- `host-start` and `host-turn`, with the same variables. The model is one of Pi, which asks a question.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/host-turn" --entry application/test/host/main.tsx <<'STEPS'
   await application.waitFor(`text:${t("sessionList.groups.settled")}`, { timeout: 30000 });
   await application.keyboard.press("mod+n");
-  await application.press("id:modelPicker");
-  await application.press("role:radio[Large] >> nth=1");
+  await application.press("id:agentPicker");
+  await application.press("id:group-pi");
+  await application.press("id:model-pi/large");
   await application.keyboard.press("escape");
   await application.type(label("composer.prompt.label"), "Which way?");
   await application.keyboard.press("enter");

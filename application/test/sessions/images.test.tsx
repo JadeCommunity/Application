@@ -249,7 +249,7 @@ describe("not taken", () => {
 		await application.submit(PROMPT);
 		expect(sent(application)).toEqual([]);
 
-		await application.press("id:modelPicker");
+		await application.press("id:agentPicker");
 		await application.press("text:Opus 5.5");
 		expect(application.shows("id:imagesProblem")).toBe(false);
 		expect(application.enabled("label:Send")).toBe(true);
@@ -258,7 +258,7 @@ describe("not taken", () => {
 	test("names a type that the model does not take and that this computer does not convert", async () => {
 		const application = await openSession("A model without images");
 
-		await application.press("id:modelPicker");
+		await application.press("id:agentPicker");
 		await application.press("text:Narrow 1");
 		await application.paste(PROMPT, { uris: [WINDOW_FILE] });
 

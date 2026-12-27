@@ -332,12 +332,20 @@ impl HostConnection {
 	}
 
 	/// Gives an option of a session, such as its model or its effort, another of its values. The agent starts first when
-	/// none runs the session.
-	pub async fn choose_option(this: Instance<Self>, session: String, option: String, value: String) -> RequestOutcome {
+	/// none runs the session. With a model it can take an effort of that one, and then answers once the agent runs with
+	/// both. A prompt that comes meanwhile waits in the host.
+	pub async fn choose_option(
+		this: Instance<Self>,
+		session: String,
+		option: String,
+		value: String,
+		effort: Option<String>,
+	) -> RequestOutcome {
 		let parameters = SessionSetConfigurationOptionParameters {
 			session: SessionIdentifier::new(session),
 			option: ConfigurationOptionIdentifier::new(option),
 			value: ConfigurationOptionValue::Select(SelectValue { value }),
+			effort,
 		};
 
 		return request::<SessionSetConfigurationOption>(this, parameters).await;

@@ -109,10 +109,10 @@ const CASES: Case[] = [
 
 			return application;
 		},
-		over: ["id:modePicker"],
-		says: "Permission mode: Ask",
+		over: ["id:agentPicker"],
+		says: "Model, effort and permission mode: Opus 5.5, High, Ask",
 		change: (application) => application.host.send("choose", { option: "mode", value: "plan" }),
-		saysThen: "Permission mode: Plan",
+		saysThen: "Model, effort and permission mode: Opus 5.5, High, Plan",
 	},
 ];
 
