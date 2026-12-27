@@ -32,6 +32,7 @@ use objc2_ui_kit::UIColor;
 use objc2_ui_kit::UIFont;
 use objc2_ui_kit::UIFontTextStyleSubheadline;
 use objc2_ui_kit::UIImage;
+use objc2_ui_kit::UIImageRenderingMode;
 use objc2_ui_kit::UIImageSymbolConfiguration;
 use objc2_ui_kit::UIImageSymbolWeight;
 use objc2_ui_kit::UIMenu;
@@ -142,6 +143,21 @@ fn symbol(name: Option<&String>) -> Option<Retained<UIImage>> {
 	return name.and_then(|name| return UIImage::systemImageNamed(&NSString::from_str(name)));
 }
 
+/// The symbol of a button in the color of its look. With more contrast the system darkens the color that it gives a symbol by
+/// itself, and a white one on black would get gray. One that is off keeps the look of the system for that.
+fn sign(look: &Look) -> Option<Retained<UIImage>> {
+	let image = symbol(look.symbol.as_ref())?;
+
+	if look.state == State::Disabled {
+		return Some(image);
+	}
+
+	return match color(&look.foreground) {
+		Some(tone) => Some(image.imageWithTintColor_renderingMode(&tone, UIImageRenderingMode::AlwaysOriginal)),
+		None => Some(image),
+	};
+}
+
 /// The title and what follows it, each in its tone, in the font of the system for a control. It grows with the text size of
 /// the person.
 fn write(look: &Look) -> Option<Retained<NSAttributedString>> {
@@ -198,7 +214,7 @@ fn configure(look: &Look, main_thread: MainThreadMarker) -> Retained<UIButtonCon
 
 	configuration.setAttributedTitle(has_text.then(|| return write(look)).flatten().as_deref());
 	configuration.setTitleLineBreakMode(NSLineBreakMode::ByTruncatingTail);
-	configuration.setImage(symbol(look.symbol.as_ref()).as_deref());
+	configuration.setImage(sign(look).as_deref());
 	configuration.setPreferredSymbolConfigurationForImage(Some(
 		&UIImageSymbolConfiguration::configurationWithPointSize_weight(SYMBOL_SIZE, UIImageSymbolWeight::Medium),
 	));

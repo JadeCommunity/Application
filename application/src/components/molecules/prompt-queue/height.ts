@@ -3,9 +3,10 @@ import type { Accessor, LayoutAnimationAnimation, ViewRef } from "nsh";
 import { computed, effect, reduceMotion, signal, untracked } from "nsh";
 
 import { fadeWithLessMotion } from "../../motion";
+import { growing } from "../../text-size";
 
 /** How much of a row shows where the list is cut, in points, so that the person sees that more follow. */
-const CUT_ROW = 20;
+const cutRow = () => (growing(20) + 20) / 2;
 
 /** The height of the queue, which changes with a motion, or at once when a prompt goes into the transcript. */
 export type QueueHeight = {
@@ -87,7 +88,7 @@ export function createQueueHeight(options: QueueHeightOptions): QueueHeight {
 			const next = height + (heights().get(row) ?? 0);
 
 			// It ends in the middle of the row that does not fit.
-			if (next + CUT_ROW > maximum) return Math.min(maximum, height + CUT_ROW);
+			if (next + cutRow() > maximum) return Math.min(maximum, height + cutRow());
 
 			height = next;
 		}

@@ -6,7 +6,6 @@ import type { Glyph } from "@jade/icons";
 import type { Bounds, JSX } from "nsh";
 
 import { Icon } from "@jade/components/icon";
-import { SingleLine } from "@jade/components/single-line";
 import { Tooltip } from "@jade/components/tooltip";
 import { arrowUpIcon, gripVerticalIcon, pencilIcon, trash2Icon, undo2Icon, xIcon } from "@jade/icons";
 import { cleanup, keymap, platform, signal, Text, View } from "nsh";
@@ -16,8 +15,10 @@ import { Haptics } from "nsh/mobile";
 
 import { formatCount } from "../../../sessions/format";
 import { nameImages } from "../../../sessions/shown-images";
+import { CutText } from "../../atoms/cut-text";
 import { Picture } from "../../atoms/picture";
 import { OtherSessionsContext } from "../../other-sessions";
+import { besideLine, growing, isTextLarge } from "../../text-size";
 import { QueueButton } from "./button";
 import { queuedPromptClasses } from "./classes";
 import { queueMenu } from "./menu";
@@ -130,6 +131,7 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 
 	const classes = () =>
 		queuedPromptClasses({
+			isLarge: isTextLarge(),
 			hasRoom: properties.hasRoom,
 			toggle: properties.hasRoom ? "none" : properties.togglePlace,
 			isEdited: properties.isEdited,
@@ -285,13 +287,13 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 			}}
 			onAccessibilityAction={({ actionName }) => run(actionName)}
 		>
-			<View class={classes().mark()}>
+			<View class={classes().mark()} style={besideLine(20)}>
 				<If when={properties.isSending} else={<Icon glyph={markIcon()} size={14} class={classes().markIcon()} />}>
 					<View testID="sendingQueued" class={classes().sending()} />
 				</If>
 			</View>
 			<If when={images().length > 0}>
-				<View class={classes().images()}>
+				<View class={classes().images()} style={besideLine(20)}>
 					<Each of={images().slice(0, SHOWN_IMAGES)} key={(image) => image.identifier}>
 						{(image) => (
 							<View class={classes().image()}>
@@ -311,7 +313,13 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 				</View>
 			</If>
 			<If when={writer()}>{(title) => <Text class={classes().writer()}>{title()}</Text>}</If>
-			<SingleLine text={line()} class={classes().text()} onCutChange={(cut) => isCut.set(cut)} />
+			<CutText
+				text={line()}
+				lines={1} // The others have the room once they show.
+				largeLines={properties.isAlone ? 2 : 1}
+				class={classes().text()}
+				onCutChange={(cut) => isCut.set(cut)}
+			/>
 			<If when={note()}>{(words) => <Text class={classes().note()}>{words()}</Text>}</If>
 		</Button>
 	);
@@ -423,6 +431,7 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 							<View
 								testID="grip"
 								class={classes().grip()}
+								style={{ height: growing(20) + 24 }}
 								panActivation={{ activeOffsetY: GRIP_DISTANCE }}
 								onResponderGrant={(event) => {
 									Haptics.impact("light");

@@ -38,6 +38,7 @@ import { spring } from "../../motion";
 import { OtherSessionsContext } from "../../other-sessions";
 import { createPressHold } from "../../press-hold";
 import { createStops } from "../../stops";
+import { isTextLarge } from "../../text-size";
 import { announceQueue } from "./announcements";
 import { QueueToggle } from "./button";
 import { EDGES, OVERLAP, promptQueueClasses } from "./classes";
@@ -488,6 +489,7 @@ export function PromptQueue(properties: PromptQueueProperties) {
 							icon={paused() === undefined ? clockIcon : pauseIcon}
 							text={(isFolded() ? undefined : pauseText()) ?? countText()}
 							attention={paused() !== undefined}
+							isStacked={paused() !== undefined && !properties.isBehind && isTextLarge()}
 							height={height}
 						>
 							<If when={paused() !== undefined && !isFolded()}>

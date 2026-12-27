@@ -39,6 +39,7 @@ import { StopAll } from "../../molecules/stop-all";
 import { StopButton } from "../../molecules/stop-button";
 import { KEYBOARD_MOVE } from "../../motion";
 import { pickerSide } from "../../picker-room";
+import { growingShort } from "../../text-size";
 import { COMPOSER_MOVE } from "./arrival";
 import { AttachmentRegion, createAttachment } from "./attachment";
 import { composerClasses } from "./classes";
@@ -98,7 +99,7 @@ const LINES_UNDER_CARD = [
 ] as const;
 
 /** The line that stands for a queue under a card, with the edge and the space around it, in points. */
-const FOLDED_QUEUE = platform.desktop ? 45 : 53;
+const foldedQueue = () => (platform.desktop ? 45 : 33 + growingShort(20));
 
 /** The rows of the queue take this part of what the field leaves of the screen, within these limits, in points. */
 const QUEUE_SHARE = 0.45;
@@ -278,7 +279,7 @@ export function Composer(properties: ComposerProperties) {
 		if (!attachment.card()) return hasQueue() ? "seven" : "ten";
 
 		const top = hasTop() ? topHeight() + FIELD_SPACE : 0;
-		const queue = hasQueue() ? FOLDED_QUEUE : 0;
+		const queue = hasQueue() ? foldedQueue() : 0;
 		const free = (properties.room ?? Infinity) - AROUND_CARD + LAST_LINE - cardNeed() - queue - FIELD_PADDING - top;
 
 		// The draft scrolls, and what the person decides about has to be in sight.
@@ -351,7 +352,7 @@ export function Composer(properties: ComposerProperties) {
 		if (!isBehindCard()) return Math.max(least, share);
 
 		// Without room for a row beside the card, the rows stay folded.
-		const room = Math.min(share, freeRoom() + LAST_LINE - cardNeed() - FOLDED_QUEUE);
+		const room = Math.min(share, freeRoom() + LAST_LINE - cardNeed() - foldedQueue());
 
 		return room < least ? 0 : room;
 	};

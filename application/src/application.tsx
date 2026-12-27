@@ -53,6 +53,7 @@ import { t } from "nsh/i18n";
 
 import { createCommandCenter } from "./commands/center";
 import { registerCommands } from "./commands/registry";
+import { ContrastReader } from "./components/atoms/contrast-reader";
 import { conversationWidth } from "./components/conversation-width";
 import { HAS_SYSTEM_BUTTONS } from "./components/header-items";
 import { ContextRing } from "./components/molecules/context-ring";
@@ -107,6 +108,7 @@ import { createSessions, lookOf, sessionText } from "./sessions/state";
 import { createReading } from "./sessions/transcript";
 import { PLUGINS_PAGE } from "./settings/plugins";
 import { PROJECTS_PAGE } from "./settings/projects";
+import { increaseContrast } from "./themes/apply";
 import { viewRegistry } from "./views/registry";
 import { createStartedView } from "./views/started";
 
@@ -1266,6 +1268,7 @@ export function Application(properties: ApplicationProperties) {
 					onTools={(tools) => (settingsTools = tools)}
 					onClose={navigation.closeSettings}
 				/>
+				<ContrastReader onChange={increaseContrast} />
 			</StartedToolsContext.Provider>
 		</OtherSessionsContext.Provider>
 	);

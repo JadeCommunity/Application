@@ -1,8 +1,9 @@
-import type { ThemeKind } from "../../src/themes/theme";
+import type { Theme, ThemeKind } from "../../src/themes/theme";
 import type { App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
 
+import { strengthen } from "../../src/themes/contrast";
 import { defaultThemes, refusedTokens } from "../../src/themes/theme";
 
 const { dark, light } = defaultThemes;
@@ -50,4 +51,18 @@ test("refuses a theme with a missing or unreadable token and keeps the look", as
 		await application.host.send("theme", theme);
 		expect(look(application)).toEqual([`${dark.colors.tertiary}ff`, `${dark.colors.muted}ff`]);
 	}
+});
+
+test("draws stronger colors for a person who asks for more contrast, also with another theme, and goes back", async () => {
+	const application = await openWindow("dark");
+	const other: Theme = { ...dark, colors: { ...dark.colors, tertiary: "#806040" } };
+
+	await application.host.send("contrast", true);
+	expect(look(application)[0]).toBe(`${strengthen(dark).colors.tertiary}ff`);
+
+	await application.host.send("theme", other);
+	expect(look(application)[0]).toBe(`${strengthen(other).colors.tertiary}ff`);
+
+	await application.host.send("contrast", false);
+	expect(look(application)[0]).toBe("#806040ff");
 });
