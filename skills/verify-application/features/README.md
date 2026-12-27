@@ -14,6 +14,7 @@ How a person reaches each feature of the application, and what proves that it wo
 - [Sidebar](sidebar.md): hide and show, resize from the edge, less motion.
 - [Back and forward](history.md): the two arrows at the top left, their keys, and what counts as a step.
 - [View panel](view-panel.md): the views beside a session, their tabs, and the room for both sides.
+- [Changes](changes.md): what a session changed on the disk, in the panel, in the list and in its header.
 - [Sessions](sessions.md): the groups, opening and settling one, the keyboard and the search.
 - [Command center](command-center.md): Command+K, the search over sessions and commands, and the keys of the commands.
 - [Menu of the application](menu.md): the menus at the top of the screen of a Mac, and what they dim.
