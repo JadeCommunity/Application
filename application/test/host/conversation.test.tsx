@@ -126,8 +126,9 @@ test("starts a session without a project, sends its first message and answers a 
 	const application = await openApplication();
 
 	await application.keyboard.press("mod+n");
-	await application.press("id:modelPicker");
-	await application.press("role:radio[Large] >> nth=1");
+	await application.press("id:agentPicker");
+	await application.press("id:group-pi");
+	await application.press("id:model-pi/large");
 	await application.keyboard.press("escape");
 	await start(application, "No project", "Which way?");
 
@@ -175,10 +176,10 @@ test("changes the model of a session", async () => {
 	const application = await openApplication();
 	await openSession(application, "Plugins");
 
-	await application.waitFor("id:modelPicker");
-	await application.press("id:modelPicker");
-	await application.press("role:radio[large]");
-	await application.waitFor("label:Model and effort: large");
+	await application.waitFor("id:agentPicker");
+	await application.press("id:agentPicker");
+	await application.press("text:large");
+	await application.waitFor("label:/^Model, effort and permission mode: large/");
 }, 60_000);
 
 test("settles a session once its turn ends, and brings it back without a prompt", async () => {

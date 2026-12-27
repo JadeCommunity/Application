@@ -142,7 +142,8 @@ const connection: HostConnection = {
 	moveQueuedPrompt: (session, prompt, before) => ask(`move ${prompt} of ${session} before ${before ?? "nothing"}`),
 	sendQueuedPrompt: (session, prompt) => ask(`send ${prompt} of ${session} now`),
 	continueQueue: (session) => ask(`continue ${session}`),
-	chooseOption: (session, option, value) => ask(`choose ${option} ${value} for ${session}`),
+	chooseOption: (session, option, value, effort) =>
+		ask(`choose ${[option, value, effort].filter(Boolean).join(" ")} for ${session}`),
 	answerPermission: (session) => refuse(`allow for ${session}`),
 	answerQuestion: (session) => refuse(`answer ${session}`),
 	settleSession: async (session) => {

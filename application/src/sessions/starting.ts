@@ -45,13 +45,13 @@ export function isReady(agent: Agent): boolean {
 	return agent.state === "installed";
 }
 
-/** The settings with another model, or with the default one of the agent. The effort stays when that model takes it. */
+/** The settings with another model, or with the default one of the agent, and with that effort when the model has it. */
 export function withModel(
 	settings: NewSessionSettings,
 	agent: Agent,
 	model: AgentModel | undefined = agent.models?.at(0),
+	effort?: string,
 ): NewSessionSettings {
-	const effort = settings.model?.effort;
 	const keepsEffort = model?.efforts?.some((candidate) => candidate.value === effort) === true;
 	const keepsMode = settings.agent === agent.identifier && settings.mode !== undefined;
 
@@ -99,7 +99,7 @@ export function createStarting({ all, agents, projects, hostName }: SessionSourc
 			const used = agent.identifier === last?.agent ? last : undefined;
 			const model = agent.models?.find((candidate) => candidate.value === used?.model?.model);
 
-			return withModel({ ...settings, model: used?.model }, agent, model);
+			return withModel(settings, agent, model, model && used?.model?.effort);
 		},
 
 		// The mode is not kept: one that asks for less is a choice for one session.

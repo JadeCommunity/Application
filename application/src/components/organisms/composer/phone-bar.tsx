@@ -9,8 +9,8 @@ import { t } from "nsh/i18n";
 import { formatCount } from "../../../sessions/format";
 import { IMAGE_EXTENSIONS } from "../../../sessions/images";
 import { SystemButton } from "../../atoms/system-button";
-import { ModeButton } from "../../molecules/mode-button";
-import { ModelButton } from "../../molecules/model-button";
+import { AgentSheet } from "../../molecules/agent-sheet";
+import { AgentButton } from "../../molecules/agent-sheet/button";
 import { phoneBarClasses } from "./classes";
 
 /** What the round button at the end does. */
@@ -93,17 +93,17 @@ export function PhoneBar(properties: PhoneBarProperties) {
 	const look = () => ACTIONS[properties.action];
 	const isRunning = () => properties.onStop !== undefined;
 
-	/** The row, and what the model and the mode take with their whole names, in points. */
 	const width = signal(0);
-	const modelWidth = signal(0);
-	const modeWidth = signal(0);
+	const isChoosing = signal(false);
 
-	/** Whether the names of both have room beside the round buttons. The mode is its shield alone otherwise. */
-	const hasRoom = computed(() => {
+	/** The room of the row beside the round buttons, in points. */
+	const room = computed(() => {
 		const round = isRunning() && properties.hasDraft ? 3 : 2;
 
-		return width() === 0 || modelWidth() + modeWidth() + round * ROUND_BUTTON <= width();
+		return width() === 0 ? undefined : width() - round * ROUND_BUTTON;
 	});
+
+	const hasChoice = () => properties.choices.model !== undefined || properties.choices.mode !== undefined;
 
 	const sources = (): MenuButtonItem[] => [
 		{ id: "photos", label: t("images.fromPhotos"), icon: "photo.on.rectangle" },
@@ -179,21 +179,28 @@ export function PhoneBar(properties: PhoneBarProperties) {
 				style={{ pointerEvents: properties.isLine ? "none" : "auto" }}
 				accessibilityElementsHidden={properties.isLine}
 			>
-				<If when={properties.choices.model}>
-					{(choice) => <ModelButton choice={choice()} onWidth={(points) => modelWidth.set(points)} />}
+				<If when={hasChoice()}>
+					<AgentButton
+						model={properties.choices.model}
+						mode={properties.choices.mode}
+						room={room()}
+						onPress={() => isChoosing.set(true)}
+					/>
 				</If>
 			</View>
 			<View class={classes().text()} style={{ pointerEvents: "none" }} accessibilityElementsHidden>
 				<If when={properties.isLine ? properties.firstLine : undefined}>{(line) => <FirstLine text={line()} />}</If>
 			</View>
 			<View class={classes().end()} onLayout={({ bounds }) => properties.onEnd(bounds.size.width)}>
-				<If when={properties.choices.mode}>
-					{(choice) => (
-						<ModeButton
-							choice={choice()}
-							isBrief={properties.isLine || !hasRoom()}
-							onWidth={(points) => modeWidth.set(points)}
+				{/* Without the room for the model, the shield stands for it, and opens the same sheet. */}
+				<If when={properties.isLine ? properties.choices.mode : undefined}>
+					{(mode) => (
+						<AgentButton
+							model={properties.choices.model}
+							mode={mode()}
+							isBrief
 							class={classes().button()}
+							onPress={() => isChoosing.set(true)}
 						/>
 					)}
 				</If>
@@ -219,6 +226,12 @@ export function PhoneBar(properties: PhoneBarProperties) {
 					{stop("strong")}
 				</If>
 			</View>
+			<AgentSheet
+				model={properties.choices.model}
+				mode={properties.choices.mode}
+				open={isChoosing()}
+				onClose={() => isChoosing.set(false)}
+			/>
 		</View>
 	);
 }

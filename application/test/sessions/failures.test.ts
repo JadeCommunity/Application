@@ -32,6 +32,7 @@ const REASONS: Record<RequestFailure["reason"], RequestFailure> = {
 	modeNotOffered: { reason: "modeNotOffered", agent: "pi", mode: "plan" },
 	configurationOptionNotFound: { reason: "configurationOptionNotFound", ...option },
 	configurationOptionValueInvalid: { reason: "configurationOptionValueInvalid", ...option },
+	effortNotSet: { reason: "effortNotSet", session: "s-1", model: "large", effort: "high" },
 	permissionRequestNotFound: { reason: "permissionRequestNotFound", ...request },
 	permissionRequestNotPending: { reason: "permissionRequestNotPending", ...request, status: "answered" },
 	permissionOptionNotFound: { reason: "permissionOptionNotFound", ...request, option: "allow" },

@@ -135,10 +135,10 @@ test("tells projects and models apart that look alike, with the keys and with th
 	await application.waitFor(folder("Clients"));
 	await application.keyboard.press("escape");
 
-	await application.press("id:modelPicker");
+	await application.press("id:agentPicker");
 
 	for (const region of ["us-east-1", "eu-west-3"]) {
-		const row = application.layout(`role:radio[/${region}/]`);
+		const row = application.layout(`id:model-claude-code/${region}`);
 		expect([region, (row?.height ?? 0) > 40]).toEqual([region, true]);
 	}
 });

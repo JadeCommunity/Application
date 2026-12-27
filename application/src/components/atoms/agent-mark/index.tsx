@@ -10,6 +10,9 @@ const MARKS = { claudeCode, pi };
 
 type AgentMarkProperties = {
 	agent: AgentName;
+
+	/** How large it is, in points, where it stands for the agent without its name. */
+	size?: number;
 };
 
 /** The mark of an agent, or nothing for one that the application does not know. */
@@ -18,5 +21,15 @@ export function AgentMark(properties: AgentMarkProperties) {
 
 	const source = () => (properties.agent === "unknown" ? undefined : MARKS[properties.agent]);
 
-	return <If when={source()}>{(mark) => <Image src={mark()} class={classes().base()} />}</If>;
+	return (
+		<If when={source()}>
+			{(mark) => (
+				<Image
+					src={mark()}
+					class={classes().base()}
+					style={properties.size ? { width: properties.size, height: properties.size } : undefined}
+				/>
+			)}
+		</If>
+	);
 }

@@ -173,16 +173,48 @@ test("stops the agent with the round button, and sends to the queue once somethi
 	expect(application.shows("label:Send when the agent is done")).toBe(false);
 });
 
-test("says what each permission mode does in a sheet, and closes that with a choice", async () => {
+test("says what each permission mode does on a page of the sheet, and goes back with a choice", async () => {
 	const application = await open("../src/samples.tsx", PHONE);
 
 	await application.press("Update the threat model");
-	await application.press("Permission mode: Ask");
+
+	// Without the focus the composer is one line, where the shield alone stands for all of it.
+	await application.press("id:agentPicker >> nth=1");
 	expect(application.shows("Asks before it edits a file or runs a command.")).toBe(true);
 
+	await application.press("id:modes");
 	await application.press("text:Bypass permissions");
-	expect(application.shows("Asks before it edits a file or runs a command.")).toBe(false);
-	expect(application.shows("label:Permission mode: Bypass permissions. The agent never asks you.")).toBe(true);
+	expect(application.shows("text:Plans and changes nothing.")).toBe(false);
+	expect(
+		application.shows(
+			"label:Model, effort and permission mode: Opus 5.5, High, Bypass permissions, The agent never asks you.",
+		),
+	).toBe(true);
+});
+
+test("takes a model with its effort by a tap on its line, and with another one by a finger that slides over it", async () => {
+	const application = await open("./sessions/few-models.tsx", PHONE);
+	const shows = (names: string) => application.shows(`label:Model, effort and permission mode: ${names}`);
+
+	await application.press("New session");
+	await application.press("id:agentPicker >> nth=0");
+	await application.press("text:Sonnet 5.5");
+	expect(shows("Sonnet 5.5, High, Ask")).toBe(true);
+
+	await application.drag("label:Opus 5.5, High", { x: -60, y: 0 });
+	expect(shows("Opus 5.5, Low, Ask")).toBe(true);
+
+	// A finger that goes up or down scrolls, and takes nothing.
+	await application.drag("label:Sonnet 5.5, High", { x: 20, y: -60 });
+	expect(shows("Opus 5.5, Low, Ask")).toBe(true);
+
+	await application.drag("id:levelSlider", { x: 300, y: 0 });
+	expect(shows("Opus 5.5, Max, Ask")).toBe(true);
+
+	// The models of another agent are under its heading, and come in sight as it opens.
+	await application.press("id:group-pi");
+	await application.press("text:GPT-5.5");
+	expect(shows("GPT-5.5, Medium")).toBe(true);
 });
 
 test("has the composer of a new session at the bottom, with its project over it", async () => {

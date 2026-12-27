@@ -26,6 +26,12 @@ export type Preferences = {
 
 	/** The agent and the model that a session used last, with its effort, where the next new one starts (D-0101). */
 	readonly lastModel?: UsedModel;
+
+	/** The effort that each model had last, by its agent and its value. */
+	readonly modelEfforts?: Readonly<Record<string, string>>;
+
+	/** The models with a star, by their agent and their value. One that no agent offers any more stays here, unseen. */
+	readonly favoriteModels?: readonly string[];
 };
 
 export const appearanceModes: readonly AppearanceMode[] = ["system", "light", "dark"];
@@ -51,6 +57,8 @@ export function readPreferences(saved: string | null, languages: readonly string
 
 		// It is only compared with what the agents offer, so one that cannot be used matches none of them.
 		lastModel: values.lastModel ?? undefined,
+		modelEfforts: values.modelEfforts ?? undefined,
+		favoriteModels: Array.isArray(values.favoriteModels) ? values.favoriteModels : undefined,
 	};
 }
 

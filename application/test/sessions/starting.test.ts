@@ -3,7 +3,10 @@ import type { Agent, Project } from "jade-client";
 
 import { expect, test } from "nsh/test";
 
+import { readPreferences } from "../../src/preferences/preferences";
+import { newSessionChoices } from "../../src/sessions/choices";
 import { agents, sessions } from "../../src/sessions/fixtures";
+import { createModelShelf } from "../../src/sessions/model-shelf";
 import { createSamples } from "../../src/sessions/samples";
 import { withModel } from "../../src/sessions/starting";
 import { createSessions } from "../../src/sessions/state";
@@ -93,7 +96,7 @@ test("starts with an agent that can start, and with none when no agent can", () 
 	expect(startingWith(sessions, []).complete({})).toEqual({});
 });
 
-test("keeps the effort where the other model has it, and the mode with the same agent", () => {
+test("takes an effort that the model has, or its default, and keeps the mode with the same agent", () => {
 	const settings = {
 		project: "Host",
 		agent: "claude-code",
@@ -103,18 +106,21 @@ test("keeps the effort where the other model has it, and the mode with the same 
 
 	const [, sonnet, haiku] = claudeCode.models ?? [];
 
-	expect(withModel(settings, claudeCode, sonnet)).toEqual({ ...settings, model: { model: "sonnet", effort: "low" } });
+	expect(withModel(settings, claudeCode, sonnet, "max")).toEqual({
+		...settings,
+		model: { model: "sonnet", effort: "max" },
+	});
 
-	const most = { ...settings, model: { model: "opus", effort: "max" } };
-
-	expect(withModel(most, claudeCode, haiku)).toEqual({ ...settings, model: { model: "haiku", effort: undefined } });
+	// The effort of one model says nothing about another one.
+	expect(withModel(settings, claudeCode, sonnet)).toMatchObject({ model: { model: "sonnet", effort: "high" } });
+	expect(withModel(settings, claudeCode, haiku, "max")).toMatchObject({ model: { model: "haiku", effort: undefined } });
 	expect(withModel(settings, pi, pi.models?.[1])).toMatchObject({
 		agent: "pi",
 		model: { effort: "low" },
 		mode: undefined,
 	});
 
-	expect(withModel(most, pi, pi.models?.[0])).toMatchObject({ model: { effort: "medium" } });
+	expect(withModel(settings, pi, pi.models?.[0], "max")).toMatchObject({ model: { effort: "medium" } });
 });
 
 test("gives a model to an agent whose models come after it", () => {
@@ -130,4 +136,25 @@ test("gives a model to an agent whose models come after it", () => {
 		agent: "pi",
 		model: { model: "openai/gpt-5.5", effort: "medium" },
 	});
+});
+
+test("leaves out an agent whose plugin is off, and has no choice of a model when every plugin is", () => {
+	const off = (agent: Agent): Agent => ({ ...agent, state: "pluginOff" });
+	const offeredWith = (offered: Agent[]) => {
+		const sessionsOf = createSessions(createSamples(sessions, { agents: offered }));
+
+		return newSessionChoices(sessionsOf, {
+			settings: sessionsOf.starting.complete({}),
+			onChange: () => {},
+			onNewProject: () => {},
+			refresh: { isRunning: false, run: () => {} },
+			shelf: createModelShelf(
+				() => readPreferences(null, []),
+				() => {},
+			),
+		}).model?.agents.map(({ identifier }) => identifier);
+	};
+
+	expect(offeredWith([claudeCode, off(pi), codex])).toEqual(["claude-code", "codex"]);
+	expect(offeredWith([off(claudeCode), off(pi)])).toBeUndefined();
 });

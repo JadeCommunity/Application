@@ -121,8 +121,8 @@ test("has everything again after it closed: the drafts, and the text, the images
 	await first.paste(PROMPT, PICTURES);
 
 	await first.openWithUrl("jade://new-session?project=Host&prompt=Fix%20it");
-	await first.press("id:modelPicker");
-	await first.press("role:radio[Haiku 5.5]");
+	await first.press("id:agentPicker");
+	await first.press("text:Haiku 5.5");
 	await draft(first, "Mine");
 	await first.press("id:projectPicker");
 	await first.press("text:Plugins");

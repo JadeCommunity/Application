@@ -352,7 +352,12 @@ I am done.`,
 		];
 	};
 
-	const choose = (start: SessionCreateParameters, option: string, value: string): SessionCreateParameters => {
+	const choose = (
+		start: SessionCreateParameters,
+		option: string,
+		value: string,
+		picked?: string,
+	): SessionCreateParameters => {
 		if (option === "mode") return { ...start, mode: value };
 
 		const models = agents().find((candidate) => candidate.identifier === start.agent)?.models ?? [];
@@ -360,8 +365,9 @@ I am done.`,
 
 		if (option === "thinkingLevel") return { ...start, model: { model, effort: value } };
 
-		// The effort stays when the other model takes it too.
-		const effort = start.model?.effort ?? models.find((candidate) => candidate.value === model)?.defaultEffort;
+		// The effort stays when the other model takes it too, unless the person picked one with it.
+		const effort =
+			picked ?? start.model?.effort ?? models.find((candidate) => candidate.value === model)?.defaultEffort;
 		const next = models.find((candidate) => candidate.value === value);
 		const keepsEffort = next?.efforts?.some((candidate) => candidate.value === effort) === true;
 
@@ -622,8 +628,10 @@ I am done.`,
 					if (hasTurn) endTurn(under.identifier, { stopReason: "cancelled" satisfies StopReason });
 				}
 			}),
-		chooseOption: (session, option, value) =>
-			request(() => changeDetails(session, ({ start }) => ({ start: choose(start, option, value) }))),
+		chooseOption: (session, option, value, effort) =>
+			request(() =>
+				changeDetails(session, ({ start }) => ({ start: choose(start, option, value, effort ?? undefined) })),
+			),
 		answerPermission: (session, identifier) => request(() => close(session, identifier)),
 		answerQuestion: (session, identifier) => request(() => close(session, identifier)),
 		addImage: async (bytes) => {

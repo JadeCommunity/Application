@@ -666,8 +666,8 @@ describe("a paused queue", () => {
 		expect(application.shows(`id:queueProblem >> text:Jade could not continue the queue. ${reason}`)).toBe(true);
 		expect(application.count(ROW)).toBe(2);
 
-		await application.press("id:modelPicker");
-		await application.press("role:radio[Opus 5.5]");
+		await application.press("id:agentPicker");
+		await application.press("text:Opus 5.5");
 		await press(application, "escape");
 		await application.press("role:button[Continue]");
 		await application.wait(REST);

@@ -14,8 +14,9 @@ Code: `application/src/components/organisms/composer`, `application/src/componen
 - `composer-stop` has a button that stops the turn at the left of the two others while one runs. No button and no text moves as a turn starts or ends. Right after a message it takes no press, so that a double press on Send stops nothing. Return and Send then let the message wait, as [the page of the queue](queue.md) says.
 - `composer-project` picks the project of a new session from a list with a search, no project at all, and a new project. A session that started has no project there, because it cannot change and the header shows it.
 - `composer-no-project` sends without a project, also when there is none yet. The composer, the list and the command center say so, and the header has the title alone.
-- `composer-model` picks the model with its agent, and the effort, in one panel. A session that started has the models of its own agent. A long name is cut, and a tooltip has all of it.
-- `composer-mode` picks when the agent asks for permission. It shows only for an agent that has modes. A mode in which the agent never asks has a warning sign and says so, in the list and on the button.
+- `composer-model` picks the model with its agent and its effort in one press on a bar of its line, in the panel that also has the permission mode. The name alone takes the effort that the model had last. A slider changes the effort of the model that is taken. The models stand under the names of their agents, which fold. A search goes through every agent and folds nothing, and a star keeps a favorite. A session that started has the models of its own agent. A long name is cut, and a tooltip has all of it.
+- `composer-model-slow` says that a model is on its way once its agent takes longer than a moment for it.
+- `composer-mode` picks when the agent asks for permission, at the foot of that panel. The button always shows it with a shield, also where its name has no room. An agent without modes has none. A mode in which the agent never asks has a warning sign and says so, in the list and on the button.
 - `composer-agents` says of an agent that cannot start what it needs, with the commands to copy, and has the host look for the agents again.
 - `composer-last-model` starts a new session on the model used last, also after the application was closed.
 - `composer-without-agents` says over the composer that no agent can start, what each one needs, and looks for them again. The person can write meanwhile. When the host has no agent at all, it leads to the plugins instead, with the entry `application/test/sessions/no-agents-at-all.tsx`.
@@ -174,28 +175,48 @@ Preconditions: a session is open. The first one of the samples has a request ove
   STEPS
   ```
 
-- `composer-model` and `composer-mode`. Pi has no modes, so their control goes with its model.
+- `composer-model` and `composer-mode`. Pi has no modes, and the panel says so.
 
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-choices" --everywhere <<'STEPS'
   await application.press(label("sessionList.newSession"));
-  await application.press("id:modelPicker");
+  await application.press("id:agentPicker");
   await application.wait(400);
   await shot("models");
-  await application.press("role:radio[Haiku 5.5]");
+  await application.hover("text:Sonnet 5.5");
+  await application.hover("id:model-claude-code/sonnet >> id:bar-0");
+  await shot("bar");
+  await application.press("id:model-claude-code/sonnet >> id:bar-0");
+  await application.waitFor("text:· Low");
+  await application.press("text:Haiku 5.5");
   await application.waitFor(`text:${t("modelPicker.withoutEffort")}`);
   await shot("no-effort");
-  await application.press("role:radio[GPT-5.5]");
-  await application.press("role:radio[Low]");
-  expect(application.count("id:modePicker")).toBe(0);
-  await application.press("role:radio[Opus 5.5]");
-  await application.keyboard.press("escape");
-  await application.press("id:modePicker");
+  await application.press("id:group-pi");
+  await application.press("text:GPT-5.5");
+  expect(application.count("id:modes")).toBe(0);
+  await application.press("text:Opus 5.5");
+  await application.press("id:modes");
   await application.wait(400);
   expect(application.count(`text:${t("modePicker.unrestricted")}`)).toBe(1);
   await shot("modes");
   await application.press("role:menuitemradio[Plan]");
-  expect(application.shows(label("modePicker.label").replace("%{mode}", "Plan"))).toBe(true);
+  expect(application.count("text:Plan")).toBe(2);
+  STEPS
+  ```
+
+- `composer-model-slow`. The entry holds its answers with `hold`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-model-slow" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
+  await application.press("text:Update the threat model");
+  await application.host.send("hold", true);
+  await application.press("id:agentPicker");
+  await application.press("text:Sonnet 5.5");
+  await application.waitFor(`text:${t("agentPicker.changing")}`);
+  await shot("changing");
+  await application.host.send("hold", false);
+  await application.waitFor(`text:${t("agentPicker.changing")}`, { state: "gone" });
+  await shot("changed");
   STEPS
   ```
 
@@ -216,11 +237,13 @@ Preconditions: a session is open. The first one of the samples has a request ove
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-choices-fail" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
   await application.press("text:Update the threat model");
   await application.host.send("failing", { reason: "hostAway" });
-  await application.press("id:modePicker");
+  await application.press("id:agentPicker");
+  await application.press("id:modes");
   await application.press("role:menuitemradio[Plan]");
   const failure = t("failures.message", { failure: t("failures.options.mode"), reason: t("failures.reasons.hostAway") });
   await application.waitFor(`text:${failure}`);
   await shot("failed");
+  await application.keyboard.press("escape");
   await application.press(label("failures.close"));
   expect(application.shows(`text:${failure}`)).toBe(false);
   STEPS
@@ -231,12 +254,12 @@ Preconditions: a session is open. The first one of the samples has a request ove
   ```sh
   skills/verify-application/scripts/verify.ts drive "$evidence/composer-agents" --everywhere --entry application/test/sessions/controls.tsx <<'STEPS'
   await application.press(label("sessionList.newSession"));
-  await application.press("id:modelPicker");
+  await application.press("id:agentPicker");
+  await application.press("id:group-codex");
   await application.wait(400);
-  await application.scroll("role:radio[Opus 5.5]", 400);
   await shot("needs");
   await application.press(`role:button[${t("agent.refresh")}]`);
-  await application.waitUntil(() => application.enabled("role:radio[GPT-5.5 Codex]"));
+  await application.waitUntil(() => application.enabled("id:model-codex/gpt-5.5-codex"));
   expect(application.count(`role:button[${t("agent.refresh")}]`)).toBe(0);
   await shot("ready");
   STEPS
@@ -252,7 +275,7 @@ Preconditions: a session is open. The first one of the samples has a request ove
   const model = "text:Claude Opus 5.5 with a million tokens of context";
   expect(application.layout(model)).toMatchObject({ clipped: false });
   await application.hover(model);
-  await application.waitUntil(() => application.texts().some((text) => text.endsWith("a million tokens of context, Extra high")));
+  await application.waitUntil(() => application.texts().some((text) => text.endsWith("a million tokens of context, Extra high, Ask")));
   await shot("model");
   STEPS
   ```
@@ -271,8 +294,8 @@ Preconditions: a session is open. The first one of the samples has a request ove
   await application.dropFiles("id:transcript", [`${desktop}/Hills.jpg`, `${desktop}/notes.txt`]);
   expect(application.enabled(label("composer.send"))).toBe(false);
   await shot("not-taken");
-  await application.press("id:modelPicker");
-  await application.press("role:radio[Opus 5.5]");
+  await application.press("id:agentPicker");
+  await application.press("text:Opus 5.5");
   await application.keyboard.press("escape");
   await application.press(label("composer.send"));
   await application.waitFor("id:messageImage");

@@ -1,4 +1,4 @@
-import type { JSX } from "nsh";
+import type { JSX, ViewRef } from "nsh";
 
 import { Icon } from "@jade/components/icon";
 import { Tooltip } from "@jade/components/tooltip";
@@ -8,6 +8,9 @@ import { Button } from "nsh/base";
 import { pickerButtonClasses } from "./classes";
 
 type PickerButtonProperties = {
+	/** Takes the button, such as to know where it is. */
+	ref?: (element: ViewRef) => void;
+
 	/** What it is about and what is picked, for screen readers and in its tooltip. */
 	label: string;
 
@@ -44,6 +47,7 @@ export function PickerButton(properties: PickerButtonProperties) {
 
 	return (
 		<Button
+			ref={properties.ref}
 			testID={properties.testID}
 			accessibilityLabel={properties.label}
 			tooltip={tooltip}

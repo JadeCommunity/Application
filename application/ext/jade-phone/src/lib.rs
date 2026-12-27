@@ -19,6 +19,9 @@ mod edge_reach;
 mod last_look;
 #[cfg(target_os = "ios")]
 #[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
+mod level_slider;
+#[cfg(target_os = "ios")]
+#[expect(unsafe_code, reason = "a class of UIKit is made and called through its methods, which Rust cannot check")]
 mod list_bar;
 #[cfg(target_os = "ios")]
 mod page;
@@ -45,6 +48,7 @@ fn components(components: &nsh_platform_ios::Components) {
 	components.register("jade.contrast", contrast::factory());
 	components.register("jade.edge-reach", edge_reach::factory());
 	components.register("jade.last-look", last_look::factory());
+	components.register("jade.level-slider", level_slider::factory());
 	components.register("jade.list-bar", list_bar::factory());
 	components.register("jade.picture", picture::factory());
 	components.register("jade.stepper", value_control::stepper_factory());
