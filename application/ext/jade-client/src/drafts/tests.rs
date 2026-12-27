@@ -7,6 +7,7 @@ use super::DraftFolder;
 use super::DraftImage;
 use super::DraftKeeper;
 use super::EditDraft;
+use super::MentionDraft;
 use super::NewSessionDraft;
 use std::env;
 use std::error::Error;
@@ -36,6 +37,10 @@ fn draft(identifier: &str, text: &str) -> Draft {
 	return Draft { identifier: identifier.to_owned(), text: text.to_owned(), ..Draft::default() };
 }
 
+fn mention(text: &str) -> MentionDraft {
+	return MentionDraft { text: text.to_owned(), path: format!("source/{text}"), kind: "file".to_owned() };
+}
+
 fn image(file: PathBuf) -> DraftImage {
 	return DraftImage { file, media_type: "image/png".to_owned(), width: 4, height: 3, name: None };
 }
@@ -58,6 +63,7 @@ fn edit(text: &str) -> EditDraft {
 	return EditDraft {
 		message: "message".to_owned(),
 		text: text.to_owned(),
+		mentions: vec![mention("@edited.rs")],
 		images: vec!["image".to_owned()],
 		original_text: "before".to_owned(),
 		original_images: vec!["image".to_owned(), "other".to_owned()],
@@ -95,6 +101,7 @@ fn a_draft_comes_back_whole_and_goes_with_its_images() -> TestResult {
 		mode: Some("ask".to_owned()),
 		link_prompt: Some("Fix it".to_owned()),
 	});
+	kept.mentions = vec![mention("@main.rs")];
 	kept.images = vec![image(source.clone())];
 	kept.answers =
 		vec![AnswerDraft { question: "1".to_owned(), options: vec!["yes".to_owned()], text: "Later".to_owned() }];
@@ -364,6 +371,7 @@ fn two_copies_keep_their_drafts_apart_and_the_next_one_has_all_of_them() -> Test
 	let mut first = DraftFolder::claim(&parent)?;
 	first.write(&draft("first", "Of the first"))?;
 	first.write(&Draft {
+		mentions: vec![mention("@first.rs")],
 		edit: Some(edit("Changed in the first")),
 		comments: vec![comment("1", "Of the first"), comment("2", "Begun")],
 		..draft("shared", "Begun in the first")
@@ -373,6 +381,7 @@ fn two_copies_keep_their_drafts_apart_and_the_next_one_has_all_of_them() -> Test
 	assert_eq!(second.read()?, [], "the drafts of the first one stay with it");
 
 	let mut shared = draft("shared", "Gone on in the second");
+	shared.mentions = vec![mention("@second.rs")];
 	shared.images = vec![image(source)];
 	shared.edit = Some(edit("Changed in the second"));
 	shared.comments = vec![comment("2", "Gone on")];
@@ -394,6 +403,7 @@ fn two_copies_keep_their_drafts_apart_and_the_next_one_has_all_of_them() -> Test
 			]
 		);
 		assert!(drafts[2].edit == Some(edit("Changed in the second")));
+		assert!(drafts[2].mentions == [mention("@first.rs"), mention("@second.rs"), mention("@edited.rs")]);
 		assert!(drafts[2].comments == [comment("1", "Of the first"), comment("2", "Gone on")]);
 		assert_eq!(fs::read_to_string(&drafts[2].images[0].file)?, "pixels");
 	}

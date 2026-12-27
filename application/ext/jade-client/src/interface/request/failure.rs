@@ -6,6 +6,7 @@ use jade_protocol::PluginSwitchError;
 use jade_protocol::ProjectAddError;
 use jade_protocol::ProjectRemoveError;
 use jade_protocol::ProjectRenameError;
+use jade_protocol::ProjectSearchFilesError;
 use jade_protocol::ProjectSetMarkError;
 use jade_protocol::QuestionAnswerError;
 use jade_protocol::QueueContinueError;
@@ -18,6 +19,7 @@ use jade_protocol::SessionCancelStartedError;
 use jade_protocol::SessionCreateError;
 use jade_protocol::SessionPromptError;
 use jade_protocol::SessionReadImageError;
+use jade_protocol::SessionSearchFilesError;
 use jade_protocol::SessionSetConfigurationOptionError;
 use jade_protocol::SessionSettleError;
 use jade_protocol::SettingSetError;
@@ -59,6 +61,8 @@ pub enum RequestFailure {
 	PluginSwitch(#[from] PluginSwitchError),
 	ChangesRefresh(#[from] ChangesRefreshError),
 	ChangesReadFile(#[from] ChangesReadFileError),
+	SessionSearchFiles(#[from] SessionSearchFilesError),
+	ProjectSearchFiles(#[from] ProjectSearchFilesError),
 }
 
 /// A failure that no method of the host says.

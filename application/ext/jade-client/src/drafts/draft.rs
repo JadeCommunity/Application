@@ -15,6 +15,10 @@ pub struct Draft {
 
 	pub text: String,
 
+	/// The files that the text names.
+	#[serde(default)]
+	pub mentions: Vec<MentionDraft>,
+
 	#[serde(default)]
 	pub images: Vec<DraftImage>,
 
@@ -59,6 +63,19 @@ pub struct NewSessionDraft {
 	/// The text that a link brought, which someone else may have written.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub link_prompt: Option<String>,
+}
+
+/// A file or a folder that a text names.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MentionDraft {
+	/// What the text says for it, such as `@main.rs`.
+	pub text: String,
+
+	/// The path, as the host gave it.
+	pub path: String,
+
+	/// `file` or `folder`.
+	pub kind: String,
 }
 
 /// An image that waits beside a text.
@@ -119,6 +136,10 @@ pub struct EditDraft {
 
 	pub text: String,
 
+	/// The files that the text names.
+	#[serde(default)]
+	pub mentions: Vec<MentionDraft>,
+
 	/// The identifiers of the images that it keeps.
 	#[serde(default)]
 	pub images: Vec<String>,
@@ -155,6 +176,7 @@ impl Draft {
 	pub fn join(mut self, later: Self) -> Self {
 		add(&mut self.text, &later.text);
 
+		self.mentions.extend(later.mentions);
 		self.images.extend(later.images);
 		self.comments
 			.retain(|comment| return later.comments.iter().all(|other| return other.identifier != comment.identifier));
@@ -168,6 +190,7 @@ impl Draft {
 			&& let Some(earlier) = self.edit.replace(edit)
 		{
 			add(&mut self.text, &earlier.text);
+			self.mentions.extend(earlier.mentions);
 		}
 
 		return self;

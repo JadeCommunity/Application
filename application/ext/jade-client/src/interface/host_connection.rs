@@ -14,6 +14,7 @@ use super::open_session::OpenSessionChanges;
 use super::plain::Plain;
 use super::request::ChangedContentOutcome;
 use super::request::FailedPluginsOutcome;
+use super::request::FileSearchOutcome;
 use super::request::LocalFailure;
 use super::request::ProjectOutcome;
 use super::request::RequestFailure;
@@ -34,6 +35,7 @@ use jade_protocol::ChangesParameters;
 use jade_protocol::ChangesReadFileParameters;
 use jade_protocol::ConfigurationOptionIdentifier;
 use jade_protocol::ConfigurationOptionValue;
+use jade_protocol::FileMention;
 use jade_protocol::ImageIdentifier;
 use jade_protocol::ImageMediaType;
 use jade_protocol::MAXIMUM_PROMPT_LENGTH;
@@ -49,6 +51,7 @@ use jade_protocol::ProjectAddParameters;
 use jade_protocol::ProjectIdentifier;
 use jade_protocol::ProjectRemoveParameters;
 use jade_protocol::ProjectRenameParameters;
+use jade_protocol::ProjectSearchFilesParameters;
 use jade_protocol::ProjectSetMarkParameters;
 use jade_protocol::PromptContent;
 use jade_protocol::QuestionAnswerParameters;
@@ -65,6 +68,7 @@ use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionPromptError;
 use jade_protocol::SessionPromptParameters;
 use jade_protocol::SessionReadImageParameters;
+use jade_protocol::SessionSearchFilesParameters;
 use jade_protocol::SessionSetConfigurationOptionParameters;
 use jade_protocol::SettingSetParameters;
 use jade_protocol::SettingValue;
@@ -81,6 +85,7 @@ use jade_protocol::method::PluginSwitch;
 use jade_protocol::method::ProjectAdd;
 use jade_protocol::method::ProjectRemove;
 use jade_protocol::method::ProjectRename;
+use jade_protocol::method::ProjectSearchFiles;
 use jade_protocol::method::ProjectSetMark;
 use jade_protocol::method::QuestionAnswer;
 use jade_protocol::method::QueueContinue;
@@ -95,6 +100,7 @@ use jade_protocol::method::SessionCreate;
 use jade_protocol::method::SessionParameters;
 use jade_protocol::method::SessionPrompt;
 use jade_protocol::method::SessionReadImage;
+use jade_protocol::method::SessionSearchFiles;
 use jade_protocol::method::SessionSetConfigurationOption;
 use jade_protocol::method::SessionSettle;
 use jade_protocol::method::SettingSet;
@@ -223,15 +229,16 @@ impl HostConnection {
 	/// Sends a prompt, which starts a turn, or waits in the queue of the session while one runs. A settled session is active
 	/// again. The agent starts first when none runs the session. `images` are the files of images that were added, which come
 	/// before the text. `comments` are texts that come after it, each as a block of its own. With an image or a comment, the
-	/// text can be blank.
+	/// text can be blank. `mentions` says where the text names files, which the host checks.
 	pub async fn send_prompt(
 		this: Instance<Self>,
 		session: String,
 		text: String,
 		images: Vec<String>,
 		comments: Vec<String>,
+		mentions: Vec<Plain<FileMention>>,
 	) -> RequestOutcome {
-		let prompt = match read_prompt(&image_files(&this), text, images, comments).await {
+		let prompt = match read_prompt(&image_files(&this), text_content(text, mentions), images, comments).await {
 			Ok(prompt) => prompt,
 			Err(failure) => return RequestOutcome::Failed { failure: Plain(failure) },
 		};
@@ -241,8 +248,8 @@ impl HostConnection {
 		return request::<SessionPrompt>(this, parameters).await;
 	}
 
-	/// Gives a prompt that waits another text, the ones of its images that `images` names, and `comments` as `send_prompt`
-	/// has them. An edit adds no image. `message` names the prompt here and below.
+	/// Gives a prompt that waits another text, the ones of its images that `images` names, and `comments` and `mentions` as
+	/// `send_prompt` has them. An edit adds no image. `message` names the prompt here and below.
 	pub async fn edit_queued_prompt(
 		this: Instance<Self>,
 		session: String,
@@ -250,14 +257,30 @@ impl HostConnection {
 		text: String,
 		images: Vec<String>,
 		comments: Vec<String>,
+		mentions: Vec<Plain<FileMention>>,
 	) -> RequestOutcome {
 		let parameters = QueueEditParameters {
 			session: SessionIdentifier::new(session),
 			message: MessageIdentifier::new(message),
-			content: queued_content(text, images, comments),
+			content: queued_content(text_content(text, mentions), images, comments),
 		};
 
 		return request::<QueueEdit>(this, parameters).await;
+	}
+
+	/// Looks for files and folders where a session works, by parts of their paths in any order, for a mention. What the
+	/// session changed comes first.
+	pub async fn search_session_files(this: Instance<Self>, session: String, query: String) -> FileSearchOutcome {
+		let parameters = SessionSearchFilesParameters { session: SessionIdentifier::new(session), query };
+
+		return send::<SessionSearchFiles>(&client(&this), &parameters).await.into();
+	}
+
+	/// Looks for files and folders of a project, for a mention in the first message of a new session.
+	pub async fn search_project_files(this: Instance<Self>, project: String, query: String) -> FileSearchOutcome {
+		let parameters = ProjectSearchFilesParameters { project: ProjectIdentifier::new(project), query };
+
+		return send::<ProjectSearchFiles>(&client(&this), &parameters).await.into();
 	}
 
 	/// Takes a prompt that waits out of the queue, with its images. The agent never gets it.
@@ -564,15 +587,19 @@ fn queued_prompt(session: String, message: String) -> QueuedPromptParameters {
 	};
 }
 
+fn text_content(text: String, mentions: Vec<Plain<FileMention>>) -> TextContent {
+	return TextContent { text, mentions: mentions.into_iter().map(|mention| return mention.0).collect() };
+}
+
 /// The blocks of a prompt after an edit, in the order that `read_prompt` gives them.
-fn queued_content(text: String, images: Vec<String>, comments: Vec<String>) -> Vec<QueuedContent> {
+fn queued_content(text: TextContent, images: Vec<String>, comments: Vec<String>) -> Vec<QueuedContent> {
 	let mut content: Vec<QueuedContent> = images
 		.into_iter()
 		.map(|image| return QueuedContent::Image(QueuedImage { image: ImageIdentifier::new(image) }))
 		.collect();
 
-	if (content.is_empty() && comments.is_empty()) || !text.trim().is_empty() {
-		content.push(QueuedContent::Text(TextContent::new(text)));
+	if (content.is_empty() && comments.is_empty()) || !text.text.trim().is_empty() {
+		content.push(QueuedContent::Text(text));
 	}
 
 	content.extend(
@@ -587,7 +614,7 @@ fn queued_content(text: String, images: Vec<String>, comments: Vec<String>) -> V
 /// The blocks of a prompt. The images come first, where a person sees them over the text, and the comments last.
 async fn read_prompt(
 	files: &ImageFiles,
-	text: String,
+	text: TextContent,
 	images: Vec<String>,
 	comments: Vec<String>,
 ) -> Result<Vec<PromptContent>, RequestFailure> {
@@ -602,8 +629,8 @@ async fn read_prompt(
 		prompt.push(PromptContent::Image(image));
 	}
 
-	if (prompt.is_empty() && comments.is_empty()) || !text.trim().is_empty() {
-		prompt.push(PromptContent::Text(TextContent::new(text)));
+	if (prompt.is_empty() && comments.is_empty()) || !text.text.trim().is_empty() {
+		prompt.push(PromptContent::Text(text));
 	}
 
 	prompt.extend(

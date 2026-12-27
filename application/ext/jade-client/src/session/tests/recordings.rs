@@ -424,6 +424,7 @@ impl Conversion {
 			updated_at,
 			lines_added: None,
 			lines_removed: None,
+			worktrees: None,
 		};
 
 		change(&mut update);

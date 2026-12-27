@@ -44,6 +44,7 @@ test("takes the project of the open session and not another one of the same name
 		name: "Jade",
 		folder,
 		folderExists: true,
+		worktrees: { newWorktree: false },
 	}));
 
 	const inEach = projects.map(({ identifier, name }, index): SampleSession => ({

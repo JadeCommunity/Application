@@ -1,5 +1,6 @@
 import type { SentComment } from "../changes/comment-message";
 import type { FromSession } from "./from-session";
+import type { Mention } from "./mentions";
 import type { ContentBlock, Diff, ImageContent, ThinkingContent, ToolCall, TranscriptEntry } from "jade-client";
 import type { Signal } from "nsh";
 
@@ -8,6 +9,7 @@ import { signal } from "nsh";
 import { splitComments } from "../changes/comment-message";
 import { isWritten } from "./drafts";
 import { readFromSession } from "./from-session";
+import { fromPrompt } from "./mentions";
 
 /** Something that the agent did on the way to its answer. */
 export type Step = { key: string } &
@@ -32,6 +34,9 @@ export type TranscriptRow = {
 				kind: "message";
 				isOfPerson: boolean;
 				text: string;
+
+				/** The files that the text names. */
+				mentions: readonly Mention[];
 				images: readonly ImageContent[];
 				comments: readonly SentComment[];
 		  }
@@ -100,6 +105,7 @@ function withEntry<Value>(map: ReadonlyMap<string, Value>, key: string, value: V
 }
 
 const NO_COMMENTS: readonly SentComment[] = [];
+const NO_MENTIONS: readonly Mention[] = [];
 
 /** Gives the rows of a transcript. What did not change since the last call costs next to nothing. */
 export type TranscriptReader = (transcript: readonly TranscriptEntry[]) => readonly TranscriptRow[];
@@ -255,7 +261,9 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 							key,
 							entry: index,
 							isOfPerson,
-							text,
+							...(isOfPerson && block.type === "text"
+								? fromPrompt(text, block.mentions)
+								: { text, mentions: NO_MENTIONS }),
 							images,
 							comments: position === last ? comments : NO_COMMENTS,
 						},
@@ -271,7 +279,16 @@ function readRows(transcript: readonly TranscriptEntry[], start: number): Transc
 			const key = messageKey(entry.identifier, "rest");
 
 			endRun();
-			rows.push({ kind: "message", key, entry: index, isOfPerson, text: "", images, comments: rest });
+			rows.push({
+				kind: "message",
+				key,
+				entry: index,
+				isOfPerson,
+				text: "",
+				mentions: NO_MENTIONS,
+				images,
+				comments: rest,
+			});
 		}
 	}
 

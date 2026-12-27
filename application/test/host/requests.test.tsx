@@ -1,4 +1,11 @@
-import type { ImageOutcome, ModelChoice, QuestionAnswer, RequestOutcome, SessionOutcome } from "jade-client";
+import type {
+	FileSearchOutcome,
+	ImageOutcome,
+	ModelChoice,
+	QuestionAnswer,
+	RequestOutcome,
+	SessionOutcome,
+} from "jade-client";
 import type { App } from "nsh/test";
 
 import { expect, open, test } from "nsh/test";
@@ -40,6 +47,10 @@ type Values = {
 	images?: string[];
 	enabled?: boolean;
 	endsWork?: boolean;
+	isOfProject?: boolean;
+	query?: string;
+	path?: string;
+	mention?: string;
 };
 
 function outcome(application: App): string | undefined {
@@ -47,11 +58,15 @@ function outcome(application: App): string | undefined {
 }
 
 /** Sends the request `name` of the window, and gives what came of it. */
-async function ask(application: App, name: string, data: Values): Promise<RequestOutcome | SessionOutcome> {
+async function ask(
+	application: App,
+	name: string,
+	data: Values,
+): Promise<RequestOutcome | SessionOutcome | FileSearchOutcome> {
 	await application.host.send(name, data);
 	await application.waitUntil(() => outcome(application) !== undefined, STARTED);
 
-	return JSON.parse(outcome(application) ?? "") as RequestOutcome | SessionOutcome;
+	return JSON.parse(outcome(application) ?? "") as RequestOutcome | SessionOutcome | FileSearchOutcome;
 }
 
 const DONE = { kind: "done" };
@@ -329,6 +344,25 @@ test("sends an image to a model that takes it, and reads it back from the host",
 
 	expect(await ask(application, "cancel", { project: "plugins" })).toEqual(DONE);
 	await application.waitFor("text:Plugins, pi: active");
+}, 60_000);
+
+test("looks for files, and mentions one in a message", async () => {
+	const application = await openWindow();
+	const file = { path: "read me.md", kind: "file", mention: '@"read me.md"' };
+	const found = { kind: "done", found: { files: [file], total: 1 } };
+	const mention = (path: string) => ask(application, "mention", { project: "database", path, mention: `@"${path}"` });
+
+	expect(await ask(application, "search", { project: "database", query: "me read" })).toMatchObject(found);
+	expect(await ask(application, "search", { project: "database", isOfProject: true, query: "me" })).toMatchObject(
+		found,
+	);
+
+	expect(await ask(application, "search", { project: "nothing", isOfProject: true, query: "" })).toMatchObject(
+		failed("projectNotFound"),
+	);
+
+	expect(await mention("read me.md")).toEqual(DONE);
+	expect(await mention("/etc/my hosts")).toMatchObject(failed("mentionOutside", { path: "/etc/my hosts" }));
 }, 60_000);
 
 test("changes the model of a session", async () => {

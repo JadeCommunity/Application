@@ -9,6 +9,7 @@ const project = (folder: string): Project => ({
 	name: "application",
 	folder: `/Users/person/Developer/${folder}/customer-identity/services/session-gateway/packages/application`,
 	folderExists: true,
+	worktrees: { newWorktree: false },
 });
 
 const model = (region: string): AgentModel => ({

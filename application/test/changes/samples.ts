@@ -26,6 +26,7 @@ const project = (
 	name,
 	folder,
 	folderExists: true,
+	worktrees: { newWorktree: false },
 	icon,
 	color,
 });

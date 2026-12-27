@@ -11,6 +11,7 @@ const project = (identifier: string, name: string, folder: string, changes: Part
 	name,
 	folder,
 	folderExists: true,
+	worktrees: { newWorktree: false },
 	...changes,
 });
 

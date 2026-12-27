@@ -4,6 +4,7 @@ pub use self::failure::LocalFailure;
 pub use self::failure::RequestFailure;
 pub use self::outcome::ChangedContentOutcome;
 pub use self::outcome::FailedPluginsOutcome;
+pub use self::outcome::FileSearchOutcome;
 pub use self::outcome::ProjectOutcome;
 pub use self::outcome::RequestOutcome;
 pub use self::outcome::SessionOutcome;

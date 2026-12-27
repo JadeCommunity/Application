@@ -22,6 +22,7 @@ const projects: Project[] = names.map((name) => ({
 	name,
 	folder: `/Users/person/Developer/${name}`,
 	folderExists: true,
+	worktrees: { newWorktree: false },
 }));
 
 const gone: Project = {
@@ -29,6 +30,7 @@ const gone: Project = {
 	name: "Prototype",
 	folder: "/Users/person/Developer/Prototype",
 	folderExists: false,
+	worktrees: { newWorktree: false },
 };
 
 const samples = createSamples(sessions, {

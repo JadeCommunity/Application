@@ -59,6 +59,8 @@ export function createLostConnection(reason: string): HostConnection {
 		forgetImages: nothing,
 		readImage: refuse,
 		copyImage: refuse,
+		searchSessionFiles: refuse,
+		searchProjectFiles: refuse,
 		saveImage: refuse,
 		readDrafts: () => Promise.resolve([]),
 		keepDraft: stop,

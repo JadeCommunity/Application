@@ -284,7 +284,7 @@ test("forgets the draft of a session once the host says that it is gone, and of 
 	expect(first.storage().drafts).toContain("For Run");
 
 	// One that went while the application was closed.
-	const gone = { identifier: "gone", text: "Nobody has it", images: [], comments: [], answers: [] };
+	const gone = { identifier: "gone", text: "Nobody has it", images: [], mentions: [], comments: [], answers: [] };
 	const second = await openApplication({
 		storage: { drafts: JSON.stringify([gone, ...JSON.parse(first.storage().drafts)]) },
 	});
@@ -317,6 +317,7 @@ test("opens with 200 drafts, and types in one of them", async () => {
 		identifier: `draft-${index}`,
 		text: `Draft number ${index}\n${"More of it. ".repeat(40)}`,
 		images: [],
+		mentions: [],
 		comments: [],
 		answers: [],
 		newSession: { begunAt: index, project: "Host", agent: "claude-code" },

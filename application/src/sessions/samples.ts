@@ -15,6 +15,7 @@ import type {
 	ConfigurationOption,
 	ConfigurationOptionChoice,
 	CurrentTurn,
+	FileSearchOutcome,
 	HostImage,
 	ImageContent,
 	ImageOutcome,
@@ -35,6 +36,7 @@ import { t } from "nsh/i18n";
 
 import { followChanges } from "../changes/follow";
 import { createSamplePlugins } from "../plugins/samples";
+import { createSearch, searchable } from "../search";
 import { agentIdentifier, findAgent } from "./agents";
 import { createMemoryStore } from "./draft-store";
 import { agents as defaultAgents, plugins as defaultPlugins } from "./fixtures";
@@ -52,6 +54,9 @@ const DONE: RequestOutcome = { kind: "done" };
 
 /** The most prompts that wait, as in `jade-protocol`. */
 const MAXIMUM_QUEUED_PROMPTS = 20;
+
+/** The most files that a search gives, as in a host. */
+const MAXIMUM_FOUND_FILES = 50;
 
 /** A session of the samples with its transcript, which a host gives apart from its list. */
 export type SampleSession = Session & {
@@ -102,6 +107,9 @@ export type SampleData = {
 
 	/** What a plugin says about the changes of the sessions. Without it no plugin gives a view of them. */
 	changes: SampleChanges;
+
+	/** The paths of the files of each project, by its name. A folder ends with a slash. */
+	files: Readonly<Record<string, readonly string[]>>;
 
 	/** What sessions started with. One that is not here has the first model of its agent. */
 	starts: Readonly<Record<string, SessionCreateParameters>>;
@@ -408,6 +416,49 @@ I am done.`,
 		return DONE;
 	};
 
+	/** Looks for files of a project as a host does, with those that a session changed first. */
+	const searchFiles = async (
+		project: Pick<Project, "name" | "folder"> | undefined,
+		transcript: readonly TranscriptEntry[],
+		query: string,
+	): Promise<FileSearchOutcome> => {
+		await pass();
+
+		if (failure) return { kind: "failed", failure };
+
+		const changed = new Set(
+			transcript.flatMap((entry) =>
+				entry.type === "diff" ? [entry.path.slice((project?.folder.length ?? 0) + 1)] : [],
+			),
+		);
+
+		const isFound = createSearch(query.trim());
+		const nameOf = (path: string) => path.replace(/\/$/, "").split("/").at(-1) ?? "";
+		const rankOf = (path: string) =>
+			[!changed.has(path), !isFound(searchable(nameOf(path))), path.split("/").length > 2].reduce(
+				(rank, isLater) => rank * 2 + Number(isLater),
+				0,
+			);
+
+		const found = (data.files?.[project?.name ?? ""] ?? [])
+			.filter((path) => isFound(searchable(path)))
+			.toSorted((first, second) => rankOf(first) - rankOf(second));
+
+		return {
+			kind: "done",
+			found: {
+				total: found.length,
+				reading: false,
+				files: found.slice(0, MAXIMUM_FOUND_FILES).map((path) => ({
+					path: path.replace(/\/$/, ""),
+					kind: path.endsWith("/") ? "folder" : "file",
+					mention: `@${path}`,
+					changed: changed.has(path),
+				})),
+			},
+		};
+	};
+
 	/** Turns the agents of a plugin off or on. The turns of its sessions end with it, once the person agreed to that. */
 	const switchAgents = async (plugin: string, enabled: boolean, endsWork: boolean): Promise<RequestOutcome> => {
 		const isOfPlugin = (agent: Agent) => agent.plugin === plugin;
@@ -654,7 +705,19 @@ I am done.`,
 
 			return outcome.kind === "done" ? { kind: "done", session: { identifier } } : outcome;
 		},
-		sendPrompt: async (identifier, text, images, comments) => {
+		searchSessionFiles: (identifier, query) => {
+			const session = all().find((candidate) => candidate.identifier === identifier);
+			const project = projects().find((candidate) => candidate.identifier === session?.projectIdentifier);
+
+			return searchFiles(project, details().get(identifier)?.transcript ?? [], query);
+		},
+		searchProjectFiles: (identifier, query) =>
+			searchFiles(
+				projects().find((project) => project.identifier === identifier),
+				[],
+				query,
+			),
+		sendPrompt: async (identifier, text, images, comments, mentions) => {
 			await pass();
 
 			if (failure) return { kind: "failed", failure };
@@ -672,7 +735,7 @@ I am done.`,
 				const count = details().get(identifier)?.transcript.length ?? 0;
 				const prompt = {
 					message: hasTurn ? `queued-${(queuedCount += 1)}` : String(count + 1),
-					content: personContent(text, images.map(describeImage), comments),
+					content: personContent(text, images.map(describeImage), comments, mentions),
 				};
 
 				if (hasTurn) return setQueue(identifier, { prompts: [...prompts, prompt], reports, paused });
@@ -684,13 +747,13 @@ I am done.`,
 
 			return DONE;
 		},
-		editQueuedPrompt: (session, message, text, images, comments) =>
+		editQueuedPrompt: (session, message, text, images, comments, mentions) =>
 			requestQueued(session, message, (prompt, { prompts, ...others }) => {
 				const kept = prompt.content.flatMap((block) =>
 					block.type === "image" && images.includes(block.image) ? [block] : [],
 				);
 
-				const content = personContent(text, kept, comments);
+				const content = personContent(text, kept, comments, mentions);
 
 				setQueue(session, {
 					...others,
@@ -881,5 +944,6 @@ function projectsOf(sessions: Session[]): Project[] {
 		name,
 		folder: `/Users/person/Developer/${name}`,
 		folderExists: true,
+		worktrees: { newWorktree: false },
 	}));
 }

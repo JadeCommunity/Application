@@ -201,11 +201,14 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		started: (identifier) => (told().identifier === identifier ? started() : NOTHING_STARTED),
 		summarizeSession: (session) => connection.summarizeSession(session),
 		createSession: (start) => connection.createSession(start),
-		sendPrompt: (session, text, images, comments) => connection.sendPrompt(session, text, images, comments),
+		sendPrompt: (session, text, images, comments, mentions) =>
+			connection.sendPrompt(session, text, images, comments, mentions),
 		cancelTurn: (session) => connection.cancelTurn(session),
 		cancelStarted: (session) => connection.cancelStarted(session),
-		editQueuedPrompt: (session, prompt, text, images, comments) =>
-			connection.editQueuedPrompt(session, prompt, text, images, comments),
+		editQueuedPrompt: (session, prompt, text, images, comments, mentions) =>
+			connection.editQueuedPrompt(session, prompt, text, images, comments, mentions),
+		searchSessionFiles: (session, query) => connection.searchSessionFiles(session, query),
+		searchProjectFiles: (project, query) => connection.searchProjectFiles(project, query),
 		removeQueuedPrompt: (session, prompt) => connection.removeQueuedPrompt(session, prompt),
 		moveQueuedPrompt: (session, prompt, before) => connection.moveQueuedPrompt(session, prompt, before),
 		sendQueuedPrompt: (session, prompt) => connection.sendQueuedPrompt(session, prompt),

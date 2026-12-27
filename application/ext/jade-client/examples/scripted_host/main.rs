@@ -24,6 +24,8 @@ use jade_host::changes::add_changes_methods;
 use jade_host::configuration::EnvironmentChanges;
 use jade_host::environment::CaptureOptions;
 use jade_host::environment::HostEnvironment;
+use jade_host::files::FileSearch;
+use jade_host::files::add_file_methods;
 use jade_host::plugin_switch::PluginSwitches;
 use jade_host::plugin_switch::add_plugin_methods;
 use jade_host::project::Projects;
@@ -160,6 +162,7 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 		Arc::clone(&store),
 	)?;
 
+	let files = FileSearch::new(sessions.clone(), Arc::clone(&store));
 	let changes = Changes::new(Arc::clone(&plugins), sessions.clone(), store, ChangesOptions::default());
 
 	let switches = Arc::new(PluginSwitches {
@@ -174,6 +177,7 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 	let work = sessions.clone();
 	let router = add_host_status(Router::new(), status, plugins, move || return work.work());
 	let router = add_changes_methods(add_plugin_methods(router, &switches), &changes);
+	let router = add_file_methods(router, &files);
 	let router = add_session_methods(add_agent_methods(router, &statuses), &sessions);
 	let router = add_setting_methods(add_project_methods(router, &projects, &sessions), &settings);
 	let server = Server::new(router);

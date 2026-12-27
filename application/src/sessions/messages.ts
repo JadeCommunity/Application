@@ -1,19 +1,20 @@
-import type { ContentBlock, ImageContent, TranscriptEntry } from "jade-client";
+import type { ContentBlock, FileMention, ImageContent, TranscriptEntry } from "jade-client";
 
 /**
  * What a message of the person holds. The images come first and the `comments` last, each in a block of its own. One of
- * either needs no text.
+ * either needs no text. `mentions` says where the text names files.
  */
 export function personContent(
 	text: string,
 	images: readonly ImageContent[] = [],
 	comments: readonly string[] = [],
+	mentions: FileMention[] = [],
 ): ContentBlock[] {
 	const isWhole = images.length > 0 || comments.length > 0;
 
 	return [
 		...images.map((image) => ({ type: "image" as const, ...image })),
-		...(isWhole && text === "" ? [] : [{ type: "text" as const, text }]),
+		...(isWhole && text === "" ? [] : [{ type: "text" as const, text, mentions }]),
 		...comments.map((comment) => ({ type: "text" as const, text: comment })),
 	];
 }

@@ -688,8 +688,11 @@ composer:
     # In one line with a large text, where the others have no room.
     short: Mensagem
     placeholder: Peça algo ao agente
+    # O mesmo onde o campo tem espaço. Um @ abre a lista dos arquivos.
+    placeholderWithFiles: Peça algo ao agente, @ cita arquivos
     # While the agent works on the last message.
     next: Escreva a próxima mensagem
+    nextWithFiles: Próxima mensagem, @ cita arquivos
     # The same in the one line of a phone, between its buttons.
     nextLine: Próxima mensagem
   send: Enviar
@@ -992,6 +995,9 @@ failures:
     # The problem is in the words of the host, which are in English.
     settingValueInvalid: "O host diz: %{problem}"
     imagesNotTaken: Este modelo não aceita imagens. Escolha outro modelo ou remova as imagens.
+    worktreeNotPossible: A sessão não pode ter este worktree. Escolha outro ou a pasta do projeto.
+    mentionOutside: "A mensagem cita um arquivo de fora do projeto: %{path}. Remova a citação e envie de novo."
+    mentionInvalid: "O host não encontra %{path} onde a mensagem o cita. Digite de novo."
     # The number is the place of the image among those of the message, from 1.
     imageTypeNotTaken: "Este modelo não aceita imagens do tipo da imagem %{number}. Escolha outro modelo ou remova a imagem."
     imageTooLarge: "A imagem %{number} é grande demais. Remova-a ou adicione uma menor."

@@ -1,6 +1,7 @@
 use super::RequestFailure;
 use crate::interface::plain::Plain;
 use jade_protocol::ChangedContent;
+use jade_protocol::FileSearchResult;
 use jade_protocol::HostStatusResult;
 use jade_protocol::Project;
 use jade_protocol::Session;
@@ -65,6 +66,15 @@ pub enum ChangedContentOutcome {
 	Failed { failure: Plain<RequestFailure> },
 }
 
+/// What came of a search of files.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+#[prop(tag = "kind")]
+pub enum FileSearchOutcome {
+	Done { found: Plain<FileSearchResult> },
+
+	Failed { failure: Plain<RequestFailure> },
+}
+
 impl From<Result<(), RequestFailure>> for RequestOutcome {
 	fn from(result: Result<(), RequestFailure>) -> Self {
 		return match result {
@@ -96,6 +106,15 @@ impl From<Result<ChangedContent, RequestFailure>> for ChangedContentOutcome {
 	fn from(result: Result<ChangedContent, RequestFailure>) -> Self {
 		return match result {
 			Ok(content) => Self::Done { content: Plain(content) },
+			Err(failure) => Self::Failed { failure: Plain(failure) },
+		};
+	}
+}
+
+impl From<Result<FileSearchResult, RequestFailure>> for FileSearchOutcome {
+	fn from(result: Result<FileSearchResult, RequestFailure>) -> Self {
+		return match result {
+			Ok(found) => Self::Done { found: Plain(found) },
 			Err(failure) => Self::Failed { failure: Plain(failure) },
 		};
 	}

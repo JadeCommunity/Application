@@ -4,6 +4,7 @@ use crate::drafts::CommentDraft;
 use crate::drafts::Draft;
 use crate::drafts::DraftImage;
 use crate::drafts::EditDraft;
+use crate::drafts::MentionDraft;
 use crate::drafts::NewSessionDraft;
 use crate::images::ImageFiles;
 use jade_protocol::ImageMediaType;
@@ -22,6 +23,10 @@ pub struct HostDraft {
 	pub new_session: Option<HostNewSessionDraft>,
 
 	pub text: String,
+
+	/// The files that the text names.
+	pub mentions: Vec<HostMentionDraft>,
+
 	pub images: Vec<HostDraftImage>,
 
 	/// The comments on lines of a change that go with the text.
@@ -59,6 +64,19 @@ pub struct HostNewSessionDraft {
 	/// The text that a link brought, which someone else may have written.
 	#[prop(skip_none)]
 	pub link_prompt: Option<String>,
+}
+
+/// A file or a folder that a text names.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+pub struct HostMentionDraft {
+	/// What the text says for it, such as `@main.rs`.
+	pub text: String,
+
+	/// The path, as the host gave it.
+	pub path: String,
+
+	/// `file` or `folder`.
+	pub kind: String,
 }
 
 /// An image that waits beside a text.
@@ -123,6 +141,9 @@ pub struct HostEditDraft {
 
 	pub text: String,
 
+	/// The files that the text names.
+	pub mentions: Vec<HostMentionDraft>,
+
 	/// The identifiers of the images that it keeps.
 	pub images: Vec<String>,
 
@@ -150,6 +171,7 @@ pub async fn bring(draft: Draft, files: &ImageFiles) -> HostDraft {
 		identifier: draft.identifier,
 		new_session: draft.new_session.map(HostNewSessionDraft::from),
 		text: draft.text,
+		mentions: draft.mentions.into_iter().map(HostMentionDraft::from).collect(),
 		images,
 		comments: draft.comments.into_iter().map(HostCommentDraft::from).collect(),
 		answers: draft.answers.into_iter().map(HostAnswerDraft::from).collect(),
@@ -163,11 +185,24 @@ impl From<HostDraft> for Draft {
 			identifier: draft.identifier,
 			new_session: draft.new_session.map(NewSessionDraft::from),
 			text: draft.text,
+			mentions: draft.mentions.into_iter().map(MentionDraft::from).collect(),
 			images: draft.images.into_iter().map(DraftImage::from).collect(),
 			comments: draft.comments.into_iter().map(CommentDraft::from).collect(),
 			answers: draft.answers.into_iter().map(AnswerDraft::from).collect(),
 			edit: draft.edit.map(EditDraft::from),
 		};
+	}
+}
+
+impl From<MentionDraft> for HostMentionDraft {
+	fn from(mention: MentionDraft) -> Self {
+		return Self { text: mention.text, path: mention.path, kind: mention.kind };
+	}
+}
+
+impl From<HostMentionDraft> for MentionDraft {
+	fn from(mention: HostMentionDraft) -> Self {
+		return Self { text: mention.text, path: mention.path, kind: mention.kind };
 	}
 }
 
@@ -267,6 +302,7 @@ impl From<EditDraft> for HostEditDraft {
 		return Self {
 			message: edit.message,
 			text: edit.text,
+			mentions: edit.mentions.into_iter().map(HostMentionDraft::from).collect(),
 			images: edit.images,
 			original_text: edit.original_text,
 			original_images: edit.original_images,
@@ -279,6 +315,7 @@ impl From<HostEditDraft> for EditDraft {
 		return Self {
 			message: edit.message,
 			text: edit.text,
+			mentions: edit.mentions.into_iter().map(MentionDraft::from).collect(),
 			images: edit.images,
 			original_text: edit.original_text,
 			original_images: edit.original_images,

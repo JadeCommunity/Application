@@ -5,6 +5,7 @@ import type { SlowPick } from "./choices";
 import type { Drafts } from "./drafts";
 import type { Failure } from "./failures";
 import type { DraftImage } from "./images";
+import type { Mention } from "./mentions";
 import type { Settling } from "./session";
 import type { Sessions } from "./state";
 import type { Project, RequestFailure, SessionCreateParameters } from "jade-client";
@@ -14,6 +15,7 @@ import { batch, computed, signal } from "nsh";
 
 import { writeComments } from "../changes/comment-message";
 import { toSent } from "../changes/comments";
+import { toPrompt } from "./mentions";
 
 /** What the person asks of the sessions, and what is on its way. */
 export type SessionActions = {
@@ -40,7 +42,7 @@ export type SessionActions = {
 	isSending: (session: string) => boolean;
 
 	/** Sends a text that is not the draft of a session, and says whether the host took it. */
-	sendAnother: (session: string, text: string) => Promise<boolean>;
+	sendAnother: (session: string, text: string, mentions: readonly Mention[]) => Promise<boolean>;
 
 	/** Gives a prompt of the queue that text, those of its images and its comments. It says whether the host did it. */
 	changeQueued: (
@@ -49,6 +51,7 @@ export type SessionActions = {
 		text: string,
 		images: readonly string[],
 		comments: readonly SentComment[],
+		mentions: readonly Mention[],
 	) => Promise<boolean>;
 
 	/** Takes a prompt out of the queue, and says whether the host did it. */
@@ -178,13 +181,15 @@ export function createActions(
 		// Its transcript is then there when the composer goes down to it.
 		if (isInFront()) sessions.open(identifier);
 
-		const sent = await sessions.sendPrompt(identifier, text, filesOf(images), []);
+		const prompt = toPrompt(text, drafts.readMentions(newSession));
+		const sent = await sessions.sendPrompt(identifier, prompt.text, filesOf(images), [], prompt.mentions);
 
 		batch(() => {
-			const prompt = drafts.read(newSession);
+			const written = drafts.read(newSession);
 
 			tell("send", sent, identifier);
-			drafts.write(identifier, sent.kind === "done" ? restOf(prompt, draft) : prompt);
+			drafts.write(identifier, sent.kind === "done" ? restOf(written, draft) : written);
+			drafts.writeMentions(identifier, drafts.readMentions(newSession));
 			drafts.writeImages(identifier, drafts.readImages(newSession));
 
 			// The session has them now.
@@ -240,7 +245,8 @@ export function createActions(
 		beginSending(session);
 
 		const notes = writeComments(toSent(comments, sessions.find(session)?.folder));
-		const outcome = await sessions.sendPrompt(session, text, filesOf(images), notes);
+		const prompt = toPrompt(text, drafts.readMentions(session));
+		const outcome = await sessions.sendPrompt(session, prompt.text, filesOf(images), notes, prompt.mentions);
 
 		batch(() => {
 			endSending(session);
@@ -302,10 +308,11 @@ export function createActions(
 		becoming,
 		send,
 		isSending: (session) => sendingTo().has(session),
-		sendAnother: async (session, text) => {
+		sendAnother: async (session, text, mentions) => {
 			beginSending(session);
 
-			const outcome = await sessions.sendPrompt(session, text, [], []);
+			const prompt = toPrompt(text, mentions);
+			const outcome = await sessions.sendPrompt(session, prompt.text, [], [], prompt.mentions);
 
 			batch(() => {
 				endSending(session);
@@ -314,10 +321,12 @@ export function createActions(
 
 			return outcome.kind === "done";
 		},
-		changeQueued: async (session, prompt, text, images, comments) => {
+		changeQueued: async (session, prompt, text, images, comments, mentions) => {
 			failure.set(undefined);
 
-			const outcome = await sessions.editQueuedPrompt(session, prompt, text, [...images], writeComments(comments));
+			const next = toPrompt(text, mentions);
+			const notes = writeComments(comments);
+			const outcome = await sessions.editQueuedPrompt(session, prompt, next.text, [...images], notes, next.mentions);
 
 			tellQueued("changeQueued", outcome, session, prompt);
 

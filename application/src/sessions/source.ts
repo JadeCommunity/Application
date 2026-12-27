@@ -53,6 +53,8 @@ type SessionRequests = Pick<
 	| "forgetImages"
 	| "readImage"
 	| "copyImage"
+	| "searchSessionFiles"
+	| "searchProjectFiles"
 >;
 
 /** The files that the person picked in a dialog, or why that did not open. */

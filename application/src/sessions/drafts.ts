@@ -1,8 +1,9 @@
 import type { LineComment } from "../changes/comments";
 import type { DraftImage } from "./images";
+import type { Mention } from "./mentions";
 import type { SessionSource } from "./source";
 import type { NewSessionSettings } from "./starting";
-import type { HostDraft } from "jade-client";
+import type { HostDraft, HostMentionDraft } from "jade-client";
 import type { Accessor } from "nsh";
 
 import { computed, signal } from "nsh";
@@ -46,6 +47,9 @@ export type EditDraft = {
 
 	text: string;
 
+	/** The files that the text can name. */
+	mentions: readonly Mention[];
+
 	/** The identifiers of the images that it keeps. */
 	images: readonly string[];
 
@@ -60,6 +64,10 @@ export type Drafts = {
 	read: (session: string) => string;
 
 	write: (session: string, text: string) => void;
+
+	/** The files that the text can name. One that it does not name any more is among them, so that an undo brings it back. */
+	readMentions: (session: string) => readonly Mention[];
+	writeMentions: (session: string, mentions: readonly Mention[]) => void;
 
 	/** The images that wait beside that text. */
 	readImages: (session: string) => readonly DraftImage[];
@@ -118,6 +126,7 @@ export type Drafts = {
 /** What the person wrote for one session. */
 type Entry = {
 	text: string;
+	mentions: readonly Mention[];
 	images: readonly DraftImage[];
 	comments: readonly LineComment[];
 	answers: ReadonlyMap<string, AnswerDraft>;
@@ -127,7 +136,7 @@ type Entry = {
 	newSession?: NewSession;
 };
 
-const EMPTY: Entry = { text: "", images: [], comments: [], answers: new Map() };
+const EMPTY: Entry = { text: "", mentions: [], images: [], comments: [], answers: new Map() };
 
 /** Whether a text says something. Blanks alone do not, and cannot be sent. */
 export function isWritten(text: string): boolean {
@@ -222,6 +231,8 @@ export function createDrafts(
 	return {
 		read: (session) => find(session).text,
 		write: (session, text) => change(session, { text }),
+		readMentions: (session) => find(session).mentions,
+		writeMentions: (session, mentions) => change(session, { mentions }),
 		readImages: (session) => find(session).images,
 		writeImages: (session, images) => {
 			if (!ended.has(session)) return change(session, { images });
@@ -296,16 +307,17 @@ export function createDrafts(
 	};
 }
 
-function fromStore({ identifier, text, images, comments, answers, edit, newSession }: HostDraft): Entry {
+function fromStore({ identifier, text, mentions, images, comments, answers, edit, newSession }: HostDraft): Entry {
 	return {
 		text,
+		mentions: mentions.map(readMention),
 		images,
 		comments: comments.map((comment) => ({
 			...comment,
 			side: comment.side === "old" ? "old" : "new",
 			comparison: comment.comparison === "uncommitted" ? "uncommitted" : "mainBranch",
 		})),
-		edit: edit ?? undefined,
+		edit: edit ? { ...edit, mentions: edit.mentions.map(readMention) } : undefined,
 		answers: new Map(answers.map(({ question, ...answer }) => [question, answer])),
 		newSession: newSession
 			? {
@@ -325,14 +337,27 @@ function fromStore({ identifier, text, images, comments, answers, edit, newSessi
 	};
 }
 
-function toStore(identifier: string, { text, images, comments, answers, edit, newSession }: Entry): HostDraft {
+function readMention({ kind, ...mention }: HostMentionDraft): Mention {
+	return { ...mention, kind: kind === "folder" ? "folder" : "file" };
+}
+
+function toStore(
+	identifier: string,
+	{ text, mentions, images, comments, answers, edit, newSession }: Entry,
+): HostDraft {
 	return {
 		identifier,
 		text,
+		mentions: [...mentions],
 		images: images.map(({ file, mediaType, width, height, name }) => ({ file, mediaType, width, height, name })),
 		comments: [...comments],
 		answers: [...answers].map(([question, answer]) => ({ question, ...answer })),
-		edit: edit && { ...edit, images: [...edit.images], originalImages: [...edit.originalImages] },
+		edit: edit && {
+			...edit,
+			mentions: [...edit.mentions],
+			images: [...edit.images],
+			originalImages: [...edit.originalImages],
+		},
 		newSession: newSession && {
 			begunAt: newSession.begunAt,
 			projectName: newSession.projectName,

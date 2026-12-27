@@ -12,6 +12,7 @@ export const projects: Project[] = ["Application", "Host", "Plugins", "Database"
 	name,
 	folder: `/projects/${name}`,
 	folderExists: true,
+	worktrees: { newWorktree: false },
 }));
 
 export const agents: Agent[] = sampleAgents;

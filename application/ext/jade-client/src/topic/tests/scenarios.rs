@@ -86,7 +86,7 @@ fn reply_text(state: &SessionSnapshot) -> Option<String> {
 			TranscriptEntry::Message(message) if message.identifier.as_str() == "message-2" => {
 				message.content.iter().find_map(|block| {
 					return match block {
-						ContentBlock::Text(TextContent { text }) => Some(text.clone()),
+						ContentBlock::Text(TextContent { text, .. }) => Some(text.clone()),
 						_ => None,
 					};
 				})

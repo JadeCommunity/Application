@@ -671,8 +671,11 @@ composer:
     # In one line with a large text, where the others have no room.
     short: Message
     placeholder: Ask the agent
+    # The same where the field has the room for it. An @ opens the list of the files.
+    placeholderWithFiles: Ask the agent, @ for files
     # While the agent works on the last message.
     next: Write the next message
+    nextWithFiles: Next message, @ for files
     # The same in the one line of a phone, between its buttons.
     nextLine: Next message
   send: Send
@@ -975,6 +978,9 @@ failures:
     # The problem is in the words of the host, which are in English.
     settingValueInvalid: "The host says: %{problem}"
     imagesNotTaken: This model does not take images. Choose another model, or remove the images.
+    worktreeNotPossible: The session cannot have this worktree. Choose another one, or the folder of the project.
+    mentionOutside: "The message names a file outside of the project: %{path}. Take it out, and send the message again."
+    mentionInvalid: "The host does not find %{path} where the message names it. Type it again."
     # The number is the place of the image among those of the message, from 1.
     imageTypeNotTaken: "This model does not take images of the type of image %{number}. Choose another model, or remove the image."
     imageTooLarge: "Image %{number} is too large. Remove it, or add a smaller one."

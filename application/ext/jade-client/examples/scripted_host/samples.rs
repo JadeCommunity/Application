@@ -15,6 +15,7 @@ use jade_protocol::PermissionAnswerParameters;
 use jade_protocol::PermissionOptionIdentifier;
 use jade_protocol::PermissionRequestIdentifier;
 use jade_protocol::ProjectIdentifier;
+use jade_protocol::ProjectWorktrees;
 use jade_protocol::PromptContent;
 use jade_protocol::Session;
 use jade_protocol::SessionCreateParameters;
@@ -74,6 +75,7 @@ pub fn add_projects(store: &SessionStore, folder: &Path) -> Result<(), Failure> 
 	for (position, sample) in (1..).zip(&SAMPLES) {
 		let folder = folder.join(sample.project);
 		fs::create_dir_all(&folder)?;
+		fs::write(folder.join("read me.md"), sample.project)?;
 
 		store.insert_project(&StoredProject {
 			identifier: ProjectIdentifier::new(sample.project.to_lowercase()),
@@ -82,6 +84,7 @@ pub fn add_projects(store: &SessionStore, folder: &Path) -> Result<(), Failure> 
 			created_at: Timestamp(position),
 			icon: None,
 			color: None,
+			worktrees: ProjectWorktrees::default(),
 		})?;
 	}
 
@@ -103,6 +106,7 @@ pub async fn start_sessions(state_directory: &Path) -> Result<(), Failure> {
 				agent: AgentIdentifier::new(sample.agent),
 				model: None,
 				mode: None,
+				worktrees: Vec::new(),
 			})
 			.await?;
 
@@ -150,6 +154,7 @@ async fn start_others(
 			agent: AgentIdentifier::new("pi"),
 			model: None,
 			mode: None,
+			worktrees: Vec::new(),
 		})
 		.await?
 		.identifier;

@@ -7,6 +7,7 @@ import type {
 	ConfigurationOption,
 	ContentBlock,
 	FailedPluginsOutcome,
+	FileSearchOutcome,
 	HostConnection,
 	Session as HostSession,
 	HostState,
@@ -116,7 +117,7 @@ async function press(action: (host: HostConnection) => Promise<unknown>) {
 }
 
 /** What comes of a request. */
-type Outcome = FailedPluginsOutcome | RequestOutcome | SessionOutcome | ProjectOutcome;
+type Outcome = FailedPluginsOutcome | FileSearchOutcome | RequestOutcome | SessionOutcome | ProjectOutcome;
 
 /** What came of the last request that the test sent as an event, or nothing while the host has not answered. */
 const outcome = signal<Outcome>();
@@ -193,7 +194,19 @@ async function ask(request: (host: HostConnection) => Promise<Outcome>) {
 host.on<SessionCreateParameters>("create", (session) => ask((host) => host.createSession(session)));
 
 host.on<{ project: string; text: string; images?: string[] }>("prompt", ({ project, text, images = [] }) =>
-	ask((host) => host.sendPrompt(sessionOf(project), text, images, [])),
+	ask((host) => host.sendPrompt(sessionOf(project), text, images, [], [])),
+);
+
+host.on<{ project: string; path: string; mention: string }>("mention", ({ project, path, mention }) =>
+	ask((host) =>
+		host.sendPrompt(sessionOf(project), mention, [], [], [{ path, kind: "file", start: 0, end: mention.length }]),
+	),
+);
+
+host.on<{ project: string; isOfProject?: boolean; query: string }>("search", ({ project, isOfProject, query }) =>
+	ask((host) =>
+		isOfProject ? host.searchProjectFiles(project, query) : host.searchSessionFiles(sessionOf(project), query),
+	),
 );
 
 /** The first prompt that waits in the open session, unless the test names another. */
@@ -202,7 +215,7 @@ type Queued = { project: string; prompt?: string };
 const promptOf = ({ prompt }: Queued) => prompt ?? opened().queue.prompts.at(0)?.message ?? "";
 
 host.on<Queued & { text: string; images?: string[] }>("changeQueued", ({ text, images = [], ...queued }) =>
-	ask((host) => host.editQueuedPrompt(sessionOf(queued.project), promptOf(queued), text, images, [])),
+	ask((host) => host.editQueuedPrompt(sessionOf(queued.project), promptOf(queued), text, images, [], [])),
 );
 
 host.on<Queued>("removeQueued", (queued) =>
@@ -286,7 +299,7 @@ host.on("failedPlugins", () => ask((host) => host.failedPlugins()));
 
 /** Brings the scripted host back: it stays away until a draft on the disk has this text. */
 host.on("callHost", async () => {
-	connection?.keepDraft({ identifier: "call", text: "Come back", images: [], comments: [], answers: [] });
+	connection?.keepDraft({ identifier: "call", text: "Come back", mentions: [], images: [], comments: [], answers: [] });
 	await connection?.flushDrafts();
 });
 

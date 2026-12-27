@@ -4,6 +4,7 @@ import type { ImagesTaken } from "./choices";
 import type { Drafts, EditDraft } from "./drafts";
 import type { OpenHostSession } from "./host-open-session";
 import type { ComposerImages, DraftImages } from "./images";
+import type { Mention } from "./mentions";
 import type { ShownImage } from "./shown-images";
 import type { SessionSource } from "./source";
 import type { ContentBlock, QueuedPrompt, QueuePause } from "jade-client";
@@ -16,6 +17,7 @@ import { fromSent } from "../changes/comments";
 import { isWritten } from "./drafts";
 import { readFromSession } from "./from-session";
 import { findProblem } from "./images";
+import { findMentions, fromPrompt, nameMention, toPrompt } from "./mentions";
 import { showMessageImage } from "./shown-images";
 import { messageKey, textOf } from "./transcript";
 
@@ -26,6 +28,9 @@ export type WaitingPrompt = {
 
 	/** It is empty in a prompt that has only images or comments. */
 	text: string;
+
+	/** The files that the text names. */
+	mentions: readonly Mention[];
 
 	images: readonly ShownImage[];
 
@@ -46,6 +51,10 @@ export type PromptEdit = {
 
 	text: string;
 	write: (text: string) => void;
+
+	/** The files that the text can name. */
+	mentions: readonly Mention[];
+	writeMentions: (mentions: readonly Mention[]) => void;
 
 	/** Those that it keeps. */
 	images: ComposerImages;
@@ -146,29 +155,47 @@ type QueueOptions = {
 /** The text of a message, its images and its comments. The person writes one text, after its images. */
 function readContent(content: readonly ContentBlock[]) {
 	const { own, comments } = splitComments(content);
+	const texts = own.filter((block) => isWritten(textOf(block)));
+	const [only] = texts;
+
+	// A client can send several texts, and only one from here has mentions.
+	const { text, mentions } =
+		texts.length === 1 && only.type === "text"
+			? fromPrompt(only.text, only.mentions)
+			: fromPrompt(texts.map(textOf).join("\n\n"));
 
 	return {
 		comments,
-		text: own.flatMap((block) => (isWritten(textOf(block)) ? [textOf(block)] : [])).join("\n\n"),
+		text,
+		mentions,
 		images: own.flatMap((block) => (block.type === "image" ? [showMessageImage(block)] : [])),
 	};
 }
 
 function readPrompt({ message, content, senders }: QueuedPrompt): WaitingPrompt {
-	const { text, images, comments } = readContent(content);
+	const { text, mentions, images, comments } = readContent(content);
 	const place = text === "" ? -1 : content.findIndex((block) => isWritten(textOf(block)));
 	const row = messageKey(message, place === -1 ? "rest" : place);
 	const sender = senders?.at(0);
-	const prompt = { identifier: message, images, comments, row };
+	const prompt = { identifier: message, mentions, images, comments, row };
 
 	return sender ? { ...prompt, text: readFromSession(sender, text).text, writer: sender.session } : { ...prompt, text };
 }
 
 /** The text that the agent got for a prompt, when it did. */
-function sentText({ transcript }: OpenHostSession, prompt: string): string | undefined {
+function sentText({ transcript }: OpenHostSession, prompt: string): Written | undefined {
 	const message = transcript.findLast((entry) => entry.type === "message" && entry.identifier === prompt);
 
-	return message?.type === "message" ? readContent(message.content).text : undefined;
+	return message?.type === "message" ? readContent(message.content) : undefined;
+}
+
+type Written = { text: string; mentions: readonly Mention[] };
+
+/** Whether an agent gets the same for two texts, which can name the same file by more or less of its path. */
+function isSameText(one: Written, other: Written): boolean {
+	const [first, second] = [one, other].map(({ text, mentions }) => toPrompt(text, mentions).text.trim());
+
+	return first === second;
 }
 
 /** The queue of the session `session`. `taken` is what its model takes of images. */
@@ -202,7 +229,7 @@ export function createQueue(
 
 		const sent = sentText(source.opened(session), draft.message);
 
-		if (sent !== undefined && sent.trim() === draft.text.trim()) return undefined;
+		if (sent && isSameText(sent, draft)) return undefined;
 
 		return { draft, ending: sent === undefined ? ("removed" as const) : ("sent" as const) };
 	});
@@ -219,7 +246,7 @@ export function createQueue(
 		const { text, images, originalText, originalImages } = draft;
 		const isOriginal = text === originalText && images.length === originalImages.length;
 
-		return !isOriginal && !(prompt && text === prompt.text && images.length === prompt.images.length);
+		return !isOriginal && !(prompt && isSameText(draft, prompt) && images.length === prompt.images.length);
 	};
 
 	/** Whether the field has the only copy of something. The text of a prompt that left is nowhere else. */
@@ -274,8 +301,8 @@ export function createQueue(
 
 		const text = draft.text.trim();
 		const isDone = prompt
-			? await actions.changeQueued(session, draft.message, text, draft.images, prompt.comments)
-			: await actions.sendAnother(session, text);
+			? await actions.changeQueued(session, draft.message, text, draft.images, prompt.comments, draft.mentions)
+			: await actions.sendAnother(session, text, draft.mentions);
 
 		isSaving.set(false);
 
@@ -292,12 +319,25 @@ export function createQueue(
 		return actions.removeQueued(session, identifier);
 	};
 
-	const restore = async ({ text, images, comments }: WaitingPrompt) => {
+	const restore = async ({ text, mentions, images, comments }: WaitingPrompt) => {
 		if (!(await leave())) return false;
 
 		// Together, so that the text cannot go without them.
 		batch(() => {
-			drafts.write(session, [drafts.read(session), text].filter(isWritten).join("\n\n"));
+			const known = [...drafts.readMentions(session)];
+			let restored = text;
+
+			// A file with the name of another one that the draft has gets more of its path.
+			for (const { start, end, mention } of findMentions(text, mentions).toReversed()) {
+				const named = nameMention(mention, known);
+
+				if (!known.includes(named)) known.push(named);
+
+				restored = restored.slice(0, start) + named.text + restored.slice(end);
+			}
+
+			drafts.write(session, [drafts.read(session), restored].filter(isWritten).join("\n\n"));
+			drafts.writeMentions(session, known);
 
 			if (images.length > 0) draftImages().addAgain(images);
 
@@ -320,6 +360,8 @@ export function createQueue(
 			identifier: draft.message,
 			text: draft.text,
 			write: (text) => write({ text }),
+			mentions: draft.mentions,
+			writeMentions: (mentions) => write({ mentions }),
 			images: {
 				images,
 				isAdding: false,
@@ -365,6 +407,7 @@ export function createQueue(
 			drafts.writeEdit(session, {
 				message: identifier,
 				text: prompt.text,
+				mentions: prompt.mentions,
 				images,
 				originalText: prompt.text,
 				originalImages: images,

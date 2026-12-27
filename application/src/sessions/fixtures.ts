@@ -246,7 +246,47 @@ export const newProjects: Project[] = ["Notes", "Website"].map((name) => ({
 	name,
 	folder: `/Users/person/Documents/${name}`,
 	folderExists: true,
+	worktrees: { newWorktree: false },
 }));
+
+/** The files that a search in each project finds. */
+export const files: Readonly<Record<string, readonly string[]>> = {
+	Application: [
+		"application/",
+		"application/src/",
+		"application/src/application.tsx",
+		"application/src/components/organisms/composer/",
+		"application/src/components/organisms/composer/arrival.ts",
+		"application/src/components/organisms/composer/attachment.tsx",
+		"application/src/components/organisms/composer/classes.ts",
+		"application/src/components/organisms/composer/index.tsx",
+		"application/src/components/organisms/composer/phone-bar.tsx",
+		"application/src/components/organisms/conversation/index.tsx",
+		"application/src/components/composer-place.ts",
+		"application/test/conversation.test.tsx",
+		"locales/en.yml",
+		"locales/pt.yml",
+		"skills/verify-application/features/composer.md",
+		"README.md",
+	],
+	Host: [
+		"Cargo.toml",
+		"README.md",
+		"crates/",
+		"crates/jade-host/src/files/index.rs",
+		"crates/jade-host/src/files/ranking.rs",
+		"crates/jade-runner/",
+		"crates/jade-runner/Cargo.toml",
+		"crates/jade-runner/README.md",
+		"crates/jade-runner/src/component.rs",
+		"crates/jade-runner/src/engine.rs",
+		"crates/jade-runner/src/lib.rs",
+		"crates/jade-runner/src/values/driver.rs",
+		"crates/jade-runner/tests/runner/engine test.rs",
+		"wit/host.wit",
+	],
+	Documentation: ["README.md", "threat-model.md", "guides/first-steps.md"],
+};
 
 /** What the session that waits asks, one of each kind: a permission, and the four ways to answer a question. */
 export const requests: Readonly<Record<string, Ask[]>> = {

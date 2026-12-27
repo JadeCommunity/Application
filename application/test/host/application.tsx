@@ -194,6 +194,8 @@ const connection: HostConnection = {
 			: { kind: "done", file: `/images/${image}.png` };
 	},
 	copyImage: (file) => refuse(`copy ${file}`),
+	searchSessionFiles: (session, query) => refuse(`look for ${query} in ${session}`),
+	searchProjectFiles: (project, query) => refuse(`look for ${query} in ${project}`),
 	saveImage: (file, name) => refuse(`save ${file} as ${name}`),
 	readDrafts: () => Promise.resolve([]),
 	keepDraft: () => {},

@@ -128,6 +128,7 @@ fn apply_details(details: &mut Session, update: SessionDetailsUpdate) -> bool {
 	changed |= replace_given(&mut details.settles_after_turn, update.settles_after_turn);
 	changed |= replace_given(&mut details.queue_paused, update.queue_paused);
 	changed |= replace_given(&mut details.woken_too_often, update.woken_too_often);
+	changed |= replace_given(&mut details.worktrees, update.worktrees);
 
 	// `null` clears the error, which is a value of its own.
 	changed |= replace_given(&mut details.error, update.error);

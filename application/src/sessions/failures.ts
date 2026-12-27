@@ -78,6 +78,9 @@ export function explainReason(reason: RequestFailure): string {
 
 			// The hint is of the plugin of the agent, in its words, with its commands between backquotes.
 			return reason.hint?.replaceAll("`", "") ?? t("failures.reasons.agentNotReady");
+		case "mentionOutside":
+		case "mentionInvalid":
+			return t(`failures.reasons.${reason.reason}`, { path: reason.path });
 		case "queueFull":
 			return t("failures.reasons.queueFull", { count: formatCount(reason.maximum) });
 		case "settingValueInvalid":
