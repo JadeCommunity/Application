@@ -14,8 +14,7 @@ export const sessions: SampleSession[] = [
 		agent: "claudeCode",
 		state: "waiting",
 		ageMinutes: 0,
-		linesAdded: 312,
-		linesRemoved: 18,
+		marks: { linesAdded: 312, linesRemoved: 18 },
 		usage: { usedTokens: 84_210, contextWindow: 200_000, cost: { amount: 0.31, currency: "USD" } },
 		transcript: [
 			personMessage("1", "Draw a simple shell for the new application, so that I can see it."),
@@ -42,8 +41,7 @@ export const sessions: SampleSession[] = [
 		agent: "pi",
 		state: "working",
 		ageMinutes: 4,
-		linesAdded: 86,
-		linesRemoved: 40,
+		marks: { linesAdded: 86, linesRemoved: 40 },
 		usage: { usedTokens: 174_500, contextWindow: 200_000, cost: { amount: 1.94, currency: "USD" } },
 		transcript: [
 			personMessage("1", "Start with the runner."),
@@ -94,8 +92,6 @@ export const sessions: SampleSession[] = [
 		agent: "pi",
 		state: "settled",
 		ageMinutes: 120,
-		linesAdded: 0,
-		linesRemoved: 0,
 		transcript: [
 			personMessage("1", "Do both plugins give the same actions?"),
 			agentMessage("2", "Yes, for all nine recordings."),
@@ -109,8 +105,7 @@ export const sessions: SampleSession[] = [
 		agent: "claudeCode",
 		state: "active",
 		ageMinutes: 1440,
-		linesAdded: 24,
-		linesRemoved: 9,
+		marks: { linesAdded: 24, linesRemoved: 9 },
 		usage: { usedTokens: 9800, contextWindow: 200_000 },
 		transcript: [
 			personMessage("1", "Name the new repositories in the threat model."),

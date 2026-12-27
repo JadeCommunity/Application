@@ -50,7 +50,12 @@ export function ViewPanel(properties: ViewPanelProperties) {
 								{(view) => {
 									const { content: Content } = view();
 
-									return <Content session={properties.session} />;
+									return (
+										<Content
+											session={properties.session}
+											isShown={properties.shown && properties.panel.open && inFront()}
+										/>
+									);
 								}}
 							</Each>
 							<If when={views().length === 0}>

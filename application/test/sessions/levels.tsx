@@ -14,8 +14,6 @@ const base = {
 	agent: "pi",
 	state: "active",
 	ageMinutes: 3,
-	linesAdded: 0,
-	linesRemoved: 0,
 } as const;
 
 const session = (identifier: string, title: string, changes: Partial<SampleSession> = {}): SampleSession => ({
@@ -100,7 +98,10 @@ const samples = createSamples(
 		),
 		session("five-other", "Sockets", { parent: "five-1", state: "working" }),
 		session("five-under-other", "Named pipes", { parent: "five-other", state: "working" }),
-		session("alone", "Write the threat model", { project: "Documentation", linesAdded: 24, linesRemoved: 9 }),
+		session("alone", "Write the threat model", {
+			project: "Documentation",
+			marks: { linesAdded: 24, linesRemoved: 9 },
+		}),
 		session("settled", "Round 5 of Jade", { state: "settled", ageMinutes: 900 }),
 		session("settled-under", "T-0140 Icons", { parent: "settled", state: "settled", ageMinutes: 950 }),
 	],

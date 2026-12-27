@@ -57,6 +57,7 @@ import { registerCommands } from "./commands/registry";
 import { ContrastReader } from "./components/atoms/contrast-reader";
 import { conversationWidth } from "./components/conversation-width";
 import { HAS_SYSTEM_BUTTONS } from "./components/header-items";
+import { BranchMark } from "./components/molecules/branch-mark";
 import { ContextRing } from "./components/molecules/context-ring";
 import { contextItem, ContextSheet } from "./components/molecules/context-sheet";
 import { EmptyPage } from "./components/molecules/empty-state";
@@ -112,6 +113,7 @@ import { createReading } from "./sessions/transcript";
 import { PLUGINS_PAGE } from "./settings/plugins";
 import { PROJECTS_PAGE } from "./settings/projects";
 import { increaseContrast } from "./themes/apply";
+import { createChangesView } from "./views/changes";
 import { viewRegistry } from "./views/registry";
 import { createStartedView } from "./views/started";
 
@@ -227,6 +229,29 @@ export function Application(properties: ApplicationProperties) {
 	const startedView = createStartedView(families);
 
 	cleanup(viewRegistry.register(startedView));
+
+	/** The views of the changes, by their plugin, with what takes each away. */
+	const changesViews = new Map<string, { view: SessionView; unregister: () => void }>();
+
+	// A plugin that is turned off takes its view along, and the tabs of it say so until it is back.
+	sessions.changes.onPlugins((plugins) => {
+		for (const [plugin, { unregister }] of changesViews)
+			if (!plugins.includes(plugin)) {
+				unregister();
+				changesViews.delete(plugin);
+			}
+
+		for (const plugin of plugins)
+			if (!changesViews.has(plugin)) {
+				const view = createChangesView(plugin, sessions.changes);
+
+				changesViews.set(plugin, { view, unregister: viewRegistry.register(view) });
+			}
+	});
+
+	cleanup(() => {
+		for (const { unregister } of changesViews.values()) unregister();
+	});
 
 	// The host tells what waits together with the rest of the session, so an answer to anything else has nowhere to go.
 	effect(() => {
@@ -844,6 +869,13 @@ export function Application(properties: ApplicationProperties) {
 		if (inputModality() === "keyboard") viewTabs?.focus();
 	};
 
+	/** Opens what the open session changed, which its header names. */
+	const openChanges = () => {
+		const [first] = changesViews.values();
+
+		if (first) openView(first.view);
+	};
+
 	const startedTools: StartedTools = {
 		families,
 		started: sessions.started,
@@ -1034,13 +1066,18 @@ export function Application(properties: ApplicationProperties) {
 							key={(identifier) => identifier}
 						>
 							{(identifier) => (
-								<ContextRing
-									usage={sessions.opened(identifier()).usage}
-									started={{
-										count: startedTools.count(identifier()),
-										total: sessions.started(identifier()).total,
-									}}
-								/>
+								<>
+									<If when={session()?.marks}>
+										{(marks) => <BranchMark marks={marks()} isShort={navigation.panelOpen()} onPress={openChanges} />}
+									</If>
+									<ContextRing
+										usage={sessions.opened(identifier()).usage}
+										started={{
+											count: startedTools.count(identifier()),
+											total: sessions.started(identifier()).total,
+										}}
+									/>
+								</>
 							)}
 						</Each>
 					}

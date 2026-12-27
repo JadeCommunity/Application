@@ -9,6 +9,8 @@ import { Share } from "nsh-extra";
 import { FileDialog } from "nsh/desktop";
 import { t } from "nsh/i18n";
 
+import { followChanges } from "../changes/follow";
+import { applyViewsChanges, marksOf, NO_VIEWS } from "../changes/views";
 import { applyChanges } from "../host/changes";
 import { createHostLink } from "../host/link";
 import { createHostPlugins } from "../plugins/host-source";
@@ -98,15 +100,28 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		tellGone();
 	});
 
+	const views = signal(NO_VIEWS);
+	const viewListeners: ((plugins: readonly string[]) => void)[] = [];
+
+	connection.onViews((changes) => {
+		views.update((current) => applyViewsChanges(current, changes));
+
+		if (!changes.views) return;
+
+		for (const listener of viewListeners) listener(untracked(views).plugins);
+	});
+
 	const timer = setInterval(() => now.set(Date.now()), AGE_INTERVAL_MILLISECONDS);
 	cleanup(() => clearInterval(timer));
 
 	const all = computed((previous: Session[] = []) => {
+		const told = views();
 		const context = {
 			projects: projects(),
 			isConnected: host.state().kind === "connected",
 			host: t("host.local"),
 			untitled: t("newSession.title"),
+			marksOf: (session: string) => marksOf(told, session),
 			now: now(),
 		};
 
@@ -168,6 +183,15 @@ export function createHostSessions(connection: HostConnection): SessionSource {
 		areAgentsLoaded,
 		plugins: createHostPlugins(connection, host),
 		projects: () => [...projects().values()],
+		changes: {
+			onPlugins: (listener) => {
+				viewListeners.push(listener);
+				listener(untracked(views).plugins);
+			},
+			follow: (shown) => followChanges(shown, (changes, listener) => connection.openChanges(changes, listener)),
+			refresh: (changes) => connection.refreshChanges(changes),
+			readFile: (file) => connection.readChangedFile(file),
+		},
 		open: (identifier) => followed.set(identifier),
 		opened: (identifier) => {
 			const current = opened();

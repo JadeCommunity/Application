@@ -29,7 +29,7 @@ function sent({ file, width, height }: (typeof pictures)[keyof typeof pictures],
 	};
 }
 
-const activity = { host: "MacBook Pro", state: "active", ageMinutes: 3, linesAdded: 0, linesRemoved: 0 } as const;
+const activity = { host: "MacBook Pro", state: "active", ageMinutes: 3 } as const;
 
 /** More messages with images than a window shows. */
 const many = Array.from({ length: 60 }, (_, index) => [

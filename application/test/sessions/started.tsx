@@ -13,8 +13,6 @@ const base = {
 	agent: "pi",
 	state: "active",
 	ageMinutes: 0,
-	linesAdded: 0,
-	linesRemoved: 0,
 } as const;
 
 const TITLE = "Round 6";

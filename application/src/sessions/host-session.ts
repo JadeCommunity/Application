@@ -1,6 +1,6 @@
 import type { ProjectLook } from "./project-look";
 import type { Session, SessionState } from "./session";
-import type { Session as HostSession } from "jade-client";
+import type { ChangeMarks, Session as HostSession } from "jade-client";
 
 import { findAgent } from "./agents";
 import { nameImages } from "./shown-images";
@@ -19,6 +19,9 @@ export type HostContext = {
 
 	/** The title of a session until its agent gives one. */
 	untitled: string;
+
+	/** What a plugin marks on a session. The lines that the host counts are only those of the edit tools (D-0175). */
+	marksOf: (session: string) => ChangeMarks | undefined;
 
 	/** The moment of the ages, in milliseconds. */
 	now: number;
@@ -52,8 +55,7 @@ export function toSession(session: HostSession, context: HostContext): Session {
 
 		// Whole, because the list puts the last change first, and two sessions that work would trade places all the time.
 		ageMinutes: Math.floor(Math.max(0, context.now - session.updatedAt) / MILLISECONDS_PER_MINUTE),
-		linesAdded: session.linesAdded,
-		linesRemoved: session.linesRemoved,
+		marks: context.marksOf(session.identifier),
 	};
 }
 

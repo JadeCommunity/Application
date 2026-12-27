@@ -9,7 +9,7 @@ import { createSamples } from "../src/sessions/samples";
 import { openWindow } from "../src/window";
 
 const settings = { host: "MacBook Pro", agent: "claudeCode" } as const;
-const activity = { state: "active", ageMinutes: 3, linesAdded: 1, linesRemoved: 1 } as const;
+const activity = { state: "active", ageMinutes: 3, marks: { linesAdded: 1, linesRemoved: 1 } } as const;
 
 const turns = Array.from({ length: 12 }, (_, index) => index + 1).flatMap((turn) => [
 	personMessage(`question-${turn}`, `Question number ${turn}`),

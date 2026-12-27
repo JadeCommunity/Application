@@ -13,8 +13,6 @@ const base = {
 	agent: "claudeCode",
 	state: "active",
 	ageMinutes: 3,
-	linesAdded: 0,
-	linesRemoved: 0,
 } as const;
 
 const COMMAND =

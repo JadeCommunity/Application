@@ -20,8 +20,6 @@ const working = Array.from({ length: 10 }, (_, index): SampleSession => ({
 	agent: "pi",
 	state: "working",
 	ageMinutes: index,
-	linesAdded: 0,
-	linesRemoved: 0,
 	transcript: [],
 }));
 

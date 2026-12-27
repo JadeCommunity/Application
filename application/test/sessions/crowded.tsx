@@ -14,11 +14,10 @@ const long: SampleSession = {
 	title: "Corrigir a sessão que expira enquanto a pessoa ainda escreve uma mensagem longa",
 	host: "build-server-for-continuous-integration.internal.example.com",
 	ageMinutes: 12,
-	linesAdded: 12_480,
-	linesRemoved: 0,
+	marks: { linesAdded: 12_480, linesRemoved: 0 },
 };
 
-const answered: SampleSession = { ...example, state: "active", linesAdded: 0, linesRemoved: 3 };
+const answered: SampleSession = { ...example, state: "active", marks: { linesAdded: 0, linesRemoved: 3 } };
 
 // 23 sessions, the settled ones first and more than the list has room for, with names longer than their room, one that adds without removing, ages
 // on both sides of the week after which a date shows, and the longest wait after a shorter one.

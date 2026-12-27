@@ -24,8 +24,6 @@ const session = (identifier: string, parent?: string, state: SessionState = "act
 	title: identifier,
 	host: "MacBook Pro",
 	agent: "pi",
-	linesAdded: 0,
-	linesRemoved: 0,
 });
 
 const names = (sessions: readonly Session[] = []) => sessions.map(({ identifier }) => identifier);

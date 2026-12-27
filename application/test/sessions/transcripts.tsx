@@ -16,8 +16,6 @@ const base = {
 	agent: "claudeCode",
 	state: "active",
 	ageMinutes: 0,
-	linesAdded: 0,
-	linesRemoved: 0,
 } as const;
 
 function call(identifier: string, title: string, changes: Partial<ToolCall> = {}): TranscriptEntry {

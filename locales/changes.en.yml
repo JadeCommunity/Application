@@ -1,0 +1,56 @@
+# What a session changed on the disk, as the plugin of git says it (T-0244).
+changes:
+  title: Changes
+  oneFile: 1 file
+  files: "%{count} files"
+  # In the row of a session and in its header, in the place of the branch.
+  worktrees: "%{count} worktrees"
+  # The button with the branch in the header.
+  open: "Show the changes in %{place}"
+  look: Look again
+  looking: Looking…
+  retry: Try again
+  # The folder that the session shares with others.
+  shared: "%{branch}, in the project folder"
+  noBranch: no branch
+  others: Other changes in this folder
+  more: Show more files
+  # A list has at most 1000 files.
+  left: "And %{count} more files, which do not fit in the list"
+  # Over the list of before. The reason is of the plugin, in its words.
+  problem: "The list may be out of date. The plugin said: %{reason}"
+  stopped: The list may be out of date, because the host stopped sending the changes.
+  comparison:
+    label: Compare with
+    current: "Changes: %{comparison}"
+    mainBranch:
+      title: Since the main branch
+      named: "Since %{branch}"
+      text: All that the branch has more, committed or not
+    uncommitted:
+      title: Not committed
+      text: Only what is in no commit yet
+  file:
+    label: "Change of %{path}"
+    added: new
+    deleted: deleted
+    renamed: renamed
+    binaryNote: binary
+    before: "Before: %{path}"
+    loading: Reading the change…
+    failed: "The change did not come. %{reason}"
+    sameContent: The content is the same. Only the name or the mode of the file changed.
+    binary: The file is no text, so there are no lines to show.
+    tooLarge: The change is longer than 4 MB and does not show here. Open the file in your editor.
+    gone: The file has no change any more.
+    unknown: This version of Jade cannot show this change.
+  empty:
+    loading: Looking for changes…
+    nothing: Nothing changed
+    nothingSinceMain: The files are as on the main branch.
+    nothingUncommitted: Everything is in a commit.
+    noRepository: No git repository
+    noRepositoryText: This session works in a folder without git, so there is nothing to compare with.
+    failed: The changes did not come
+    problem: "The plugin said: %{reason}"
+    stopped: The host stopped sending the changes.

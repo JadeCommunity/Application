@@ -41,8 +41,6 @@ const session = (
 	agent: "claudeCode",
 	state,
 	ageMinutes: 1,
-	linesAdded: 0,
-	linesRemoved: 0,
 	transcript: [],
 });
 

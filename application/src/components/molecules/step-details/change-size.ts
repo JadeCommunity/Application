@@ -41,7 +41,8 @@ export function measureChange({ oldText, newText }: Pick<Diff, "oldText" | "newT
 	};
 }
 
-function countColumns(line: string): number {
+/** How many columns a line takes. */
+export function countColumns(line: string): number {
 	let columns = 0;
 
 	for (const character of line) columns += widthOf(character, columns);
@@ -57,7 +58,10 @@ function widthOf(character: string, columns: number): number {
 }
 
 /** How wide `DiffView` draws a change that does not wrap, when a character is `character` points wide. */
-export function changeWidth({ columns, numberColumns }: ChangeSize, character: number): number {
+export function changeWidth(
+	{ columns, numberColumns }: Pick<ChangeSize, "columns" | "numberColumns">,
+	character: number,
+): number {
 	// The numbers before and after, the sign with a space, and two columns that it keeps free at the end.
 	return Math.ceil((columns + 2 * numberColumns + 4) * character) + AROUND;
 }

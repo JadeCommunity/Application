@@ -27,7 +27,7 @@ function picture({ file, width, height }: (typeof pictures)[keyof typeof picture
 	return { image: copyPicture(file, copy), mediaType: "image/png", length: 0, width, height };
 }
 
-const activity = { host: "MacBook Pro", ageMinutes: 3, linesAdded: 0, linesRemoved: 0 } as const;
+const activity = { host: "MacBook Pro", ageMinutes: 3 } as const;
 
 /** Longer than the window, except for the sessions that say otherwise, because a prompt mostly goes to its end. */
 const before = [

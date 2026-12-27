@@ -1,13 +1,13 @@
 import type { Diff } from "jade-client";
-import type { JSX, ViewRef } from "nsh";
+import type { ViewRef } from "nsh";
 
-import { ScrollRegion } from "@jade/components/scroll-region";
 import { computed, inputModality, signal, Text, View } from "nsh";
 import { DiffView } from "nsh/base";
 
 import { boxHeight } from "./box-height";
 import { changeWidth, measureChange } from "./change-size";
 import { stepDetailsClasses } from "./classes";
+import { WideLines } from "./wide-lines";
 
 /**
  * The most lines and characters, before and after, of a change that is as high as its lines. NSH draws every one of them
@@ -27,9 +27,6 @@ const BOX_HEIGHT = 384;
 
 /** The size of the text, in points. */
 const FONT_SIZE = 12;
-
-/** How many characters measure the width of one, which is a part of a point. */
-const MEASURED = "0".repeat(500);
 
 type ChangeProperties = {
 	/** The change, with the path of its file, which also names the language of its text. */
@@ -116,7 +113,11 @@ export function Change(properties: ChangeProperties) {
 				onFocusOut={() => isReached.set(false)}
 			>
 				<If when={isWide()} else={drawLines()}>
-					<WideLines label={properties.label} width={(character) => changeWidth(size(), character)}>
+					<WideLines
+						label={properties.label}
+						fontSize={FONT_SIZE}
+						width={(character) => changeWidth(size(), character)}
+					>
 						{drawLines()}
 					</WideLines>
 				</If>
@@ -128,45 +129,6 @@ export function Change(properties: ChangeProperties) {
 					<View testID="changeRing" class={classes().ring()} style={{ pointerEvents: "none" }} />
 				</If>
 			</View>
-		</>
-	);
-}
-
-type WideLinesProperties = {
-	label: string;
-
-	/** How wide the lines are when a character is that wide, in points. */
-	width: (character: number) => number;
-
-	children: JSX.Element;
-};
-
-/**
- * Lines at their full width, which scroll sideways. A `DiffView` scrolls them too, but tells nobody how far they go, and
- * only the pointer moves them there. The numbers of the lines go out of sight with this.
- */
-function WideLines(properties: WideLinesProperties) {
-	const character = signal<number | undefined>(undefined);
-	const classes = () => stepDetailsClasses();
-
-	return (
-		<>
-			<View accessibilityElementsHidden class={classes().measure()}>
-				<Text
-					class={classes().measured()}
-					style={{ fontSize: FONT_SIZE }}
-					onLayout={({ bounds }) => character.set(bounds.size.width / MEASURED.length)}
-				>
-					{MEASURED}
-				</Text>
-			</View>
-			<If when={character()}>
-				{(measured) => (
-					<ScrollRegion horizontal label={properties.label}>
-						<View style={{ width: properties.width(measured()) }}>{properties.children}</View>
-					</ScrollRegion>
-				)}
-			</If>
 		</>
 	);
 }

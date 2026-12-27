@@ -11,7 +11,9 @@ import { t } from "nsh/i18n";
 import { ageOf, countLive, standingOf } from "../../../sessions/family";
 import { describeAge, formatAge, formatCount } from "../../../sessions/format";
 import { needsPerson, settlingName, settlingOf } from "../../../sessions/session";
+import { LineCounts } from "../../atoms/line-counts";
 import { StateMark } from "../../atoms/state-mark";
+import { describePlace } from "../../describe-place";
 import { SETTLING_ICONS } from "../../settling-icons";
 import { summarizeFamily } from "../../summarize-family";
 import { ListedSession } from "../listed-session";
@@ -92,6 +94,13 @@ export function SessionRow(properties: SessionRowProperties) {
 		return family && countLive(family) > 0 ? summarizeFamily({ ...family.counts, finished: 0 }) : undefined;
 	};
 
+	/** Where it works stands in the place of its host, unless others go on under it. */
+	const detail = () => {
+		const shown = marks();
+
+		return summary() ?? (shown && describePlace(shown));
+	};
+
 	const state = () => {
 		const shown = standing();
 		const name = shown === "resting" ? t("started.state.resting") : t(`sessionRow.${shown}`);
@@ -115,10 +124,11 @@ export function SessionRow(properties: SessionRowProperties) {
 		return names;
 	};
 
-	const lines = () => ({ added: properties.session.linesAdded, removed: properties.session.linesRemoved });
+	/** What the plugin of git says about it. Without that plugin, or without git, there is nothing (D-0175). */
+	const marks = () => properties.session.marks;
 
 	const changesLabel = () => {
-		const { added, removed } = lines();
+		const { linesAdded: added = 0, linesRemoved: removed = 0 } = marks() ?? {};
 
 		if (added + removed === 0) return undefined;
 
@@ -142,7 +152,7 @@ export function SessionRow(properties: SessionRowProperties) {
 			stops={properties.stops}
 			state={state()}
 			notes={notes()}
-			summary={summary()}
+			summary={detail()}
 			fold={properties.onFoldChange && { isOpen: properties.isUnfolded === true, onChange: properties.onFoldChange }}
 			marks={(look) => (
 				<>
@@ -174,14 +184,7 @@ export function SessionRow(properties: SessionRowProperties) {
 				</>
 			)}
 			changes={
-				<>
-					<If when={lines().added > 0}>
-						<Text class={classes().added()}>{`+${formatCount(lines().added)}`}</Text>
-					</If>
-					<If when={lines().removed > 0}>
-						<Text class={classes().removed()}>{`−${formatCount(lines().removed)}`}</Text>
-					</If>
-				</>
+				<If when={marks()}>{(shown) => <LineCounts added={shown().linesAdded} removed={shown().linesRemoved} />}</If>
 			}
 			changesLabel={changesLabel()}
 			action={action()}
