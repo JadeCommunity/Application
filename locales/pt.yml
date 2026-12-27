@@ -832,12 +832,27 @@ projectPicker:
   # The button of the dialog of the system that picks the folder.
   add: Adicionar projeto
 modelPicker:
-  label: "Modelo e esforço: %{name}"
-  name: "%{model}, %{effort}"
   models: Modelo
   effort: Esforço
   withoutEffort: Este modelo não tem níveis de esforço.
   none: Nenhum modelo
+# O modelo, o esforço e o modo de permissão, em um painel sob o composer.
+agentPicker:
+  title: Modelo e permissões
+  addFavorite: Adicionar aos favoritos
+  removeFavorite: Remover dos favoritos
+  noFavoritesTouch: Segure um modelo para achá-lo aqui.
+  # O que está escolhido, como "Opus 5.5, High, Ask".
+  label: "Modelo, esforço e modo de permissão: %{names}"
+  # The agent takes longer than a moment for what the person picked. It stands in the place of the effort.
+  changing: mudando…
+  search: Buscar modelos
+  agents: Agentes
+  favorites: Favoritos
+  everyAgent: Todos os agentes
+  notFound: Nenhum modelo corresponde a “%{search}”.
+  noFavorites: Aperte a estrela de um modelo para achá-lo aqui.
+  withoutModes: "%{agent} não tem modos de permissão."
 # The button that closes a sheet in which a person chooses something.
 choiceSheet:
   close: Fechar
@@ -959,6 +974,8 @@ failures:
     modeNotOffered: O agente não oferece mais este modo de permissão. Escolha outro.
     configurationOptionNotFound: O agente não oferece esta opção agora. Envie uma mensagem primeiro e depois tente de novo.
     configurationOptionValueInvalid: O agente não oferece mais esta opção. Escolha outra.
+    # Stands alone, without what did not happen, because the model may have changed.
+    effortNotSet: O agente não está rodando com o esforço que você escolheu. O composer mostra com o que ele roda.
     requestClosed: O agente não espera mais por isto.
     answerInvalid: O agente não aceita esta resposta. Escolha outra.
     pluginNotFound: O host não tem mais este plugin.

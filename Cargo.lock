@@ -1204,7 +1204,7 @@ dependencies = [
 [[package]]
 name = "jade-host"
 version = "0.1.0"
-source = "git+https://github.com/JadeCommunity/Host?rev=eae82707112fef5719ef271e3fad2f069587492f#eae82707112fef5719ef271e3fad2f069587492f"
+source = "git+https://github.com/JadeCommunity/Host?rev=edc5d1060e8c1b358e45a5aca6f1be6a3bf2a6ce#edc5d1060e8c1b358e45a5aca6f1be6a3bf2a6ce"
 dependencies = [
  "base64",
  "humantime",
@@ -1243,7 +1243,7 @@ dependencies = [
 [[package]]
 name = "jade-protocol"
 version = "0.1.0"
-source = "git+https://github.com/JadeCommunity/Host?rev=eae82707112fef5719ef271e3fad2f069587492f#eae82707112fef5719ef271e3fad2f069587492f"
+source = "git+https://github.com/JadeCommunity/Host?rev=edc5d1060e8c1b358e45a5aca6f1be6a3bf2a6ce#edc5d1060e8c1b358e45a5aca6f1be6a3bf2a6ce"
 dependencies = [
  "schemars",
  "serde",

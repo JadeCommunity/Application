@@ -48,6 +48,9 @@ export function explainFailure({ action, reason, option }: Failure): string {
 	// The value that shows is the one that the host has, so there is no session to look at.
 	if (action === "setting" && reason.reason === "unanswered") return t("failures.settingUnanswered");
 
+	// The model may have changed all the same, and what the session runs with shows under the composer.
+	if (reason.reason === "effortNotSet") return t("failures.reasons.effortNotSet");
+
 	const failure = t(
 		action === "option"
 			? `failures.options.${isOneOf(NAMED_OPTIONS, option) ? option : "other"}`

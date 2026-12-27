@@ -293,7 +293,7 @@ test("leads to the plugins when the host has no agent at all", async () => {
 	const application = await open("./no-agents-at-all.tsx", WINDOW);
 
 	expect(application.shows("text:Jade has no agent to work with")).toBe(true);
-	expect([application.count("id:modelPicker"), application.count("role:button[Look for agents again]")]).toEqual([
+	expect([application.count("id:agentPicker"), application.count("role:button[Look for agents again]")]).toEqual([
 		0, 0,
 	]);
 

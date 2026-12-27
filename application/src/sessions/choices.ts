@@ -1,3 +1,4 @@
+import type { ModelShelf } from "./model-shelf";
 import type { ProjectLook } from "./project-look";
 import type { Session } from "./session";
 import type { SessionSource } from "./source";
@@ -45,8 +46,15 @@ export type ModelChoice = {
 	/** The images that the model takes. It is absent while nobody knows the model. */
 	images?: ImagesTaken;
 
-	pickModel: (agent: Agent, model: AgentModel) => void;
+	/** Takes a model, with that effort when one is named. */
+	pickModel: (agent: Agent, model: AgentModel, effort?: string) => void;
 	pickEffort: (effort: string) => void;
+
+	/** What the person picked and the host did not answer yet, once that takes longer than a moment. */
+	picking?: { model: AgentModel; effort?: ConfigurationOptionChoice };
+
+	/** The effort of each model and the favorites, which this device remembers. */
+	shelf: ModelShelf;
 
 	/** There is none where no other agent can be picked. */
 	refresh?: AgentRefresh;
@@ -74,12 +82,13 @@ type NewSessionChoicesOptions = {
 	onChange: (settings: NewSessionSettings) => void;
 	onNewProject: () => void;
 	refresh: AgentRefresh;
+	shelf: ModelShelf;
 };
 
 /** What a new session can start with. */
 export function newSessionChoices(
 	{ agents: allAgents, projects, starting }: Pick<SessionSource, "agents" | "projects"> & { starting: Starting },
-	{ settings, onChange, onNewProject, refresh }: NewSessionChoicesOptions,
+	{ settings, onChange, onNewProject, refresh, shelf }: NewSessionChoicesOptions,
 ): ComposerChoices {
 	const agents = allAgents();
 	const agent = agents.find((candidate) => candidate.identifier === settings.agent);
@@ -104,9 +113,17 @@ export function newSessionChoices(
 						efforts: model?.efforts ?? [],
 						effort: model?.efforts?.find((candidate) => candidate.value === settings.model?.effort),
 						images: imagesTaken(model),
-						pickModel: (picked, pickedModel) => onChange(withModel(settings, picked, pickedModel)),
+						pickModel: (picked, pickedModel, effort) => {
+							shelf.keepEffort(picked.identifier, pickedModel.value, effort);
+							onChange(withModel(settings, picked, pickedModel, effort));
+						},
 						refresh,
-						pickEffort: (effort) => onChange({ ...settings, model: model && { model: model.value, effort } }),
+						pickEffort: (effort) => {
+							if (agent && model) shelf.keepEffort(agent.identifier, model.value, effort);
+
+							onChange({ ...settings, model: model && { model: model.value, effort } });
+						},
+						shelf,
 					}
 				: undefined,
 		mode:
@@ -130,6 +147,9 @@ function imagesTaken(...models: (Pick<ConfigurationOptionChoice, "images"> | und
 	return known.length > 0 ? (known.find((model) => model.images)?.images?.mediaTypes ?? []) : undefined;
 }
 
+/** A value of an option of a session on its way to its agent, with the effort that goes with a model. */
+export type SlowPick = { option: string; value: string; effort?: string };
+
 type SessionChoicesOptions = {
 	session: Session;
 
@@ -138,14 +158,19 @@ type SessionChoicesOptions = {
 
 	onUse: (used: UsedModel) => void;
 
-	/** The person picks a value of an option of the session, such as its model. */
-	onChoose: (option: string, value: string) => void;
+	/** The person picks a value of an option of the session, such as its model, which can take an effort with it. */
+	onChoose: (option: string, value: string, effort?: string) => void;
+
+	/** A value that the person picked and that the host takes its time for. */
+	slowPick?: SlowPick;
+
+	shelf: ModelShelf;
 };
 
 /** What a session that started can change, which is what its agent offers. It keeps its project and its agent. */
 export function sessionChoices(
 	{ agents, opened }: Pick<SessionSource, "agents" | "opened">,
-	{ session, agent, onUse, onChoose }: SessionChoicesOptions,
+	{ session, agent, onUse, onChoose, slowPick, shelf }: SessionChoicesOptions,
 ): ComposerChoices {
 	const current = (option: SelectControl | undefined) =>
 		option?.choices.find((choice) => choice.value === option.currentValue);
@@ -159,10 +184,29 @@ export function sessionChoices(
 
 	const known = agents().find((candidate) => candidate.identifier === agent);
 
+	/** The models of the session, with the levels of each one, which only the list of the agents has. */
+	const models = () =>
+		modelOption?.choices.map((choice) => ({
+			...known?.models?.find((candidate) => candidate.value === choice.value),
+			...choice,
+		}));
+
+	/** The model and the effort on their way. A pick of another option, such as the mode, is none of them. */
+	const picking = (): ModelChoice["picking"] => {
+		if (!slowPick || ![modelOption?.identifier, effortOption?.identifier].includes(slowPick.option)) return undefined;
+
+		const isModel = slowPick.option === modelOption?.identifier;
+		const value = isModel ? slowPick.value : modelOption?.currentValue;
+		const effort = isModel ? slowPick.effort : slowPick.value;
+		const model = models()?.find((candidate) => candidate.value === value);
+
+		return model && { model, effort: model.efforts?.find((level) => level.value === effort) };
+	};
+
 	return {
 		model: modelOption &&
 			known && {
-				agents: [{ ...known, state: "installed", models: modelOption.choices }],
+				agents: [{ ...known, state: "installed", models: models() }],
 				agent,
 				model: current(modelOption),
 				efforts: effortOption?.choices ?? [],
@@ -171,12 +215,25 @@ export function sessionChoices(
 					current(modelOption),
 					known.models?.find((model) => model.value === modelOption.currentValue),
 				),
-				pickModel: (_, model) => {
-					onUse({ agent: known.identifier, model: { model: model.value, effort: effortOption?.currentValue } });
-					onChoose(modelOption.identifier, model.value);
+				pickModel: (_, model, effort) => {
+					const isCurrent = model.value === modelOption.currentValue;
+
+					shelf.keepEffort(known.identifier, model.value, effort);
+					onUse({
+						agent: known.identifier,
+						model: { model: model.value, effort: effort ?? effortOption?.currentValue },
+					});
+
+					if (!isCurrent) return onChoose(modelOption.identifier, model.value, effort);
+
+					if (effortOption && effort !== undefined) onChoose(effortOption.identifier, effort);
 				},
+				picking: picking(),
+				shelf,
 				pickEffort: (effort) => {
 					if (!effortOption) return;
+
+					shelf.keepEffort(known.identifier, modelOption.currentValue, effort);
 
 					onUse({ agent: known.identifier, model: { model: modelOption.currentValue, effort } });
 					onChoose(effortOption.identifier, effort);
