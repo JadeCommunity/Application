@@ -13,6 +13,7 @@ use jade_protocol::ConfigurationOption;
 use jade_protocol::PromptQueue;
 use jade_protocol::SessionError;
 use jade_protocol::SessionSnapshot;
+use jade_protocol::SlashCommand;
 use jade_protocol::Turn;
 use jade_protocol::TurnTimes;
 use jade_protocol::Usage;
@@ -34,6 +35,9 @@ pub struct OpenSessionChanges {
 
 	/// All that the person can change, such as the model. Empty until the agent said what it offers.
 	pub options: Option<Vec<ConfigurationOption>>,
+
+	/// All the commands that the agent has, which a message can begin with. Empty until the agent said them.
+	pub commands: Option<Vec<SlashCommand>>,
 
 	/// All that waits for the person.
 	pub waiting: Option<Vec<Ask>>,
@@ -69,6 +73,7 @@ pub struct OpenSessionShare {
 	transcript: TranscriptShare,
 	turn: Option<CurrentTurn>,
 	options: Option<Vec<ConfigurationOption>>,
+	commands: Option<Vec<SlashCommand>>,
 	waiting: Option<Vec<Ask>>,
 	usage: Option<Usage>,
 	queue: Option<PromptQueue>,
@@ -90,6 +95,7 @@ impl Share for OpenSessionShare {
 			transcript: None,
 			turn: None,
 			options: None,
+			commands: None,
 			waiting: None,
 			usage: None,
 			queue: None,
@@ -100,6 +106,7 @@ impl Share for OpenSessionShare {
 			change.transcript = self.transcript.update(&state.transcript, &source.marks);
 			change.turn = changed(&mut self.turn, &CurrentTurn::of(state));
 			change.options = changed(&mut self.options, &state.configuration_options);
+			change.commands = changed(&mut self.commands, &state.slash_commands);
 			change.waiting = changed(&mut self.waiting, &waiting_in(state));
 			change.usage = changed(&mut self.usage, &state.usage);
 			change.queue = changed(&mut self.queue, &state.queue);
@@ -112,6 +119,7 @@ impl Share for OpenSessionShare {
 			|| change.transcript.is_some()
 			|| change.turn.is_some()
 			|| change.options.is_some()
+			|| change.commands.is_some()
 			|| change.waiting.is_some()
 			|| change.usage.is_some()
 			|| change.queue.is_some()

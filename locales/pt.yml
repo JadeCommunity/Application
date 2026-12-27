@@ -690,9 +690,12 @@ composer:
     placeholder: Peça algo ao agente
     # O mesmo onde o campo tem espaço. Um @ abre a lista dos arquivos.
     placeholderWithFiles: Peça algo ao agente, @ cita arquivos
+    # O mesmo para um agente que tem comandos, que uma / abre.
+    placeholderWithCommands: Peça algo ao agente, / comandos, @ arquivos
     # While the agent works on the last message.
     next: Escreva a próxima mensagem
     nextWithFiles: Próxima mensagem, @ cita arquivos
+    nextWithCommands: Próxima mensagem, / comandos, @ arquivos
     # The same in the one line of a phone, between its buttons.
     nextLine: Próxima mensagem
   send: Enviar

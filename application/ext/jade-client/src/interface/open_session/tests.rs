@@ -124,6 +124,10 @@ fn the_first_changes_are_the_whole_session() -> TestResult {
 	let options = changes.options.ok_or("no options")?;
 	assert_eq!(options, state(&topic.reading)?.configuration_options);
 
+	let commands = changes.commands.ok_or("no commands")?;
+	assert_eq!(commands, state(&topic.reading)?.slash_commands);
+	assert!(!commands.is_empty());
+
 	return Ok(());
 }
 
@@ -141,6 +145,7 @@ fn a_session_without_a_snapshot_says_only_that_it_loads() {
 			transcript: None,
 			turn: None,
 			options: None,
+			commands: None,
 			waiting: None,
 			usage: None,
 			queue: None,

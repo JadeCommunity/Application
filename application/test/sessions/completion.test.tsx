@@ -140,6 +140,44 @@ test("keeps the mention with the draft, in the queue and in the transcript, and 
 	expect(application.value("label:Changing a queued message")).toBe("See ");
 });
 
+describe("the commands of the agent", () => {
+	test("open with a slash that begins the message, and say what they do and take", async () => {
+		const application = await openSession();
+
+		await type(application, "/re");
+		expect(rows(application).slice(0, 2)).toEqual([
+			"> /review [branch]: Review the changes of this branch",
+			"/release-notes <version>: Write the notes of the next release from the commits",
+		]);
+
+		await press(application, "down", "enter");
+		expect([application.value(PROMPT), application.count(LIST)]).toEqual(["/release-notes ", 0]);
+	});
+
+	test("send one that is there whole with one Return", async () => {
+		const application = await openSession();
+
+		await type(application, "/review");
+		expect(application.count(LIST)).toBe(1);
+		await press(application, "enter");
+		expect(application.value(PROMPT)).toBe("");
+	});
+
+	test("stay away from a path, from the rest of a message, and from an agent that has none", async () => {
+		const application = await openSession();
+
+		await type(application, "/etc/hosts");
+		expect(application.count(LIST)).toBe(0);
+		await press(application, "mod+a", "backspace");
+		await type(application, "See /review");
+		expect(application.count(LIST)).toBe(0);
+
+		await application.press("text:Update the threat model >> nth=0");
+		await type(application, "/");
+		expect(application.count(LIST)).toBe(0);
+	});
+});
+
 describe("in a new session", () => {
 	test("looks in its project, and nowhere without one", async () => {
 		const application = await openSession();

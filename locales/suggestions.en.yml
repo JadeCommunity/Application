@@ -1,5 +1,8 @@
 # The list over the composer while the person types a word after an `@`, with the files and the folders that it can mean.
 suggestions:
+  # The list after a slash that begins the message. The description is in the words of the agent.
+  commands: Commands of the agent
+  command: "%{name}: %{description}"
   files: Files and folders
   # The end of a row, for a file that the agent of this session edited.
   changed: Changed

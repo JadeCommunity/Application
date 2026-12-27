@@ -2,7 +2,7 @@ import type { HostImage } from "jade-client";
 
 import { host } from "nsh";
 
-import { files, newProjects, requests, sessions } from "../../src/sessions/fixtures";
+import { commands, files, newProjects, requests, sessions } from "../../src/sessions/fixtures";
 import { createSamples } from "../../src/sessions/samples";
 import { openWindow } from "../../src/window";
 import { openStorage } from "./storage";
@@ -11,6 +11,7 @@ const store = await openStorage();
 const drafts = await store.read();
 
 const samples = createSamples(sessions, {
+	commands,
 	files,
 	newProjects,
 	requests,

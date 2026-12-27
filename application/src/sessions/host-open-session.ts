@@ -9,6 +9,7 @@ import type {
 	PromptQueue,
 	RequestFailure,
 	SelectControl,
+	SlashCommand,
 	TranscriptChanges,
 	TranscriptEntry,
 	Usage,
@@ -33,6 +34,9 @@ export type OpenHostSession = {
 	/** What the person can change, such as the model. Empty until the agent said what it offers. */
 	options: readonly ConfigurationOption[];
 
+	/** The commands that a message can begin with. Empty until the agent said them, and for one that has none. */
+	commands: readonly SlashCommand[];
+
 	/** What waits for the person. */
 	waiting: readonly Ask[];
 
@@ -51,6 +55,7 @@ export const UNOPENED_SESSION: OpenHostSession = {
 	status: "loading",
 	transcript: [],
 	options: [],
+	commands: [],
 	waiting: [],
 	closed: [],
 	usage: {},
@@ -67,6 +72,7 @@ export function applySessionChanges(session: OpenHostSession, changes: OpenSessi
 			: session.transcript,
 		turn: changes.turn ?? session.turn,
 		options: changes.options ?? session.options,
+		commands: changes.commands ?? session.commands,
 		waiting: changes.waiting ?? session.waiting,
 		closed: changes.closed.length > 0 ? [...session.closed, ...changes.closed] : session.closed,
 		usage: changes.usage ?? session.usage,

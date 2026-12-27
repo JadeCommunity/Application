@@ -673,9 +673,12 @@ composer:
     placeholder: Ask the agent
     # The same where the field has the room for it. An @ opens the list of the files.
     placeholderWithFiles: Ask the agent, @ for files
+    # The same for an agent that has commands, which a / opens.
+    placeholderWithCommands: Ask the agent, / for commands, @ for files
     # While the agent works on the last message.
     next: Write the next message
     nextWithFiles: Next message, @ for files
+    nextWithCommands: Next message, / for commands, @ for files
     # The same in the one line of a phone, between its buttons.
     nextLine: Next message
   send: Send

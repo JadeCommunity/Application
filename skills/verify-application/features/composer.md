@@ -27,6 +27,7 @@ Code: `application/src/components/organisms/composer`, `application/src/componen
 - `composer-images-remove` takes an image away with the button on it, or with Delete while the keyboard is on it. The keyboard goes on with the next one.
 - `composer-images-refused` says beside the images what cannot be sent and what to do, before the person sends: the model takes no images or not their type, they are too large together, or a file is no image. On macOS another type becomes a PNG or a JPEG, and a large image gets smaller.
 - `composer-files` opens a list over the field with an `@` at the start of a word, with the files and folders of the project by parts of their paths in any order, and what the session changed first. The arrows go through it, Return, Tab and a press take one, and Escape closes it and leaves the text. The name is a mention from then on: it goes with one Backspace, stays with the draft and in the queue, and shows in the transcript.
+- `composer-commands` opens the same list with a slash that begins the message, with the commands that the agent of the session told, what each one does and what it takes. A command that is there whole goes with one Return. An agent without commands, a new session, and a path at the start of a message open nothing.
 - `composer-stop-all` has "Stop all" beside the button that stops the agent, while sessions under this one go on. In a field narrower than 512 points it stands in the row under it.
 
 ## How to get to it (user POV)
@@ -330,6 +331,23 @@ Preconditions: a session is open. The first one of the samples has a request ove
   await application.keyboard.press("enter");
   await application.waitUntil(() => application.value(prompt) === "");
   await shot("queued");
+  STEPS
+  ```
+
+- `composer-commands`.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-commands" --size 728x640 <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  await application.press("text:Run plugins in JavaScript");
+  await application.type(prompt, "/");
+  await application.waitFor("text:/review");
+  await shot("start");
+  await application.type(prompt, "rel");
+  await application.waitFor("text:/review", { state: "gone" });
+  await application.keyboard.press("enter");
+  expect(application.value(prompt)).toBe("/release-notes ");
+  await shot("taken");
   STEPS
   ```
 

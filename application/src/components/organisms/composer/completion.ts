@@ -1,12 +1,13 @@
 import type { Mention } from "../../../sessions/mentions";
 import type { Suggestion } from "../../molecules/suggestions";
-import type { FileSearchOutcome, FoundFile } from "jade-client";
+import type { FileSearchOutcome, FoundFile, SlashCommand } from "jade-client";
 import type { Accessor } from "nsh";
 
-import { fileIcon, folderIcon } from "@jade/icons";
+import { fileIcon, folderIcon, squareSlashIcon } from "@jade/icons";
 import { announce, cleanup, computed, effect, keymap, platform, signal, untracked } from "nsh";
 import { t } from "nsh/i18n";
 
+import { findCommands, readCommandQuery } from "../../../sessions/commands";
 import { formatCount } from "../../../sessions/format";
 import { describeFile, findMentions, nameMention, readQuery } from "../../../sessions/mentions";
 
@@ -27,6 +28,9 @@ type CompletionOptions = {
 	text: Accessor<string>;
 	files: Accessor<ComposerFiles | undefined>;
 
+	/** The commands of the agent, which a message can begin with. */
+	commands: Accessor<readonly SlashCommand[]>;
+
 	/** Whether the keyboard writes in the field, and no input method composes a word. */
 	isWriting: Accessor<boolean>;
 
@@ -34,8 +38,15 @@ type CompletionOptions = {
 	replace: (start: number, end: number, text: string) => void;
 };
 
+/** What an item of the list stands for. */
+type Hit = { file: FoundFile } | { command: SlashCommand };
+
+type Hits = { hits: readonly Hit[]; total: number; isReading: boolean };
+
 /** What a search found, for the word that it was for. */
-type Found = { start: number; query: string; files: readonly FoundFile[]; total: number; isReading: boolean };
+type Found = Hits & { start: number; query: string };
+
+type Word = { start: number; end: number; query: string; isCommand: boolean };
 
 export type Completion = {
 	/** Whether the list shows. */
@@ -56,12 +67,18 @@ export type Completion = {
 	/** Takes an item, or the marked one. It says whether there was one. */
 	take: (identifier?: string) => boolean;
 
+	/** Takes the marked one as Return does, which sends a command that is there whole. */
+	submit: () => boolean;
+
+	/** What the list has, for screen readers. */
+	label: Accessor<string>;
+
 	/** Leaves the text as it is, and stays away until another word begins. */
 	close: () => void;
 };
 
-/** Finds what the word at the caret can become, while it begins with an `@`. */
-export function createCompletion({ text, files, isWriting, replace }: CompletionOptions): Completion {
+/** Finds what the word at the caret can become: a file after an `@`, or a command after a slash that begins the message. */
+export function createCompletion({ text, files, commands, isWriting, replace }: CompletionOptions): Completion {
 	const caret = signal<number>();
 	const found = signal<Found>();
 	const chosen = signal<string>();
@@ -70,21 +87,51 @@ export function createCompletion({ text, files, isWriting, replace }: Completion
 	const closed = signal<number>();
 
 	const word = computed(
-		() => {
+		(): Word | undefined => {
 			const place = caret();
 			const { mentions = [], search } = files() ?? {};
 
-			if (place === undefined || !search || !isWriting()) return undefined;
+			if (place === undefined || !isWriting()) return undefined;
 
-			const read = readQuery(text(), place);
+			const command = commands().length > 0 ? readCommandQuery(text(), place) : undefined;
+
+			if (command) return { ...command, isCommand: true };
+
+			const read = search && readQuery(text(), place);
 
 			// A name that is there already is no search.
 			const isMention = findMentions(text(), mentions).some(({ start }) => start === read?.start);
 
-			return isMention ? undefined : read;
+			return isMention || !read ? undefined : { ...read, isCommand: false };
 		},
 		{ equals: (one, other) => one?.start === other?.start && one?.end === other?.end && one?.query === other?.query },
 	);
+
+	/** What looks for a word. It gives nothing when it could not look. */
+	const searchFor = (current: Word | undefined): ((query: string) => Promise<Hits | undefined>) | undefined => {
+		if (current?.isCommand)
+			return (query) => {
+				const { commands: hits, total } = findCommands(commands(), query);
+
+				return Promise.resolve({ hits: hits.map((command) => ({ command })), total, isReading: false });
+			};
+
+		const search = files()?.search;
+
+		return (
+			search &&
+			(async (query) => {
+				const outcome = await search(query);
+
+				// A host that is away says so elsewhere, and a list for it would only be in the way.
+				if (outcome.kind === "failed") return undefined;
+
+				const { files: hits, total, reading = false } = outcome.found;
+
+				return { hits: hits.map((file) => ({ file })), total, isReading: reading };
+			})
+		);
+	};
 
 	const active = computed(() => (word()?.start === closed() ? undefined : word()));
 
@@ -95,7 +142,7 @@ export function createCompletion({ text, files, isWriting, replace }: Completion
 		return current && held?.start === current.start ? held : undefined;
 	});
 
-	const items = computed(() => shown()?.files.map(describe) ?? []);
+	const items = computed(() => shown()?.hits.map(describe) ?? []);
 	const marked = computed(() => {
 		const held = items().find(({ identifier }) => identifier === chosen());
 
@@ -106,19 +153,22 @@ export function createCompletion({ text, files, isWriting, replace }: Completion
 	const status = computed(() => {
 		const current = shown();
 
-		if (!current || current.files.length > 0) return undefined;
+		if (!current || current.hits.length > 0) return undefined;
 
 		if (current.isReading) return t("suggestions.reading");
 
 		// The person went on to write after a word that is no file.
-		return current.query === "" || /\s/.test(current.query) ? undefined : t("suggestions.none");
+		if (current.query === "" || /\s/.test(current.query)) return undefined;
+
+		// A message can begin with a path too, and no list stands in its way.
+		return active()?.isCommand ? undefined : t("suggestions.none");
 	});
 
 	const isOpen = computed(() => items().length > 0 || status() !== undefined);
 
 	effect(() => {
 		const current = active();
-		const search = untracked(files)?.search;
+		const search = untracked(() => searchFor(current));
 		let isOver = false;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -132,21 +182,14 @@ export function createCompletion({ text, files, isWriting, replace }: Completion
 		const { start, query } = current;
 
 		const look = async () => {
-			const outcome = await search(query.trim());
+			const result = await search(query.trim());
 
 			if (isOver) return;
 
-			// A host that is away says so elsewhere, and a list for it would only be in the way.
-			const {
-				files: hits,
-				total,
-				reading = false,
-			} = outcome.kind === "done" ? outcome.found : { files: [], total: 0, reading: false };
-
 			chosen.set(undefined);
-			found.set(outcome.kind === "done" ? { start, query, files: hits, total, isReading: reading } : undefined);
+			found.set(result && { ...result, start, query });
 
-			if (reading) timer = setTimeout(() => void look(), READING_MILLISECONDS);
+			if (result?.isReading) timer = setTimeout(() => void look(), READING_MILLISECONDS);
 		};
 
 		void look();
@@ -160,7 +203,7 @@ export function createCompletion({ text, files, isWriting, replace }: Completion
 	// The caret is in the text, so screen readers hear of the list only from here.
 	effect(() => {
 		const current = shown();
-		const first = current?.files.at(0);
+		const first = current?.hits.at(0);
 		const said = untracked(status);
 
 		if (!first) {
@@ -190,21 +233,41 @@ export function createCompletion({ text, files, isWriting, replace }: Completion
 		announce(next.label);
 	};
 
+	/** The name of a file in this text, which it can have from now on. */
+	const mention = (file: FoundFile) => {
+		const { mentions = [], writeMentions } = files() ?? {};
+		const named = nameMention(file, mentions);
+
+		if (!mentions.includes(named)) writeMentions?.([...mentions, named]);
+
+		return named.text;
+	};
+
 	const take = (identifier = marked()) => {
 		const current = active();
-		const file = shown()?.files.find(({ path }) => path === identifier);
-		const { mentions = [], writeMentions } = files() ?? {};
+		const hit = shown()?.hits.find((each) => describe(each).identifier === identifier);
 
-		if (!current || !file) return false;
+		if (!current || !hit) return false;
 
-		const mention = nameMention(file, mentions);
+		const written = "command" in hit ? `/${hit.command.name}` : mention(hit.file);
 		const isFollowed = /^\s/.test(text().slice(current.end));
 
-		if (!mentions.includes(mention)) writeMentions?.([...mentions, mention]);
-
-		replace(current.start, current.end, isFollowed ? mention.text : `${mention.text} `);
+		replace(current.start, current.end, isFollowed ? written : `${written} `);
 
 		return true;
+	};
+
+	const submit = () => {
+		const current = active();
+
+		// Another Return would be of no use then.
+		if (current?.isCommand && marked() === `/${current.query}`) {
+			close();
+
+			return false;
+		}
+
+		return take();
 	};
 
 	const close = () => closed.set(word()?.start);
@@ -225,11 +288,34 @@ export function createCompletion({ text, files, isWriting, replace }: Completion
 		status,
 		moveCaret: (place) => caret.set(place),
 		take,
+		submit,
+		label: () => t(active()?.isCommand ? "suggestions.commands" : "suggestions.files"),
 		close,
 	};
 }
 
-function describe(file: FoundFile): Suggestion {
+function describe(hit: Hit): Suggestion {
+	return "command" in hit ? describeCommand(hit.command) : describeFound(hit.file);
+}
+
+function describeCommand({ name, description, inputHint }: SlashCommand): Suggestion {
+	const written = `/${name}`;
+
+	// A skill says what it is for in as many lines as it likes.
+	const detail = description.replaceAll(/\s+/g, " ").trim();
+	const called = inputHint ? `${written} ${inputHint}` : written;
+
+	return {
+		identifier: written,
+		icon: squareSlashIcon,
+		name: written,
+		hint: inputHint,
+		detail,
+		label: detail === "" ? called : t("suggestions.command", { name: called, description: detail }),
+	};
+}
+
+function describeFound(file: FoundFile): Suggestion {
 	const { name, folder } = describeFile(file);
 	const isFolder = file.kind === "folder";
 	const place = folder === "" ? name : t("suggestions.file", { name, folder });

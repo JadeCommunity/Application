@@ -1,6 +1,14 @@
 import type { SamplePlugins } from "../plugins/samples";
 import type { SampleSession } from "./samples";
-import type { Agent, Ask, ConfigurationOptionChoice, ImageSupport, PluginSettings, Project } from "jade-client";
+import type {
+	Agent,
+	Ask,
+	ConfigurationOptionChoice,
+	ImageSupport,
+	PluginSettings,
+	Project,
+	SlashCommand,
+} from "jade-client";
 
 import { agentMessage, personMessage } from "./messages";
 
@@ -286,6 +294,27 @@ export const files: Readonly<Record<string, readonly string[]>> = {
 		"wit/host.wit",
 	],
 	Documentation: ["README.md", "threat-model.md", "guides/first-steps.md"],
+};
+
+/** The commands of an agent, of the kinds that Pi has: those of its extensions, the templates of prompts and the skills. */
+export const commands: Readonly<Record<string, readonly SlashCommand[]>> = {
+	pi: [
+		{ name: "review", description: "Review the changes of this branch", inputHint: "[branch]" },
+		{
+			name: "release-notes",
+			description: "Write the notes of the next release from the commits",
+			inputHint: "<version>",
+		},
+		{
+			name: "skill:humanizer",
+			description: "Rewrite AI-sounding text so it reads like the writer without changing what it says",
+		},
+		{
+			name: "skill:jade-rust",
+			description: "Rust rules of the Jade repositories, with the shared lints and the ban on unsafe",
+		},
+		{ name: "skill:jade-workflow", description: "How a task goes from its worktree to a pull request" },
+	],
 };
 
 /** What the session that waits asks, one of each kind: a permission, and the four ways to answer a question. */

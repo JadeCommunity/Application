@@ -603,6 +603,7 @@ export function Conversation(properties: ConversationProperties) {
 							images={properties.images}
 							comments={properties.comments}
 							files={properties.files}
+							commands={properties.opened.commands}
 							onOpenImages={openImages}
 							requests={properties.requests}
 							queue={properties.queue}

@@ -8,6 +8,7 @@ import type { PluginOffProperties } from "../../molecules/plugin-off";
 import type { ComposerArrival, Surface } from "./arrival";
 import type { ComposerFiles } from "./completion";
 import type { MainAction } from "./phone-bar";
+import type { SlashCommand } from "jade-client";
 import type { Bounds, InputRef, InputStyle, LayoutAnimationAnimation, PasteEvent, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
@@ -119,6 +120,7 @@ const QUEUE_SHARE = 0.45;
 const QUEUE_HEIGHTS = { least: 76, most: platform.desktop ? 184 : 264 };
 
 const NO_COMMENTS: ComposerComments = { comments: [] };
+const NO_COMMANDS: readonly SlashCommand[] = [];
 
 type ComposerProperties = {
 	/**
@@ -162,6 +164,9 @@ type ComposerProperties = {
 
 	/** The files that the text names, and the search for others. */
 	files?: ComposerFiles;
+
+	/** The commands of the agent. A session that has not started has none yet. */
+	commands?: readonly SlashCommand[];
 
 	/** The person opened one of them large. */
 	onOpenImages: (images: readonly ShownImage[], index: number) => void;
@@ -449,6 +454,7 @@ export function Composer(properties: ComposerProperties) {
 	const completion = createCompletion({
 		text: draft,
 		files,
+		commands: () => properties.commands ?? NO_COMMANDS,
 		isWriting: () => hasKeyboard() && !isComposing(),
 		replace,
 	});
@@ -589,6 +595,11 @@ export function Composer(properties: ComposerProperties) {
 		if (!platform.desktop && isLine() && isRunning()) return t("composer.prompt.nextLine");
 
 		// In a narrow field the hint would take a second line. A phone has the whole width once the text has the focus.
+		const hasCommands = (properties.commands?.length ?? 0) > 0;
+
+		if (platform.desktop && hasCommands && files()?.search && width() >= HINT_WIDTH)
+			return t(isRunning() ? "composer.prompt.nextWithCommands" : "composer.prompt.placeholderWithCommands");
+
 		if (files()?.search && (platform.desktop ? width() >= HINT_WIDTH : fontScale() <= LARGEST_LINE_SCALE))
 			return t(isRunning() ? "composer.prompt.nextWithFiles" : "composer.prompt.placeholderWithFiles");
 
@@ -641,7 +652,7 @@ export function Composer(properties: ComposerProperties) {
 			onPosition={suggestionRoom.place}
 		>
 			<Suggestions
-				label={t("suggestions.files")}
+				label={completion.label()}
 				items={completion.items()}
 				marked={completion.marked()}
 				status={completion.status()}
@@ -831,7 +842,7 @@ export function Composer(properties: ComposerProperties) {
 						onEscape={completion.isOpen() ? completion.close : edit() ? cancelEdit : properties.onEscape}
 						onUp={hasQueue() && !edit() ? () => focusQueue?.() : undefined}
 						onSubmit={() => {
-							if (!completion.take()) submit();
+							if (!completion.submit()) submit();
 						}}
 					/>
 				</If>

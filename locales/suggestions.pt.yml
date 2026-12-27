@@ -1,5 +1,8 @@
 # A lista acima do campo enquanto a pessoa digita uma palavra depois de um `@`, com os arquivos e as pastas possíveis.
 suggestions:
+  # A lista depois de uma barra que começa a mensagem. A descrição vem nas palavras do agente.
+  commands: Comandos do agente
+  command: "%{name}: %{description}"
   files: Arquivos e pastas
   # O fim de uma linha, para um arquivo que o agente desta sessão editou.
   changed: Alterado

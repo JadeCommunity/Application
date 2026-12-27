@@ -26,6 +26,7 @@ import type {
 	RequestFailure,
 	RequestOutcome,
 	SessionCreateParameters,
+	SlashCommand,
 	StopReason,
 	TranscriptEntry,
 	Usage,
@@ -110,6 +111,9 @@ export type SampleData = {
 
 	/** The paths of the files of each project, by its name. A folder ends with a slash. */
 	files: Readonly<Record<string, readonly string[]>>;
+
+	/** The commands of each agent, by its identifier. */
+	commands: Readonly<Record<string, readonly SlashCommand[]>>;
 
 	/** What sessions started with. One that is not here has the first model of its agent. */
 	starts: Readonly<Record<string, SessionCreateParameters>>;
@@ -636,6 +640,7 @@ I am done.`,
 				transcript,
 				turn: turnOf(identifier, turn),
 				options: optionsOf(session),
+				commands: data.commands?.[session.start.agent] ?? [],
 				waiting,
 				closed,
 				usage,

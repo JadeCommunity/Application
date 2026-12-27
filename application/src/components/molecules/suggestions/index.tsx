@@ -14,6 +14,9 @@ export type Suggestion = {
 	icon: Glyph;
 	name: string;
 
+	/** What the person writes after it, such as the argument of a command. */
+	hint?: string;
+
 	/** What tells it from others of that name. It is cut at its start when it `isPath`. */
 	detail: string;
 	isPath?: boolean;
@@ -126,6 +129,7 @@ export function Suggestions(properties: SuggestionsProperties) {
 									<Icon glyph={item().icon} size={platform.desktop ? 14 : 18} class={row().icon()} />
 									<View class={row().texts()}>
 										<SingleLine text={item().name} class={row().name()} onCutChange={(isCut) => cutName.set(isCut)} />
+										<If when={item().hint}>{(hint) => <Text class={row().hint()}>{hint()}</Text>}</If>
 										<If when={item().detail !== ""}>
 											<SingleLine
 												text={item().detail}
