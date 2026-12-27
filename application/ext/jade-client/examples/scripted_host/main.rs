@@ -21,6 +21,8 @@ use jade_host::agent_status::add_agent_methods;
 use jade_host::configuration::EnvironmentChanges;
 use jade_host::environment::CaptureOptions;
 use jade_host::environment::HostEnvironment;
+use jade_host::plugin_switch::PluginSwitches;
+use jade_host::plugin_switch::add_plugin_methods;
 use jade_host::project::Projects;
 use jade_host::project::add_project_methods;
 use jade_host::session_store::DATABASE_FILE_NAME;
@@ -51,6 +53,7 @@ use tokio::select;
 use tokio::signal::unix::Signal;
 use tokio::signal::unix::SignalKind;
 use tokio::signal::unix::signal;
+use tokio::sync::Mutex;
 use tokio::time::sleep;
 
 mod plugin;
@@ -146,18 +149,25 @@ async fn serve(folder: &Path, terminate: &mut Signal) -> Result<Ending, Failure>
 	// No agent here runs `jade mcp`. The samples start a session with the secret that this gives an agent.
 	let access = Some(AgentAccess { program: env::current_exe()?, socket: listener.path().to_owned() });
 
-	let listed_plugins = Arc::clone(&plugins);
-
 	let sessions = Sessions::new(
-		AgentRuntime { plugins, environment, statuses: statuses.clone(), access },
+		AgentRuntime { plugins: Arc::clone(&plugins), environment, statuses: statuses.clone(), access },
 		state.session_folders()?,
 		SessionOptions::default(),
 		host_settings,
 		store,
 	)?;
 
+	let switches = Arc::new(PluginSwitches {
+		plugins: Arc::clone(&plugins),
+		settings: Arc::clone(&settings),
+		sessions: sessions.clone(),
+		statuses: statuses.clone(),
+		changing: Mutex::default(),
+	});
+
 	let work = sessions.clone();
-	let router = add_host_status(Router::new(), status, listed_plugins, move || return work.work());
+	let router = add_host_status(Router::new(), status, plugins, move || return work.work());
+	let router = add_plugin_methods(router, &switches);
 	let router = add_session_methods(add_agent_methods(router, &statuses), &sessions);
 	let router = add_setting_methods(add_project_methods(router, &projects, &sessions), &settings);
 	let server = Server::new(router);

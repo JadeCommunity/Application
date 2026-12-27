@@ -35,6 +35,7 @@ export function createHostPlugins(connection: HostConnection, host: HostLink): P
 		isLoaded,
 		failed,
 		drafts: createDraftMemory(),
+		switchPlugin: (plugin, enabled, endsWork) => connection.switchPlugin(plugin, enabled, endsWork),
 		changeSetting: (plugin, key, value) => connection.changeSetting(plugin, key, value),
 	};
 }

@@ -47,6 +47,7 @@ export function createLostConnection(reason: string): HostConnection {
 		bringBackSession: refuse,
 		refreshAgents: refuse,
 		changeSetting: refuse,
+		switchPlugin: refuse,
 		failedPlugins: refuse,
 		addImage: () => Promise.resolve({ kind: "refused", reason: "unreadable" }),
 		addImageFiles: () => Promise.resolve([]),
