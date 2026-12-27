@@ -5,6 +5,7 @@ use jade_client::Backoff;
 use jade_client::Client;
 use jade_client::ClientConfiguration;
 use jade_client::Listing;
+use jade_client::RequestError;
 use jade_client::Status;
 use jade_client::interface::AskSummary;
 use jade_client::interface::SessionSummary;
@@ -15,11 +16,16 @@ use jade_protocol::AgentIdentifier;
 use jade_protocol::Project;
 use jade_protocol::Session;
 use jade_protocol::SessionCreateParameters;
+use jade_protocol::SessionDeleteError;
+use jade_protocol::SessionDeleteOutcome;
+use jade_protocol::SessionDeleteParameters;
+use jade_protocol::SessionDeletion;
 use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionState;
 use jade_protocol::location::host_log_path_in;
 use jade_protocol::location::socket_path_in;
 use jade_protocol::method::SessionCreate;
+use jade_protocol::method::SessionDelete;
 use jade_protocol::method::SessionParameters;
 use jade_protocol::method::SessionSettle;
 use std::error::Error;
@@ -322,6 +328,43 @@ async fn a_session_that_the_person_settles_changes_in_the_list() -> TestResult {
 	settled[2].1 = SessionState::Settled;
 
 	application.shows(&settled).await?;
+
+	return Ok(());
+}
+
+#[tokio::test]
+async fn a_session_that_is_deleted_leaves_the_lists_of_both_devices() -> TestResult {
+	let computer = Computer::new()?;
+	let mut application = computer.open_application();
+	let mut other = computer.open_application();
+
+	application.shows(&SESSIONS).await?;
+	other.shows(&SESSIONS).await?;
+
+	let session = application.sessions.borrow().entries[1].identifier.clone();
+	let client = application.host.client();
+
+	// The session works, and nobody agreed to end that.
+	let parameters = SessionDeleteParameters { session, agreed: Some(SessionDeletion::default()) };
+	let refused = client.request::<SessionDelete>(&parameters).await;
+	let deletion = SessionDeletion { works: true, ..SessionDeletion::default() };
+
+	let Err(RequestError::Method(SessionDeleteError::DeletionNotAgreed(reason))) = refused else {
+		return Err(format!("the host did not ask: {refused:?}").into());
+	};
+
+	assert_eq!(reason.deletion, deletion);
+
+	let parameters = SessionDeleteParameters { agreed: Some(deletion), ..parameters };
+	let deleted = client.request::<SessionDelete>(&parameters).await?;
+
+	assert_eq!(deleted.outcome, SessionDeleteOutcome::Deleted);
+
+	let mut left = SESSIONS.to_vec();
+	left.remove(1);
+
+	application.shows(&left).await?;
+	other.shows(&left).await?;
 
 	return Ok(());
 }

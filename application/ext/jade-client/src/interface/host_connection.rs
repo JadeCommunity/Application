@@ -61,6 +61,9 @@ use jade_protocol::QueuedPromptParameters;
 use jade_protocol::SelectValue;
 use jade_protocol::Session;
 use jade_protocol::SessionCreateParameters;
+use jade_protocol::SessionDeleteOutcome;
+use jade_protocol::SessionDeleteParameters;
+use jade_protocol::SessionDeletion;
 use jade_protocol::SessionIdentifier;
 use jade_protocol::SessionPromptError;
 use jade_protocol::SessionPromptParameters;
@@ -92,6 +95,7 @@ use jade_protocol::method::SessionBringBack;
 use jade_protocol::method::SessionCancel;
 use jade_protocol::method::SessionCancelStarted;
 use jade_protocol::method::SessionCreate;
+use jade_protocol::method::SessionDelete;
 use jade_protocol::method::SessionParameters;
 use jade_protocol::method::SessionPrompt;
 use jade_protocol::method::SessionReadImage;
@@ -438,6 +442,27 @@ impl HostConnection {
 	/// Settles a session (D-0069). One that runs a turn settles when the turn ends.
 	pub async fn settle_session(this: Instance<Self>, session: String) -> RequestOutcome {
 		return request::<SessionSettle>(this, SessionParameters { session: SessionIdentifier::new(session) }).await;
+	}
+
+	/// Deletes a session for good, with every one under it, after the person agreed to what goes. Their agents end first,
+	/// so it can take some seconds. When more goes than `agreed` says, it fails with `deletionNotAgreed` and what goes now,
+	/// and nothing is deleted. A host from before it settles the session, which fails with `settledInstead`.
+	pub async fn delete_session(
+		this: Instance<Self>,
+		session: String,
+		agreed: Plain<SessionDeletion>,
+	) -> RequestOutcome {
+		let parameters = SessionDeleteParameters { session: SessionIdentifier::new(session), agreed: Some(agreed.0) };
+
+		return send::<SessionDelete>(&client(&this), &parameters)
+			.await
+			.and_then(|result| {
+				return match result.outcome {
+					SessionDeleteOutcome::Deleted => Ok(()),
+					_ => Err(LocalFailure::SettledInstead.into()),
+				};
+			})
+			.into();
 	}
 
 	/// Makes a settled session active again. One that settles when its turn ends stays active instead.

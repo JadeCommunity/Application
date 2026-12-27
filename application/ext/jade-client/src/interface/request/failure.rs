@@ -16,6 +16,7 @@ use jade_protocol::QueueSendNowError;
 use jade_protocol::SessionCancelError;
 use jade_protocol::SessionCancelStartedError;
 use jade_protocol::SessionCreateError;
+use jade_protocol::SessionDeleteError;
 use jade_protocol::SessionPromptError;
 use jade_protocol::SessionReadImageError;
 use jade_protocol::SessionSetConfigurationOptionError;
@@ -43,6 +44,7 @@ pub enum RequestFailure {
 	SessionCancelStarted(#[from] SessionCancelStartedError),
 	SessionSettle(#[from] SessionSettleError),
 	SessionBringBack(#[from] SessionBringBackError),
+	SessionDelete(#[from] SessionDeleteError),
 	SessionSetConfigurationOption(#[from] SessionSetConfigurationOptionError),
 	PermissionAnswer(#[from] PermissionAnswerError),
 	QuestionAnswer(#[from] QuestionAnswerError),
@@ -76,6 +78,10 @@ pub enum LocalFailure {
 	/// What was asked, or the answer to it, does not fit in a message of the protocol.
 	#[error("the message is too long")]
 	MessageTooLong,
+
+	/// The host is from before sessions could be deleted. It settled the session, which is still there.
+	#[error("the host settled the session instead")]
+	SettledInstead,
 
 	/// The session that opens is gone.
 	#[error("the session is gone")]
