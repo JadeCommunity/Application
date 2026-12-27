@@ -727,6 +727,21 @@ describe("a session that is slow or not there", () => {
 		return application;
 	}
 
+	for (const platform of ["macos", "android"] as const)
+		test(`shows no card without a message, also while the host has not brought the session: ${platform}`, async () => {
+			const size = platform === "android" ? { width: 393, height: 852 } : {};
+			const application = await open("./queues.tsx", { ...WINDOW, ...size, platform, clock: {} });
+
+			await application.host.send("keepBack", true);
+			await application.press("text:No message >> nth=0");
+			await application.wait(REST);
+			expect(application.layout("id:queue")?.height ?? 0).toBe(0);
+
+			await application.host.send("keepBack", false);
+			await application.wait(REST);
+			expect(application.layout("id:queue")?.height ?? 0).toBe(0);
+		});
+
 	test("saves a change that was kept once, after the host brought its message", async () => {
 		const application = await startWithChange("k");
 
