@@ -1,3 +1,4 @@
+import type { ChangesSource } from "../changes/source";
 import type { SamplePlugins } from "../plugins/samples";
 import type { DraftStore } from "./draft-store";
 import type { Session, SessionState } from "./session";
@@ -7,12 +8,17 @@ import type {
 	Agent,
 	Ask,
 	AskSummary,
+	ChangedContent,
+	ChangeMarks,
+	ChangesParameters,
+	Comparison,
 	ConfigurationOption,
 	ConfigurationOptionChoice,
 	CurrentTurn,
 	HostImage,
 	ImageContent,
 	ImageOutcome,
+	OpenChanges,
 	Project,
 	PromptQueue,
 	QueuedPrompt,
@@ -27,6 +33,7 @@ import type {
 import { batch, Image, signal } from "nsh";
 import { t } from "nsh/i18n";
 
+import { followChanges } from "../changes/follow";
 import { createSamplePlugins } from "../plugins/samples";
 import { agentIdentifier, findAgent } from "./agents";
 import { createMemoryStore } from "./draft-store";
@@ -37,6 +44,9 @@ import { copyPicture, pictures } from "./pictures";
 import { addCosts, NOTHING_STARTED } from "./started";
 
 const HOST = "MacBook Pro";
+
+/** The plugin that gives the view of the changes here. */
+const CHANGES_PLUGIN = "git";
 
 const DONE: RequestOutcome = { kind: "done" };
 
@@ -53,6 +63,17 @@ export type SampleSession = Session & {
 	/** What its agent says about its context and its cost. */
 	usage?: Usage;
 };
+
+/** What a plugin says about the changes of the sessions, in the place of git. */
+export type SampleChanges = {
+	/** By the session. Of one that is not here, the plugin finds no repository. */
+	told: Readonly<Record<string, Partial<Record<Comparison, SampleTold>>>>;
+
+	/** The change of a file, by its path. */
+	files: Readonly<Record<string, ChangedContent>>;
+};
+
+type SampleTold = Pick<OpenChanges, "repositories" | "problem">;
 
 /** What the samples offer to choose from, and what their agents ask. */
 export type SampleData = {
@@ -78,6 +99,9 @@ export type SampleData = {
 	/** Where the drafts are, in the place of the disk, and the images in them. */
 	drafts: DraftStore;
 	images: HostImage[];
+
+	/** What a plugin says about the changes of the sessions. Without it no plugin gives a view of them. */
+	changes: SampleChanges;
 
 	/** What sessions started with. One that is not here has the first model of its agent. */
 	starts: Readonly<Record<string, SessionCreateParameters>>;
@@ -108,6 +132,18 @@ export type SampleSessions = SessionSource & {
 
 	/** Another client answers the first request of a session. */
 	answerElsewhere: (session: string, name?: string) => void;
+
+	/** The plugin says something else about the changes of a session, or nothing any more. */
+	setChanges: (session: string, told: Partial<Record<Comparison, SampleTold>> | undefined) => void;
+
+	/** The plugin has another change of a file. */
+	setChangedFile: (path: string, content: ChangedContent) => void;
+
+	/** The plugin marks something else on a session. */
+	setMarks: (session: string, marks: ChangeMarks | undefined) => void;
+
+	/** The person turned the plugin of the changes off, or on again. */
+	setChangesPlugin: (isOn: boolean) => void;
 
 	/** Every request fails with this from now on, as with a host that is away, until there is no failure. */
 	setFailure: (failure: RequestFailure | undefined) => void;
@@ -187,6 +223,47 @@ export function createSamples(initial: SampleSession[], data: Partial<SampleData
 		width: images.get(file)?.width ?? 0,
 		height: images.get(file)?.height ?? 0,
 	});
+
+	const changedFiles = new Map(Object.entries(data.changes?.files ?? {}));
+	const toldChanges = new Map(Object.entries(data.changes?.told ?? {}));
+	const changesListeners = new Set<() => void>();
+	const changesPluginListeners: ((plugins: readonly string[]) => void)[] = [];
+	let isChangesPluginOn = data.changes !== undefined;
+
+	const changesPlugins = () => (isChangesPluginOn ? [CHANGES_PLUGIN] : []);
+
+	/** What the plugin says about a session. It answers after a moment, and then with each change. */
+	const openChanges = ({ session, comparison }: ChangesParameters, listener: (told: OpenChanges) => void) => {
+		const tell = () => {
+			const { repositories, problem } = toldChanges.get(session)?.[comparison] ?? {};
+
+			// A host keeps the list of before beside a problem.
+			listener({ status: "ready", repositories: repositories ?? (problem === undefined ? [] : undefined), problem });
+		};
+
+		const answer = () => void pass().then(tell);
+
+		answer();
+		changesListeners.add(answer);
+
+		return () => void changesListeners.delete(answer);
+	};
+
+	const changes: ChangesSource = {
+		onPlugins: (listener) => {
+			changesPluginListeners.push(listener);
+			listener(changesPlugins());
+		},
+		follow: (shown) => followChanges(shown, openChanges),
+		refresh: () => request(() => {}),
+		readFile: async ({ path }) => {
+			await pass();
+
+			if (failure) return { kind: "failed", failure };
+
+			return { kind: "done", content: changedFiles.get(path) ?? { type: "gone" } };
+		},
+	};
 
 	/** The session that is open. */
 	const followed = signal<string>();
@@ -493,6 +570,7 @@ I am done.`,
 		agents,
 		areAgentsLoaded: () => true,
 		plugins: createSamplePlugins(data.plugins ?? defaultPlugins, request, switchAgents),
+		changes,
 		projects,
 		open: (identifier) => followed.set(identifier),
 		opened: (identifier) => {
@@ -560,8 +638,6 @@ I am done.`,
 					agent: findAgent(start.agent),
 					state: "active",
 					ageMinutes: 0,
-					linesAdded: 0,
-					linesRemoved: 0,
 				};
 
 				all.update((sessions) => [session, ...sessions]);
@@ -766,6 +842,18 @@ I am done.`,
 			const [asked] = details().get(session)?.waiting ?? [];
 
 			batch(() => close(session, asked.identifier, { ...asked, status: "answered", answeredBy: { name } }));
+		},
+		setChanges: (session, told) => {
+			toldChanges.set(session, told ?? {});
+
+			for (const listener of changesListeners) listener();
+		},
+		setChangedFile: (path, content) => void changedFiles.set(path, content),
+		setMarks: (session, marks) => change(session, (current) => ({ ...current, marks })),
+		setChangesPlugin: (isOn) => {
+			isChangesPluginOn = isOn;
+
+			for (const listener of changesPluginListeners) listener(changesPlugins());
 		},
 		setFailure: (next) => {
 			failure = next;

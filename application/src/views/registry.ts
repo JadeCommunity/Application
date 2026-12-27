@@ -10,6 +10,9 @@ import { createRegistry } from "../registry";
 export type SessionViewProperties = {
 	/** The session that the tab belongs to. It follows the session as that changes. */
 	session: Session;
+
+	/** Whether the person can see it now, and not another tab, another session or a closed panel. */
+	isShown: boolean;
 };
 
 /** What a view has to say before it opens. */

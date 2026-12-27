@@ -20,8 +20,6 @@ function session(title: string, usage?: Usage): SampleSession {
 		agent: "pi",
 		state: "active",
 		ageMinutes: 0,
-		linesAdded: 0,
-		linesRemoved: 0,
 		transcript: [personMessage("1", "Go on."), agentMessage("2", "Done.")],
 		usage,
 	};

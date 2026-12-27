@@ -29,8 +29,6 @@ const sessions = Array.from({ length: 500 }, (_, index): SampleSession => {
 		agent: "pi",
 		state: state(index),
 		ageMinutes: index * 7,
-		linesAdded: 0,
-		linesRemoved: 0,
 		transcript: [personMessage("1", `This is ${title}.`)],
 	};
 });

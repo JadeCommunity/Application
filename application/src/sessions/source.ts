@@ -1,3 +1,4 @@
+import type { ChangesSource } from "../changes/source";
 import type { HostLink } from "../host/link";
 import type { PluginSource } from "../plugins/source";
 import type { DraftStore } from "./draft-store";
@@ -93,6 +94,9 @@ export type SessionSource = SessionRequests & {
 	plugins: PluginSource;
 
 	projects: Accessor<Project[]>;
+
+	/** What plugins say about what the sessions changed. */
+	changes: ChangesSource;
 
 	/** Follows a session with its transcript, in the place of the last one. The one that it follows already goes on. */
 	open: (session: string) => void;

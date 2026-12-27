@@ -1,4 +1,5 @@
 import type { Session } from "../../../sessions/session";
+import type { ViewPage } from "../../../views/pages";
 import type { SessionView } from "../../../views/registry";
 import type { NavStackState } from "nsh/base";
 
@@ -9,6 +10,7 @@ import { platform, View } from "nsh";
 import { createNavStack, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
+import { ViewPagesContext } from "../../../views/pages";
 import { LastingDialog } from "../../atoms/lasting-dialog";
 import { MissingView } from "../../molecules/missing-view";
 import { SheetPage } from "../../molecules/sheet-page";
@@ -26,7 +28,7 @@ type ViewSheetProperties = {
 	onClose: () => void;
 };
 
-type ViewStackProperties = Omit<ViewSheetProperties, "open" | "session"> & {
+type ViewStackProperties = Omit<ViewSheetProperties, "session"> & {
 	session: Session;
 
 	/** The pages of the sheet, with the list at the bottom. */
@@ -35,6 +37,9 @@ type ViewStackProperties = Omit<ViewSheetProperties, "open" | "session"> & {
 
 /** The route of the list. It is no identifier of a view, because those are not empty. */
 const LIST = "";
+
+/** What the route of a page that a view opened begins with. No identifier of a view does. */
+const PAGE = ":page/";
 
 /**
  * The views of a phone in a sheet: the list of all that the session can open, and the open one over it, with the way back
@@ -54,7 +59,15 @@ export function ViewSheet(properties: ViewSheetProperties) {
 	const drawStack = (session: Session) => {
 		stack = createNavStack([LIST]);
 
-		return <ViewStack session={session} stack={stack} views={properties.views} onClose={properties.onClose} />;
+		return (
+			<ViewStack
+				open={properties.open}
+				session={session}
+				stack={stack}
+				views={properties.views}
+				onClose={properties.onClose}
+			/>
+		);
 	};
 
 	return (
@@ -81,6 +94,15 @@ export function ViewSheet(properties: ViewSheetProperties) {
 
 function ViewStack(properties: ViewStackProperties) {
 	const classes = () => viewSheetClasses();
+	const pages = new Map<string, ViewPage>();
+
+	const openPage = (page: ViewPage) => {
+		const route = `${PAGE}${pages.size}`;
+
+		pages.set(route, page);
+		properties.stack.push(route);
+	};
+
 	const find = (identifier: string) => properties.views.filter((view) => view.identifier === identifier);
 
 	const list = () => (
@@ -112,29 +134,50 @@ function ViewStack(properties: ViewStackProperties) {
 
 	return (
 		<NavStack state={properties.stack} class={classes().base()}>
-			{(route) => (
-				<SheetPage
-					title={find(route).at(0)?.title() ?? t("viewPanel.tabs")}
-					closeLabel={t("viewSheet.close")}
-					onClose={properties.onClose}
-					isWhole={route !== LIST}
-					fillsPage={find(route).at(0)?.fillsPage}
-				>
-					<If when={route !== LIST} else={list()}>
-						{/* One view or none, as a list, so that a view that is registered again is drawn again. */}
-						<Each of={find(route)}>
-							{(view) => {
-								const { content: Content } = view();
+			{(route) => {
+				const page = pages.get(route);
 
-								return <Content session={properties.session} />;
-							}}
-						</Each>
-						<If when={find(route).length === 0}>
-							<MissingView />
+				if (page)
+					return (
+						<SheetPage
+							title={page.title}
+							closeLabel={t("viewSheet.close")}
+							onClose={properties.onClose}
+							isWhole
+							fillsPage
+						>
+							{page.content()}
+						</SheetPage>
+					);
+
+				return (
+					<SheetPage
+						title={find(route).at(0)?.title() ?? t("viewPanel.tabs")}
+						closeLabel={t("viewSheet.close")}
+						onClose={properties.onClose}
+						isWhole={route !== LIST}
+						fillsPage={find(route).at(0)?.fillsPage}
+					>
+						<If when={route !== LIST} else={list()}>
+							{/* One view or none, as a list, so that a view that is registered again is drawn again. */}
+							<Each of={find(route)}>
+								{(view) => {
+									const { content: Content } = view();
+
+									return (
+										<ViewPagesContext.Provider value={openPage}>
+											<Content session={properties.session} isShown={properties.open} />
+										</ViewPagesContext.Provider>
+									);
+								}}
+							</Each>
+							<If when={find(route).length === 0}>
+								<MissingView />
+							</If>
 						</If>
-					</If>
-				</SheetPage>
-			)}
+					</SheetPage>
+				);
+			}}
 		</NavStack>
 	);
 }

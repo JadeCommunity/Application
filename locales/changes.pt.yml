@@ -1,0 +1,56 @@
+# O que uma sessão mudou no disco, como o plugin de git diz (T-0244). As palavras branch, commit e worktree ficam como estão.
+changes:
+  title: Mudanças
+  oneFile: 1 arquivo
+  files: "%{count} arquivos"
+  # Na linha de uma sessão e no cabeçalho dela, no lugar da branch.
+  worktrees: "%{count} worktrees"
+  # O botão com a branch no cabeçalho.
+  open: "Mostrar as mudanças em %{place}"
+  look: Procurar de novo
+  looking: Procurando…
+  retry: Tentar de novo
+  # A pasta que a sessão divide com outras.
+  shared: "%{branch}, na pasta do projeto"
+  noBranch: sem branch
+  others: Outras mudanças nesta pasta
+  more: Mostrar mais arquivos
+  # Uma lista tem no máximo 1000 arquivos.
+  left: "E mais %{count} arquivos, que não cabem na lista"
+  # Sobre a lista de antes. O motivo é do plugin, nas palavras dele.
+  problem: "A lista pode estar desatualizada. O plugin disse: %{reason}"
+  stopped: A lista pode estar desatualizada, porque o host parou de enviar as mudanças.
+  comparison:
+    label: Comparar com
+    current: "Mudanças: %{comparison}"
+    mainBranch:
+      title: Desde a branch principal
+      named: "Desde %{branch}"
+      text: Tudo o que a branch tem a mais, com e sem commit
+    uncommitted:
+      title: Sem commit
+      text: Só o que ainda não entrou em um commit
+  file:
+    label: "Mudança em %{path}"
+    added: novo
+    deleted: excluído
+    renamed: renomeado
+    binaryNote: binário
+    before: "Antes: %{path}"
+    loading: Lendo a mudança…
+    failed: "A mudança não chegou. %{reason}"
+    sameContent: O conteúdo é o mesmo. Mudou só o nome ou a permissão do arquivo.
+    binary: O arquivo não é texto, então não há linhas para mostrar.
+    tooLarge: A mudança passa de 4 MB e não aparece aqui. Abra o arquivo no seu editor.
+    gone: O arquivo não tem mais mudança.
+    unknown: Esta versão do Jade não sabe mostrar essa mudança.
+  empty:
+    loading: Procurando mudanças…
+    nothing: Nada mudou
+    nothingSinceMain: Os arquivos estão como na branch principal.
+    nothingUncommitted: Tudo já está em um commit.
+    noRepository: Sem repositório git
+    noRepositoryText: Esta sessão trabalha em uma pasta sem git, então não há com o que comparar.
+    failed: As mudanças não chegaram
+    problem: "O plugin disse: %{reason}"
+    stopped: O host parou de enviar as mudanças.

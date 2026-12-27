@@ -1,4 +1,5 @@
 import type { ProjectLook } from "./project-look";
+import type { ChangeMarks } from "jade-client";
 
 /** An agent that the application knows, or `unknown` for one of a plugin that it does not. */
 export type AgentName = "claudeCode" | "pi" | "unknown";
@@ -75,8 +76,9 @@ export type Session = {
 
 	/** The minutes since the session last changed. */
 	ageMinutes: number;
-	linesAdded: number;
-	linesRemoved: number;
+
+	/** What a plugin says about what it changed. It is the same object while that does not change. */
+	marks?: ChangeMarks;
 };
 
 /** A session that waits for its first message, as the list names it. */

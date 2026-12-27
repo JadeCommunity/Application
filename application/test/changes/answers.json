@@ -1,0 +1,955 @@
+{
+	"several": {
+		"marks": {
+			"linesAdded": 4519,
+			"linesRemoved": 98,
+			"worktrees": 2
+		},
+		"repositories": [
+			{
+				"folder": "/Users/person/Developer/Jade/Worktrees/Application/T-0235-contrast",
+				"name": "Application",
+				"branch": "T-0235-contrast",
+				"isWorktree": true,
+				"comparedWith": "main",
+				"edited": {
+					"files": [
+						{
+							"path": "application/ext/jade-phone/Cargo.toml",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/ext/jade-phone/src/contrast.rs",
+							"change": "added",
+							"linesAdded": 99,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/ext/jade-phone/src/lib.rs",
+							"change": "modified",
+							"linesAdded": 4,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/ext/jade-phone/src/system_button.rs",
+							"change": "modified",
+							"linesAdded": 17,
+							"linesRemoved": 1
+						},
+						{
+							"path": "application/src/application.tsx",
+							"change": "modified",
+							"linesAdded": 3,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/src/components/atoms/contrast-reader/index.tsx",
+							"change": "added",
+							"linesAdded": 24,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/src/components/molecules/prompt-queue/button.tsx",
+							"change": "modified",
+							"linesAdded": 18,
+							"linesRemoved": 3
+						},
+						{
+							"path": "application/src/components/molecules/prompt-queue/classes.ts",
+							"change": "modified",
+							"linesAdded": 6,
+							"linesRemoved": 1
+						},
+						{
+							"path": "application/src/components/molecules/prompt-queue/height.ts",
+							"change": "modified",
+							"linesAdded": 3,
+							"linesRemoved": 2
+						},
+						{
+							"path": "application/src/components/molecules/prompt-queue/index.tsx",
+							"change": "modified",
+							"linesAdded": 2,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/src/components/molecules/prompt-queue/line.tsx",
+							"change": "modified",
+							"linesAdded": 16,
+							"linesRemoved": 5
+						},
+						{
+							"path": "application/src/components/molecules/prompt-queue/row.tsx",
+							"change": "modified",
+							"linesAdded": 13,
+							"linesRemoved": 4
+						},
+						{
+							"path": "application/src/components/organisms/composer/index.tsx",
+							"change": "modified",
+							"linesAdded": 4,
+							"linesRemoved": 3
+						},
+						{
+							"path": "application/src/components/text-size.ts",
+							"change": "modified",
+							"linesAdded": 7,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/src/themes/apply.ts",
+							"change": "modified",
+							"linesAdded": 17,
+							"linesRemoved": 1
+						},
+						{
+							"path": "application/src/themes/contrast.ts",
+							"change": "added",
+							"linesAdded": 75,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/test/phone.test.tsx",
+							"change": "modified",
+							"linesAdded": 12,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/test/themes/apply.test.tsx",
+							"change": "modified",
+							"linesAdded": 16,
+							"linesRemoved": 1
+						},
+						{
+							"path": "application/test/themes/contrast.test.ts",
+							"change": "added",
+							"linesAdded": 46,
+							"linesRemoved": 0
+						},
+						{
+							"path": "application/test/themes/window.tsx",
+							"change": "modified",
+							"linesAdded": 3,
+							"linesRemoved": 2
+						},
+						{
+							"path": "skills/application-nsh/SKILL.md",
+							"change": "modified",
+							"linesAdded": 2,
+							"linesRemoved": 0
+						}
+					],
+					"count": 21,
+					"linesAdded": 388,
+					"linesRemoved": 23
+				}
+			},
+			{
+				"folder": "/Users/person/Developer/Jade/Database",
+				"name": "Database",
+				"branch": "main",
+				"comparedWith": "origin/main",
+				"edited": {
+					"files": [
+						{
+							"path": "Task/T-0242.md",
+							"change": "modified",
+							"linesAdded": 5,
+							"linesRemoved": 1
+						},
+						{
+							"path": "Task/T-0243.md",
+							"change": "modified",
+							"linesAdded": 2,
+							"linesRemoved": 1
+						}
+					],
+					"count": 2,
+					"linesAdded": 7,
+					"linesRemoved": 2
+				},
+				"others": {
+					"files": [
+						{
+							"path": "Task/Notes of the day.md",
+							"change": "added",
+							"linesAdded": 3,
+							"linesRemoved": 0
+						},
+						{
+							"path": "Task/T-0241.md",
+							"change": "modified",
+							"linesAdded": 5,
+							"linesRemoved": 2
+						}
+					],
+					"count": 2,
+					"linesAdded": 8,
+					"linesRemoved": 2
+				}
+			},
+			{
+				"folder": "/Users/person/Developer/Jade/Worktrees/Host/T-0242-changes-view",
+				"name": "Host",
+				"branch": "T-0242-changes-view",
+				"isWorktree": true,
+				"comparedWith": "main",
+				"edited": {
+					"files": [
+						{
+							"path": "crates/jade-host/src/agent/mod.rs",
+							"change": "modified",
+							"linesAdded": 2,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/agent/record/mod.rs",
+							"change": "modified",
+							"linesAdded": 17,
+							"linesRemoved": 7
+						},
+						{
+							"path": "crates/jade-host/src/agent/sessions.rs",
+							"change": "modified",
+							"linesAdded": 18,
+							"linesRemoved": 1
+						},
+						{
+							"path": "crates/jade-host/src/agent/signs.rs",
+							"change": "added",
+							"linesAdded": 71,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/agent/tests/support.rs",
+							"change": "modified",
+							"linesAdded": 33,
+							"linesRemoved": 3
+						},
+						{
+							"path": "crates/jade-host/src/changes/methods.rs",
+							"change": "added",
+							"linesAdded": 33,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/changes/mod.rs",
+							"change": "added",
+							"linesAdded": 667,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/changes/schedule.rs",
+							"change": "added",
+							"linesAdded": 111,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/changes/tests.rs",
+							"change": "added",
+							"linesAdded": 578,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/lib.rs",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/plugin/background/mod.rs",
+							"change": "modified",
+							"linesAdded": 15,
+							"linesRemoved": 1
+						},
+						{
+							"path": "crates/jade-host/src/plugin/bindings.rs",
+							"change": "modified",
+							"linesAdded": 10,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/plugin/changes.rs",
+							"change": "added",
+							"linesAdded": 131,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/plugin/driver/action.rs",
+							"change": "modified",
+							"linesAdded": 4,
+							"linesRemoved": 1
+						},
+						{
+							"path": "crates/jade-host/src/plugin/loaded.rs",
+							"change": "modified",
+							"linesAdded": 130,
+							"linesRemoved": 15
+						},
+						{
+							"path": "crates/jade-host/src/plugin/manifest.rs",
+							"change": "modified",
+							"linesAdded": 26,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/plugin/mod.rs",
+							"change": "modified",
+							"linesAdded": 6,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/plugin/runner.rs",
+							"change": "modified",
+							"linesAdded": 5,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/plugin/runtime.rs",
+							"change": "modified",
+							"linesAdded": 129,
+							"linesRemoved": 4
+						},
+						{
+							"path": "crates/jade-host/src/plugin/tests/loading.rs",
+							"change": "modified",
+							"linesAdded": 17,
+							"linesRemoved": 1
+						},
+						{
+							"path": "crates/jade-host/src/plugin/tests/manifest.rs",
+							"change": "modified",
+							"linesAdded": 13,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/plugin/view.rs",
+							"change": "added",
+							"linesAdded": 43,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/plugin_switch/mod.rs",
+							"change": "modified",
+							"linesAdded": 4,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-host/src/session_store/database.rs",
+							"change": "modified",
+							"linesAdded": 24,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/schema/host-protocol.schema.json",
+							"change": "modified",
+							"linesAdded": 728,
+							"linesRemoved": 15
+						},
+						{
+							"path": "crates/jade-protocol/src/error_code.rs",
+							"change": "modified",
+							"linesAdded": 6,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/lib.rs",
+							"change": "modified",
+							"linesAdded": 7,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/method/changes.rs",
+							"change": "added",
+							"linesAdded": 91,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/method/mod.rs",
+							"change": "modified",
+							"linesAdded": 8,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/method/reason.rs",
+							"change": "modified",
+							"linesAdded": 27,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/model/changes.rs",
+							"change": "added",
+							"linesAdded": 236,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/model/mod.rs",
+							"change": "modified",
+							"linesAdded": 16,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/schema.rs",
+							"change": "modified",
+							"linesAdded": 2,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/tests/changes.rs",
+							"change": "added",
+							"linesAdded": 129,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/tests/method_error.rs",
+							"change": "modified",
+							"linesAdded": 20,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/tests/mod.rs",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/tests/round_trip.rs",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 1
+						},
+						{
+							"path": "crates/jade-protocol/src/tests/samples.rs",
+							"change": "modified",
+							"linesAdded": 81,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/tests/topic.rs",
+							"change": "modified",
+							"linesAdded": 29,
+							"linesRemoved": 2
+						},
+						{
+							"path": "crates/jade-protocol/src/topic.rs",
+							"change": "modified",
+							"linesAdded": 41,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-protocol/src/update.rs",
+							"change": "modified",
+							"linesAdded": 14,
+							"linesRemoved": 2
+						},
+						{
+							"path": "crates/jade-runner/README.md",
+							"change": "modified",
+							"linesAdded": 44,
+							"linesRemoved": 4
+						},
+						{
+							"path": "crates/jade-runner/src/changes.rs",
+							"change": "added",
+							"linesAdded": 81,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-runner/src/component.rs",
+							"change": "modified",
+							"linesAdded": 18,
+							"linesRemoved": 1
+						},
+						{
+							"path": "crates/jade-runner/src/engine.rs",
+							"change": "modified",
+							"linesAdded": 6,
+							"linesRemoved": 1
+						},
+						{
+							"path": "crates/jade-runner/src/lib.rs",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-runner/src/values/changes.rs",
+							"change": "added",
+							"linesAdded": 57,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-runner/src/values/mod.rs",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-runner/tests/runner/changes.rs",
+							"change": "added",
+							"linesAdded": 97,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-runner/tests/runner/main.rs",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade-runner/tests/runner/support.rs",
+							"change": "modified",
+							"linesAdded": 45,
+							"linesRemoved": 5
+						},
+						{
+							"path": "crates/jade-runner/wit/runner.wit",
+							"change": "modified",
+							"linesAdded": 5,
+							"linesRemoved": 4
+						},
+						{
+							"path": "crates/jade/src/command_line/serve.rs",
+							"change": "modified",
+							"linesAdded": 8,
+							"linesRemoved": 0
+						},
+						{
+							"path": "crates/jade/tests/background_programs.rs",
+							"change": "modified",
+							"linesAdded": 144,
+							"linesRemoved": 4
+						},
+						{
+							"path": "wit/host.wit",
+							"change": "modified",
+							"linesAdded": 91,
+							"linesRemoved": 1
+						}
+					],
+					"count": 55,
+					"linesAdded": 4124,
+					"linesRemoved": 73
+				}
+			},
+			{
+				"folder": "/Users/person/Developer/Jade/Actions",
+				"name": "Actions",
+				"branch": "main",
+				"comparedWith": "origin/main",
+				"edited": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				},
+				"others": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				}
+			},
+			{
+				"folder": "/Users/person/Developer/Jade/Application",
+				"name": "Application",
+				"branch": "main",
+				"comparedWith": "origin/main",
+				"edited": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				},
+				"others": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				}
+			},
+			{
+				"folder": "/Users/person/Developer/Jade/Documentation",
+				"name": "Documentation",
+				"branch": "main",
+				"comparedWith": "origin/main",
+				"edited": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				},
+				"others": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				}
+			},
+			{
+				"folder": "/Users/person/Developer/Jade/Host",
+				"name": "Host",
+				"branch": "main",
+				"comparedWith": "origin/main",
+				"edited": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				},
+				"others": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				}
+			},
+			{
+				"folder": "/Users/person/Developer/Jade/Nix",
+				"name": "Nix",
+				"branch": "main",
+				"comparedWith": "origin/main",
+				"edited": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				},
+				"others": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				}
+			},
+			{
+				"folder": "/Users/person/Developer/Jade/Plugins",
+				"name": "Plugins",
+				"branch": "main",
+				"comparedWith": "origin/main",
+				"edited": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				},
+				"others": {
+					"files": [],
+					"count": 0,
+					"linesAdded": 0,
+					"linesRemoved": 0
+				}
+			}
+		]
+	},
+	"own": {
+		"marks": {
+			"linesAdded": 2075,
+			"linesRemoved": 33,
+			"branch": "T-0243-git-plugin",
+			"worktrees": 1
+		},
+		"repositories": [
+			{
+				"folder": "/Users/person/Developer/Jade/Worktrees/Plugins/T-0243-git-plugin",
+				"name": "Plugins",
+				"branch": "T-0243-git-plugin",
+				"isWorktree": true,
+				"comparedWith": "main",
+				"edited": {
+					"files": [
+						{
+							"path": "bun.lock",
+							"change": "modified",
+							"linesAdded": 15,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/host.json",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 1
+						},
+						{
+							"path": "packages/plugin-sdk/scripts/generate/host-interfaces.ts",
+							"change": "modified",
+							"linesAdded": 4,
+							"linesRemoved": 1
+						},
+						{
+							"path": "packages/plugin-sdk/scripts/generate/session-model.ts",
+							"change": "modified",
+							"linesAdded": 10,
+							"linesRemoved": 2
+						},
+						{
+							"path": "packages/plugin-sdk/src/build/index.ts",
+							"change": "modified",
+							"linesAdded": 10,
+							"linesRemoved": 6
+						},
+						{
+							"path": "packages/plugin-sdk/src/contract/changes-answer.ts",
+							"change": "added",
+							"linesAdded": 14,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/contract/generated/session-model.ts",
+							"change": "modified",
+							"linesAdded": 83,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/contract/index.ts",
+							"change": "modified",
+							"linesAdded": 8,
+							"linesRemoved": 1
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/background.ts",
+							"change": "added",
+							"linesAdded": 206,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/changes.ts",
+							"change": "added",
+							"linesAdded": 61,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/entry-changes.ts",
+							"change": "added",
+							"linesAdded": 10,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/generated/jade-host-agents.d.ts",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 1
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/generated/jade-host-background-programs.d.ts",
+							"change": "added",
+							"linesAdded": 79,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/generated/jade-host-change-events.d.ts",
+							"change": "added",
+							"linesAdded": 67,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/generated/jade-host-changes.d.ts",
+							"change": "added",
+							"linesAdded": 47,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/generated/jade-host-driver.d.ts",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 1
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/generated/jade-host-program-events.d.ts",
+							"change": "added",
+							"linesAdded": 75,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/generated/jade-host-programs.d.ts",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 1
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/generated/jade-host-settings.d.ts",
+							"change": "modified",
+							"linesAdded": 1,
+							"linesRemoved": 1
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/index.ts",
+							"change": "modified",
+							"linesAdded": 4,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/jade-host.d.ts",
+							"change": "modified",
+							"linesAdded": 16,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/plugin.ts",
+							"change": "modified",
+							"linesAdded": 9,
+							"linesRemoved": 2
+						},
+						{
+							"path": "packages/plugin-sdk/src/server/serve-changes.ts",
+							"change": "added",
+							"linesAdded": 119,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/test/background-programs.ts",
+							"change": "added",
+							"linesAdded": 109,
+							"linesRemoved": 0
+						},
+						{
+							"path": "packages/plugin-sdk/src/test/index.ts",
+							"change": "modified",
+							"linesAdded": 13,
+							"linesRemoved": 2
+						},
+						{
+							"path": "packages/plugin-sdk/src/test/runner.ts",
+							"change": "modified",
+							"linesAdded": 21,
+							"linesRemoved": 5
+						},
+						{
+							"path": "packages/plugin-sdk/src/test/test-host.ts",
+							"change": "modified",
+							"linesAdded": 141,
+							"linesRemoved": 9
+						},
+						{
+							"path": "plugins/git/package.json",
+							"change": "added",
+							"linesAdded": 19,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/plugin.toml",
+							"change": "added",
+							"linesAdded": 12,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/base.ts",
+							"change": "added",
+							"linesAdded": 55,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/changes-view.ts",
+							"change": "added",
+							"linesAdded": 145,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/differences.ts",
+							"change": "added",
+							"linesAdded": 106,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/git.ts",
+							"change": "added",
+							"linesAdded": 59,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/patch.ts",
+							"change": "added",
+							"linesAdded": 89,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/paths.ts",
+							"change": "added",
+							"linesAdded": 22,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/places.ts",
+							"change": "added",
+							"linesAdded": 86,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/references.ts",
+							"change": "added",
+							"linesAdded": 65,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/server.ts",
+							"change": "added",
+							"linesAdded": 5,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/status.ts",
+							"change": "added",
+							"linesAdded": 96,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/tsconfig.json",
+							"change": "added",
+							"linesAdded": 4,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/src/work.ts",
+							"change": "added",
+							"linesAdded": 173,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/tsconfig.json",
+							"change": "added",
+							"linesAdded": 10,
+							"linesRemoved": 0
+						},
+						{
+							"path": "plugins/git/tsdown.config.ts",
+							"change": "added",
+							"linesAdded": 3,
+							"linesRemoved": 0
+						}
+					],
+					"count": 43,
+					"linesAdded": 2075,
+					"linesRemoved": 33
+				}
+			}
+		]
+	},
+	"files": {
+		"application/ext/jade-phone/src/system_button.rs": {
+			"type": "patch",
+			"patch": "diff --git a/application/ext/jade-phone/src/system_button.rs b/application/ext/jade-phone/src/system_button.rs\nindex c16e4312..6256caa3 100644\n--- a/application/ext/jade-phone/src/system_button.rs\n+++ b/application/ext/jade-phone/src/system_button.rs\n@@ -32,6 +32,7 @@ use objc2_ui_kit::UIColor;\n use objc2_ui_kit::UIFont;\n use objc2_ui_kit::UIFontTextStyleSubheadline;\n use objc2_ui_kit::UIImage;\n+use objc2_ui_kit::UIImageRenderingMode;\n use objc2_ui_kit::UIImageSymbolConfiguration;\n use objc2_ui_kit::UIImageSymbolWeight;\n use objc2_ui_kit::UIMenu;\n@@ -142,6 +143,21 @@ fn symbol(name: Option<&String>) -> Option<Retained<UIImage>> {\n \treturn name.and_then(|name| return UIImage::systemImageNamed(&NSString::from_str(name)));\n }\n \n+/// The symbol of a button in the color of its look. With more contrast the system darkens the color that it gives a symbol by\n+/// itself, and a white one on black would get gray. One that is off keeps the look of the system for that.\n+fn sign(look: &Look) -> Option<Retained<UIImage>> {\n+\tlet image = symbol(look.symbol.as_ref())?;\n+\n+\tif look.state == State::Disabled {\n+\t\treturn Some(image);\n+\t}\n+\n+\treturn match color(&look.foreground) {\n+\t\tSome(tone) => Some(image.imageWithTintColor_renderingMode(&tone, UIImageRenderingMode::AlwaysOriginal)),\n+\t\tNone => Some(image),\n+\t};\n+}\n+\n /// The title and what follows it, each in its tone, in the font of the system for a control. It grows with the text size of\n /// the person.\n fn write(look: &Look) -> Option<Retained<NSAttributedString>> {\n@@ -198,7 +214,7 @@ fn configure(look: &Look, main_thread: MainThreadMarker) -> Retained<UIButtonCon\n \n \tconfiguration.setAttributedTitle(has_text.then(|| return write(look)).flatten().as_deref());\n \tconfiguration.setTitleLineBreakMode(NSLineBreakMode::ByTruncatingTail);\n-\tconfiguration.setImage(symbol(look.symbol.as_ref()).as_deref());\n+\tconfiguration.setImage(sign(look).as_deref());\n \tconfiguration.setPreferredSymbolConfigurationForImage(Some(\n \t\t&UIImageSymbolConfiguration::configurationWithPointSize_weight(SYMBOL_SIZE, UIImageSymbolWeight::Medium),\n \t));\n"
+		},
+		"Task/T-0242.md": {
+			"type": "patch",
+			"patch": "diff --git a/Task/T-0242.md b/Task/T-0242.md\nindex 8b46787..c64617e 100644\n--- a/Task/T-0242.md\n+++ b/Task/T-0242.md\n@@ -1,7 +1,7 @@\n ---\n type: Task\n identifier: T-0242\n-status: todo\n+status: done\n summary: A plugin declares a view of changes, and marks on sessions\n DEPENDS_ON:\n   - \"[[Task/T-0241]]\"\n@@ -20,3 +20,7 @@ The first step of D-0175. The design is in `/tmp/jade-evidence/T-0209/options.md\n ## Verification\n \n Tests of the protocol and of the topic, with a plugin that goes away.\n+\n+## Log\n+\n+- 2026-12-26. Done in pull request 143 of Host, host API 0.7.2. The host decides when to look and asks the plugin with every path that the agent said it edited, so a plugin needs no memory. The marks of the sessions live in memory: after a restart the host looks once at each session that is not settled. With hundreds of open sessions they would belong in the database. A client gets the patch of a file, up to 4 MiB, and a list has at most 1,000 files with the numbers of all.\n"
+		},
+		"Task/T-0241.md": {
+			"type": "patch",
+			"patch": "diff --git a/Task/T-0241.md b/Task/T-0241.md\nindex ab58ecb..6665a39 100644\n--- a/Task/T-0241.md\n+++ b/Task/T-0241.md\n@@ -1,8 +1,7 @@\n ---\n type: Task\n identifier: T-0241\n-status: doing\n-owner: subagent\n+status: done\n summary: A plugin starts a program in a folder and gets its answer as an event\n DEPENDS_ON:\n   - \"[[Task/T-0209]]\"\n@@ -21,3 +20,7 @@ The first step of D-0175. The design is in `/tmp/jade-evidence/T-0209/options.md\n ## Verification\n \n Tests with a program that is slow, one that writes much, one that fails and one that never ends.\n+\n+## Log\n+\n+- 2026-12-26. Done in pull request 142 of Host, host API 0.7.1. A program runs only in the folders of projects and sessions and in the worktrees of their repositories, for at most 5 minutes, and four of a plugin at once. The folder is no sandbox. No credential helper runs, so git reaches no private repository over HTTPS.\n"
+		},
+		"crates/jade-host/src/agent/signs.rs": {
+			"type": "patch",
+			"patch": "diff --git a/crates/jade-host/src/agent/signs.rs b/crates/jade-host/src/agent/signs.rs\nnew file mode 100644\nindex 0000000..9bf87a3\n--- /dev/null\n+++ b/crates/jade-host/src/agent/signs.rs\n@@ -0,0 +1,71 @@\n+//! What the changes of a session need to hear of it (T-0242): that its agent edited a\n+//! file, that it rests, and that it settled or is gone. Never what it says.\n+\n+use jade_protocol::SessionIdentifier;\n+use jade_protocol::SessionState;\n+use jade_protocol::TurnState;\n+use jade_protocol::Update;\n+use std::sync::OnceLock;\n+use tokio::sync::mpsc;\n+use tokio::sync::mpsc::UnboundedReceiver;\n+use tokio::sync::mpsc::UnboundedSender;\n+\n+/// Something that happened to a session.\n+#[derive(Debug, Clone, Copy, PartialEq, Eq)]\n+pub enum SessionSign {\n+\t/// Its agent said that it edited a file.\n+\tEdited,\n+\n+\t/// A turn ended, or the person brought the session back.\n+\tRests,\n+\n+\tSettled,\n+\n+\t/// The session left the index.\n+\tRemoved,\n+}\n+\n+impl SessionSign {\n+\tfn of(update: &Update) -> Option<Self> {\n+\t\treturn match update {\n+\t\t\tUpdate::SessionDiff(_) => Some(Self::Edited),\n+\t\t\tUpdate::SessionTurn(turn) if turn.state == TurnState::Idle => Some(Self::Rests),\n+\t\t\tUpdate::SessionDetails(details) => match details.state {\n+\t\t\t\tSome(SessionState::Active) => Some(Self::Rests),\n+\t\t\t\tSome(SessionState::Settled) => Some(Self::Settled),\n+\t\t\t\t_ => None,\n+\t\t\t},\n+\t\t\t_ => None,\n+\t\t};\n+\t}\n+}\n+\n+/// Passes the signs of all sessions on to whoever follows them. The records send them\n+/// with their locks held, so it only puts them into a queue.\n+#[derive(Default)]\n+pub(super) struct SessionSigns {\n+\tfollower: OnceLock<UnboundedSender<(SessionIdentifier, SessionSign)>>,\n+}\n+\n+impl SessionSigns {\n+\t/// The signs from now on. The last call gets none when another one came before.\n+\tpub(super) fn follow(&self) -> UnboundedReceiver<(SessionIdentifier, SessionSign)> {\n+\t\tlet (sender, receiver) = mpsc::unbounded_channel();\n+\t\tlet _ = self.follower.set(sender);\n+\n+\t\treturn receiver;\n+\t}\n+\n+\tpub(super) fn tell(&self, session: &SessionIdentifier, sign: SessionSign) {\n+\t\tif let Some(follower) = self.follower.get() {\n+\t\t\tlet _ = follower.send((session.clone(), sign));\n+\t\t}\n+\t}\n+\n+\t/// Tells what `update` of `session` means, when it means something.\n+\tpub(super) fn tell_update(&self, session: &SessionIdentifier, update: &Update) {\n+\t\tif let Some(sign) = SessionSign::of(update) {\n+\t\t\tself.tell(session, sign);\n+\t\t}\n+\t}\n+}\n"
+		},
+		"packages/plugin-sdk/scripts/generate/host-interfaces.ts": {
+			"type": "patch",
+			"patch": "diff --git a/packages/plugin-sdk/scripts/generate/host-interfaces.ts b/packages/plugin-sdk/scripts/generate/host-interfaces.ts\nindex 338df94..8eeda93 100644\n--- a/packages/plugin-sdk/scripts/generate/host-interfaces.ts\n+++ b/packages/plugin-sdk/scripts/generate/host-interfaces.ts\n@@ -3,12 +3,15 @@ import { mkdtemp, readdir, rm } from \"node:fs/promises\";\n import { tmpdir } from \"node:os\";\n import { join } from \"node:path\";\n \n+/** The worlds of `wit/host.wit` that a plugin can have parts of. Together they have every interface. */\n+const worlds = [\"driver-entry\", \"program-entry\", \"changes-entry\"];\n+\n /** The types of the interfaces of `wit/host.wit`, by the name of their file, as jco writes them. */\n export async function hostInterfaces(host: string): Promise<Map<string, string>> {\n \tconst folder = await mkdtemp(join(tmpdir(), \"jade-host-interfaces-\"));\n \n \ttry {\n-\t\tawait $`bunx jco types ${host}/wit --world-name driver-entry --out-dir ${folder}`.quiet();\n+\t\tfor (const world of worlds) await $`bunx jco types ${host}/wit --world-name ${world} --out-dir ${folder}`.quiet();\n \n \t\tconst names = await readdir(`${folder}/interfaces`);\n \t\tconst files = names\n"
+		},
+		"packages/plugin-sdk/scripts/generate/session-model.ts": {
+			"type": "patch",
+			"patch": "diff --git a/packages/plugin-sdk/scripts/generate/session-model.ts b/packages/plugin-sdk/scripts/generate/session-model.ts\nindex a3a2cfc..63a43a6 100644\n--- a/packages/plugin-sdk/scripts/generate/session-model.ts\n+++ b/packages/plugin-sdk/scripts/generate/session-model.ts\n@@ -8,10 +8,18 @@ type ProtocolSchema = { $defs: Partial<Record<string, SchemaNode>> };\n type Definition = { name: string; description: string | undefined; content: Content };\n \n /** The definitions that the host gives to a plugin. They become schemas, because what crosses is decoded. */\n-const received = [\"ConfigurationOptionValue\", \"Plan\", \"PromptContent\", \"QuestionAnswer\"];\n+const received = [\"Comparison\", \"ConfigurationOptionValue\", \"Plan\", \"PromptContent\", \"QuestionAnswer\"];\n \n /** The definitions that a plugin gives to the host, besides the updates of a session. They become types. */\n-const given = [\"AgentModel\", \"ConfigurationOptionChoice\", \"PermissionRequest\", \"Question\", \"StopReason\"];\n+const given = [\n+\t\"AgentModel\",\n+\t\"ChangeMarks\",\n+\t\"ChangedRepository\",\n+\t\"ConfigurationOptionChoice\",\n+\t\"PermissionRequest\",\n+\t\"Question\",\n+\t\"StopReason\",\n+];\n \n /** The kinds of a union and the members of a record that the host or the SDK makes, so a plugin does not give them. */\n const leftOut: Partial<Record<string, string[]>> = {\n"
+		}
+	}
+}

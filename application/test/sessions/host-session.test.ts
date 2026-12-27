@@ -9,11 +9,15 @@ import { settlingOf } from "../../src/sessions/session";
 const NOW = 1_781_000_000_000;
 const MINUTE = 60_000;
 
+/** The same object each time, as the host tells marks only when they change. */
+const MARKS = { linesAdded: 312, linesRemoved: 18 };
+
 const CONTEXT = {
 	projects: new Map([["p-1", { name: "Application", folder: "/work/application" }]]),
 	isConnected: true,
 	host: "Local",
 	untitled: "New session",
+	marksOf: (session: string) => (session === "s-1" ? MARKS : undefined),
 	now: NOW,
 };
 
@@ -29,8 +33,10 @@ const SESSION: HostSession = {
 	wokenTooOften: false,
 	createdAt: NOW - 90 * MINUTE,
 	updatedAt: NOW - 90 * MINUTE,
-	linesAdded: 312,
-	linesRemoved: 18,
+
+	// What the edit tools changed. No screen shows it.
+	linesAdded: 7,
+	linesRemoved: 7,
 };
 
 const map = (changes: Partial<HostSession>, context = CONTEXT) => toSession({ ...SESSION, ...changes }, context);
@@ -52,8 +58,7 @@ test("shows a session of a host with the names that a person knows", () => {
 		queuePaused: false,
 		wokenTooOften: false,
 		ageMinutes: 90,
-		linesAdded: 312,
-		linesRemoved: 18,
+		marks: { linesAdded: 312, linesRemoved: 18 },
 	});
 });
 
