@@ -3,23 +3,23 @@ import type { ModelLine } from "../../../sessions/model-lines";
 
 import { Icon } from "@jade/components/icon";
 import { SegmentedList, SegmentedListItem } from "@jade/components/segmented-list";
-import { chevronRightIcon, shieldIcon, terminalIcon, triangleAlertIcon } from "@jade/icons";
+import { chevronRightIcon, shieldIcon, triangleAlertIcon } from "@jade/icons";
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
-import { createNavStack, NavStack, Radio, RadioGroup } from "nsh/base";
+import { createNavStack, NavStack } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { findAgent, nameNeed } from "../../../sessions/agents";
+import { findAgent } from "../../../sessions/agents";
 import { FAVORITES, findLines, linesOf } from "../../../sessions/model-lines";
 import { modelKey } from "../../../sessions/model-shelf";
 import { isReady } from "../../../sessions/starting";
 import { AgentMark } from "../../atoms/agent-mark";
 import { LastingDialog } from "../../atoms/lasting-dialog";
 import { ListBar } from "../../atoms/list-bar";
-import { StarMark } from "../../atoms/star-mark";
 import { SystemSlider } from "../../atoms/system-slider";
 import { AgentNeed } from "../agent-need";
 import { RefreshAgents } from "../refresh-agents";
 import { SheetPage } from "../sheet-page";
+import { SheetTabs } from "./agent-tabs";
 import { agentSheetClasses } from "./classes";
 import { LevelNames } from "./level-names";
 import { ModelLineRow } from "./model-line";
@@ -69,6 +69,7 @@ export function AgentSheet(properties: AgentSheetProperties) {
 function Pages(properties: AgentSheetProperties) {
 	const classes = () => agentSheetClasses();
 	const stack = createNavStack<"model" | "mode">(["model"]);
+	const search = signal("");
 
 	return (
 		<NavStack state={stack} class={classes().sheet()}>
@@ -83,13 +84,18 @@ function Pages(properties: AgentSheetProperties) {
 							isWhole
 						>
 							<View class={classes().page()}>
-								<If when={properties.model}>{(choice) => <Models choice={choice()} />}</If>
-								<View class={classes().foot()}>
-									<If when={properties.model}>{(choice) => <Effort choice={choice()} />}</If>
-									<If when={properties.mode}>
-										{(choice) => <ModeRow choice={choice()} onOpen={() => stack.push("mode")} />}
-									</If>
-								</View>
+								<If when={properties.model}>
+									{(choice) => <Models choice={choice()} search={search()} onSearch={(text) => search.set(text)} />}
+								</If>
+								{/* What a search finds needs the room that the keyboard leaves. */}
+								<If when={search().trim() === ""}>
+									<View class={classes().foot()}>
+										<If when={properties.model}>{(choice) => <Effort choice={choice()} />}</If>
+										<If when={properties.mode}>
+											{(choice) => <ModeRow choice={choice()} onOpen={() => stack.push("mode")} />}
+										</If>
+									</View>
+								</If>
 							</View>
 						</SheetPage>
 					}
@@ -103,11 +109,15 @@ function Pages(properties: AgentSheetProperties) {
 	);
 }
 
-type ModelsProperties = { choice: ModelChoice };
+type ModelsProperties = {
+	choice: ModelChoice;
+	search: string;
+	onSearch: (text: string) => void;
+};
 
 function Models(properties: ModelsProperties) {
 	const classes = () => agentSheetClasses();
-	const query = signal("");
+	const query = () => properties.search;
 	const tab = signal(
 		untracked(() => properties.choice.agent ?? properties.choice.agents.at(0)?.identifier ?? FAVORITES),
 	);
@@ -136,46 +146,18 @@ function Models(properties: ModelsProperties) {
 		return index === -1 ? undefined : index;
 	};
 
-	const nameOf = (chosen: string) => {
-		const agent = properties.choice.agents.find(({ identifier }) => identifier === chosen);
-
-		if (!agent) return t("agentPicker.favorites");
-
-		return isReady(agent) ? agent.name : `${agent.name} · ${nameNeed(agent)}`;
-	};
-
-	const drawTab = (chosen: string) => (
-		<Radio
-			testID={`agent-${chosen}`}
-			checked={!isSearching() && tab() === chosen}
-			accessibilityLabel={nameOf(chosen)}
-			class={classes().tab()}
-			onChange={() => {
-				query.set("");
-				tab.set(chosen);
-			}}
-		>
-			<If when={chosen !== FAVORITES} else={<StarMark isFilled />}>
-				<If when={findAgent(chosen) !== "unknown"} else={<Icon glyph={terminalIcon} size={18} />}>
-					<AgentMark agent={findAgent(chosen)} size={18} />
-				</If>
-			</If>
-		</Radio>
-	);
-
 	return (
 		<>
-			<View class={classes().tabs()}>
-				<RadioGroup axis="horizontal" accessibilityLabel={t("agentPicker.agents")} class="flex-row gap-1">
-					{drawTab(FAVORITES)}
-					<Each of={properties.choice.agents} key={(agent) => agent.identifier}>
-						{(agent) => drawTab(agent().identifier)}
-					</Each>
-				</RadioGroup>
-				<Text class={classes().tabName()}>{isSearching() ? t("agentPicker.everyAgent") : nameOf(tab())}</Text>
-			</View>
+			<SheetTabs
+				agents={properties.choice.agents}
+				tab={isSearching() ? undefined : tab()}
+				onChange={(chosen) => {
+					properties.onSearch("");
+					tab.set(chosen);
+				}}
+			/>
 			<If when={hasSearch(properties.choice)}>
-				<ListBar search={query()} placeholder={t("agentPicker.search")} onSearch={(text) => query.set(text)} />
+				<ListBar search={query()} placeholder={t("agentPicker.search")} onSearch={properties.onSearch} />
 			</If>
 			<Scroll class={classes().list()} contentClass={classes().listInside()}>
 				<View role="radiogroup" accessibilityLabel={t("modelPicker.models")} class={classes().lines()}>

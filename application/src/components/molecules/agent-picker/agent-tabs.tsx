@@ -7,12 +7,12 @@ import { Text, View } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
 import { t } from "nsh/i18n";
 
-import { findAgent, nameNeed } from "../../../sessions/agents";
+import { findAgent } from "../../../sessions/agents";
 import { FAVORITES } from "../../../sessions/model-lines";
-import { isReady } from "../../../sessions/starting";
 import { AgentMark } from "../../atoms/agent-mark";
 import { StarMark } from "../../atoms/star-mark";
 import { agentPickerClasses } from "./classes";
+import { nameTab } from "./describe";
 
 type AgentTabsProperties = {
 	agents: readonly Agent[];
@@ -26,42 +26,45 @@ type AgentTabsProperties = {
 export function AgentTabs(properties: AgentTabsProperties) {
 	const classes = () => agentPickerClasses();
 
-	const nameOf = (tab: string) => {
-		const agent = properties.agents.find(({ identifier }) => identifier === tab);
-
-		if (!agent) return t("agentPicker.favorites");
-
-		return isReady(agent) ? agent.name : `${agent.name} · ${nameNeed(agent)}`;
-	};
-
-	const drawTab = (tab: string) => (
-		<Radio
-			testID={`agent-${tab}`}
-			checked={properties.tab === tab}
-			accessibilityLabel={nameOf(tab)}
-			tooltip={<Tooltip label={nameOf(tab)} placement="top" />}
-			class={classes().tab()}
-			onChange={() => properties.onChange(tab)}
-		>
-			<If when={tab !== FAVORITES} else={<StarMark isFilled />}>
-				<If when={findAgent(tab) !== "unknown"} else={<Icon glyph={terminalIcon} size={14} />}>
-					<AgentMark agent={findAgent(tab)} />
-				</If>
-			</If>
-		</Radio>
-	);
-
 	return (
 		<View class={classes().tabs()}>
 			<RadioGroup axis="horizontal" accessibilityLabel={t("agentPicker.agents")} class="flex-row gap-0.5">
-				{drawTab(FAVORITES)}
+				<AgentTab {...properties} of={FAVORITES} />
 				<Each of={[...properties.agents]} key={(agent) => agent.identifier}>
-					{(agent) => drawTab(agent().identifier)}
+					{(agent) => <AgentTab {...properties} of={agent().identifier} />}
 				</Each>
 			</RadioGroup>
 			<Text accessibilityElementsHidden class={classes().tabName()}>
-				{properties.tab === undefined ? t("agentPicker.everyAgent") : nameOf(properties.tab)}
+				{properties.tab === undefined ? t("agentPicker.everyAgent") : nameTab(properties.agents, properties.tab)}
 			</Text>
 		</View>
+	);
+}
+
+type AgentTabProperties = AgentTabsProperties & {
+	/** The agent that it stands for, or the favorites. */
+	of: string;
+};
+
+/** The mark of one agent, or the star of the favorites. */
+function AgentTab(properties: AgentTabProperties) {
+	const name = () => nameTab(properties.agents, properties.of);
+	const tooltip = <Tooltip label={name()} placement="top" />;
+
+	return (
+		<Radio
+			testID={`agent-${properties.of}`}
+			checked={properties.tab === properties.of}
+			accessibilityLabel={name()}
+			tooltip={tooltip}
+			class={agentPickerClasses().tab()}
+			onChange={() => properties.onChange(properties.of)}
+		>
+			<If when={properties.of !== FAVORITES} else={<StarMark isFilled />}>
+				<If when={findAgent(properties.of) !== "unknown"} else={<Icon glyph={terminalIcon} size={14} />}>
+					<AgentMark agent={findAgent(properties.of)} />
+				</If>
+			</If>
+		</Radio>
 	);
 }

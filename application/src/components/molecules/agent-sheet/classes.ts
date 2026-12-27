@@ -18,7 +18,8 @@ export const agentSheetClasses = tv({
 			"corner-squircle first:rounded-t-2xl last:rounded-b-2xl checked:rounded-2xl",
 		],
 		lineName: "text-foreground text-body min-w-0 shrink",
-		check: "text-primary shrink-0 opacity-0 group-checked:opacity-100",
+		// At the end, as in every choice of a phone. It keeps its room, so that the bars stay as another line is taken.
+		check: "text-primary w-5 shrink-0 opacity-0 group-checked:opacity-100",
 		word: "text-subheadline ml-auto shrink-0 pl-2 text-right",
 		empty: "text-muted-foreground text-subheadline px-4 py-2",
 		need: "px-4 py-3",

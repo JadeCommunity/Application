@@ -1,6 +1,10 @@
 import type { ComposerChoices } from "../../../sessions/choices";
+import type { Agent } from "jade-client";
 
 import { t } from "nsh/i18n";
+
+import { nameNeed } from "../../../sessions/agents";
+import { isReady } from "../../../sessions/starting";
 
 /**
  * What a session runs with, as the button that opens the choices says it to screen readers and in its tooltip: the model, its
@@ -19,4 +23,13 @@ export function describeChoices({ model, mode }: Pick<ComposerChoices, "model" |
 	];
 
 	return t("agentPicker.label", { names: names.filter(Boolean).join(", ") });
+}
+
+/** What the row of the agents calls one of them, with what it needs before it can start, or the favorites. */
+export function nameTab(agents: readonly Agent[], tab: string): string {
+	const agent = agents.find(({ identifier }) => identifier === tab);
+
+	if (!agent) return t("agentPicker.favorites");
+
+	return isReady(agent) ? agent.name : `${agent.name} · ${nameNeed(agent)}`;
 }

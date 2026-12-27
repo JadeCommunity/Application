@@ -107,7 +107,6 @@ export function ModelLineRow(properties: ModelLineProperties) {
 			<If when={properties.isFavorite}>
 				<StarMark isFilled />
 			</If>
-			<Icon glyph={checkIcon} size={18} class={classes().check()} />
 			<If when={properties.isChanging}>
 				<Text class={classes().word()}>{t("agentPicker.changing")}</Text>
 			</If>
@@ -120,6 +119,7 @@ export function ModelLineRow(properties: ModelLineProperties) {
 					slotWidth={BAR_PLACE}
 				/>
 			</If>
+			<Icon glyph={checkIcon} size={20} class={classes().check()} />
 		</View>
 	);
 }
