@@ -1,10 +1,12 @@
-import type { InputRef, InputStyle, JSX, LayoutAnimationAnimation, PasteEvent, ViewRef, ViewStyle } from "nsh";
+import type { FieldMark } from "./marks";
+import type { Bounds, InputRef, InputStyle, JSX, LayoutAnimationAnimation, PasteEvent, ViewRef, ViewStyle } from "nsh";
 
 import { cleanup, computed, effect, keymap, platform, signal, View } from "nsh";
 import { Input } from "nsh/base";
 
 import { createCaretFollower } from "./caret";
 import { fieldClasses } from "./classes";
+import { FieldMarks } from "./marks";
 
 type FieldProperties = {
 	value: string;
@@ -57,6 +59,9 @@ type FieldProperties = {
 	/** Takes the focus as it shows. */
 	autoFocus?: boolean;
 
+	/** The parts of the text that stand out, in their order, such as the name of a file. */
+	marks?: readonly FieldMark[];
+
 	/** Leaves the text as the person types it, without corrections, for what a program reads. */
 	verbatim?: boolean;
 
@@ -98,6 +103,9 @@ type FieldProperties = {
 	 */
 	onEscape?: () => void;
 
+	/** The caret or the selection moved, in the units of a string. */
+	onSelect?: (selection: { start: number; end: number }) => void;
+
 	/** The person pressed Down in a field of one line, such as to go on to its results. */
 	onDown?: () => void;
 
@@ -119,6 +127,9 @@ export function Field(properties: FieldProperties) {
 	// A field that takes the focus as it shows has its ring from the start, without the fade of a ring that comes.
 	const focused = signal(properties.autoFocus === true);
 	const composing = signal(false);
+	const place = signal<Bounds>();
+	const caretPlace = signal<Bounds>();
+	const caretIndex = signal(0);
 
 	// Its own value, so that a key in a text does not bind the others again.
 	const isEmpty = computed(() => properties.value === "");
@@ -162,6 +173,18 @@ export function Field(properties: FieldProperties) {
 		>
 			{caret && <View ref={caret.setMark} class={classes().caret()} style={caret.markStyle()} />}
 			{properties.start}
+			<If when={(properties.marks?.length ?? 0) > 0 ? place() : undefined}>
+				{(bounds) => (
+					<FieldMarks
+						value={properties.value}
+						marks={properties.marks ?? []}
+						place={bounds()}
+						caret={{ index: caretIndex(), bounds: caretPlace() }}
+						focused={focused()}
+						inputClass={properties.inputClass}
+					/>
+				)}
+			</If>
 			<Input
 				ref={(element) => {
 					input = element;
@@ -193,9 +216,19 @@ export function Field(properties: FieldProperties) {
 					// has no key to bind and none to hold.
 					if (!platform.desktop) properties.onSubmit?.();
 				}}
-				onSelectionChange={(selection) => caret?.select(selection)}
-				onCaretMove={({ bounds }) => caret?.move(bounds)}
-				onLayout={({ bounds }) => caret?.setInput(bounds)}
+				onSelectionChange={(selection) => {
+					caret?.select(selection);
+					caretIndex.set(selection.end);
+					properties.onSelect?.(selection);
+				}}
+				onCaretMove={({ bounds }) => {
+					caretPlace.set(bounds);
+					caret?.move(bounds);
+				}}
+				onLayout={({ bounds }) => {
+					place.set(bounds);
+					caret?.setInput(bounds);
+				}}
 				onFocus={() => {
 					focused.set(true);
 					properties.onFocus?.();

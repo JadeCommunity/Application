@@ -1,0 +1,14 @@
+# The list over the composer while the person types a word after an `@`, with the files and the folders that it can mean.
+suggestions:
+  files: Files and folders
+  # The end of a row, for a file that the agent of this session edited.
+  changed: Changed
+  # What screen readers say of a row, such as "index.tsx, in application/src, changed".
+  file: "%{name}, in %{folder}"
+  changedFile: "%{file}, changed"
+  folder: "%{file}, folder"
+  # What they say as the rows change. The first one is what Return takes.
+  one: "%{first}. The only result"
+  several: "%{first}. The first of %{count}"
+  none: No file or folder with this name
+  reading: Reading the files…

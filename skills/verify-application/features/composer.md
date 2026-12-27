@@ -26,6 +26,7 @@ Code: `application/src/components/organisms/composer`, `application/src/componen
 - `composer-images` adds images to a message: pasted from the clipboard, as files that were copied in the Finder, dropped anywhere on the conversation or on a new session, or picked with the button in the field, at the left of Send. They wait over the text, and stay with the draft of their session. An image alone can be sent.
 - `composer-images-remove` takes an image away with the button on it, or with Delete while the keyboard is on it. The keyboard goes on with the next one.
 - `composer-images-refused` says beside the images what cannot be sent and what to do, before the person sends: the model takes no images or not their type, they are too large together, or a file is no image. On macOS another type becomes a PNG or a JPEG, and a large image gets smaller.
+- `composer-files` opens a list over the field with an `@` at the start of a word, with the files and folders of the project by parts of their paths in any order, and what the session changed first. The arrows go through it, Return, Tab and a press take one, and Escape closes it and leaves the text. The name is a mention from then on: it goes with one Backspace, stays with the draft and in the queue, and shows in the transcript.
 - `composer-stop-all` has "Stop all" beside the button that stops the agent, while sessions under this one go on. In a field narrower than 512 points it stands in the row under it.
 
 ## How to get to it (user POV)
@@ -300,6 +301,35 @@ Preconditions: a session is open. The first one of the samples has a request ove
   await application.press(label("composer.send"));
   await application.waitFor("id:messageImage");
   await shot("sent");
+  STEPS
+  ```
+
+- `composer-files`. Look at the marks under the names in `long`, where the field scrolls.
+
+  ```sh
+  skills/verify-application/scripts/verify.ts drive "$evidence/composer-files" --size 728x640 <<'STEPS'
+  const prompt = label("composer.prompt.label");
+  await application.press("text:Run plugins in JavaScript");
+  await application.type(prompt, "Look at @");
+  await application.waitFor("text:lib.rs");
+  await shot("start");
+  await application.type(prompt, "runner engine");
+  await application.waitFor("text:engine.rs");
+  await application.keyboard.press("down");
+  await shot("found");
+  await application.keyboard.press("enter");
+  expect(application.value(prompt)).toBe("Look at @engine test.rs ");
+  await application.keyboard.press("backspace");
+  await application.keyboard.press("backspace");
+  expect(application.value(prompt)).toBe("Look at ");
+  for (let line = 0; line < 12; line += 1) await application.keyboard.press("shift+enter");
+  await application.type(prompt, "and @lib");
+  await application.waitFor("text:lib.rs");
+  await application.keyboard.press("tab");
+  await shot("long");
+  await application.keyboard.press("enter");
+  await application.waitUntil(() => application.value(prompt) === "");
+  await shot("queued");
   STEPS
   ```
 

@@ -6,6 +6,10 @@ export const fieldClasses = tv({
 		base: "cursor-text border transition-shadow duration-150 ease-out",
 		caret: "pointer-events-none absolute left-0 w-px",
 		input: "text-foreground placeholder:text-tertiary",
+		marks: "absolute overflow-hidden",
+		markedText: "text-transparent",
+		// `mentioned-text` of the application has the same for a text that nobody writes.
+		mark: "bg-primary/20 corner-squircle rounded-sm",
 	},
 	variants: {
 		focused: { true: {}, false: {} },

@@ -1,9 +1,14 @@
+import type { JSX } from "nsh";
+
 import { Text } from "nsh";
 
 import { singleLineClasses } from "./classes";
 
 type SingleLineProperties = {
 	text: string;
+
+	/** The same text in parts, when one of them has a look of its own. */
+	children?: JSX.Element;
 
 	/** Cuts the start, for a text whose end tells it from others, such as a path. */
 	cutsStart?: boolean;
@@ -26,7 +31,7 @@ export function SingleLine(properties: SingleLineProperties) {
 			// NSH gives the part of the text that it draws. A test without a window always gets the whole of it.
 			onTextLayout={({ lines: [line] }) => properties.onCutChange(line.text.trimEnd() !== properties.text.trimEnd())}
 		>
-			{properties.text}
+			{properties.children ?? properties.text}
 		</Text>
 	);
 }

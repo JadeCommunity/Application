@@ -2,6 +2,7 @@ import type { AgentRefresh, ComposerChoices } from "../../../sessions/choices";
 import type { NewSession as NewSessionDraft } from "../../../sessions/drafts";
 import type { ComposerImages } from "../../../sessions/images";
 import type { ShownImage } from "../../../sessions/shown-images";
+import type { ComposerFiles } from "../composer/completion";
 import type { Agent } from "jade-client";
 import type { InputRef, ScrollRef, ViewRef } from "nsh";
 
@@ -35,6 +36,9 @@ type NewSessionProperties = {
 
 	/** The images that wait for the first message. */
 	images: ComposerImages;
+
+	/** The files that it names, and the search for others. */
+	files: ComposerFiles;
 	onOpenImages: (images: readonly ShownImage[], index: number) => void;
 
 	/** The agents of the host, once it said which it has. Without one that can start, a notice says what to do. */
@@ -132,6 +136,7 @@ export function NewSession(properties: NewSessionProperties) {
 			session={properties.draft.identifier}
 			choices={properties.choices}
 			images={properties.images}
+			files={properties.files}
 			onOpenImages={properties.onOpenImages}
 			draft={properties.prompt}
 			onDraftChange={properties.onPromptChange}

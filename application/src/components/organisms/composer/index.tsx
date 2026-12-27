@@ -6,8 +6,9 @@ import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { ComposerComments } from "../../molecules/draft-comments";
 import type { PluginOffProperties } from "../../molecules/plugin-off";
 import type { ComposerArrival, Surface } from "./arrival";
+import type { ComposerFiles } from "./completion";
 import type { MainAction } from "./phone-bar";
-import type { InputRef, InputStyle, LayoutAnimationAnimation, PasteEvent, ViewRef } from "nsh";
+import type { Bounds, InputRef, InputStyle, LayoutAnimationAnimation, PasteEvent, ViewRef } from "nsh";
 
 import { Field } from "@jade/components/field";
 import { IconButton } from "@jade/components/icon-button";
@@ -18,15 +19,19 @@ import {
 	effect,
 	fontScale,
 	keyboardFrame,
+	Overlay,
 	platform,
 	reduceMotion,
 	signal,
 	untracked,
 	View,
+	windowSize,
 } from "nsh";
 import { t } from "nsh/i18n";
 
 import { IMAGE_EXTENSIONS } from "../../../sessions/images";
+import { findMentions, withoutMention } from "../../../sessions/mentions";
+import { createComposerPlace } from "../../composer-place";
 import { DOUBLE_PRESS_MILLISECONDS } from "../../double-press";
 import { AgentPicker } from "../../molecules/agent-picker";
 import { DraftComments } from "../../molecules/draft-comments";
@@ -40,12 +45,14 @@ import { RequestCard } from "../../molecules/request-card";
 import { SendButton } from "../../molecules/send-button";
 import { StopAll } from "../../molecules/stop-all";
 import { StopButton } from "../../molecules/stop-button";
+import { Suggestions } from "../../molecules/suggestions";
 import { KEYBOARD_MOVE } from "../../motion";
-import { pickerSide } from "../../picker-room";
+import { createPickerRoom, PICKER_MARGIN, pickerSide } from "../../picker-room";
 import { growingShort } from "../../text-size";
 import { COMPOSER_MOVE } from "./arrival";
 import { AttachmentRegion, createAttachment } from "./attachment";
 import { composerClasses } from "./classes";
+import { createCompletion } from "./completion";
 import { PhoneBar } from "./phone-bar";
 
 /** What the field is made of over a transcript. Linux draws no blur, so nothing may show through there. */
@@ -83,6 +90,9 @@ const LINE_SPACE = 4;
 
 /** From which text size on the whole placeholder has no room between the buttons, and would be cut without a sign. */
 const LARGEST_LINE_SCALE = 1.4;
+
+/** From which width on, in points, the field has room for what an `@` does beside its buttons, in every language. */
+const HINT_WIDTH = 480;
 
 /** The height of a line of the text at the size that the system starts with. */
 const TEXT_LINE = 22;
@@ -150,6 +160,9 @@ type ComposerProperties = {
 	/** The comments on lines of a change that go with the message. A new session has no change yet. */
 	comments?: ComposerComments;
 
+	/** The files that the text names, and the search for others. */
+	files?: ComposerFiles;
+
 	/** The person opened one of them large. */
 	onOpenImages: (images: readonly ShownImage[], index: number) => void;
 
@@ -204,13 +217,14 @@ type ComposerProperties = {
 /** The place to write, with what the session runs with in a row under it. */
 export function Composer(properties: ComposerProperties) {
 	let input: InputRef | undefined;
-	let composing = false;
+	const isComposing = signal(false);
 	let sendsComposed = false;
 	let sentAt = 0;
 
 	let field: ViewRef | undefined;
 
 	const height = signal(0);
+	const width = signal(0);
 	const queueHeight = signal(0);
 
 	/** Whether the input has the focus. Without it, the composer of a phone is one line. */
@@ -409,11 +423,46 @@ export function Composer(properties: ComposerProperties) {
 
 	const cancelEdit = () => void edit()?.cancel().then(focus);
 
+	const hasKeyboard = signal(false);
+	const suggestionRoom = createPickerRoom();
+	const place = createComposerPlace();
+	const left = signal(0);
+
+	/** Those of a prompt of the queue while the person changes that. */
+	const files = computed((): ComposerFiles | undefined => {
+		const change = edit();
+
+		return change && properties.files
+			? { ...properties.files, mentions: change.mentions, writeMentions: change.writeMentions }
+			: properties.files;
+	});
+
+	const mentions = () => files()?.mentions ?? [];
+	const marks = computed(() => findMentions(draft(), mentions()));
+
+	/** Puts a text in the place of another as a person types it, so that the system can undo it. */
+	const replace = (start: number, end: number, text: string) => {
+		input?.setSelection(start, end);
+		input?.insertText(text);
+	};
+
+	const completion = createCompletion({
+		text: draft,
+		files,
+		isWriting: () => hasKeyboard() && !isComposing(),
+		replace,
+	});
+
+	// On a tablet the list of the sessions is beside it.
+	effect(() => {
+		if (completion.isOpen()) void field?.measure().then((frame) => left.set(frame?.pagePosition.x ?? 0));
+	});
+
 	const submit = () => {
 		if (cannotSend()) return;
 
 		// The draft lacks the word that an input method still composes, so the message waits until the word is in it.
-		if (composing) {
+		if (isComposing()) {
 			sendsComposed = true;
 			input?.commitComposition();
 
@@ -449,6 +498,12 @@ export function Composer(properties: ComposerProperties) {
 	};
 
 	const change = (text: string) => {
+		const before = draft();
+		const taken = isComposing() ? undefined : withoutMention(before, text, mentions());
+
+		// The rest of the name goes in one more step of the system, which brings this function here again.
+		if (taken) return replace(taken.caret, taken.caret + text.length - taken.text.length, "");
+
 		const write = edit()?.write ?? properties.onDraftChange;
 
 		write(text);
@@ -533,6 +588,10 @@ export function Composer(properties: ComposerProperties) {
 
 		if (!platform.desktop && isLine() && isRunning()) return t("composer.prompt.nextLine");
 
+		// In a narrow field the hint would take a second line. A phone has the whole width once the text has the focus.
+		if (files()?.search && (platform.desktop ? width() >= HINT_WIDTH : fontScale() <= LARGEST_LINE_SCALE))
+			return t(isRunning() ? "composer.prompt.nextWithFiles" : "composer.prompt.placeholderWithFiles");
+
 		return t(isRunning() ? "composer.prompt.next" : "composer.prompt.placeholder");
 	};
 
@@ -555,6 +614,45 @@ export function Composer(properties: ComposerProperties) {
 			stoppableUnder={canStopAll() ? (properties.stoppableUnder ?? 0) : 0}
 			onStopAll={() => stop(properties.onStopAll)}
 		/>
+	);
+
+	/**
+	 * Where the field is for the list over it. The one of a phone moves with the keyboard outside of the layout of NSH, which
+	 * has it at the lower edge still.
+	 */
+	const suggestionAnchor = (): ViewRef | Bounds | undefined => {
+		if (platform.desktop || properties.wholeDraft) return field;
+
+		const bottom = windowSize().height - place.under() - place.covered();
+
+		return { origin: { x: left(), y: bottom - height() }, size: { width: width(), height: height() } };
+	};
+
+	/** The list with what the word at the caret can become. It covers what stands over the field. */
+	const drawSuggestions = () => (
+		<Overlay
+			anchor={suggestionAnchor()}
+			placement="top"
+			align="start"
+			offset={6}
+			margin={PICKER_MARGIN}
+			style={{ width: width() }}
+			onPressOutside={completion.close}
+			onPosition={suggestionRoom.place}
+		>
+			<Suggestions
+				label={t("suggestions.files")}
+				items={completion.items()}
+				marked={completion.marked()}
+				status={completion.status()}
+				room={suggestionRoom.room() ?? Infinity}
+				onMark={completion.mark}
+				onTake={(identifier) => {
+					completion.take(identifier);
+					input?.focus();
+				}}
+			/>
+		</Overlay>
 	);
 
 	/** What stands beside the text on a desktop. */
@@ -665,7 +763,13 @@ export function Composer(properties: ComposerProperties) {
 			<If when={isClosed() ? undefined : phoneProject()}>
 				{(choice) => <ProjectButton choice={choice()} class={classes().project()} />}
 			</If>
-			<View onLayout={({ bounds }) => height.set(bounds.size.height)}>
+			<View
+				onLayout={({ bounds }) => {
+					height.set(bounds.size.height);
+					width.set(bounds.size.width);
+				}}
+			>
+				<If when={completion.isOpen()}>{drawSuggestions()}</If>
 				<If when={properties.closed}>{(closed) => <PluginOff {...closed()} />}</If>
 				<If when={!isClosed()}>
 					<Field
@@ -704,8 +808,14 @@ export function Composer(properties: ComposerProperties) {
 						edge={edge()}
 						autoFocus={properties.autoFocus}
 						fieldRef={(element) => (field = element)}
-						onFocus={() => changeFocus(true)}
-						onBlur={() => changeFocus(false)}
+						onFocus={() => {
+							hasKeyboard.set(true);
+							changeFocus(true);
+						}}
+						onBlur={() => {
+							hasKeyboard.set(false);
+							changeFocus(false);
+						}}
 						ref={(element) => {
 							input = element;
 							properties.inputRef?.(element);
@@ -715,10 +825,14 @@ export function Composer(properties: ComposerProperties) {
 						returnStartsLine={properties.wholeDraft === true || !platform.desktop}
 						onChange={change}
 						onPaste={paste}
-						onComposingChange={(isComposing) => (composing = isComposing)}
-						onEscape={edit() ? cancelEdit : properties.onEscape}
+						marks={marks()}
+						onSelect={({ start, end }) => completion.moveCaret(start === end ? end : undefined)}
+						onComposingChange={(composes) => isComposing.set(composes)}
+						onEscape={completion.isOpen() ? completion.close : edit() ? cancelEdit : properties.onEscape}
 						onUp={hasQueue() && !edit() ? () => focusQueue?.() : undefined}
-						onSubmit={submit}
+						onSubmit={() => {
+							if (!completion.take()) submit();
+						}}
 					/>
 				</If>
 			</View>

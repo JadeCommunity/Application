@@ -1,6 +1,7 @@
 import type { Background } from "./background";
 import type { ComposerComments } from "./components/molecules/draft-comments";
 import type { EmptyStateProperties } from "./components/molecules/empty-state";
+import type { ComposerFiles } from "./components/organisms/composer/completion";
 import type { ViewTabsRef } from "./components/organisms/view-tabs";
 import type { StartedTools } from "./components/started-tools";
 import type { PanelPage } from "./components/templates/phone-shell";
@@ -896,6 +897,13 @@ export function Application(properties: ApplicationProperties) {
 		onRemoveAll: () => comments.removeAll(shown.identifier),
 	});
 
+	/** The files that the text of a session names. `search` looks for others where that session works. */
+	const filesOf = (identifier: string, search: ComposerFiles["search"]): ComposerFiles => ({
+		mentions: drafts.readMentions(identifier),
+		writeMentions: (mentions) => drafts.writeMentions(identifier, mentions),
+		search,
+	});
+
 	const startedTools: StartedTools = {
 		families,
 		started: sessions.started,
@@ -1214,6 +1222,7 @@ export function Application(properties: ApplicationProperties) {
 															choices={choices()}
 															images={images()}
 															comments={commentsOf(shown())}
+															files={filesOf(identifier, (query) => sessions.searchSessionFiles(identifier, query))}
 															readImage={(image) => sessions.readImage(identifier, image)}
 															onOpenImages={(shownImages, index) =>
 																openImages({ session: identifier, images: shownImages, index })
@@ -1264,12 +1273,22 @@ export function Application(properties: ApplicationProperties) {
 											);
 											const images = imagesOf(identifier, () => choices().model?.images);
 
+											// A session without a project has a new folder, with no file in it.
+											const searchProject = computed((): ComposerFiles["search"] => {
+												const { project } = settings();
+
+												return project === undefined
+													? undefined
+													: (query) => sessions.searchProjectFiles(project, query);
+											});
+
 											return (
 												<NewSession
 													draft={shown()}
 													prompt={drafts.read(identifier)}
 													choices={choices()}
 													images={images()}
+													files={filesOf(identifier, searchProject())}
 													onOpenImages={(shownImages, index) =>
 														openImages({ session: identifier, images: shownImages, index })
 													}

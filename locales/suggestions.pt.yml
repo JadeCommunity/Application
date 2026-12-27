@@ -1,0 +1,14 @@
+# A lista acima do campo enquanto a pessoa digita uma palavra depois de um `@`, com os arquivos e as pastas possíveis.
+suggestions:
+  files: Arquivos e pastas
+  # O fim de uma linha, para um arquivo que o agente desta sessão editou.
+  changed: Alterado
+  # O que leitores de tela dizem de uma linha, como "index.tsx, em application/src, alterado".
+  file: "%{name}, em %{folder}"
+  changedFile: "%{file}, alterado"
+  folder: "%{file}, pasta"
+  # O que eles dizem quando as linhas mudam. A primeira é a que Return usa.
+  one: "%{first}. O único resultado"
+  several: "%{first}. O primeiro de %{count}"
+  none: Nenhum arquivo ou pasta com este nome
+  reading: Lendo os arquivos…

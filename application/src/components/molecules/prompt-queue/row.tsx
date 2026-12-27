@@ -17,6 +17,7 @@ import { formatCount } from "../../../sessions/format";
 import { nameImages } from "../../../sessions/shown-images";
 import { CommentCount } from "../../atoms/comment-count";
 import { CutText } from "../../atoms/cut-text";
+import { MentionedText } from "../../atoms/mentioned-text";
 import { Picture } from "../../atoms/picture";
 import { countComments } from "../../describe-comment";
 import { OtherSessionsContext } from "../../other-sessions";
@@ -328,7 +329,9 @@ export function QueuedPrompt(properties: QueuedPromptProperties) {
 				largeLines={properties.isAlone ? 2 : 1}
 				class={classes().text()}
 				onCutChange={(cut) => isCut.set(cut)}
-			/>
+			>
+				<MentionedText text={line()} mentions={properties.prompt.mentions} />
+			</CutText>
 			<CommentCount count={comments()} />
 			<If when={note()}>{(words) => <Text class={classes().note()}>{words()}</Text>}</If>
 		</Button>

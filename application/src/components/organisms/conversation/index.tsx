@@ -8,6 +8,7 @@ import type { ReadImage, ShownImage } from "../../../sessions/shown-images";
 import type { Reading, StepForm, TranscriptRow } from "../../../sessions/transcript";
 import type { ComposerComments } from "../../molecules/draft-comments";
 import type { PluginOffProperties } from "../../molecules/plugin-off";
+import type { ComposerFiles } from "../composer/completion";
 import type { Accessor, InputRef, ListRef, MotionSpec, ScrollEvent, ViewRef } from "nsh";
 
 import { IconButton } from "@jade/components/icon-button";
@@ -111,6 +112,9 @@ type ConversationProperties = {
 
 	/** The comments on lines of a change that wait for it. */
 	comments: ComposerComments;
+
+	/** The files that it names, and the search for others. */
+	files: ComposerFiles;
 
 	/** Gets an image of a message, when it comes in sight. */
 	readImage: ReadImage;
@@ -393,6 +397,7 @@ export function Conversation(properties: ConversationProperties) {
 								</If>
 							}
 							text={message().text}
+							mentions={message().mentions}
 							comments={
 								<If when={message().comments.length > 0}>
 									<MessageComments comments={message().comments} />
@@ -597,6 +602,7 @@ export function Conversation(properties: ConversationProperties) {
 							choices={properties.choices}
 							images={properties.images}
 							comments={properties.comments}
+							files={properties.files}
 							onOpenImages={openImages}
 							requests={properties.requests}
 							queue={properties.queue}

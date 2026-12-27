@@ -1,3 +1,4 @@
+import type { Mention } from "../../../sessions/mentions";
 import type { AgentName } from "../../../sessions/session";
 import type { JSX, ViewRef, ViewStyle } from "nsh";
 
@@ -5,12 +6,16 @@ import { Text, View } from "nsh";
 import { t } from "nsh/i18n";
 
 import { nameAgent } from "../../../sessions/agents";
+import { MentionedText } from "../../atoms/mentioned-text";
 import { FormattedText } from "../formatted-text";
 import { messageClasses } from "./classes";
 
 type MessageProperties = {
 	/** A message that has only images or comments has an empty one. */
 	text: string;
+
+	/** The files that the text of the person names. */
+	mentions: readonly Mention[];
 
 	/** The images of the message, which stand over its text. */
 	images?: JSX.Element;
@@ -48,7 +53,9 @@ export function Message(properties: MessageProperties) {
 						{properties.images}
 						<If when={properties.text !== ""}>
 							<View selectable class={classes().person()}>
-								<Text class={classes().text()}>{properties.text}</Text>
+								<Text class={classes().text()}>
+									<MentionedText text={properties.text} mentions={properties.mentions} />
+								</Text>
 							</View>
 						</If>
 						{properties.comments}
